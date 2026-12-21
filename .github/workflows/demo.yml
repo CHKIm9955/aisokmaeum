@@ -1,0 +1,41 @@
+name: 데모 영상 녹화
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: 한글 글꼴, Playwright 설치
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk ffmpeg
+          npm i --no-save playwright@1
+          npx playwright install --with-deps chromium
+      - name: 녹화
+        run: node demo/record.js "${{ vars.SITE_URL || 'https://chkim9955.github.io/aisokmaeum' }}/"
+      - name: mp4로 변환하고 확인용 장면 뽑기
+        run: |
+          f=$(ls demo/out/*.webm | head -1)
+          ffmpeg -y -loglevel error -i "$f" -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart demo/demo.mp4
+          mkdir -p demo/frames
+          for t in 2 7 12 18 24 30 36 42 48 54 60; do ffmpeg -y -loglevel error -ss $t -i demo/demo.mp4 -frames:v 1 -q:v 4 demo/frames/t$t.jpg || true; done
+          ffprobe -v error -show_entries format=duration -of csv=p=0 demo/demo.mp4
+      - name: demo-video 브랜치에 올리기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan demo-video
+          git rm -rq --cached .
+          git add -f demo/demo.mp4 demo/frames
+          git commit -qm "데모 영상 ($(date -u +%F))"
+          git push -f origin demo-video

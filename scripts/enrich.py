@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from model import THEME_BY_CAT, THEMES, collect_places, in_korea  # noqa: E402
+from model import THEME_BY_CAT, THEMES, collect_places, in_korea, km  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 GR = ROOT / "data" / "genrank"
@@ -75,14 +75,22 @@ def _wikidata_one(name):
         except (KeyError, IndexError, TypeError):
             continue
         lat, lng = v["latitude"], v["longitude"]
-        # 정밀도가 낮은 좌표(정수 도 단위)는 쓰지 않는다
-        if float(lat).is_integer() and float(lng).is_integer():
-            continue
         found.append({"lat": round(lat, 5), "lng": round(lng, 5), "wikidata": hit["id"],
-                      "desc": hit.get("description", "")})
+                      "desc": hit.get("description", ""),
+                      "coarse": float(lat).is_integer() and float(lng).is_integer()})
     if not found:
         return {"lat": None, "lng": None}
-    return next((f for f in found if in_korea(f["lat"], f["lng"])), found[0])
+    # 검색 순서(관련도)를 믿되, 한국 안 항목을 먼저 본다
+    first = next((f for f in found if in_korea(f["lat"], f["lng"])), found[0])
+    if first.pop("coarse"):
+        # 정수 도 단위 좌표면 30km 안에 더 정밀한 같은 곳이 있는지 본다. 없으면 대략 좌표라도 쓴다.
+        near = [f for f in found if f is not first and not f["coarse"]
+                and km((f["lat"], f["lng"]), (first["lat"], first["lng"])) <= 30]
+        if near:
+            near[0].pop("coarse")
+            return near[0]
+        first["desc"] = (first["desc"] + " (대략 좌표)").strip()
+    return first
 
 
 def _openmeteo_geocode(name):
@@ -174,7 +182,7 @@ def main():
                   key=lambda p: -p["mentions"])
     print(f"장소 {len(places)}곳 중 좌표를 새로 찾을 곳 {len(todo)}곳", flush=True)
     deadline = time.monotonic() + float(os.environ.get("COORD_BUDGET_SEC", "900"))
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=3) as pool:
         for i in range(0, len(todo), 40):
             if time.monotonic() > deadline:
                 print(f"  시간 예산 소진: {len(todo) - i}곳은 다음 빌드에서", flush=True)
