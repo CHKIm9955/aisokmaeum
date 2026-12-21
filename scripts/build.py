@@ -1,285 +1,443 @@
-"""data/ 의 GenRank.com 데이터로 정적 사이트(site/)를 만든다.
+"""3단계: data/places.json → 정적 사이트 site/
 
-- 서버가 필요 없도록 빌드할 때 모든 계산을 끝내고 HTML·JSON으로 굽는다.
-- API 키는 빌드 단계(fetch.py)에서만 쓰이고 결과물에는 들어가지 않는다.
+페이지
+  /                    출발지·날·테마를 고르면 이번 주말 갈 곳과 피할 곳 (첫 HTML에 서울·토요일 결과가 들어 있음)
+  /p/{장소}.html       장소별: 주말 판정, 8일 예보, 어느 AI가 어떤 질문에 추천했는지, AI 답 원문
+  /q/{질문}.html       질문별: 이번 주 AI들이 부른 곳과 각 곳의 주말 날씨
+  /t/{테마}.html       테마별 목록
+  /about.html          방법, 데이터 출처, AI 사용 내역
+  /og/*.png            페이지마다 공유 그림
 """
+from __future__ import annotations
+
 import html
 import json
 import os
 import shutil
-import statistics
-from datetime import date
+import sys
+import urllib.parse
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent))
+import og  # noqa: E402
+from model import ORIGINS, THEME_NAME, judge, km, ko_day, snow_view, weekend  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data"
 SITE = ROOT / "site"
 SITE_URL = os.environ.get("SITE_URL", "https://chkim9955.github.io/aisokmaeum").rstrip("/")
-NAME = "AI 속마음"
-TAGLINE = "AI 6종은 정말 같은 브랜드를 추천할까?"
-SOURCE = '<a href="https://www.genrank.com" rel="noopener" target="_blank">GenRank.com</a>'
-
+GR = "https://www.genrank.com/ko-kr"
+NAME = "AI는 주말 날씨를 모른다"
 e = html.escape
+RANGES = {"near": ("가까운 곳 60km", 60), "day": ("당일치기 150km", 150), "any": ("거리 상관없이", 99999)}
 
 
-# ---------------------------------------------------------------- 분석
-def analyse(raw):
-    rk, mx = raw["rankings"], raw["matrix"]
-    cat = mx.get("category") or rk.get("category")
-    models = [s for s in mx.get("surfaces", []) if s.get("role", "scored") == "scored"]
-    mids = [m["model_id"] for m in models]
-    prev = {r["id"]: r.get("previous_rank") for r in rk.get("rankings", [])}
-    brands = []
-    for row in mx.get("rows", []):
-        by = {c["model_id"]: c for c in row.get("cells", [])}
-        rates = []
-        for mid in mids:
-            c = by.get(mid)
-            rates.append(None if not c or not c.get("trials") else c["mentions"] / c["trials"])
-        valid = [r for r in rates if r is not None]
-        if not valid:
+def gr_entity(slug):
+    return f"{GR}/e/{urllib.parse.quote(slug)}"
+
+
+def gr_question(slug):
+    return f"{GR}/q/{urllib.parse.quote(slug)}"
+
+
+def gr_category(cat):
+    return f"{GR}/c/{cat}"
+
+
+def fname(slug):
+    """파일 이름으로 안전한 형태 (한글은 그대로, 경로 문자만 바꿈)."""
+    return "".join("-" if ch in '/\\?%*:|"<> ' else ch for ch in slug)
+
+
+def purl(slug):
+    return "p/" + urllib.parse.quote(fname(slug)) + ".html"
+
+
+def qurl(slug):
+    return "q/" + urllib.parse.quote(fname(slug)) + ".html"
+
+
+# ------------------------------------------------------------------ 데이터 준비
+def prepare(raw, today):
+    sat, sun = weekend(today)
+    meta = raw["meta"]
+    places = []
+    for p in raw["places"]:
+        days = {d["date"]: d for d in p.get("days", [])}
+        rec = dict(p)
+        rec["w"] = {}
+        indoor = "indoor" in p["themes"]
+        for key, d in (("sat", sat), ("sun", sun)):
+            day = days.get(d.isoformat())
+            if day:
+                j = judge(day, wants_snow=p.get("snow_question", False), indoor=indoor)
+                rec["w"][key] = {**j, "tmax": day.get("tmax"), "tmin": day.get("tmin"),
+                                 "pop": day.get("pop"), "snow": day.get("snow")}
+        recent = sum((d.get("snow") or 0) for k, d in days.items()
+                     if (today - timedelta(days=3)).isoformat() <= k < sat.isoformat())
+        tmaxes = [rec["w"][k]["tmax"] for k in rec["w"] if rec["w"][k].get("tmax") is not None]
+        rec["snowview"] = (not indoor) and snow_view(recent, min(tmaxes) if tmaxes else None)
+        rec["recent_snow"] = round(recent, 1)
+        rec["days_list"] = [days[k] for k in sorted(days) if k >= today.isoformat()][:8]
+        places.append(rec)
+    return meta, places, sat, sun
+
+
+def compact(p):
+    """화면 스크립트가 쓰는 최소 필드."""
+    q = p["quotes"][0] if p.get("quotes") else None
+    return {"s": p["slug"], "n": p["name"], "t": p["themes"], "a": p["ai_count"],
+            "la": p.get("lat"), "lo": p.get("lng"), "u": purl(p["slug"]),
+            "w": {k: {"v": v["verdict"], "i": v["icon"], "r": v["reason"], "sc": v["score"],
+                      "x": v.get("tmax"), "m": v.get("tmin"), "p": v.get("pop")} for k, v in p["w"].items()},
+            "sv": p["snowview"], "rs": p["recent_snow"],
+            "q": q and {"m": q["model"], "x": q["text"], "qq": q["question"], "qs": q["question_slug"]}}
+
+
+def pick(places, origin, day, theme, rng):
+    """첫 화면 결과 (static/app.js 의 pick 과 같은 규칙)."""
+    limit = RANGES[rng][1]
+    rows = []
+    for p in places:
+        if not p.get("korea") or day not in p["w"]:
             continue
-        spread = statistics.pstdev(valid) if len(valid) > 1 else 0.0
-        fans = sum(1 for r in valid if r >= 0.5)
-        brands.append({"id": row["id"], "name": row["name"], "rank": row.get("rank"),
-                       "prev": prev.get(row["id"]), "rates": rates,
-                       "mean": sum(valid) / len(valid), "spread": spread, "fans": fans})
-    brands.sort(key=lambda b: (b["rank"] or 999))
-    if not brands or len(mids) < 2:
-        return None
-
-    # 모델별 1픽: 그 모델이 가장 자주 언급한 브랜드
-    favs = []
-    for i, m in enumerate(models):
-        cand = [(b["rates"][i], b) for b in brands if b["rates"][i] is not None]
-        if cand:
-            r, b = max(cand, key=lambda x: x[0])
-            favs.append({"model": m["name"], "brand": b["name"], "rate": r})
-    top_name = brands[0]["name"]
-    agree_top = sum(1 for f in favs if f["brand"] == top_name)
-
-    # 한 AI만 유난히 미는 브랜드
-    solos = []
-    for b in brands:
-        for i, r in enumerate(b["rates"]):
-            others = [x for j, x in enumerate(b["rates"]) if j != i and x is not None]
-            if r is not None and others and r >= 0.5 and statistics.median(others) <= r - 0.35:
-                solos.append({"brand": b["name"], "model": models[i]["name"], "rate": r,
-                              "others": statistics.median(others)})
-    solos.sort(key=lambda s: s["rate"] - s["others"], reverse=True)
-
-    top = brands[:6]
-    disagreement = sum(b["spread"] for b in top) / len(top)
-    return {"key": cat["key"], "name": cat.get("name_ko") or cat.get("name_en") or cat["key"],
-            "week": rk.get("week_start"), "window": mx.get("window", {}),
-            "models": [m["name"] for m in models], "brands": brands, "favs": favs,
-            "agree_top": agree_top, "solos": solos[:3], "disagreement": disagreement}
+        dist = km(origin, (p["lat"], p["lng"]))
+        if dist > limit:
+            continue
+        rows.append((p, dist))
+    outdoor = [(p, d) for p, d in rows if "indoor" not in p["themes"] and (theme == "all" or theme in p["themes"])]
+    good = sorted((r for r in outdoor if r[0]["w"][day]["verdict"] == "good"),
+                  key=lambda r: (-r[0]["ai_count"], -r[0]["w"][day]["score"], r[1]))[:8]
+    avoid = sorted((r for r in outdoor if r[0]["w"][day]["verdict"] == "bad" and r[0]["ai_count"] >= 2),
+                   key=lambda r: (-r[0]["ai_count"], r[1]))[:5]
+    snow = sorted((r for r in outdoor if r[0]["snowview"]), key=lambda r: (-r[0]["ai_count"], r[1]))[:5]
+    indoor = sorted((r for r in rows if "indoor" in r[0]["themes"]), key=lambda r: (-r[0]["ai_count"], r[1]))[:4]
+    return good, avoid, snow, indoor
 
 
-def load():
-    cats = []
-    for f in sorted((DATA / "cat").glob("*.json")):
-        a = analyse(json.loads(f.read_text("utf-8")))
-        if a:
-            cats.append(a)
-    return cats
+# ------------------------------------------------------------------ 조각
+ICONS = """<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-sun" viewBox="0 0 32 32"><circle cx="16" cy="16" r="6.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M16 3v4M16 25v4M3 16h4M25 16h4M6.8 6.8l2.8 2.8M22.4 22.4l2.8 2.8M6.8 25.2l2.8-2.8M22.4 9.6l2.8-2.8"/></g></symbol>
+<symbol id="i-partly" viewBox="0 0 32 32"><circle cx="12" cy="12" r="5" fill="currentColor" opacity=".55"/><path d="M9 25h15a5 5 0 0 0 0-10 7 7 0 0 0-13.2 2.2A4 4 0 0 0 9 25z" fill="currentColor"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 32 32"><path d="M8 24h16a6 6 0 0 0 0-12 8 8 0 0 0-15.2 2.6A4.8 4.8 0 0 0 8 24z" fill="currentColor"/></symbol>
+<symbol id="i-rain" viewBox="0 0 32 32"><path d="M8 19h16a5.5 5.5 0 0 0 0-11 7.5 7.5 0 0 0-14.3 2.4A4.4 4.4 0 0 0 8 19z" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M11 23l-1.5 4M17 23l-1.5 4M23 23l-1.5 4"/></g></symbol>
+<symbol id="i-snow" viewBox="0 0 32 32"><path d="M8 18h16a5.5 5.5 0 0 0 0-11 7.5 7.5 0 0 0-14.3 2.4A4.4 4.4 0 0 0 8 18z" fill="currentColor"/><g fill="currentColor"><circle cx="10" cy="23" r="1.6"/><circle cx="16" cy="26" r="1.6"/><circle cx="22" cy="23" r="1.6"/><circle cx="13" cy="29" r="1.3"/><circle cx="19" cy="29.5" r="1.3"/></g></symbol>
+<symbol id="i-fog" viewBox="0 0 32 32"><g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 11h22M8 16h18M5 21h22M9 26h14"/></g></symbol>
+<symbol id="i-storm" viewBox="0 0 32 32"><path d="M8 18h16a5.5 5.5 0 0 0 0-11 7.5 7.5 0 0 0-14.3 2.4A4.4 4.4 0 0 0 8 18z" fill="currentColor"/><path d="M17 19l-4 6h4l-2 5 6-8h-4l2-3z" fill="currentColor"/></symbol>
+<symbol id="i-na" viewBox="0 0 32 32"><circle cx="16" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></symbol>
+</svg>"""
 
 
-# ---------------------------------------------------------------- 템플릿
-def page(title, desc, body, path, extra_head=""):
-    canon = f"{SITE_URL}/{path}" if path else f"{SITE_URL}/"
-    depth = "../" * path.count("/")
+def icon(name, cls=""):
+    return f'<svg class="wx {cls}" aria-hidden="true"><use href="#i-{name}"/></svg>'
+
+
+def temp(v):
+    return "–" if v is None else f"{round(v)}°"
+
+
+def wx_cell(w):
+    if not w:
+        return '<span class="wxcell muted">예보 없음</span>'
+    return (f'<span class="wxcell {w["verdict"]}">{icon(w["icon"])}'
+            f'<span><b>{e(w["label"])}</b> {temp(w.get("tmax"))}/{temp(w.get("tmin"))}'
+            f'<small>강수 {w.get("pop") if w.get("pop") is not None else "–"}%</small></span></span>')
+
+
+def ai_badge(n, total):
+    dots = "".join(f'<i class="{"on" if k < n else ""}"></i>' for k in range(total))
+    return f'<span class="aib" title="AI {total}곳 중 {n}곳이 최근 4주 동안 추천"><span class="dots">{dots}</span>AI {n}/{total}</span>'
+
+
+def row(p, dist, day, total, kind, depth=""):
+    w = p["w"].get(day)
+    themes = " · ".join(THEME_NAME.get(t, t) for t in p["themes"])
+    why = ""
+    if kind == "avoid" and w:
+        why = f'<p class="why bad">AI는 추천했지만 {e(w["reason"])}</p>'
+    elif kind == "snow":
+        why = f'<p class="why snow">최근 사흘 눈 {p["recent_snow"]}cm · 주말 낮 기온 영하권</p>'
+    q = p["quotes"][0] if p.get("quotes") else None
+    quote = (f'<blockquote><p>“{e(q["text"])}”</p><cite>{e(q["model"])} · '
+             f'<a href="{e(gr_question(q["question_slug"]))}" rel="noopener">질문: {e(q["question"])}</a></cite></blockquote>'
+             if q and kind in ("avoid", "good") else "")
+    return f"""<li class="row {kind}">
+<div class="main"><a class="pname" href="{depth}{purl(p['slug'])}">{e(p['name'])}</a>
+<span class="meta">{ai_badge(p['ai_count'], total)} <span>{e(themes)}</span> <span>{round(dist)}km</span>
+<a class="src" href="{e(gr_entity(p['slug']))}" rel="noopener">GenRank.com 순위</a></span>{why}{quote}</div>
+<div class="side">{wx_cell(w)}</div></li>"""
+
+
+def page(title, desc, body, path, og_path, data_json="", depth=""):
+    canon = f"{SITE_URL}/{path}"
+    mock = META.get("mock")
+    banner = '<p class="mockbar">예시 데이터로 만든 화면입니다. 실제 수치가 아닙니다.</p>' if mock else ""
     return f"""<!doctype html>
 <html lang="ko"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{e(canon)}">
-<meta property="og:type" content="website"><meta property="og:title" content="{e(title)}">
-<meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(canon)}">
-<meta property="og:image" content="{SITE_URL}/static/og.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="{NAME}">
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{e(canon)}"><meta property="og:image" content="{SITE_URL}/{og_path}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f4f1e8">
 <link rel="icon" href="{depth}static/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
 <link rel="stylesheet" href="{depth}static/style.css">
-{extra_head}
 </head><body>
-<header class="top"><a class="logo" href="{depth}index.html">🔮 {NAME}</a>
-<nav><a href="{depth}index.html#quiz">퀴즈</a><a href="{depth}index.html#split">엇갈린 추천</a><a href="{depth}about.html">만든 방법</a></nav></header>
-<main>{MOCK_BANNER}{body}</main>
-<footer><p>출처: {SOURCE} · AI 서비스들에 실제 추천 질문을 정기적으로 던진 결과를 재구성했습니다.</p>
-<p>데이터 기준 주: {e(BUILD_WEEK)} · 매일 자동 갱신 · <a href="{depth}about.html">방법론과 AI 사용 내역</a></p></footer>
+{ICONS}
+<header class="mast"><a class="brand" href="{depth}index.html">AI는 <em>주말 날씨</em>를 모른다</a>
+<nav><a href="{depth}t/mountain.html">산</a><a href="{depth}t/beach.html">바다</a><a href="{depth}t/island.html">섬</a><a href="{depth}about.html">만든 방법</a></nav></header>
+{banner}<main id="top">{body}</main>
+<footer><p>AI 추천: <a href="{GR}" rel="noopener">GenRank.com</a>이 AI 서비스 {len(META.get("models", [])) or 6}곳({e(", ".join(META.get("models", [])))})에 매주 같은 질문을 해 모은 답 · {e(str(META.get("week") or ""))} 주 측정</p>
+<p>날씨: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> 예보 · {e(BUILT)} 기준 · 위치: <a href="https://www.wikidata.org" rel="noopener">Wikidata</a></p>
+<p>출처: GenRank.com · <a href="https://github.com/CHKIm9955/aisokmaeum" rel="noopener">소스 코드</a> · <a href="{depth}about.html">방법과 AI 사용 내역</a></p></footer>
+{data_json}
 <script src="{depth}static/app.js" defer></script>
 </body></html>"""
 
 
-def pct(r):
-    return "–" if r is None else f"{round(r * 100)}%"
-
-
-def heat(r):
-    if r is None:
-        return 'class="na"'
-    cls = 'hi' if r >= 0.6 else 'lo'
-    return f'class="{cls}" style="--v:{r:.3f}"'
-
-
-def move(b):
-    if not b["prev"] or not b["rank"]:
-        return '<span class="mv new">NEW</span>'
-    d = b["prev"] - b["rank"]
-    if d > 0:
-        return f'<span class="mv up">▲{d}</span>'
-    if d < 0:
-        return f'<span class="mv down">▼{-d}</span>'
-    return '<span class="mv same">–</span>'
-
-
-def verdict(c):
-    n = len(c["models"])
-    if c["agree_top"] == n:
-        return f"AI {n}종 <b>만장일치</b>"
-    if c["agree_top"] >= n / 2:
-        return f"AI {n}종 중 <b>{c['agree_top']}종</b>이 같은 1픽"
-    return f"AI들 의견이 <b>크게 엇갈림</b> ({c['agree_top']}/{n}만 1위에 동의)"
-
-
-def category_page(c):
-    head_cells = "".join(f"<th>{e(m)}</th>" for m in c["models"])
-    rows = []
-    for b in c["brands"]:
-        cells = "".join(f"<td {heat(r)}>{pct(r)}</td>" for r in b["rates"])
-        rows.append(f'<tr><th class="b"><span class="rk">{b["rank"]}</span>{e(b["name"])} {move(b)}</th>'
-                    f'{cells}<td class="agree">{b["fans"]}/{len(c["models"])}</td></tr>')
-    favs = "".join(f'<li><b>{e(f["model"])}</b> → {e(f["brand"])} <small>({pct(f["rate"])})</small></li>'
-                   for f in c["favs"])
-    solos = "".join(f'<li><b>{e(s["brand"])}</b>: {e(s["model"])}는 {pct(s["rate"])} 추천, '
-                    f'나머지 AI는 보통 {pct(s["others"])}</li>' for s in c["solos"]) \
-        or "<li>한 AI만 유난히 미는 브랜드는 없었습니다.</li>"
-    quiz = json.dumps(quiz_item(c), ensure_ascii=False).replace("</", "<\\/")
-    top = c["brands"][0]["name"]
-    desc = (f"{c['name']} 추천을 AI {len(c['models'])}종에게 물었더니 1위는 {top}. "
-            f"AI별 추천 비율, AI마다 다른 1픽, 한 AI만 미는 브랜드까지 한눈에.")
-    ld = json.dumps({"@context": "https://schema.org", "@type": "Dataset",
-                     "name": f"{c['name']} AI 추천 비교", "description": desc,
-                     "creator": {"@type": "Organization", "name": "GenRank.com", "url": "https://www.genrank.com"},
-                     "temporalCoverage": f"{c['window'].get('from_week', '')}/{c['window'].get('to_week', '')}"},
-                    ensure_ascii=False).replace("</", "<\\/")
+# ------------------------------------------------------------------ 페이지
+def index_page(places, sat, sun):
+    total = len(META.get("models", [])) or 6
+    origin = ORIGINS["서울"]
+    good, avoid, snow, indoor = pick(places, origin, "sat", "all", "day")
+    lis = lambda rows, kind: "".join(row(p, d, "sat", total, kind) for p, d in rows)  # noqa: E731
+    n_korea = sum(1 for p in places if p.get("korea") and p["w"])
+    opts = "".join(f'<option value="{e(c)}"{" selected" if c == "서울" else ""}>{e(c)}</option>' for c in ORIGINS)
+    theme_btns = '<button type="button" class="chip on" data-theme="all" aria-pressed="true">전체</button>' + "".join(
+        f'<button type="button" class="chip" data-theme="{t}" aria-pressed="false">{e(n)}</button>'
+        for t, n in THEME_NAME.items() if t != "indoor")
+    range_opts = "".join(f'<option value="{k}"{" selected" if k == "day" else ""}>{e(v[0])}</option>' for k, v in RANGES.items())
+    data = json.dumps({"week": META.get("week"), "built": BUILT, "total": total,
+                       "sat": ko_day(sat), "sun": ko_day(sun), "satISO": sat.isoformat(), "sunISO": sun.isoformat(),
+                       "origins": ORIGINS, "ranges": {k: v[1] for k, v in RANGES.items()},
+                       "themes": THEME_NAME, "places": [compact(p) for p in places if p.get("korea") and p["w"]]},
+                      ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     body = f"""
-<section class="hero small"><p class="eyebrow">카테고리</p><h1>{e(c['name'])}: AI들은 어디를 추천할까?</h1>
-<p class="verdict">{verdict(c)}</p></section>
-<section class="card quiz" data-quiz='{e(quiz)}'><h2>먼저 맞혀 보세요</h2><div class="quiz-body"></div></section>
-<section class="card"><h2>AI별 추천 비율</h2>
-<p class="hint">각 칸은 그 AI에게 이 분야 추천 질문을 했을 때 해당 브랜드를 언급한 비율입니다. 진할수록 자주 추천.</p>
-<div class="tbl"><table class="heat"><thead><tr><th>브랜드 (순위·변동)</th>{head_cells}<th>절반 이상 추천한 AI</th></tr></thead>
-<tbody>{''.join(rows)}</tbody></table></div></section>
-<div class="grid2">
-<section class="card"><h2>AI마다 다른 1픽</h2><ul class="list">{favs}</ul></section>
-<section class="card"><h2>한 AI만 유난히 미는 브랜드</h2><ul class="list">{solos}</ul></section>
+<section class="lead">
+<p class="kicker">{e(ko_day(sat))}–{e(ko_day(sun))} 주말판 · AI 답 {e(str(META.get("week")))} 주 측정</p>
+<h1>AI 6곳이 추천한 산·바다·섬·명소 {n_korea}곳에 <br class="br">이번 주말 예보를 붙였습니다</h1>
+<p class="sub">AI에게 “주말에 갈 만한 산”을 물으면 날씨는 빼고 답합니다. 출발지와 날만 고르면, 추천은 받았지만 이번 주말엔 비·눈·강풍인 곳을 걸러 드려요.</p>
+</section>
+<form class="controls" id="controls" aria-label="조건 고르기" onsubmit="return false">
+<label>출발<select id="origin">{opts}</select></label>
+<button type="button" id="geo" class="ghost">내 위치</button>
+<div class="seg" role="group" aria-label="날"><button type="button" class="on" data-day="sat" aria-pressed="true">토 {e(ko_day(sat))}</button><button type="button" data-day="sun" aria-pressed="false">일 {e(ko_day(sun))}</button></div>
+<label>거리<select id="range">{range_opts}</select></label>
+<div class="chips" role="group" aria-label="테마">{theme_btns}</div>
+<p class="status" id="status" role="status" aria-live="polite"></p>
+</form>
+<div id="results" aria-live="polite">
+<section class="block"><h2 id="h-good">서울에서 토요일에 가기 좋은 곳</h2><p class="hint">AI 여러 곳이 추천했고 예보도 괜찮은 순서</p>
+<ol class="rows" id="good">{lis(good, "good") or '<li class="empty">조건에 맞는 곳이 없어요. 거리를 넓혀 보세요.</li>'}</ol></section>
+<section class="block"><h2>AI는 추천했지만 이번엔 피하세요</h2><p class="hint">AI 2곳 이상이 추천했지만 그날 예보가 나쁜 곳. 이유와 AI 답 원문</p>
+<ol class="rows" id="avoid">{lis(avoid, "avoid") or '<li class="empty">이번 주말엔 피할 곳이 없어요.</li>'}</ol></section>
+<section class="block"><h2>지금 가면 눈꽃이 남아 있을 곳</h2><p class="hint">최근 사흘 눈 1cm 이상, 주말 낮에도 영하권</p>
+<ol class="rows" id="snow">{lis(snow, "snow") or '<li class="empty">이번 주엔 눈 소식이 있는 곳이 없어요.</li>'}</ol></section>
+<section class="block"><h2>비·눈 오면 대신: AI가 추천한 실내 명소</h2>
+<ol class="rows" id="indoor">{lis(indoor, "indoor") or '<li class="empty">가까운 실내 명소가 없어요.</li>'}</ol></section>
 </div>
-<section class="card share"><button class="btn" data-share="{e(c['name'])} 추천, AI들은 {e(top)}를 골랐다">결과 공유하기</button>
-<a class="btn ghost" href="https://www.genrank.com" target="_blank" rel="noopener">GenRank.com에서 원본 보기</a></section>
-"""
-    return page(f"{c['name']} 추천, AI 6종의 속마음 | {NAME}", desc, body, f"c/{c['key']}.html",
-                f'<script type="application/ld+json">{ld}</script>')
+<section class="block remind"><h2>금요일 저녁마다 이 판을 받아 보세요</h2>
+<p>매주 금요일 오후 8시, 휴대폰 캘린더에 이 페이지 링크가 담긴 알림을 넣어 둡니다. 예보와 AI 답은 매일 아침 6시에 새로 읽습니다.</p>
+<button type="button" class="btn" id="remind">캘린더에 금요일 알림 넣기</button></section>
+<section class="block"><h2>질문별로 보기</h2><ul class="qlist">{question_links(places)}</ul></section>
+<script type="application/json" id="data">{data}</script>"""
+    return page(f"{NAME}: AI 추천 여행지 × 이번 주말 예보",
+                f"AI 6곳이 추천한 국내 산·바다·섬·명소에 {ko_day(sat)}·{ko_day(sun)} 예보와 거리를 붙였습니다. "
+                f"추천은 받았지만 이번 주말 비·눈 오는 곳을 걸러 드려요.",
+                body, "", "og/index.png")
 
 
-def quiz_item(c):
-    top = c["brands"][:8]
-    if len(top) < 4:
-        return None
-    return {"key": c["key"], "cat": c["name"], "models": c["models"],
-            "brands": [{"name": b["name"], "mean": round(b["mean"], 3),
-                        "rates": [None if r is None else round(r, 3) for r in b["rates"]]}
-                       for b in top],
-            "solo": c["solos"][0] if c["solos"] else None}
+def question_links(places, depth=""):
+    seen = {}
+    for p in places:
+        for q in p["questions"]:
+            seen.setdefault(q["slug"], [q["text"], 0])
+            seen[q["slug"]][1] += 1
+    items = sorted(seen.items(), key=lambda kv: -kv[1][1])
+    return "".join(f'<li><a href="{depth}{qurl(s)}">{e(t)}</a> <small>{n}곳</small></li>' for s, (t, n) in items)
 
 
-def index_page(cats):
-    def n_picks(c):
-        return len(set(f["brand"] for f in c["favs"]))
-    # 엇갈림: AI별 1픽이 여러 갈래인 분야를 우선, 같으면 추천 비율 편차가 큰 순
-    split = sorted((c for c in cats if n_picks(c) >= 2),
-                   key=lambda c: (n_picks(c), c["disagreement"]), reverse=True)[:8]
-    unanimous = sorted((c for c in cats if n_picks(c) == 1 and c["agree_top"] == len(c["models"])),
-                       key=lambda c: c["brands"][0]["mean"], reverse=True)[:8]
-
-    def li(c, note):
-        return (f'<li><a href="c/{e(c["key"])}.html"><b>{e(c["name"])}</b>'
-                f'<span>{note}</span></a></li>')
-    split_html = "".join(li(c, f'AI별 1픽이 {n_picks(c)}갈래') for c in split)
-    una_html = "".join(li(c, f'모두 {e(c["brands"][0]["name"])}') for c in unanimous) \
-        or "<li>이번 주에는 만장일치 카테고리가 없습니다.</li>"
-    all_html = "".join(f'<a class="chip" href="c/{e(c["key"])}.html">{e(c["name"])}</a>'
-                       for c in sorted(cats, key=lambda c: c["name"]))
-    pool = json.dumps([q for q in (quiz_item(c) for c in cats) if q], ensure_ascii=False).replace("</", "<\\/")
-    n_models = len(cats[0]["models"]) if cats else 6
-    desc = (f"ChatGPT·Gemini 등 AI {n_models}종에게 실제로 추천을 물은 데이터로 만든 퀴즈와 비교표. "
-            f"{len(cats)}개 분야에서 AI들이 어디를 추천하고 어디서 엇갈리는지 확인하세요.")
+def place_page(p, sat, sun):
+    total = len(META.get("models", [])) or 6
+    themes = " · ".join(THEME_NAME.get(t, t) for t in p["themes"])
+    strip = "".join(
+        f'<li class="{judge(d, wants_snow=p.get("snow_question", False), indoor="indoor" in p["themes"])["verdict"]}">'
+        f'<b>{e(ko_day(date.fromisoformat(d["date"])))}</b>{icon(judge(d)["icon"])}'
+        f'<span>{temp(d.get("tmax"))}/{temp(d.get("tmin"))}</span><small>{d.get("pop") if d.get("pop") is not None else "–"}%</small></li>'
+        for d in p["days_list"]) or '<li class="muted">국외 장소이거나 위치를 찾지 못해 예보가 없습니다.</li>'
+    models_tbl = "".join(
+        f'<tr><th>{e(m)}</th><td>{v["mentions"]}/{v["trials"]}</td><td><span class="bar"><i style="width:{0 if not v["trials"] else round(100 * v["mentions"] / v["trials"])}%"></i></span></td></tr>'
+        for m, v in sorted(p["models"].items(), key=lambda kv: -kv[1]["mentions"]))
+    qs = "".join(f'<li><a href="../{qurl(q["slug"])}">{e(q["text"])}</a> <small>{e(", ".join(q["models"]))}</small> '
+                 f'<a class="src" href="{e(gr_question(q["slug"]))}" rel="noopener">GenRank.com</a></li>' for q in p["questions"])
+    quotes = "".join(f'<blockquote><p>“{e(q["text"])}”</p><cite>{e(q["model"])} · {e(q["question"])} · {e(str(q.get("week") or ""))} 주</cite></blockquote>'
+                     for q in p.get("quotes", [])) or '<p class="muted">이번 주 답에서 이 장소가 나온 문장을 찾지 못했습니다.</p>'
+    verdicts = "".join(f'<div class="vd {p["w"][k]["verdict"]}"><b>{"토" if k == "sat" else "일"} {e(ko_day(d))}</b>{wx_cell(p["w"][k])}<span>{e(p["w"][k]["reason"])}</span></div>'
+                       for k, d in (("sat", sat), ("sun", sun)) if k in p["w"])
+    actions = ""
+    if p.get("korea"):
+        actions = (f'<div class="acts" data-place="{e(p["name"])}" data-lat="{p["lat"]}" data-lng="{p["lng"]}">'
+                   f'<a class="btn" href="https://map.kakao.com/link/to/{urllib.parse.quote(p["name"])},{p["lat"]},{p["lng"]}" rel="noopener">카카오맵 길찾기</a>'
+                   f'<button type="button" class="btn ghost" data-act="ics" data-date="{sat.isoformat()}">토요일 일정 넣기</button>'
+                   f'<button type="button" class="btn ghost" data-act="share">친구에게 보내기</button></div>')
     body = f"""
-<section class="hero"><p class="eyebrow">AI 추천 데이터 놀이터</p><h1>{TAGLINE}</h1>
-<p>사람들이 AI에게 “어디가 좋아?”라고 묻는 시대. {len(cats)}개 분야에서 AI {n_models}종의 대답을 비교했습니다.</p>
-<a class="btn" href="#quiz">5문제 퀴즈 시작</a></section>
-<section id="quiz" class="card quiz big" data-pool='{e(pool)}'><h2>AI 속마음 퀴즈</h2><div class="quiz-body"></div></section>
-<div class="grid2">
-<section id="split" class="card"><h2>🤯 AI들이 가장 엇갈린 분야</h2><ul class="rank-list">{split_html}</ul></section>
-<section class="card"><h2>🤝 AI들이 만장일치인 분야</h2><ul class="rank-list">{una_html}</ul></section>
-</div>
-<section class="card"><h2>전체 분야</h2><div class="chips">{all_html}</div></section>
-"""
-    ld = json.dumps({"@context": "https://schema.org", "@type": "WebSite", "name": NAME,
-                     "url": SITE_URL + "/", "description": desc}, ensure_ascii=False)
-    return page(f"{NAME}: {TAGLINE}", desc, body, "",
-                f'<script type="application/ld+json">{ld}</script>')
+<nav class="crumb"><a href="../index.html">주말판</a> › {e(themes)}</nav>
+<section class="lead"><p class="kicker">{e(themes)} · {ai_badge(p["ai_count"], total)}</p>
+<h1>{e(p["name"])}</h1>
+<p class="sub">AI {total}곳 중 {p["ai_count"]}곳이 최근 4주 동안 추천한 곳입니다. 이번 주말 예보는 아래와 같아요.</p></section>
+<section class="block verdicts">{verdicts or '<p class="muted">이번 주말 예보가 없습니다.</p>'}</section>
+{actions}
+<section class="block"><h2>8일 예보</h2><ol class="strip">{strip}</ol></section>
+<section class="block"><h2>AI가 이렇게 말했습니다</h2>{quotes}</section>
+<section class="block"><h2>어느 AI가 몇 번 추천했나 <small>최근 4주, 추천 횟수/질문 횟수</small></h2><table class="mt">{models_tbl}</table></section>
+<section class="block"><h2>이 곳이 나온 질문</h2><ul class="qlist">{qs}</ul></section>
+<p class="srcline">원본: <a href="{e(gr_entity(p["slug"]))}" rel="noopener">GenRank.com {e(p["name"])} 페이지</a>
+{f'· 위치 <a href="https://www.wikidata.org/wiki/{e(p["wikidata"])}" rel="noopener">Wikidata</a>' if p.get("wikidata") else ""}</p>"""
+    wsum = " / ".join(f'{"토" if k == "sat" else "일"} {p["w"][k]["label"]}' for k in ("sat", "sun") if k in p["w"])
+    desc = f"{p['name']}: AI {total}곳 중 {p['ai_count']}곳이 추천. 이번 주말 예보 {wsum or '없음'}. AI 답 원문과 8일 예보."
+    return page(f"{p['name']} 이번 주말 날씨와 AI 추천 | {NAME}", desc, body, purl(p["slug"]),
+                f"og/p/{urllib.parse.quote(fname(p['slug']))}.png", depth="../")
+
+
+def question_page(slug, text, places, sat):
+    total = len(META.get("models", [])) or 6
+    named = [p for p in places if any(q["slug"] == slug for q in p["questions"])]
+    named.sort(key=lambda p: -len(next(q for q in p["questions"] if q["slug"] == slug)["models"]))
+    rows = "".join(
+        f'<tr><th><a href="../{purl(p["slug"])}">{e(p["name"])}</a></th>'
+        f'<td>{e(", ".join(next(q for q in p["questions"] if q["slug"] == slug)["models"]))}</td>'
+        f'<td>{wx_cell(p["w"].get("sat"))}</td><td>{wx_cell(p["w"].get("sun"))}</td></tr>' for p in named)
+    bad = [p for p in named if p["w"].get("sat", {}).get("verdict") == "bad" or p["w"].get("sun", {}).get("verdict") == "bad"]
+    lead = (f"이번 주 AI들이 이 질문에 답하며 부른 {len(named)}곳 중 {len(bad)}곳은 이번 주말 예보가 나쁩니다."
+            if named else "이번 주 답에서 국내 장소를 찾지 못했습니다.")
+    body = f"""
+<nav class="crumb"><a href="../index.html">주말판</a> › 질문</nav>
+<section class="lead"><p class="kicker">AI {total}곳에 매주 묻는 질문</p><h1>“{e(text)}”</h1><p class="sub">{e(lead)}</p></section>
+<section class="block"><div class="tbl"><table class="qt"><thead><tr><th>장소</th><th>이번 주 이 곳을 부른 AI</th><th>토 {e(ko_day(sat))}</th><th>일</th></tr></thead><tbody>{rows}</tbody></table></div></section>
+<p class="srcline">원본: <a href="{e(gr_question(slug))}" rel="noopener">GenRank.com 질문 페이지</a> · AI 답 {e(str(META.get("week")))} 주 측정</p>"""
+    return page(f"“{text}” AI 답과 이번 주말 날씨 | {NAME}", lead, body, qurl(slug),
+                f"og/q/{urllib.parse.quote(fname(slug))}.png", depth="../")
+
+
+def theme_page(theme, places):
+    total = len(META.get("models", [])) or 6
+    name = THEME_NAME[theme]
+    items = sorted((p for p in places if theme in p["themes"] and p.get("korea") and p["w"]), key=lambda p: -p["ai_count"])
+    lis = "".join(f'<tr><th><a href="../{purl(p["slug"])}">{e(p["name"])}</a></th><td>{ai_badge(p["ai_count"], total)}</td>'
+                  f'<td>{wx_cell(p["w"].get("sat"))}</td><td>{wx_cell(p["w"].get("sun"))}</td></tr>' for p in items)
+    cat = (META.get("category_of") or {}).get(theme, "")
+    body = f"""
+<nav class="crumb"><a href="../index.html">주말판</a> › {e(name)}</nav>
+<section class="lead"><h1>AI가 추천한 {e(name)} {len(items)}곳, 이번 주말 날씨</h1>
+<p class="sub">AI 추천 수가 많은 순서. 이름을 누르면 AI 답 원문과 8일 예보.</p></section>
+<section class="block"><div class="tbl"><table class="qt"><thead><tr><th>{e(name)}</th><th>추천한 AI</th><th>토</th><th>일</th></tr></thead><tbody>{lis}</tbody></table></div></section>
+<p class="srcline">원본: <a href="{e(gr_category(cat))}" rel="noopener">GenRank.com {e(name)} 순위</a></p>"""
+    return page(f"AI 추천 {name} 이번 주말 날씨 | {NAME}", f"AI 6곳이 추천한 {name} {len(items)}곳의 이번 주말 예보.",
+                body, f"t/{theme}.html", f"og/t/{theme}.png", depth="../")
 
 
 def about_page():
     body = f"""
-<section class="hero small"><h1>만든 방법</h1></section>
-<section class="card prose">
+<section class="lead"><h1>만든 방법</h1></section>
+<section class="block prose">
+<h2>누구를 위한 서비스인가</h2>
+<p>금요일 밤, 주말에 어디 갈지 AI에게 물어보려던 사람. AI는 “설악산 눈꽃 산행”을 추천하지만 그 주말 설악산에 비가 오는지는 말해 주지 않습니다. 이 서비스는 AI가 매주 추천하는 장소 목록에 그 주말 예보와 출발지 거리를 붙여, 갈 곳과 피할 곳을 나눕니다.</p>
 <h2>데이터</h2>
-<p>모든 숫자는 {SOURCE} API에서 가져옵니다. GenRank.com은 사람들이 실제로 묻는 추천 질문을 여러 AI 서비스에 정기적으로 던지고, 답변에 나온 브랜드를 집계합니다.</p>
-<ul><li><b>AI별 추천 비율</b> = 해당 AI가 그 분야 질문에 답할 때 브랜드를 언급한 횟수 ÷ 질문 시도 횟수 (최근 4주 창)</li>
-<li><b>AI 1픽</b> = 그 AI가 가장 자주 언급한 브랜드</li>
-<li><b>엇갈림 지수</b> = 상위 6개 브랜드의 AI 간 추천 비율 표준편차 평균. 높을수록 AI마다 말이 다릅니다.</li>
-<li><b>한 AI만 미는 브랜드</b> = 한 AI는 50% 이상 추천하는데 나머지 AI의 중앙값은 그보다 35%p 이상 낮은 경우</li></ul>
-<p>순위와 변동(▲▼)은 GenRank.com 주간 순위를 그대로 씁니다. 데이터는 매일 자동으로 갱신됩니다.</p>
+<ul>
+<li><b>AI 추천</b>: <a href="{GR}" rel="noopener">GenRank.com</a> API. 장소 분야(산, 해변, 섬, 국립공원, 관광 명소, 유네스코 유산, 박물관·문화 명소)의 질문 목록과 질문별 AI 답 원문, 답에 나온 장소, 최근 4주 AI별 추천 횟수.
+<br>쓴 경로: <code>/runs</code>, <code>/models</code>, <code>/categories/{{key}}/questions</code>, <code>/categories/{{key}}/rankings</code>, <code>/questions/results</code></li>
+<li><b>위치</b>: 장소 이름으로 Wikidata를 검색해 좌표(P625)를 얻습니다. 좌표가 없거나 국외면 예보를 붙이지 않습니다.</li>
+<li><b>날씨</b>: Open-Meteo 일별 예보(날씨 코드, 강수확률, 최고·최저 기온, 최대 풍속, 적설)와 지난 3일 적설.</li>
+</ul>
+<h2>판정 규칙</h2>
+<ul>
+<li><b>가기 좋음 / 애매 / 피하세요</b>: 날씨 코드(맑음 1.0 ~ 비 0.15 ~ 뇌우 0)에 강수확률을 곱해 깎고, 바람 45km/h 이상, 최저 −12° 이하이면 더 깎습니다. 0.7 이상 좋음, 0.4 미만 피하세요. 눈꽃·겨울 질문에 나온 산은 눈 예보를 감점하지 않습니다.</li>
+<li><b>눈꽃이 남아 있을 곳</b>: 지난 사흘 적설 1cm 이상이고 주말 낮 최고기온 2° 이하.</li>
+<li><b>AI n/6</b>: 최근 4주 동안 그 AI가 한 번이라도 이 장소를 답에 넣었으면 1로 셉니다.</li>
+</ul>
+<p>AI 답은 매주 일요일 측정되고, 이 사이트는 매일 오전 6시(KST)에 GenRank.com 응답과 예보를 다시 읽어 새로 만듭니다.</p>
 <h2>AI 사용 내역</h2>
-<p>이 사이트의 코드와 문구 초안은 Anthropic의 Claude(AI 코딩 도구)로 작성했고, 기획 방향과 검수·배포는 제작자가 했습니다. 브랜드 순위 데이터 자체는 GenRank.com이 수집한 것입니다.</p>
+<p>코드와 화면 문구 초안은 Anthropic의 Claude(Claude Code)로 작성했습니다. 기획 방향 결정과 검수, 배포는 제작자가 했습니다. 글꼴은 Pretendard(SIL OFL), 공유 그림은 Noto Sans CJK(SIL OFL)를 씁니다.</p>
 <h2>한계</h2>
-<p>AI의 답변은 질문 문구, 시점, 검색 결과에 따라 달라집니다. 이 사이트는 “AI가 무엇을 추천하는가”를 보여 줄 뿐, 브랜드의 실제 품질을 평가하지 않습니다.</p>
+<p>예보는 지점 하나(장소 좌표)의 값이라 산 정상과 입구 날씨가 다를 수 있습니다. 이름이 같은 다른 장소가 검색되면 위치가 틀릴 수 있어, 장소 페이지마다 위치 출처(Wikidata) 링크를 붙였습니다.</p>
 </section>"""
-    return page(f"만든 방법 | {NAME}", "AI 속마음의 데이터 출처, 계산 방법, AI 사용 내역", body, "about.html")
+    return page(f"만든 방법 | {NAME}", "데이터 출처(GenRank.com, Open-Meteo, Wikidata), 판정 규칙, AI 사용 내역.",
+                body, "about.html", "og/index.png")
 
 
-def build():
-    global BUILD_WEEK
-    cats = load()
-    if not cats:
-        raise SystemExit("data/cat 에 데이터가 없습니다. fetch.py 또는 mock.py를 먼저 실행하세요.")
-    BUILD_WEEK = max((c["week"] or "") for c in cats) or str(date.today())
+# ------------------------------------------------------------------ 빌드
+META: dict = {}
+BUILT = ""
+
+
+def build(today: date | None = None):
+    global META, BUILT
+    raw = json.loads((ROOT / "data" / "places.json").read_text("utf-8"))
+    today = today or datetime.now(timezone(timedelta(hours=9))).date()
+    meta, places, sat, sun = prepare(raw, today)
+    META = meta
+    BUILT = meta.get("built_at", "")[:16].replace("T", " ")
     if SITE.exists():
         shutil.rmtree(SITE)
-    (SITE / "c").mkdir(parents=True)
+    for d in ("p", "q", "t", "og/p", "og/q", "og/t", "data"):
+        (SITE / d).mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT / "static", SITE / "static")
-    (SITE / "index.html").write_text(index_page(cats), "utf-8")
+    total = len(meta.get("models", [])) or 6
+
+    (SITE / "index.html").write_text(index_page(places, sat, sun), "utf-8")
     (SITE / "about.html").write_text(about_page(), "utf-8")
-    for c in cats:
-        (SITE / "c" / f"{c['key']}.html").write_text(category_page(c), "utf-8")
-    urls = [f"{SITE_URL}/", f"{SITE_URL}/about.html"] + [f"{SITE_URL}/c/{c['key']}.html" for c in cats]
+    urls = ["", "about.html"]
+    good, avoid, *_ = pick(places, ORIGINS["서울"], "sat", "all", "day")
+    og.render(SITE / "og/index.png", "이번 주말, AI 추천 여행지 날씨",
+              f"{ko_day(sat)}–{ko_day(sun)} · AI 6곳이 추천한 곳 중",
+              [(p["name"], p["w"]["sat"]["label"], p["w"]["sat"]["verdict"]) for p, _ in (good[:2] + avoid[:2])])
+
+    for p in places:
+        (SITE / "p" / f"{fname(p['slug'])}.html").write_text(place_page(p, sat, sun), "utf-8")
+        urls.append(purl(p["slug"]))
+        og.render(SITE / "og/p" / f"{fname(p['slug'])}.png", p["name"],
+                  f"AI {total}곳 중 {p['ai_count']}곳 추천 · 이번 주말 예보",
+                  [(f"{'토' if k == 'sat' else '일'} {ko_day(d)}", p["w"][k]["label"], p["w"][k]["verdict"])
+                   for k, d in (("sat", sat), ("sun", sun)) if k in p["w"]])
+    qs = {}
+    for t in meta.get("themes", []):
+        for q in t.get("questions", []):
+            qs[q["slug"]] = q["text"]
+    for p in places:
+        for q in p["questions"]:
+            qs.setdefault(q["slug"], q["text"])
+    for slug, text in qs.items():
+        if not any(any(q["slug"] == slug for q in p["questions"]) for p in places):
+            continue
+        (SITE / "q" / f"{fname(slug)}.html").write_text(question_page(slug, text, places, sat), "utf-8")
+        urls.append(qurl(slug))
+        og.render(SITE / "og/q" / f"{fname(slug)}.png", f"“{text}”", "AI 답에 나온 곳의 이번 주말 날씨", [])
+    for t in THEME_NAME:
+        (SITE / "t" / f"{t}.html").write_text(theme_page(t, places), "utf-8")
+        urls.append(f"t/{t}.html")
+        og.render(SITE / "og/t" / f"{t}.png", f"AI 추천 {THEME_NAME[t]}", "이번 주말 날씨와 함께", [])
+
+    lastmod = today.isoformat()
     (SITE / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-        + "".join(f"<url><loc>{e(u)}</loc><lastmod>{date.today()}</lastmod></url>" for u in urls)
+        + "".join(f"<url><loc>{e(SITE_URL + '/' + u)}</loc><lastmod>{lastmod}</lastmod></url>" for u in urls)
         + "</urlset>\n", "utf-8")
     (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n", "utf-8")
     (SITE / ".nojekyll").write_text("", "utf-8")
-    # 원본 응답 일부를 출처와 함께 공개 (재사용·검증용)
-    (SITE / "data").mkdir(exist_ok=True)
-    shutil.copy(DATA / "categories.json", SITE / "data" / "categories.json")
-    print(f"built {len(cats)} categories → {SITE}")
+    (SITE / "404.html").write_text(page(f"찾는 페이지가 없어요 | {NAME}", "페이지를 찾지 못했습니다.",
+                                        '<section class="lead"><h1>찾는 장소 페이지가 없어요</h1><p class="sub">이번 주 AI 답에서 빠진 곳일 수 있어요. <a href="index.html">주말판으로 돌아가기</a></p></section>',
+                                        "404.html", "og/index.png"), "utf-8")
+    shutil.copy(ROOT / "data" / "places.json", SITE / "data" / "places.json")
+    print(f"pages: {len(urls)} (places {len(places)}, questions {len(qs)})")
 
 
-BUILD_WEEK = ""
-MOCK_BANNER = ('<p class="mock">⚠️ 개발용 예시 데이터로 만든 화면입니다. 실제 수치가 아닙니다.</p>'
-               if (DATA / "MOCK").exists() else "")
 if __name__ == "__main__":
     build()

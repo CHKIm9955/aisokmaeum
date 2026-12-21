@@ -1,71 +1,80 @@
-"""API 키 없이 화면을 개발·테스트하기 위한 가짜 데이터 생성기.
+"""API 키·인터넷 없이 화면을 만들어 보기 위한 예시 data/places.json 생성기.
 
-실제 배포에서는 쓰지 않는다 (fetch.py 결과가 있으면 build.py가 그걸 쓴다).
+실제 배포에서는 쓰지 않는다. 만든 화면에는 '예시 데이터' 띠가 붙는다.
 """
 import json
 import random
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parent.parent / "data"
-random.seed(7)
-
-MODELS = [("m/chatgpt", "ChatGPT"), ("m/gemini", "Gemini"), ("m/claude", "Claude"),
-          ("m/perplexity", "Perplexity"), ("m/copilot", "Copilot"), ("m/clova", "CLOVA X")]
-
-CATS = {
-    "food-chicken": ("치킨 프랜차이즈", ["교촌치킨", "BBQ", "bhc", "굽네치킨", "푸라닭", "처갓집양념치킨", "네네치킨", "60계치킨"]),
-    "tech-laptop": ("노트북", ["LG 그램", "삼성 갤럭시북", "맥북 에어", "레노버 씽크패드", "ASUS 젠북", "HP 파빌리온", "델 XPS"]),
-    "app-delivery": ("배달 앱", ["배달의민족", "쿠팡이츠", "요기요", "땡겨요", "위메프오"]),
-    "finance-card": ("신용카드", ["현대카드", "신한카드", "삼성카드", "KB국민카드", "롯데카드", "하나카드", "우리카드"]),
-    "beauty-sunscreen": ("선크림", ["라운드랩", "닥터지", "아누아", "토리든", "비오레", "라로슈포제", "이니스프리"]),
-    "travel-ota": ("여행 예약 앱", ["야놀자", "여기어때", "아고다", "부킹닷컴", "트립닷컴", "에어비앤비"]),
-    "edu-english": ("영어 회화 앱", ["스픽", "듀오링고", "케이크", "말해보카", "링글", "캠블리"]),
-    "coffee-chain": ("커피 프랜차이즈", ["스타벅스", "메가MGC커피", "컴포즈커피", "투썸플레이스", "이디야", "빽다방", "폴바셋"]),
+ROOT = Path(__file__).resolve().parent.parent
+random.seed(3)
+MODELS = ["ChatGPT", "네이버 AI 브리핑", "네이버 AI탭", "Claude", "Gemini", "구글 AI 개요"]
+PLACES = [
+    ("설악산", "mountain", 38.1194, 128.4656), ("한라산", "mountain", 33.3617, 126.5292),
+    ("북한산", "mountain", 37.6586, 126.9779), ("덕유산", "mountain", 35.8600, 127.7461),
+    ("아차산", "mountain", 37.5703, 127.1036), ("지리산", "mountain", 35.3369, 127.7306),
+    ("태백산", "mountain", 37.0956, 128.9150), ("소백산", "mountain", 36.9572, 128.4847),
+    ("해운대 해수욕장", "beach", 35.1587, 129.1604), ("경포해변", "beach", 37.8055, 128.9083),
+    ("협재 해수욕장", "beach", 33.3940, 126.2397), ("을왕리 해수욕장", "beach", 37.4471, 126.3726),
+    ("울릉도", "island", 37.4844, 130.9057), ("남이섬", "island", 37.7913, 127.5256),
+    ("거제도", "island", 34.8806, 128.6211), ("N서울타워", "sight", 37.5512, 126.9883),
+    ("경복궁", "sight", 37.5796, 126.9770), ("감천문화마을", "sight", 35.0975, 129.0106),
+    ("국립중앙박물관", "indoor", 37.5240, 126.9803), ("국립현대미술관 서울", "indoor", 37.5787, 126.9800),
+    ("부산현대미술관", "indoor", 35.1092, 128.9420), ("옐로스톤 국립공원", "park", 44.6, -110.5),
+]
+QS = {
+    "mountain": [("winter-snow-mountains", "겨울 눈꽃 산행하기 좋은 산 어디야?"),
+                 ("mountains-hiking-ko", "등산하기 가장 좋은 산은 어디인가?")],
+    "beach": [("beaches-winter-ko", "겨울 바다 보러 가기 좋은 해변 추천해 줘")],
+    "island": [("islands-weekend-ko", "주말에 다녀오기 좋은 섬 추천해 줘")],
+    "sight": [("attractions-seoul-ko", "서울 관광 명소 추천해 줘")],
+    "indoor": [("museums-best-ko", "가볼 만한 박물관 추천해 줘")],
+    "park": [("parks-world-ko", "세계에서 가장 아름다운 국립공원은?")],
 }
 
 
 def main():
-    DATA.mkdir(exist_ok=True)
-    (DATA / "cat").mkdir(exist_ok=True)
-    (DATA / "models.json").write_text(json.dumps({"models": [
-        {"model_id": m, "name": n, "provider": "", "weight": 1, "web_search": True}
-        for m, n in MODELS]}, ensure_ascii=False), "utf-8")
-    cats = []
-    for key, (name, brands) in CATS.items():
-        cats.append({"key": key, "name_ko": name, "name_en": key, "level": 1,
-                     "geo_mode": "country", "questions": random.randint(4, 20),
-                     "brands": len(brands)})
-        base = sorted(((b, random.random() ** 0.6) for b in brands), key=lambda x: -x[1])
-        rankings = [{"id": f"e{i}", "slug": f"{key}-{i}", "name": b, "rank": i + 1,
-                     "score": round(s * 100, 1),
-                     "previous_rank": max(1, i + 1 + random.choice([-2, -1, 0, 0, 1, 2]))}
-                    for i, (b, s) in enumerate(base)]
-        rows = []
-        for i, (b, s) in enumerate(base):
-            cells = []
-            for mid, _ in MODELS:
-                trials = 24
-                bias = random.choice([0.2, 1, 1, 1, 1.8])
-                p = min(0.97, max(0.0, s * bias + random.uniform(-0.15, 0.15)))
-                cells.append({"model_id": mid, "trials": trials,
-                              "mentions": round(trials * p)})
-            t = sum(c["trials"] for c in cells)
-            m = sum(c["mentions"] for c in cells)
-            rows.append({"id": f"e{i}", "slug": f"{key}-{i}", "name": b, "rank": i + 1,
-                         "pinned": False, "cells": cells,
-                         "total": {"trials": t, "mentions": m}})
-        cat = {"key": key, "name_ko": name, "name_en": key, "level": 1, "geo_mode": "country"}
-        (DATA / "cat" / f"{key}.json").write_text(json.dumps({
-            "rankings": {"category": cat, "week_start": "2026-12-14",
-                         "previous_week": "2026-12-07", "rankings": rankings},
-            "matrix": {"category": cat,
-                       "window": {"from_week": "2026-11-23", "to_week": "2026-12-14"},
-                       "surfaces": [{"model_id": m, "name": n, "role": "scored", "weight": 1}
-                                    for m, n in MODELS],
-                       "rows": rows}}, ensure_ascii=False), "utf-8")
-    (DATA / "categories.json").write_text(json.dumps({"categories": cats}, ensure_ascii=False), "utf-8")
-    (DATA / "MOCK").write_text("이 데이터는 개발용 가짜 데이터입니다.\n", "utf-8")
-    print("mock data:", len(cats), "categories")
+    today = date.today()
+    places = []
+    for name, theme, lat, lng in PLACES:
+        n_ai = random.randint(1, 6)
+        models = {m: {"mentions": random.randint(1, 4) if i < n_ai else 0, "trials": 4}
+                  for i, m in enumerate(random.sample(MODELS, 6))}
+        qs = [{"slug": s, "text": t, "models": [m for m, v in models.items() if v["mentions"]],
+               "snow": "눈" in t} for s, t in QS[theme]]
+        days = []
+        for k in range(-3, 8):
+            d = today + timedelta(days=k)
+            code = random.choice([0, 1, 2, 3, 3, 61, 63, 71, 73, 0])
+            snow = round(random.uniform(1, 6), 1) if code in (71, 73) else 0
+            days.append({"date": d.isoformat(), "code": code, "pop": random.choice([0, 10, 20, 60, 80]),
+                         "tmax": random.randint(-6, 8), "tmin": random.randint(-14, 0),
+                         "wind": random.randint(5, 50), "snow": snow})
+        korea = 33 <= lat <= 39
+        places.append({
+            "slug": name, "id": name, "name": name, "themes": [theme], "models": models,
+            "questions": qs, "ai_count": n_ai, "mentions": sum(v["mentions"] for v in models.values()),
+            "snow_question": any(q["snow"] for q in qs),
+            "quotes": [{"model": qs[0]["models"][0] if qs[0]["models"] else MODELS[0],
+                        "text": f"{name}은(는) 사계절 내내 많은 사람이 찾는 곳으로, 특히 이맘때 풍경이 아름답습니다.",
+                        "question": qs[0]["text"], "question_slug": qs[0]["slug"], "week": "2026-12-13"}],
+            "rank": {theme: {"rank": random.randint(1, 20), "prev": random.randint(1, 20)}},
+            "lat": lat, "lng": lng, "korea": korea, "days": days if korea else [],
+            "wikidata": "Q0"})
+    themes = [("mountain", "산", "places-travel-mountains"), ("beach", "바다", "places-travel-beaches"),
+              ("island", "섬", "places-travel-islands"), ("park", "국립공원", "places-travel-parks"),
+              ("sight", "명소", "places-travel-attractions"), ("heritage", "유산", "places-travel-unesco"),
+              ("indoor", "실내", "places-cultural")]
+    meta = {"built_at": datetime.now(timezone(timedelta(hours=9))).isoformat(timespec="minutes"),
+            "week": "2026-12-13", "models": MODELS, "mock": True,
+            "themes": [{"key": k, "name": n, "category": c,
+                        "questions": [{"slug": s, "text": t} for s, t in QS.get(k, [])]} for k, n, c in themes],
+            "category_of": {k: c for k, _, c in themes}}
+    (ROOT / "data").mkdir(exist_ok=True)
+    (ROOT / "data" / "places.json").write_text(json.dumps({"meta": meta, "places": places},
+                                                           ensure_ascii=False), "utf-8")
+    print("예시 데이터:", len(places), "곳")
 
 
 if __name__ == "__main__":

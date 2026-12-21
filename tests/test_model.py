@@ -1,0 +1,131 @@
+"""판정 규칙과 GenRank 결과 모으기를 검사한다. 실행: python -m unittest discover tests"""
+import sys
+import unittest
+from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+import model  # noqa: E402
+
+
+class WeekendTest(unittest.TestCase):
+    def test_weekday_points_to_coming_weekend(self):
+        self.assertEqual(model.weekend(date(2026, 12, 21)), (date(2026, 12, 26), date(2026, 12, 27)))
+
+    def test_saturday_and_sunday_are_this_weekend(self):
+        self.assertEqual(model.weekend(date(2026, 12, 26))[0], date(2026, 12, 26))
+        self.assertEqual(model.weekend(date(2026, 12, 27)), (date(2026, 12, 26), date(2026, 12, 27)))
+
+    def test_ko_day(self):
+        self.assertEqual(model.ko_day(date(2026, 12, 26)), "12/26(토)")
+
+
+class JudgeTest(unittest.TestCase):
+    def day(self, **kw):
+        d = {"code": 0, "pop": 0, "tmax": 5, "tmin": -2, "wind": 10, "snow": 0}
+        d.update(kw)
+        return d
+
+    def test_clear_day_is_good(self):
+        r = model.judge(self.day())
+        self.assertEqual(r["verdict"], "good")
+        self.assertEqual(r["reason"], "맑음")
+
+    def test_rain_is_bad_and_says_why(self):
+        r = model.judge(self.day(code=63, pop=90))
+        self.assertEqual(r["verdict"], "bad")
+        self.assertIn("강수확률 90%", r["reason"])
+
+    def test_problems_lead_the_reason_on_clear_days(self):
+        r = model.judge(self.day(wind=60, tmin=-15))
+        self.assertTrue(r["reason"].startswith("바람"))
+        self.assertNotIn("맑음", r["reason"])
+
+    def test_snow_is_good_news_for_snow_seekers(self):
+        plain = model.judge(self.day(code=73, pop=50))
+        seeker = model.judge(self.day(code=73, pop=50), wants_snow=True)
+        self.assertGreater(seeker["score"], plain["score"])
+
+    def test_indoor_places_barely_care(self):
+        r = model.judge(self.day(code=63, pop=90), indoor=True)
+        self.assertEqual(r["verdict"], "good")
+
+    def test_missing_forecast(self):
+        r = model.judge({"code": None})
+        self.assertEqual((r["verdict"], r["icon"]), ("meh", "na"))
+
+
+class GeoTest(unittest.TestCase):
+    def test_seoul_busan_distance(self):
+        self.assertAlmostEqual(model.km((37.5665, 126.978), (35.1796, 129.0756)), 325, delta=10)
+
+    def test_in_korea(self):
+        self.assertTrue(model.in_korea(33.36, 126.53))   # 한라산
+        self.assertFalse(model.in_korea(44.43, -110.59))  # 옐로스톤
+
+    def test_snow_view(self):
+        self.assertTrue(model.snow_view(3, 0))
+        self.assertFalse(model.snow_view(3, 8))
+        self.assertFalse(model.snow_view(0, -5))
+        self.assertFalse(model.snow_view(3, None))
+
+
+class QuoteTest(unittest.TestCase):
+    def test_picks_sentence_with_name_and_strips_markdown(self):
+        text = "추천 목록입니다.\n- **설악산**: 대청봉 눈꽃이 유명합니다. 덕유산도 좋아요."
+        self.assertEqual(model.quote_for(text, "설악산"), "설악산: 대청봉 눈꽃이 유명합니다.")
+
+    def test_long_sentence_is_cut(self):
+        q = model.quote_for("지리산 " + "가" * 200, "지리산", limit=20)
+        self.assertEqual(len(q), 20)
+        self.assertTrue(q.endswith("…"))
+
+    def test_absent_name(self):
+        self.assertIsNone(model.quote_for("아무 말", "한라산"))
+
+
+class CollectTest(unittest.TestCase):
+    RESULTS = [{
+        "question": {"slug": "q-snow", "text": "겨울 눈꽃 산행하기 좋은 산 어디야?"},
+        "week_start": "2026-12-14",
+        "models": [{"model_id": "m1", "name": "GPT"}, {"model_id": "m2", "name": "Gemini"}],
+        "entities": [{"id": 1, "slug": "seorak", "name": "설악산"}, {"id": 2, "slug": "deogyu", "name": "덕유산"}],
+        "cells_4w": {"cells": [
+            {"model_id": "m1", "entity_id": 1, "mentions": 4, "trials": 4},
+            {"model_id": "m2", "entity_id": 1, "mentions": 2, "trials": 4},
+            {"model_id": "m2", "entity_id": 2, "mentions": 0, "trials": 4},
+        ]},
+        "responses": [
+            {"model_id": "m1", "status": "ok", "response_text": "설악산은 눈꽃 명소입니다.",
+             "entities": [{"id": 1, "slug": "seorak", "name": "설악산", "role": "answer"}]},
+            {"model_id": "m2", "status": "error", "response_text": "",
+             "entities": [{"id": 2, "slug": "deogyu", "name": "덕유산", "role": "answer"}]},
+        ],
+    }, {
+        "question": {"slug": "q-other", "text": "다른 테마"},
+        "models": [], "entities": [], "responses": [],
+    }]
+
+    def test_collects_per_place(self):
+        places = model.collect_places(self.RESULTS, {"q-snow": "mountain"})
+        s = places["seorak"]
+        self.assertEqual(s["ai_count"], 2)
+        self.assertEqual(s["mentions"], 6)
+        self.assertTrue(s["snow_question"])
+        self.assertEqual(s["themes"], ["mountain"])
+        self.assertEqual(s["quotes"][0]["model"], "GPT")
+        self.assertEqual(s["quotes"][0]["week"], "2026-12-14")
+        self.assertEqual(s["questions"][0]["models"], ["GPT"])
+
+    def test_zero_mentions_and_failed_answers_do_not_count(self):
+        places = model.collect_places(self.RESULTS, {"q-snow": "mountain"})
+        self.assertEqual(places["deogyu"]["ai_count"], 0)
+        self.assertEqual(places["deogyu"]["questions"], [])
+
+    def test_unknown_question_is_skipped(self):
+        self.assertEqual(model.collect_places(self.RESULTS[1:], {}), {})
+
+
+if __name__ == "__main__":
+    unittest.main()

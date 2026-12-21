@@ -1,6 +1,10 @@
-// AI 속마음: 퀴즈와 공유 버튼. 데이터는 빌드 때 HTML에 구워 둔 JSON만 쓴다.
+// 주말판 화면 스크립트.
+// 데이터는 빌드할 때 HTML에 넣어 둔 JSON(#data)만 쓴다. 서버 호출이 없어 API 키가 화면에 나갈 일이 없다.
 (function () {
   "use strict";
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -8,138 +12,287 @@
     if (text != null) n.textContent = text;
     return n;
   }
-  function shuffle(a) {
-    a = a.slice();
-    for (var i = a.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var t = a[i]; a[i] = a[j]; a[j] = t;
-    }
-    return a;
+  function svgIcon(name) {
+    var ns = "http://www.w3.org/2000/svg";
+    var s = document.createElementNS(ns, "svg");
+    s.setAttribute("class", "wx");
+    s.setAttribute("aria-hidden", "true");
+    var u = document.createElementNS(ns, "use");
+    u.setAttribute("href", "#i-" + name);
+    s.appendChild(u);
+    return s;
   }
-  function pct(v) { return v == null ? "–" : Math.round(v * 100) + "%"; }
+  function km(a, b) {
+    var R = 6371, r = Math.PI / 180;
+    var dLat = (b[0] - a[0]) * r, dLon = (b[1] - a[1]) * r;
+    var h = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.pow(Math.sin(dLon / 2), 2);
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function t(v) { return v == null ? "–" : Math.round(v) + "°"; }
+  var WORD = { sun: "맑음", partly: "구름 조금", cloud: "흐림", fog: "안개", rain: "비", snow: "눈", storm: "뇌우", na: "예보 없음" };
 
-  // 질문 하나 만들기
-  function makeQuestion(item, allowSolo) {
-    var brands = item.brands;
-    if (allowSolo && item.solo && Math.random() < 0.4) {
-      var solo = brands.filter(function (b) { return b.name === item.solo.brand; })[0];
-      var mi = item.models.indexOf(item.solo.model);
-      if (solo && mi >= 0) {
-        var others = shuffle(brands.filter(function (b) { return b !== solo; })).slice(0, 3);
-        return {
-          cat: item.cat, key: item.key,
-          text: "“" + item.cat + "” 추천에서 " + item.solo.model + "만 유난히 많이 언급한 곳은?",
-          choices: shuffle([solo].concat(others)), answer: solo.name,
-          explain: function (b) { return item.solo.model + " " + pct(b.rates[mi]) + " · AI 평균 " + pct(b.mean); },
-          value: function (b) { return b.rates[mi] || 0; }
-        };
-      }
+  // ---------------------------------------------------------- 공용 동작: 일정(.ics), 공유
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function icsText(lines) {
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ai-weekend-weather//KO", "CALSCALE:GREGORIAN"]
+      .concat(lines).concat(["END:VCALENDAR"]).join("\r\n");
+  }
+  function esc(s) { return String(s).replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n"); }
+  function download(name, text) {
+    var blob = new Blob([text], { type: "text/calendar;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function dayEvent(place, isoDate, note, url) {
+    var d = isoDate.replace(/-/g, "");
+    var next = new Date(isoDate + "T00:00:00");
+    next.setDate(next.getDate() + 1);
+    var d2 = next.getFullYear() + pad(next.getMonth() + 1) + pad(next.getDate());
+    download("weekend-" + d + ".ics", icsText([
+      "BEGIN:VEVENT", "UID:" + d + "-" + encodeURIComponent(place) + "@ai-weekend",
+      "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
+      "DTSTART;VALUE=DATE:" + d, "DTEND;VALUE=DATE:" + d2,
+      "SUMMARY:" + esc(place + " 나들이"), "DESCRIPTION:" + esc(note + "\n" + url), "URL:" + url, "END:VEVENT"]));
+  }
+  function share(text, url, btn) {
+    if (navigator.share) {
+      navigator.share({ title: document.title, text: text, url: url }).catch(function () {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(text + "\n" + url).then(function () { btn.textContent = "링크를 복사했어요"; },
+        function () { btn.textContent = "복사하지 못했어요"; });
     }
-    // 화면에 보여 주는 값(AI 평균 언급률)과 정답이 항상 일치하도록 언급률 1위를 정답으로 삼는다
-    var byMean = brands.slice().sort(function (a, b) { return b.mean - a.mean; });
-    var top = byMean[0];
-    var rest = shuffle(byMean.slice(1)).slice(0, 3);
+  }
+  function absUrl(rel) { return new URL(rel, location.href).href; }
+
+  // 장소 페이지 버튼
+  $$(".acts").forEach(function (box) {
+    var name = box.getAttribute("data-place");
+    box.addEventListener("click", function (ev) {
+      var b = ev.target.closest("button[data-act]");
+      if (!b) return;
+      var vd = $(".vd b") ? $$(".vd").map(function (v) { return v.textContent.replace(/\s+/g, " ").trim(); }).join(" / ") : "";
+      if (b.getAttribute("data-act") === "ics") dayEvent(name, b.getAttribute("data-date"), "예보: " + vd, location.href);
+      if (b.getAttribute("data-act") === "share") share(name + " 이번 주말 날씨와 AI 추천: " + vd, location.href, b);
+    });
+  });
+
+  // ---------------------------------------------------------- 주말판 (첫 화면)
+  var dataEl = $("#data");
+  if (!dataEl) return;
+  var D;
+  try { D = JSON.parse(dataEl.textContent); } catch (err) {
+    $("#status").textContent = "데이터를 읽지 못했어요. 새로고침해 주세요.";
+    return;
+  }
+  var status = $("#status");
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem("weekend-prefs") || "{}"); } catch (err) { saved = {}; }
+  var S = {
+    origin: saved.origin && (D.origins[saved.origin] || saved.origin === "내 위치") ? saved.origin : "서울",
+    coord: saved.coord || null,
+    day: "sat",
+    theme: saved.theme || "all",
+    range: saved.range || "day"
+  };
+  if (S.origin === "내 위치" && !S.coord) S.origin = "서울";
+
+  // 오래된 데이터 안내 (매일 새로 만드는데 36시간 넘게 그대로면)
+  var built = new Date((D.built || "").replace(" ", "T") + ":00+09:00");
+  if (!isNaN(built) && Date.now() - built.getTime() > 36 * 3600 * 1000) {
+    status.textContent = "예보가 " + D.built + " 기준이라 오래됐어요. 실제 날씨와 다를 수 있습니다.";
+  }
+
+  function originCoord() { return S.origin === "내 위치" ? S.coord : D.origins[S.origin]; }
+
+  function pick() {
+    var o = originCoord(), lim = D.ranges[S.range], day = S.day;
+    var rows = [];
+    D.places.forEach(function (p) {
+      if (!p.w[day] || p.la == null) return;
+      var dist = km(o, [p.la, p.lo]);
+      if (dist <= lim) rows.push({ p: p, d: dist });
+    });
+    var isIndoor = function (r) { return r.p.t.indexOf("indoor") >= 0; };
+    var outdoor = rows.filter(function (r) { return !isIndoor(r) && (S.theme === "all" || r.p.t.indexOf(S.theme) >= 0); });
+    var byAi = function (a, b) { return b.p.a - a.p.a || a.d - b.d; };
     return {
-      cat: item.cat, key: item.key,
-      text: "AI " + item.models.length + "종에게 “" + item.cat + "” 추천을 물었습니다. 가장 많이 추천받은 곳은?",
-      choices: shuffle([top].concat(rest)), answer: top.name,
-      explain: function (b) { return "AI 평균 " + pct(b.mean) + " 추천"; },
-      value: function (b) { return b.mean; }
+      good: outdoor.filter(function (r) { return r.p.w[day].v === "good"; })
+        .sort(function (a, b) { return b.p.a - a.p.a || b.p.w[day].sc - a.p.w[day].sc || a.d - b.d; }).slice(0, 8),
+      avoid: outdoor.filter(function (r) { return r.p.w[day].v === "bad" && r.p.a >= 2; }).sort(byAi).slice(0, 5),
+      snow: outdoor.filter(function (r) { return r.p.sv; }).sort(byAi).slice(0, 5),
+      indoor: rows.filter(isIndoor).sort(byAi).slice(0, 4)
     };
   }
 
-  function runQuiz(root, questions, onDone) {
-    var body = root.querySelector(".quiz-body");
-    var i = 0, score = 0;
-
-    function show() {
-      body.textContent = "";
-      if (i >= questions.length) return onDone(body, score, questions.length);
-      var q = questions[i];
-      if (questions.length > 1) body.appendChild(el("p", "step", (i + 1) + " / " + questions.length));
-      body.appendChild(el("p", "q", q.text));
-      var box = el("div", "choices");
-      q.choices.forEach(function (b) {
-        var btn = el("button", "choice", b.name);
-        btn.type = "button";
-        btn.addEventListener("click", function () { answer(b, box, q); });
-        box.appendChild(btn);
-      });
-      body.appendChild(box);
-    }
-
-    function answer(picked, box, q) {
-      var right = picked.name === q.answer;
-      if (right) score++;
-      var max = Math.max.apply(null, q.choices.map(q.value)) || 1;
-      box.textContent = "";
-      q.choices.slice().sort(function (a, b) { return q.value(b) - q.value(a); }).forEach(function (b) {
-        var row = el("div", "bar" + (b.name === q.answer ? " ok" : "") + (b === picked && !right ? " no" : ""));
-        var fill = el("span", "fill");
-        fill.style.width = Math.max(4, Math.round(q.value(b) / max * 100)) + "%";
-        row.appendChild(fill);
-        row.appendChild(el("span", "lbl", b.name));
-        row.appendChild(el("span", "val", q.explain(b)));
-        box.appendChild(row);
-      });
-      body.appendChild(el("p", "result " + (right ? "good" : "bad"), right ? "정답! AI들과 생각이 같네요." : "아쉬워요. 정답은 " + q.answer + "입니다."));
-      var nav = el("div", "nav");
-      var more = el("a", "btn ghost", "이 분야 자세히 보기");
-      more.href = (location.pathname.indexOf("/c/") >= 0 ? "" : "c/") + encodeURIComponent(q.key) + ".html";
-      nav.appendChild(more);
-      if (questions.length > 1) {
-        var next = el("button", "btn", i + 1 < questions.length ? "다음 문제" : "결과 보기");
-        next.type = "button";
-        next.addEventListener("click", function () { i++; show(); });
-        nav.appendChild(next);
-      }
-      body.appendChild(nav);
-    }
-    show();
+  function aiBadge(n) {
+    var s = el("span", "aib");
+    s.title = "AI " + D.total + "곳 중 " + n + "곳이 최근 4주 동안 추천";
+    var dots = el("span", "dots");
+    for (var k = 0; k < D.total; k++) dots.appendChild(el("i", k < n ? "on" : ""));
+    s.appendChild(dots);
+    s.appendChild(document.createTextNode("AI " + n + "/" + D.total));
+    return s;
   }
 
-  function finish(body, score, total) {
-    body.appendChild(el("p", "q", total + "문제 중 " + score + "문제 맞혔어요"));
-    var msg = score === total ? "당신이 바로 AI의 속마음을 읽는 사람." :
-      score >= total / 2 ? "AI와 꽤 통하는 편이네요." : "AI들은 당신과 다른 곳을 추천하고 있었어요.";
-    body.appendChild(el("p", "result good", msg));
-    var nav = el("div", "nav");
-    var again = el("button", "btn", "다시 하기");
-    again.type = "button";
-    again.addEventListener("click", function () { location.hash = "quiz"; location.reload(); });
-    var share = el("button", "btn ghost", "점수 공유하기");
-    share.type = "button";
-    share.setAttribute("data-share", "AI 속마음 퀴즈 " + total + "문제 중 " + score + "문제 맞힘. AI들의 추천, 맞힐 수 있어?");
-    nav.appendChild(share); nav.appendChild(again);
-    body.appendChild(nav);
-    bindShare(share);
+  function rowEl(r, kind) {
+    var p = r.p, w = p.w[S.day];
+    var li = el("li", "row " + kind);
+    var main = el("div", "main");
+    var a = el("a", "pname", p.n);
+    a.href = p.u;
+    main.appendChild(a);
+    var meta = el("span", "meta");
+    meta.appendChild(aiBadge(p.a));
+    meta.appendChild(el("span", "", p.t.map(function (k) { return D.themes[k] || k; }).join(" · ")));
+    meta.appendChild(el("span", "", Math.round(r.d) + "km"));
+    var src = el("a", "src", "GenRank.com 순위");
+    src.href = "https://www.genrank.com/ko-kr/e/" + encodeURIComponent(p.s);
+    src.rel = "noopener";
+    meta.appendChild(src);
+    main.appendChild(meta);
+    if (kind === "avoid") main.appendChild(el("p", "why bad", "AI는 추천했지만 " + w.r));
+    if (kind === "snow") main.appendChild(el("p", "why snow", "최근 사흘 눈 " + p.rs + "cm · 주말 낮 기온 영하권"));
+    if (p.q && (kind === "avoid" || kind === "good")) {
+      var bq = el("blockquote");
+      bq.appendChild(el("p", "", "“" + p.q.x + "”"));
+      var cite = el("cite", "", p.q.m + " · ");
+      var qa = el("a", "", "질문: " + p.q.qq);
+      qa.href = "https://www.genrank.com/ko-kr/q/" + encodeURIComponent(p.q.qs);
+      qa.rel = "noopener";
+      cite.appendChild(qa);
+      bq.appendChild(cite);
+      main.appendChild(bq);
+    }
+    // 바로 할 일
+    var acts = el("div", "ract");
+    var nav = el("a", "", "길찾기");
+    nav.href = "https://map.kakao.com/link/to/" + encodeURIComponent(p.n) + "," + p.la + "," + p.lo;
+    nav.rel = "noopener";
+    acts.appendChild(nav);
+    var dateIso = S.day === "sat" ? D.satISO : D.sunISO;
+    var dayLabel = S.day === "sat" ? "토 " + D.sat : "일 " + D.sun;
+    var note = dayLabel + " " + (WORD[w.i] || "") + " " + t(w.x) + "/" + t(w.m) + ", 강수 " + (w.p == null ? "–" : w.p) + "%";
+    var ics = el("button", "", "일정 넣기");
+    ics.type = "button";
+    ics.addEventListener("click", function () { dayEvent(p.n, dateIso, note + " · AI " + p.a + "/" + D.total + " 추천", absUrl(p.u)); });
+    acts.appendChild(ics);
+    var sh = el("button", "", "보내기");
+    sh.type = "button";
+    sh.addEventListener("click", function () { share(p.n + " 어때? " + note + " (AI " + p.a + "곳 추천)", absUrl(p.u), sh); });
+    acts.appendChild(sh);
+    main.appendChild(acts);
+    li.appendChild(main);
+
+    var side = el("div", "side");
+    var cell = el("span", "wxcell " + w.v);
+    cell.appendChild(svgIcon(w.i));
+    var txt = el("span");
+    var b = el("b", "", WORD[w.i] || "");
+    txt.appendChild(b);
+    txt.appendChild(document.createTextNode(" " + t(w.x) + "/" + t(w.m)));
+    txt.appendChild(el("small", "", "강수 " + (w.p == null ? "–" : w.p) + "%"));
+    cell.appendChild(txt);
+    side.appendChild(cell);
+    li.appendChild(side);
+    return li;
   }
 
-  function bindShare(btn) {
-    btn.addEventListener("click", function () {
-      var text = btn.getAttribute("data-share");
-      var url = location.href.split("#")[0];
-      if (navigator.share) {
-        navigator.share({ title: "AI 속마음", text: text, url: url }).catch(function () {});
-      } else if (navigator.clipboard) {
-        navigator.clipboard.writeText(text + " " + url).then(function () {
-          btn.textContent = "링크를 복사했어요";
-        });
+  var EMPTY = {
+    good: "조건에 맞는 곳이 없어요. 거리를 넓히거나 다른 날을 골라 보세요.",
+    avoid: "이 조건에선 피할 곳이 없어요.",
+    snow: "이번 주엔 눈이 남아 있을 만한 곳이 없어요.",
+    indoor: "가까운 실내 명소가 없어요."
+  };
+
+  function render() {
+    var res = pick();
+    ["good", "avoid", "snow", "indoor"].forEach(function (k) {
+      var ol = $("#" + k);
+      ol.textContent = "";
+      if (!res[k].length) {
+        var li = el("li", "empty", EMPTY[k]);
+        var wider = { near: "day", day: "any" }[S.range];
+        if (k === "good" && wider) {
+          var b = el("button", "widen", wider === "day" ? "150km까지 넓히기" : "전국으로 넓히기");
+          b.type = "button";
+          b.addEventListener("click", function () { S.range = wider; $("#range").value = wider; render(); });
+          li.appendChild(document.createTextNode(" "));
+          li.appendChild(b);
+        }
+        ol.appendChild(li);
+        return;
       }
+      res[k].forEach(function (r) { ol.appendChild(rowEl(r, k)); });
     });
+    var themeName = S.theme === "all" ? "" : " " + (D.themes[S.theme] || "");
+    $("#h-good").textContent = S.origin + "에서 " + (S.day === "sat" ? "토요일" : "일요일") + "에 가기 좋은" + themeName + " 곳";
+    try { localStorage.setItem("weekend-prefs", JSON.stringify({ origin: S.origin, coord: S.coord, theme: S.theme, range: S.range })); } catch (err) { /* 저장 불가 브라우저 */ }
   }
 
-  document.querySelectorAll("[data-pool]").forEach(function (root) {
-    var pool;
-    try { pool = JSON.parse(root.getAttribute("data-pool")); } catch (err) { return; }
-    var qs = shuffle(pool).slice(0, 5).map(function (it) { return makeQuestion(it, true); });
-    if (qs.length) runQuiz(root, qs, finish);
+  // 조건 바꾸기
+  var sel = $("#origin");
+  if (S.origin === "내 위치") {
+    var opt = el("option", "", "내 위치");
+    opt.value = "내 위치";
+    sel.insertBefore(opt, sel.firstChild);
+  }
+  sel.value = S.origin;
+  sel.addEventListener("change", function () { S.origin = sel.value; render(); });
+  $("#range").value = S.range;
+  $("#range").addEventListener("change", function () { S.range = $("#range").value; render(); });
+  $$(".seg button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      S.day = b.getAttribute("data-day");
+      $$(".seg button").forEach(function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
+      render();
+    });
   });
-  document.querySelectorAll("[data-quiz]").forEach(function (root) {
-    var item;
-    try { item = JSON.parse(root.getAttribute("data-quiz")); } catch (err) { return; }
-    if (!item) { root.remove(); return; }
-    runQuiz(root, [makeQuestion(item, false)], function () {});
+  $$(".chip").forEach(function (b) {
+    if (b.getAttribute("data-theme") === S.theme) {
+      $$(".chip").forEach(function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
+    }
+    b.addEventListener("click", function () {
+      S.theme = b.getAttribute("data-theme");
+      $$(".chip").forEach(function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
+      render();
+    });
   });
-  document.querySelectorAll("button[data-share]").forEach(bindShare);
+  $("#geo").addEventListener("click", function () {
+    if (!navigator.geolocation) { status.textContent = "이 브라우저는 위치를 알려 주지 않아요. 출발 도시를 골라 주세요."; return; }
+    status.textContent = "위치를 찾는 중…";
+    status.style.color = "var(--muted)";
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      S.coord = [pos.coords.latitude, pos.coords.longitude];
+      S.origin = "내 위치";
+      if (!$("option[value='내 위치']", sel)) {
+        var o = el("option", "", "내 위치");
+        o.value = "내 위치";
+        sel.insertBefore(o, sel.firstChild);
+      }
+      sel.value = "내 위치";
+      status.textContent = "";
+      status.style.color = "";
+      render();
+    }, function (err) {
+      status.style.color = "";
+      status.textContent = err.code === 1 ? "위치 권한이 꺼져 있어요. 출발 도시를 골라 주세요." : "위치를 찾지 못했어요. 출발 도시를 골라 주세요.";
+    }, { timeout: 10000, maximumAge: 600000 });
+  });
+  $("#remind").addEventListener("click", function () {
+    var now = new Date(), fri = new Date(now);
+    fri.setDate(now.getDate() + ((5 - now.getDay() + 7) % 7));
+    var d = fri.getFullYear() + pad(fri.getMonth() + 1) + pad(fri.getDate());
+    var url = location.href.split("#")[0];
+    download("weekend-friday.ics", icsText([
+      "BEGIN:VEVENT", "UID:friday-weekend@ai-weekend", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
+      "DTSTART;TZID=Asia/Seoul:" + d + "T200000", "DURATION:PT10M", "RRULE:FREQ=WEEKLY;BYDAY=FR",
+      "SUMMARY:이번 주말 어디 갈까 (AI 추천 × 주말 예보)", "DESCRIPTION:" + esc(url), "URL:" + url,
+      "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:주말판 확인", "END:VALARM", "END:VEVENT"]));
+  });
+
+  render();
 })();
