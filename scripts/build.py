@@ -181,11 +181,12 @@ def row(p, dist, day, total, kind, depth=""):
     quote = (f'<blockquote><p>“{e(q["text"])}”</p><cite>{e(q["model"])} · '
              f'<a href="{e(gr_question(q["question_slug"]))}" rel="noopener">질문: {e(q["question"])}</a></cite></blockquote>'
              if q and kind in ("avoid", "good") else "")
+    body = f'<div class="body">{why}{quote}</div>' if why or quote else ""
     return f"""<li class="row {kind}">{thumb(p, depth)}
-<div class="main"><a class="pname" href="{depth}{purl(p['slug'])}">{e(p['name'])}</a>
+<div class="head"><a class="pname" href="{depth}{purl(p['slug'])}">{e(p['name'])}</a>
 <span class="meta">{ai_badge(p['ai_count'], total)} <span>{e(themes)}</span> <span>{round(dist)}km</span>
-<a class="src" href="{e(gr_entity(p['slug']))}" rel="noopener">GenRank.com 순위</a></span>{why}{quote}</div>
-<div class="side">{wx_cell(w)}</div></li>"""
+<a class="src" href="{e(gr_entity(p['slug']))}" rel="noopener">GenRank.com 순위</a></span></div>
+<div class="side">{wx_cell(w)}</div>{body}</li>"""
 
 
 def stale_note():
@@ -271,29 +272,30 @@ def index_page(places, sat, sun):
 <section class="lead">
 <p class="kicker">{e(ko_day(sat))}–{e(ko_day(sun))} 주말판 · AI 답 {e(str(META.get("week")))} 주 측정</p>
 <h1>AI {total}곳이 추천한 <span class="nw">산·바다·섬·명소</span> {n_korea}곳에 <br class="br">이번 주말 예보를 붙였습니다</h1>
-<p class="sub">AI에게 “주말에 갈 만한 산”을 물으면 날씨는 빼고 답합니다. 출발지와 날만 고르면, 추천은 받았지만 이번 주말엔 비·눈·강풍인 곳을 걸러 드려요.</p>
+<p class="sub">AI는 주말 갈 곳을 날씨 없이 추천합니다. 출발지와 날을 고르면 이번 주말 비·눈·강풍인 곳을 걸러 드려요.</p>
 {fact}
 </section>
 <section class="controls" id="controls" aria-label="조건 고르기">
-<label>출발<select id="origin">{opts}</select></label>
-<button type="button" id="geo" class="ghost">내 위치</button>
-<div class="seg" role="group" aria-label="날"><button type="button" class="on" data-day="sat" aria-pressed="true">토 {e(ko_day(sat))}</button><button type="button" data-day="sun" aria-pressed="false">일 {e(ko_day(sun))}</button></div>
-<label>거리<select id="range">{range_opts}</select></label>
+<div class="og"><label>출발<select id="origin" name="origin">{opts}</select></label><button type="button" id="geo" class="ghost">내 위치</button></div>
+<div class="seg" role="group" aria-label="날"><button type="button" class="on" data-day="sat" aria-pressed="true">{e(ko_day(sat))}</button><button type="button" data-day="sun" aria-pressed="false">{e(ko_day(sun))}</button></div>
+<label class="og">거리<select id="range" name="range">{range_opts}</select></label>
 <div class="viewbar" role="group" aria-label="보기 방식"><button type="button" class="on" data-view="list" aria-pressed="true">목록</button><button type="button" data-view="map" aria-pressed="false">지도</button></div>
 <div class="chips" role="group" aria-label="테마">{theme_btns}</div>
 <p class="status" id="status" role="status" aria-live="polite"></p>
 <p class="sr" id="count" aria-live="polite"></p>
 </section>
+<nav class="jump" id="jump" aria-label="이번 주 판 바로가기"><a class="cond" href="#controls"><span id="cond">서울 · {e(ko_day(sat))} · {e(RANGES["day"][0])}</span><u>조건 바꾸기</u></a>
+<span class="jl"><a class="good" href="#s-good">좋음 <b id="n-good">{len(good)}</b></a><a class="bad" href="#s-avoid">피하세요 <b id="n-avoid">{len(avoid)}</b></a><a class="snow" href="#s-snow">눈꽃 <b id="n-snow">{len(snow)}</b></a><a href="#s-indoor">실내 <b id="n-indoor">{len(indoor)}</b></a></span></nav>
 <section class="block mapwrap" id="mapwrap" hidden aria-label="지도"><div id="map"></div>
 <p class="legend"><span class="lg good"></span>가기 좋음 <span class="lg meh"></span>애매 <span class="lg bad"></span>피하세요 <span class="lg snow"></span>눈꽃 남은 곳 · 원 크기는 추천한 AI 수 · 지도 © OpenStreetMap 기여자</p></section>
 <div id="results">
-<section class="block"><h2 id="h-good">서울에서 토요일에 가기 좋은 곳</h2><p class="hint">AI 여러 곳이 추천했고 예보도 괜찮은 순서</p>
+<section class="block" id="s-good"><h2 id="h-good">서울에서 토요일에 가기 좋은 곳</h2><p class="hint">AI 여러 곳이 추천했고 예보도 괜찮은 순서</p>
 <ol class="rows" id="good">{lis(good, "good") or '<li class="empty">조건에 맞는 곳이 없어요. 거리를 넓혀 보세요.</li>'}</ol></section>
-<section class="block"><h2>AI는 추천했지만 이번엔 피하세요</h2><p class="hint">AI 2곳 이상이 추천했지만 그날 예보가 나쁜 곳. 이유와 AI 답 원문</p>
+<section class="block" id="s-avoid"><h2>AI는 추천했지만 이번엔 피하세요</h2><p class="hint">AI 2곳 이상이 추천했지만 그날 예보가 나쁜 곳. 이유와 AI 답 원문</p>
 <ol class="rows" id="avoid">{lis(avoid, "avoid") or '<li class="empty">이번 주말엔 피할 곳이 없어요.</li>'}</ol></section>
-<section class="block"><h2>지금 가면 눈꽃이 남아 있을 곳</h2><p class="hint">최근 사흘 눈 1cm 이상, 주말 낮에도 영하권</p>
+<section class="block" id="s-snow"><h2>지금 가면 눈꽃이 남아 있을 곳</h2><p class="hint">최근 사흘 눈 1cm 이상, 주말 낮에도 영하권</p>
 <ol class="rows" id="snow">{lis(snow, "snow") or '<li class="empty">이번 주엔 눈 소식이 있는 곳이 없어요.</li>'}</ol></section>
-<section class="block"><h2>비·눈 오면 대신: AI가 추천한 실내 명소</h2>
+<section class="block" id="s-indoor"><h2>비·눈 오면 대신: AI가 추천한 실내 명소</h2>
 <ol class="rows" id="indoor">{lis(indoor, "indoor") or '<li class="empty">가까운 실내 명소가 없어요.</li>'}</ol></section>
 </div>
 <section class="block remind"><h2>금요일 저녁마다 이 판을 받아 보세요</h2>
@@ -341,7 +343,7 @@ def place_page(p, sat, sun):
                  f'<a class="src" href="{e(gr_question(q["slug"]))}" rel="noopener">GenRank.com</a></li>' for q in p["questions"])
     quotes = "".join(f'<blockquote><p>“{e(q["text"])}”</p><cite>{e(q["model"])} · <a href="{e(gr_question(q["question_slug"]))}" rel="noopener">{e(q["question"])}</a> · {e(str(q.get("week") or ""))} 주 측정</cite></blockquote>'
                      for q in p.get("quotes", [])) or '<p class="muted">이번 주 답에서 이 장소가 나온 문장을 찾지 못했습니다.</p>'
-    verdicts = "".join(f'<div class="vd {p["w"][k]["verdict"]}"><b>{"토" if k == "sat" else "일"} {e(ko_day(d))}</b>{wx_cell(p["w"][k])}<span>{e(verdict_text(p["w"][k]))}</span></div>'
+    verdicts = "".join(f'<div class="vd {p["w"][k]["verdict"]}"><b>{e(ko_day(d))}</b>{wx_cell(p["w"][k])}<span>{e(verdict_text(p["w"][k]))}</span></div>'
                        for k, d in (("sat", sat), ("sun", sun)) if k in p["w"])
     actions = ""
     if p.get("korea"):
@@ -407,7 +409,7 @@ def question_page(slug, text, places, sat):
     body = f"""
 <nav class="crumb"><a href="../index.html">주말판</a> › 질문</nav>
 <section class="lead"><p class="kicker">AI {total}곳에 매주 묻는 질문</p><h1>“{e(text)}”</h1><p class="sub">{e(lead)}</p></section>
-<section class="block"><div class="tbl"><table class="qt"><thead><tr><th>장소</th><th>이번 주 이 곳을 부른 AI</th><th>토 {e(ko_day(sat))}</th><th>일</th></tr></thead><tbody>{rows}</tbody></table></div></section>
+<section class="block"><div class="tbl"><table class="qt"><thead><tr><th>장소</th><th>이번 주 이 곳을 부른 AI</th><th>{e(ko_day(sat))}</th><th>일</th></tr></thead><tbody>{rows}</tbody></table></div></section>
 <p class="srcline">원본: <a href="{e(gr_question(slug))}" rel="noopener">GenRank.com 질문 페이지</a> · AI 답 {e(str(META.get("week")))} 주 측정</p>"""
     return page(f"“{text}” AI 답과 이번 주말 날씨 | {NAME}", lead, body, qurl(slug),
                 f"og/q/{urllib.parse.quote(fname(slug))}.png", depth="../")

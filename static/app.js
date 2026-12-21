@@ -264,10 +264,10 @@
       th.appendChild(el("span", "", p.n.slice(0, 1)));
     }
     li.appendChild(th);
-    var main = el("div", "main");
+    var head = el("div", "head");
     var a = el("a", "pname", p.n);
     a.href = p.u;
-    main.appendChild(a);
+    head.appendChild(a);
     var meta = el("span", "meta");
     meta.appendChild(aiBadge(p.a));
     meta.appendChild(el("span", "", p.t.map(function (k) { return D.themes[k] || k; }).join(" · ")));
@@ -276,7 +276,10 @@
     src.href = "https://www.genrank.com/ko-kr/e/" + encodeURIComponent(p.s);
     src.rel = "noopener";
     meta.appendChild(src);
-    main.appendChild(meta);
+    head.appendChild(meta);
+    li.appendChild(head);
+    li.appendChild(sideEl(w));
+    var main = el("div", "body");
     if (kind === "avoid") main.appendChild(el("p", "why bad", "AI는 추천했지만 " + w.r));
     if (kind === "snow") main.appendChild(el("p", "why snow", "최근 사흘 눈 " + p.rs + "cm · 주말 낮 기온 영하권"));
     if (p.q && (kind === "avoid" || kind === "good")) {
@@ -297,7 +300,7 @@
     nav.rel = "noopener";
     acts.appendChild(nav);
     var dateIso = S.day === "sat" ? D.satISO : D.sunISO;
-    var dayLabel = S.day === "sat" ? "토 " + D.sat : "일 " + D.sun;
+    var dayLabel = S.day === "sat" ? D.sat : D.sun;
     var note = dayLabel + " " + (WORD[w.i] || "") + " " + t(w.x) + "/" + t(w.m) + ", 강수 " + (w.p == null ? "–" : w.p) + "%";
     var ics = el("button", "", "일정 넣기");
     ics.type = "button";
@@ -309,7 +312,10 @@
     acts.appendChild(sh);
     main.appendChild(acts);
     li.appendChild(main);
+    return li;
+  }
 
+  function sideEl(w) {
     var side = el("div", "side");
     var cell = el("span", "wxcell " + w.v);
     cell.appendChild(svgIcon(w.i));
@@ -320,8 +326,7 @@
     txt.appendChild(el("small", "", "강수 " + (w.p == null ? "–" : w.p) + "%"));
     cell.appendChild(txt);
     side.appendChild(cell);
-    li.appendChild(side);
-    return li;
+    return side;
   }
 
   var EMPTY = {
@@ -353,6 +358,13 @@
     });
     var cnt = $("#count");
     if (cnt) cnt.textContent = "가기 좋은 곳 " + res.good.length + "곳, 피할 곳 " + res.avoid.length + "곳";
+    ["good", "avoid", "snow", "indoor"].forEach(function (k) {
+      var n = $("#n-" + k);
+      if (n) { n.textContent = res[k].length; n.parentNode.classList.toggle("zero", !res[k].length); }
+    });
+    var cond = $("#cond"), rsel = $("#range");
+    if (cond) cond.textContent = S.origin + " · " + (S.day === "sat" ? D.sat : D.sun) + " · " +
+      (rsel && rsel.selectedIndex >= 0 ? rsel.options[rsel.selectedIndex].textContent : "");
     var themeName = S.theme === "all" ? "" : " " + (D.themes[S.theme] || "");
     $("#h-good").textContent = S.origin + "에서 " + (S.day === "sat" ? "토요일" : "일요일") + "에 가기 좋은" + themeName + " 곳";
     var u = new URLSearchParams();
@@ -431,6 +443,10 @@
       "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:주말판 확인", "END:VALARM", "END:VEVENT"]));
   });
 
+  // 요약 줄의 바로가기: 지도 보기 중이면 목록으로 돌려 놓고 해당 칸으로 간다
+  $$(".jl a").forEach(function (a) {
+    a.addEventListener("click", function () { if (S.view === "map") setView("list"); });
+  });
   $$(".viewbar button").forEach(function (b) {
     b.addEventListener("click", function () { setView(b.getAttribute("data-view")); });
   });

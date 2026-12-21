@@ -45,7 +45,7 @@ async function smoothTo(page, selector, offset = 24) {
     const cap = document.getElementById('__cap');
     if (cap) cap.style.opacity = '0';  // 움직이는 동안엔 이전 자막을 숨긴다
     const el = document.querySelector(sel);
-    const bar = document.querySelector('.controls');
+    const bar = document.querySelector('.jump');
     const stick = bar && getComputedStyle(bar).position === 'sticky' && sel !== '#controls' ? bar.offsetHeight + 24 : 0;
     if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - off - stick, behavior: 'smooth' });
   }, [selector, offset]);
