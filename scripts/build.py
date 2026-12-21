@@ -67,6 +67,9 @@ def prepare(raw, today):
         fix_indoor(p)
         days = {d["date"]: d for d in p.get("days", [])}
         rec = dict(p)
+        # 지난 배포 자료로 빌드할 때도 인용 속 흔적(강조 표시)을 지운다
+        rec["quotes"] = [{**q, "text": re.sub(r"\s*\[강조 표시 (?:시작|끝)\]\s*", " ", q.get("text") or "").strip()}
+                         for q in p.get("quotes") or []]
         rec["w"] = {}
         indoor = "indoor" in p["themes"]
         for key, d in (("sat", sat), ("sun", sun)):
