@@ -46,7 +46,7 @@ def render(path: Path, title: str, subtitle: str, rows: list[tuple[str, str, str
     im = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(im)
     d.rectangle((0, 0, W, 10), fill=INK)
-    d.text((72, 52), "AI는 주말 날씨를 모른다", font=font(30), fill=INK)
+    d.text((72, 52), "AI 추천 여행지, 이번 주말엔 가지 마세요", font=font(30), fill=INK)
     d.line((72, 104, W - 72, 104), fill=RULE, width=2)
     t, f = _fit(d, title, 84, W - 144)
     d.text((72, 140), t, font=f, fill=INK)

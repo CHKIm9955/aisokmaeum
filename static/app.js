@@ -629,7 +629,7 @@
   var sf = $("#share-fact");
   if (sf) sf.addEventListener("click", function () {
     var txt = $$("#fact li").map(function (li) { return "· " + li.textContent.trim(); }).join("\n");
-    share("AI는 주말 날씨를 모른다: 이번 주 발견\n" + txt, location.href.split("?")[0], sf);
+    share("AI 추천 여행지, 이번 주말엔 가지 마세요: 이번 주 발견\n" + txt, location.href.split("?")[0], sf);
   });
 
   // 요약 줄의 바로가기: 지도 보기 중이면 목록으로 돌려 놓고 해당 칸으로 간다

@@ -1,4 +1,4 @@
-# AI는 주말 날씨를 모른다
+# AI 추천 여행지, 이번 주말엔 가지 마세요
 
 **https://chkim9955.github.io/aisokmaeum/**
 

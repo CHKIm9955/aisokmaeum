@@ -94,7 +94,7 @@ async function bestSetup(page) {
   await page.goto(BASE + '?fresh=' + Date.now(), { waitUntil: 'networkidle' });  // CDN에 남은 옛 HTML을 피한다
 
   // 1. 문제
-  await card(page, 'AI에게 "주말에 갈 만한 산"을 물으면\n날씨는 빼고 답합니다', 'AI는 주말 날씨를 모른다 · GenRank.com 데이터로 만든 주말 나들이 판');
+  await card(page, 'AI에게 "주말에 갈 만한 산"을 물으면\n날씨는 빼고 답합니다', 'AI 추천 여행지, 이번 주말엔 가지 마세요 · GenRank.com 데이터로 만든 주말 나들이 판');
   // 제목 카드가 덮고 있는 동안 이번 주에 보여 주기 좋은 조합을 찾고 처음 상태로 돌린다
   const t0 = Date.now();
   const best = await bestSetup(page);
@@ -200,7 +200,7 @@ async function bestSetup(page) {
 
   // 9. 끝
   await page.goto(BASE + 'about.html', { waitUntil: 'networkidle' });
-  await card(page, 'AI는 주말 날씨를 모른다', 'chkim9955.github.io/aisokmaeum\n출처: GenRank.com · 예보: Open-Meteo · 좌표: Wikidata\n코드·문구·디자인: Claude(Claude Code)로 작성');
+  await card(page, 'AI 추천 여행지, 이번 주말엔 가지 마세요', 'chkim9955.github.io/aisokmaeum\n출처: GenRank.com · 예보: Open-Meteo · 좌표: Wikidata\n코드·문구·디자인: Claude(Claude Code)로 작성');
   await sleep(4500);
 
   await ctx.close();

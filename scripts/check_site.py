@@ -23,7 +23,8 @@ def main() -> int:
         return 1
     sitemap = (SITE / "sitemap.xml").read_text("utf-8")
     og_seen: dict[str, str] = {}
-    emoji = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B50\u2B06\u2934\u2935]")
+    # 그림 문자만 (화살표 ➔ 같은 기호는 장소 이름에 쓰일 수 있어 제외)
+    emoji = re.compile("[\U0001F300-\U0001FAFF\u2600-\u26FF\u2705\u2714\u274C\u2B50]")
     for f in pages:
         rel = f.relative_to(SITE).as_posix()
         html = f.read_text("utf-8")
@@ -65,6 +66,7 @@ def main() -> int:
                 errors.append(f"{f.relative_to(SITE)}: API 키로 보이는 문자열")
     for e in errors[:50]:
         print("✗", e)
+        print(f"::error::{e}")
     print(f"페이지 {len(pages)}개 검사, 문제 {len(errors)}개")
     return 1 if errors else 0
 

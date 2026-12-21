@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 SITE_URL = os.environ.get("SITE_URL", "https://chkim9955.github.io/aisokmaeum").rstrip("/")
 GR = "https://www.genrank.com/ko-kr"
-NAME = "AI는 주말 날씨를 모른다"
+NAME = "AI 추천 여행지, 이번 주말엔 가지 마세요"
 e = html.escape
 RANGES = {"near": ("가까운 곳 60km", 60), "day": ("당일치기 150km", 150), "any": ("거리 상관없이", 99999)}
 
@@ -299,7 +299,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", head=""):
 </head><body>
 <a class="skip" href="#top">본문으로 건너뛰기</a>
 {ICONS}
-<header class="mast"><a class="brand" href="{depth}index.html">AI는 <em>주말 날씨</em>를 모른다</a>
+<header class="mast"><a class="brand" href="{depth}index.html">AI 추천 여행지, <em>이번 주말엔</em> 가지 마세요</a>
 <nav><a href="{depth}t/mountain.html">산</a><a href="{depth}t/beach.html">바다</a><a href="{depth}t/island.html">섬</a><a href="{depth}about.html">만든 방법</a></nav></header>
 {banner}<main id="top">{body}</main>
 <footer><p>AI 추천: <a href="{GR}" rel="noopener">GenRank.com</a>이 AI 서비스 {len(META.get("models", [])) or 6}곳({e(", ".join(META.get("models", [])))})에 매주 같은 질문을 해 모은 답 · {e(str(META.get("week") or ""))} 주 측정</p>
@@ -451,7 +451,7 @@ def index_page(places, sat, sun):
 <button type="button" class="btn" id="remind">캘린더에 금요일 알림 넣기</button></section>
 <section class="block"><h2>질문별로 보기</h2><ul class="qlist">{question_links(places)}</ul></section>
 <script type="application/json" id="data">{data}</script>"""
-    return page(f"{NAME}: AI 추천 여행지 × 이번 주말 예보",
+    return page(f"{NAME} | AI 6곳 추천 × 이번 주말 예보",
                 f"AI {total}곳이 추천한 국내 산·바다·섬·명소에 {ko_day(sat)}·{ko_day(sun)} 예보와 거리를 붙였습니다. "
                 f"추천은 받았지만 이번 주말 비·눈 오는 곳을 걸러 드려요.",
                 body, "", "og/index.png")
