@@ -77,7 +77,9 @@ def prepare(raw, today):
         recent = sum((d.get("snow") or 0) for k, d in days.items()
                      if (today - timedelta(days=3)).isoformat() <= k < sat.isoformat())
         tmaxes = [rec["w"][k]["tmax"] for k in rec["w"] if rec["w"][k].get("tmax") is not None]
-        rec["snowview"] = (not indoor) and snow_view(recent, min(tmaxes) if tmaxes else None)
+        # 눈꽃은 산·국립공원·유산(산사 등)만: 도심 명소나 해변에 쌓인 1cm는 보러 갈 만한 눈이 아니다
+        nature = bool({"mountain", "park", "heritage"} & set(p["themes"]))
+        rec["snowview"] = (not indoor) and nature and snow_view(recent, min(tmaxes) if tmaxes else None)
         rec["recent_snow"] = round(recent, 1)
         rec["days_list"] = [days[k] for k in sorted(days) if k >= today.isoformat()][:8]
         places.append(rec)
@@ -303,7 +305,7 @@ def index_page(places, sat, sun):
 <ol class="rows" id="good">{lis(good, "good") or '<li class="empty">조건에 맞는 곳이 없어요. 거리를 넓혀 보세요.</li>'}</ol></section>
 <section class="block" id="s-avoid"><h2>AI는 추천했지만 이번엔 피하세요</h2><p class="hint">AI 2곳 이상이 추천했지만 그날 예보가 나쁜 곳. 이유와 AI 답 원문</p>
 <ol class="rows" id="avoid">{lis(avoid, "avoid") or '<li class="empty">이번 주말엔 피할 곳이 없어요.</li>'}</ol></section>
-<section class="block" id="s-snow"><h2>지금 가면 눈꽃이 남아 있을 곳</h2><p class="hint">최근 사흘 눈 1cm 이상, 주말 낮에도 영하권</p>
+<section class="block" id="s-snow"><h2>지금 가면 눈꽃이 남아 있을 곳</h2><p class="hint">산·국립공원·산사 중 최근 사흘 눈 1cm 이상, 주말 낮에도 영하권</p>
 <ol class="rows" id="snow">{lis(snow, "snow") or '<li class="empty">이번 주엔 눈 소식이 있는 곳이 없어요.</li>'}</ol></section>
 <section class="block" id="s-indoor"><h2>비·눈 오면 대신: AI가 추천한 실내 명소</h2>
 <ol class="rows" id="indoor">{lis(indoor, "indoor") or '<li class="empty">가까운 실내 명소가 없어요.</li>'}</ol></section>
