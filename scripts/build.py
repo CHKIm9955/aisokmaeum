@@ -272,6 +272,9 @@ def build():
         + "</urlset>\n", "utf-8")
     (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n", "utf-8")
     (SITE / ".nojekyll").write_text("", "utf-8")
+    # 원본 응답 일부를 출처와 함께 공개 (재사용·검증용)
+    (SITE / "data").mkdir(exist_ok=True)
+    shutil.copy(DATA / "categories.json", SITE / "data" / "categories.json")
     print(f"built {len(cats)} categories → {SITE}")
 
 
