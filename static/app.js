@@ -68,6 +68,42 @@
   }
   function absUrl(rel) { return new URL(rel, location.href).href; }
 
+  // 지켜보는 곳: 이 기기에만 저장 (localStorage). 금요일 알림 링크의 ?watch= 로 다른 기기에서도 같은 목록을 연다
+  function getWatch() {
+    try { var a = JSON.parse(localStorage.getItem("weekend-watch") || "[]"); return Array.isArray(a) ? a : []; } catch (err) { return []; }
+  }
+  function setWatch(a) {
+    try { localStorage.setItem("weekend-watch", JSON.stringify(a.slice(0, 12))); } catch (err) { /* 저장 불가 브라우저 */ }
+  }
+  function toggleWatch(slug) {
+    var a = getWatch(), i = a.indexOf(slug);
+    if (i >= 0) a.splice(i, 1); else a.unshift(slug);
+    setWatch(a);
+    return i < 0;
+  }
+  function watchBtn(b, slug) {
+    var on = getWatch().indexOf(slug) >= 0;
+    b.textContent = on ? "지켜보는 중" : "지켜보기";
+    b.setAttribute("aria-pressed", on);
+    b.classList.toggle("on", on);
+  }
+
+  // 사진을 못 받으면 그 자리에 이름 첫 글자 (빈 네모를 남기지 않는다)
+  document.addEventListener("error", function (ev) {
+    var img = ev.target;
+    if (!img || img.tagName !== "IMG") return;
+    var box = img.closest(".thumb, .hero");
+    if (!box) return;
+    if (box.classList.contains("thumb")) {
+      var name = (box.parentNode.querySelector(".pname") || {}).textContent || "";
+      box.classList.add("none");
+      box.textContent = "";
+      box.appendChild(el("span", "", name.slice(0, 1)));
+    } else {
+      box.hidden = true;
+    }
+  }, true);
+
   // 장소 페이지 버튼
   $$(".acts").forEach(function (box) {
     var name = box.getAttribute("data-place");
@@ -77,8 +113,10 @@
       var vd = $(".vd b") ? $$(".vd").map(function (v) { return v.textContent.replace(/\s+/g, " ").trim(); }).join(" / ") : "";
       if (b.getAttribute("data-act") === "ics") dayEvent(name, b.getAttribute("data-date"), "예보: " + vd, location.href);
       if (b.getAttribute("data-act") === "share") share(name + " 이번 주말 날씨와 AI 추천: " + vd, location.href, b);
+      if (b.getAttribute("data-act") === "watch") { toggleWatch(b.getAttribute("data-slug")); watchBtn(b, b.getAttribute("data-slug")); }
     });
   });
+  $$('button[data-act="watch"]').forEach(function (b) { watchBtn(b, b.getAttribute("data-slug")); });
 
   // ---------------------------------------------------------- 지도 (Leaflet + OpenStreetMap, 키 없음)
   var leafletCbs = null;
@@ -97,9 +135,24 @@
   function baseMap(L, node, opts) {
     node.classList.remove("loading");
     var m = L.map(node, Object.assign({ scrollWheelZoom: false, attributionControl: true }, opts || {}));
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    var tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18, attribution: "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> 기여자"
     }).addTo(m);
+    // 지도 그림이 8초 넘게 안 오면 (느린 망) 그 위에 알린다. 점과 팝업은 그림 없이도 쓸 수 있다
+    var slow = setTimeout(function () {
+      var n = el("p", "mapnote", "지도 그림이 늦게 오고 있어요. 점은 눌러 볼 수 있고, 목록 보기가 더 빠릅니다.");
+      n.setAttribute("role", "status");
+      node.parentNode.insertBefore(n, node.nextSibling);
+      tiles.once("load", function () { n.remove(); });
+    }, 8000);
+    tiles.once("load", function () { clearTimeout(slow); });
+    tiles.on("tileerror", function () {
+      if (node.getAttribute("data-tileerr")) return;
+      node.setAttribute("data-tileerr", "1");
+      var n = el("p", "mapnote", "지도 그림 일부를 받지 못했어요. 점과 목록은 그대로 쓸 수 있습니다.");
+      n.setAttribute("role", "status");
+      node.parentNode.insertBefore(n, node.nextSibling);
+    });
     return m;
   }
   var COLOR = { good: "#2f6b4f", meh: "#a2761a", bad: "#b4432d", snow: "#3d6788" };
@@ -145,6 +198,14 @@
   if (Q.get("theme") && (Q.get("theme") === "all" || D.themes[Q.get("theme")])) S.theme = Q.get("theme");
   if (Q.get("range") && D.ranges[Q.get("range")]) S.range = Q.get("range");
   S.view = Q.get("view") === "map" ? "map" : "list";
+  // 금요일 알림 링크에 담긴 지켜보는 곳을 이 기기 목록에 합친다
+  if (Q.get("watch")) {
+    var wl = getWatch();
+    Q.get("watch").split(",").forEach(function (sl) { if (sl && wl.indexOf(sl) < 0) wl.push(sl); });
+    setWatch(wl);
+  }
+  var BY = {};
+  D.places.forEach(function (p) { BY[p.s] = p; });
 
   // 오래된 데이터 안내 (매일 새로 만드는데 36시간 넘게 그대로면)
   var built = new Date((D.built || "").replace(" ", "T") + ":00+09:00");
@@ -256,6 +317,22 @@
     };
   }
 
+  // AI가 추천했지만 그날 피할 곳 → 80km 안, 같은 테마, 그날 가기 좋은 AI 추천지 하나 (build.py plan_b 와 같은 규칙)
+  function planB(p, day) {
+    if (p.la == null) return null;
+    var best = null;
+    D.places.forEach(function (c) {
+      if (c === p || c.la == null || c.t.indexOf("indoor") >= 0) return;
+      var w = c.w[day];
+      if (!w || w.v !== "good" || base(c.n) === base(p.n)) return;
+      if (!p.t.some(function (k) { return k !== "indoor" && c.t.indexOf(k) >= 0; })) return;
+      var d = km([p.la, p.lo], [c.la, c.lo]);
+      if (d > 80) return;
+      if (!best || c.a > best.c.a || (c.a === best.c.a && d < best.d)) best = { c: c, d: d };
+    });
+    return best;
+  }
+
   function aiBadge(n) {
     var s = el("span", "aib");
     s.title = "AI " + D.total + "곳 중 " + n + "곳이 최근 4주 동안 추천";
@@ -315,6 +392,18 @@
         alt.appendChild(sw);
         main.appendChild(alt);
       }
+      var pb = planB(p, S.day);
+      if (pb) {
+        var cw = pb.c.w[S.day];
+        var pl = el("p", "planb", "대신 ");
+        var pa = el("a", "", pb.c.n);
+        pa.href = pb.c.u;
+        pl.appendChild(pa);
+        pl.appendChild(document.createTextNode(" "));
+        pl.appendChild(el("span", "", "여기서 " + Math.round(pb.d) + "km · " + (WORD[cw.i] || "") + " " + t(cw.x) + "/" + t(cw.m) +
+          " · AI " + pb.c.a + "/" + D.total + " 추천"));
+        main.appendChild(pl);
+      }
     }
     if (kind === "snow") main.appendChild(el("p", "why snow", "최근 사흘 눈 " + p.rs + "cm · 주말 낮 기온 영하권"));
     if (p.q && (kind === "avoid" || kind === "good")) {
@@ -345,6 +434,12 @@
     sh.type = "button";
     sh.addEventListener("click", function () { share(p.n + " 어때? " + note + " (AI " + p.a + "곳 추천)", absUrl(p.u), sh); });
     acts.appendChild(sh);
+    var wb = el("button", "watchb");
+    wb.type = "button";
+    wb.dataset.slug = p.s;
+    watchBtn(wb, p.s);
+    wb.addEventListener("click", function () { toggleWatch(p.s); watchBtn(wb, p.s); renderWatch(); });
+    acts.appendChild(wb);
     main.appendChild(acts);
     li.appendChild(main);
     return li;
@@ -371,7 +466,40 @@
     indoor: "가까운 실내 명소가 없어요."
   };
 
+  // 지켜보는 곳: 출발지·거리와 상관없이 토·일 판정을 함께 보여 준다 (다시 와서 제일 먼저 볼 것)
+  function renderWatch() {
+    var box = $("#s-watch"), ol = $("#watch");
+    if (!box || !ol) return;
+    var list = getWatch().map(function (sl) { return BY[sl]; }).filter(Boolean);
+    box.hidden = !list.length;
+    ol.textContent = "";
+    var o = originCoord();
+    list.forEach(function (p) {
+      var li = el("li", "w");
+      var a = el("a", "pname", p.n);
+      a.href = p.u;
+      li.appendChild(a);
+      if (o && p.la != null) li.appendChild(el("span", "dist", Math.round(km(o, [p.la, p.lo])) + "km"));
+      ["sat", "sun"].forEach(function (k) {
+        var w = p.w[k];
+        if (!w) return;
+        var c = el("span", "wd " + w.v);
+        c.appendChild(el("b", "", k === "sat" ? "토" : "일"));
+        c.appendChild(document.createTextNode(" " + (WORD[w.i] || "") + " " + t(w.x) + "/" + t(w.m) + " · " +
+          ({ good: "좋음", meh: "애매", bad: "피하세요" })[w.v]));
+        li.appendChild(c);
+      });
+      var x = el("button", "unwatch", "빼기");
+      x.type = "button";
+      x.setAttribute("aria-label", p.n + " 지켜보기 그만");
+      x.addEventListener("click", function () { toggleWatch(p.s); renderWatch(); $$(".watchb").forEach(function (b) { if (b.dataset.slug === p.s) watchBtn(b, p.s); }); render(); });
+      li.appendChild(x);
+      ol.appendChild(li);
+    });
+  }
+
   function render() {
+    renderWatch();
     var res = pick();
     ["good", "avoid", "snow", "indoor"].forEach(function (k) {
       var ol = $("#" + k);
@@ -486,12 +614,22 @@
     var now = new Date(), fri = new Date(now);
     fri.setDate(now.getDate() + ((5 - now.getDay() + 7) % 7));
     var d = fri.getFullYear() + pad(fri.getMonth() + 1) + pad(fri.getDate());
-    var url = location.href.split("#")[0];
+    var u0 = new URL(location.href.split("#")[0]);
+    var wl = getWatch();
+    if (wl.length) u0.searchParams.set("watch", wl.join(","));
+    if (S.origin !== "서울" && S.origin !== "내 위치") u0.searchParams.set("from", S.origin);
+    var url = u0.href;
     download("weekend-friday.ics", icsText([
       "BEGIN:VEVENT", "UID:friday-weekend@ai-weekend", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
       "DTSTART;TZID=Asia/Seoul:" + d + "T200000", "DURATION:PT10M", "RRULE:FREQ=WEEKLY;BYDAY=FR",
       "SUMMARY:이번 주말 어디 갈까 (AI 추천 × 주말 예보)", "DESCRIPTION:" + esc(url), "URL:" + url,
       "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:주말판 확인", "END:VALARM", "END:VEVENT"]));
+  });
+
+  var sf = $("#share-fact");
+  if (sf) sf.addEventListener("click", function () {
+    var txt = $$("#fact li").map(function (li) { return "· " + li.textContent.trim(); }).join("\n");
+    share("AI는 주말 날씨를 모른다: 이번 주 발견\n" + txt, location.href.split("?")[0], sf);
   });
 
   // 요약 줄의 바로가기: 지도 보기 중이면 목록으로 돌려 놓고 해당 칸으로 간다

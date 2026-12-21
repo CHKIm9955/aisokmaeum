@@ -93,6 +93,10 @@ def judge(day: dict, *, wants_snow: bool = False, indoor: bool = False) -> dict:
         # 일별 날씨 코드는 그날 가장 궂은 시간 기준이라, 강수확률이 낮으면 '잠깐 흩날림'에 가깝다
         w = min(max((pop - 30) / 30, 0), 1)
         base = 0.75 * (1 - w) + base * w
+    if icon in ("rain", "snow") and pop < 30:
+        # 강수확률 30% 아래의 비·눈 코드는 화면에서 '비'라고 부르지 않는다 (가기 좋음 옆에 '비'가 붙어 헷갈림)
+        label = "흐림, " + label + " 조금"
+        icon = "cloud"
     score = base * (1 - min(pop, 100) / 160)
     reasons = []
     if pop >= 60:

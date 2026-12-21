@@ -4,6 +4,8 @@
 - 장소·질문 페이지: GenRank.com 링크와 측정 주간 표시
 - 사이트 어디에도 API 키 모양(grk_)이 없음
 - sitemap.xml에 모든 페이지가 들어 있음
+- 페이지마다 og:image 가 다름 (공유 그림을 같은 그림 하나로 돌려 쓰지 않음)
+- 흔한 AI 디자인을 쓰지 않음: style.css 에 그라데이션, 유리 효과(backdrop-filter), 그림자 없음, 화면 글에 이모지 없음
 """
 import re
 from urllib.parse import quote, unquote
@@ -20,6 +22,8 @@ def main() -> int:
         print("site/ 에 HTML이 없습니다. build.py를 먼저 실행하세요.")
         return 1
     sitemap = (SITE / "sitemap.xml").read_text("utf-8")
+    og_seen: dict[str, str] = {}
+    emoji = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B50\u2B06\u2934\u2935]")
     for f in pages:
         rel = f.relative_to(SITE).as_posix()
         html = f.read_text("utf-8")
@@ -37,6 +41,13 @@ def main() -> int:
         m = re.search(r'<meta property="og:image" content="https://[^/]+/[^/]+/([^"]+)"', html)
         if m and not (SITE / unquote(m.group(1))).exists():
             errors.append(f"{rel}: og 이미지 파일 없음 ({m.group(1)})")
+        if m and rel != "404.html":
+            if m.group(1) in og_seen:
+                errors.append(f"{rel}: og:image 가 {og_seen[m.group(1)]} 와 같음")
+            og_seen[m.group(1)] = rel
+        text = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", html, flags=re.S)
+        if emoji.search(text):
+            errors.append(f"{rel}: 이모지가 있음 ({emoji.search(text).group(0)!r})")
         if rel.startswith(("p/", "q/")):
             if "genrank.com/ko-kr/" not in html:
                 errors.append(f"{rel}: GenRank.com 링크 없음")
@@ -44,6 +55,10 @@ def main() -> int:
                 errors.append(f"{rel}: 측정 주간 표시 없음")
         if rel != "404.html" and quote(f"/{rel}").replace("/index.html", "/") not in sitemap:
             errors.append(f"{rel}: sitemap.xml에 없음")
+    css = (SITE / "static" / "style.css").read_text("utf-8")
+    for bad in ("gradient(", "backdrop-filter", "box-shadow"):
+        if bad in css:
+            errors.append(f"static/style.css: {bad} 를 씀 (흔한 AI 디자인 요소)")
     for f in SITE.rglob("*"):
         if f.is_file() and f.suffix in {".html", ".js", ".json", ".css", ".xml", ".txt"}:
             if re.search(r"grk_[A-Za-z0-9]{8,}", f.read_text("utf-8", errors="ignore")):

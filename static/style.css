@@ -16,7 +16,7 @@ main,.mast,footer{max-width:880px;margin:0 auto;padding-left:20px;padding-right:
 
 .mast{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-top:18px;padding-bottom:12px;border-bottom:3px double var(--ink)}
 .brand{font:700 1.1rem/1.2 var(--serif);text-decoration:none;letter-spacing:-.03em}
-.brand em{font-style:normal;box-shadow:inset 0 -.4em #e9b53c66}
+.brand em{font-style:normal;text-decoration:underline .4em #e9b53c66;text-underline-offset:-.2em;text-decoration-skip-ink:none}
 .mast nav{display:flex;gap:14px;font-size:.92rem}
 .mast nav a{text-decoration:none;color:var(--muted)}
 .mockbar{max-width:880px;margin:10px auto 0;padding:8px 20px;background:#fff3c4;font-weight:600;font-size:.9rem}
@@ -36,7 +36,7 @@ h2 small{font:400 .8rem var(--sans);color:var(--muted)}
 .og{display:flex;align-items:center;gap:8px}
 .controls label{display:flex;align-items:center;gap:6px;font-size:.88rem;color:var(--muted);white-space:nowrap;min-width:0}
 .controls select{min-width:0;max-width:100%}
-select{font:600 1rem var(--sans);color:var(--ink);background-color:var(--paper);min-height:36px;border:0;border-bottom:1.5px solid var(--ink);padding:4px 18px 4px 2px;border-radius:0;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 8px) 55%,calc(100% - 3px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+select{font:600 1rem var(--sans);color:var(--ink);background-color:var(--paper);min-height:36px;border:0;border-bottom:1.5px solid var(--ink);padding:4px 18px 4px 2px;border-radius:0;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%231c1b18'/%3E%3C/svg%3E");background-position:right 3px center;background-size:10px 6px;background-repeat:no-repeat}
 button,a,select{touch-action:manipulation;-webkit-tap-highlight-color:#1c1b1822}
 button{font:inherit;color:inherit;cursor:pointer}
 .ghost:hover,.chip:hover,.seg button:hover,.ract button:hover,.empty .widen:hover{background:var(--paper2)}
@@ -233,3 +233,39 @@ footer p{margin:4px 0}
 .alt.meh{color:var(--meh)}
 .alt .swap{font:inherit;font-size:.85rem;font-weight:600;color:var(--ink);background:none;border:1px solid var(--ink);padding:4px 10px;min-height:32px;margin-left:4px;cursor:pointer}
 .alt .swap:hover{background:var(--paper2)}
+
+/* 대신 갈 곳, 지켜보는 곳, 발견 목록, 지도 안내 */
+.planb{margin:4px 0 0;font-size:.9rem;font-weight:600}
+.planb a{color:var(--good);text-underline-offset:3px}
+.planb span{font-weight:400;color:var(--muted)}
+.planb-list{list-style:none;margin:0;padding:0}
+.planb-list li{padding:8px 0;border-bottom:1px solid var(--rule)}
+.planb-list li b{margin-right:6px}
+.planb-list li a{font-weight:700;color:var(--good)}
+.planb-list li span{display:block;color:var(--muted);font-size:.9rem;margin-top:2px}
+.ract .watchb.on{font-weight:700;text-decoration:none;color:var(--good);background:none}
+.watch{border-top:2px solid var(--ink);padding-top:10px}
+.wlist{list-style:none;margin:0;padding:0}
+.wlist li{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.wlist .pname{font-weight:700;grid-column:1}
+.wlist .dist{grid-column:1;grid-row:2}
+.wlist .wd{grid-column:1 / -1}
+.wlist .unwatch{grid-column:2;grid-row:1}
+@media (min-width:601px){.wlist li{grid-template-columns:minmax(8em,auto) 4em 1fr 1fr auto}.wlist .pname,.wlist .dist,.wlist .wd,.wlist .unwatch{grid-column:auto;grid-row:auto}}
+.wlist .dist{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.wlist .wd{font-size:.9rem;font-variant-numeric:tabular-nums}
+.wlist .wd.good{color:var(--good)}.wlist .wd.meh{color:var(--meh)}.wlist .wd.bad{color:var(--bad)}
+.wlist .unwatch{font:inherit;font-size:.85rem;background:none;border:0;text-decoration:underline;text-underline-offset:4px;min-height:36px;cursor:pointer;color:var(--muted)}
+.fact h2.lbl{font-family:inherit;font-size:.78rem;font-weight:700;color:var(--muted);margin:0 0 4px}
+.fact h2.lbl small{font-weight:400;margin-left:4px}
+.fact ul{margin:0;padding:0 0 0 1.1em}
+.fact li{margin:0 0 6px}
+.fact .widen{margin:4px 0 0}
+.mapnote{margin:6px 0 0;font-size:.88rem;color:var(--meh)}
+.alt .swap{min-height:36px}
+.btn.on{color:var(--good);border-color:var(--good)}
+.strip small,.qlist small{font-size:12px}
+.crumb a{display:inline-block;padding:4px 0;min-height:24px}
+.fact details{margin:0 0 6px}
+.fact summary{cursor:pointer;font-size:.9rem;font-weight:600;padding:6px 0;min-height:32px;text-decoration:underline;text-underline-offset:4px}
+.fact summary:hover{color:var(--good)}

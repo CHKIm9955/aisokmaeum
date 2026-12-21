@@ -1,0 +1,58 @@
+// 휴대폰 화면 검사: 배포마다 360px(작은 안드로이드) 폭으로 주요 페이지를 열어 재고, 결과를 site/screens/mobile-check.json 에 남긴다.
+// 사용: node demo/mobile_check.js <로컬 주소> <저장 폴더>
+// 재는 것
+//  - 가로 넘침: 페이지가 화면 폭보다 넓어 옆으로 밀리지 않는가
+//  - 누르는 곳 크기: 버튼·선택 상자·할 일 링크가 24×24px 이상인가 (WCAG 2.2, 2.5.8). 문장 속 링크는 제외
+//  - 글자 크기: 보이는 글자가 12px 이상인가
+//  - 겹침: 위에 붙는 요약 줄이 제목을 가리지 않도록 scroll-padding 이 있는가
+const { chromium } = require('playwright');
+const fs = require('fs');
+const base = process.argv[2] || 'http://localhost:8000/';
+const out = process.argv[3] || 'site/screens';
+
+(async () => {
+  fs.mkdirSync(out, { recursive: true });
+  const b = await chromium.launch();
+  const pg = await b.newPage({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  await pg.route(/tile\.openstreetmap\.org/, r => r.abort());
+  await pg.goto(base, { waitUntil: 'domcontentloaded' });
+  const place = await pg.$eval('#good li.row .pname, #avoid li.row .pname', a => a.getAttribute('href')).catch(() => null);
+  const q = await pg.$eval('.qlist a', a => a.getAttribute('href')).catch(() => null);
+  const pages = [['첫 화면', ''], ['첫 화면 지도', '?view=map']];
+  if (place) pages.push(['장소 페이지', place]);
+  if (q) pages.push(['질문 페이지', q]);
+  pages.push(['방법 페이지', 'about.html']);
+  const results = [];
+  for (const [name, path] of pages) {
+    await pg.goto(new URL(path, base).href, { waitUntil: 'load' });
+    await pg.waitForTimeout(300);
+    const r = await pg.evaluate(() => {
+      const vis = el => { const s = getComputedStyle(el), r = el.getBoundingClientRect(); return s.visibility !== 'hidden' && s.display !== 'none' && r.width > 0 && r.height > 0; };
+      const overflow = document.documentElement.scrollWidth - window.innerWidth;
+      const small = [];
+      document.querySelectorAll('button, select, .ract a, .acts a, .jl a, .chip, .seg button, .cond, .crumb a').forEach(el => {
+        if (!vis(el) || el.closest('.leaflet-container')) return;
+        const r = el.getBoundingClientRect();
+        if (r.width < 24 || r.height < 24) small.push((el.textContent || el.tagName).trim().slice(0, 20) + ` ${Math.round(r.width)}×${Math.round(r.height)}`);
+      });
+      const tiny = new Set();
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let n, texts = 0;
+      while ((n = walker.nextNode())) {
+        const p = n.parentElement;
+        if (!n.textContent.trim() || !p || !vis(p) || p.closest('.leaflet-container, .sr, script, style')) continue;
+        texts++;
+        const fs = parseFloat(getComputedStyle(p).fontSize);
+        if (fs < 12) tiny.add(p.tagName.toLowerCase() + '.' + (p.className || '') + ' ' + fs + 'px');
+      }
+      const sp = getComputedStyle(document.documentElement).scrollPaddingTop;
+      return { overflow_px: Math.max(0, overflow), targets_under_24px: small, text_nodes: texts, text_under_12px: [...tiny], scroll_padding_top: sp };
+    });
+    results.push({ page: name, path, ...r, ok: r.overflow_px === 0 && !r.targets_under_24px.length && !r.text_under_12px.length });
+  }
+  await b.close();
+  const report = { viewport: '360×740', checked_at: new Date().toISOString(), all_ok: results.every(r => r.ok), results };
+  fs.writeFileSync(out + '/mobile-check.json', JSON.stringify(report, null, 2));
+  for (const r of results) console.log((r.ok ? '✓' : '✗') + ' ' + r.page + (r.ok ? '' : ' ' + JSON.stringify({ o: r.overflow_px, t: r.targets_under_24px, f: r.text_under_12px })));
+  if (!report.all_ok) console.log('::warning::휴대폰 화면 검사에서 고칠 곳이 나왔습니다 (site/screens/mobile-check.json)');
+})();

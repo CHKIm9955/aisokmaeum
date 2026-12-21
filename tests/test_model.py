@@ -191,3 +191,53 @@ class IndoorTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LowChanceRainLabelTest(unittest.TestCase):
+    def test_low_chance_rain_is_called_cloudy(self):
+        r = model.judge({"code": 63, "pop": 20, "tmax": 5, "tmin": -2, "wind": 10})
+        self.assertEqual(r["icon"], "cloud")
+        self.assertTrue(r["label"].startswith("흐림"))
+
+    def test_likely_rain_keeps_rain_label(self):
+        r = model.judge({"code": 63, "pop": 80, "tmax": 5, "tmin": -2, "wind": 10})
+        self.assertEqual(r["icon"], "rain")
+
+
+def _place(name, themes, lat, lng, ai, sat, models=None):
+    v = {"verdict": sat, "label": "맑음", "tmax": 3, "tmin": -4, "reason": "맑음"}
+    return {"slug": name, "name": name, "themes": themes, "lat": lat, "lng": lng, "korea": True,
+            "ai_count": ai, "w": {"sat": v}, "models": models or {}, "questions": [], "snowview": False}
+
+
+class PlanBTest(unittest.TestCase):
+    def setUp(self):
+        import build
+        self.build = build
+        self.bad = _place("설악산", ["mountain"], 38.12, 128.47, 6, "bad")
+        self.near_good = _place("오대산", ["mountain"], 37.79, 128.54, 4, "good")      # 약 37km
+        self.near_more_ai = _place("치악산", ["mountain"], 37.37, 128.05, 5, "good")   # 약 92km: 80km 밖
+        self.same_base = _place("설악산 국립공원", ["mountain", "park"], 38.11, 128.46, 6, "good")
+        self.beach = _place("경포해변", ["beach"], 37.80, 128.90, 6, "good")
+        build.PLACES[:] = [self.bad, self.near_good, self.near_more_ai, self.same_base, self.beach]
+
+    def test_picks_nearby_same_theme_good_place(self):
+        c, d = self.build.plan_b(self.bad, "sat")
+        self.assertEqual(c["name"], "오대산")
+        self.assertLess(d, 80)
+
+    def test_none_when_nothing_good_nearby(self):
+        self.near_good["w"]["sat"]["verdict"] = "bad"
+        self.assertIsNone(self.build.plan_b(self.bad, "sat"))
+
+
+class ModelFactTest(unittest.TestCase):
+    def test_rate_per_model(self):
+        import build
+        build.META = {"models": ["A", "B"]}
+        ks = []
+        for i in range(10):
+            ks.append(_place(f"a{i}", ["mountain"], 37, 128, 1, "bad" if i < 4 else "good", {"A": {"mentions": 1}}))
+            ks.append(_place(f"b{i}", ["mountain"], 37, 128, 1, "bad" if i < 1 else "good", {"B": {"mentions": 2}}))
+        r = build.model_fact(ks)
+        self.assertEqual(r["model_rates"], [("A", 40, 10), ("B", 10, 10)])
