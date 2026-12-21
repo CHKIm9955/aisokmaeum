@@ -353,8 +353,8 @@
 
   var EMPTY = {
     good: "조건에 맞는 곳이 없어요. 거리를 넓히거나 다른 날을 골라 보세요.",
-    avoid: "이 조건에선 피할 곳이 없어요.",
-    snow: "이번 주엔 눈이 남아 있을 만한 곳이 없어요.",
+    avoid: "이 거리 안에는 피할 곳이 없어요.",
+    snow: "이 거리 안에는 눈이 남아 있을 만한 곳이 없어요.",
     indoor: "가까운 실내 명소가 없어요."
   };
 
@@ -366,8 +366,20 @@
       if (!res[k].length) {
         var li = el("li", "empty", EMPTY[k]);
         var wider = { near: "day", day: "any" }[S.range];
-        if (k === "good" && wider) {
-          var b = el("button", "widen", wider === "day" ? "150km까지 넓히기" : "전국으로 넓히기");
+        var label = wider === "day" ? "150km까지 넓히기" : "전국으로 넓히기";
+        if (k === "avoid" || k === "snow") {
+          // 거리 안에 없어도 전국엔 있을 수 있다: 몇 곳인지 알려 주고 넓히게 한다
+          wider = null;
+          if (S.range !== "any") {
+            var keep = S.range;
+            S.range = "any";
+            var n = pick()[k].length;
+            S.range = keep;
+            if (n) { wider = "any"; label = "전국 " + n + "곳 보기"; }
+          }
+        }
+        if (wider && k !== "indoor") {
+          var b = el("button", "widen", label);
           b.type = "button";
           b.addEventListener("click", function () { S.range = wider; $("#range").value = wider; render(); });
           li.appendChild(document.createTextNode(" "));
