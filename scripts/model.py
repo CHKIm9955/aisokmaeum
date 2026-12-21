@@ -143,7 +143,8 @@ def quote_for(text: str, name: str, limit: int = 110) -> str | None:
     """AI 답 원문에서 장소 이름이 나온 문장 하나를 짧게 뽑는다."""
     if not text or not name:
         return None
-    clean = re.sub(r"[*#`>_]|\[(.*?)\]\(.*?\)", r"\1", text)
+    clean = re.sub(r"\[\d+(?:,\s*\d+)*\]", "", text)  # 각주 번호 [1], [2, 3]
+    clean = re.sub(r"[*#`>_]|\[(.*?)\]\(.*?\)", r"\1", clean)
     for sent in re.split(r"(?<=[.!?。])\s+|\n+", clean):
         if sent.count("|") >= 2:  # 표의 한 줄은 문장이 아니다: 장소 이름이 든 칸만
             sent = next((c for c in sent.split("|") if name in c), "")

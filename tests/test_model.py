@@ -94,6 +94,9 @@ class QuoteTest(unittest.TestCase):
         text = "| 지역 | 명소 |\n| 서울 | 경복궁, N서울타워 | 궁궐 |"
         self.assertEqual(model.quote_for(text, "경복궁"), "경복궁, N서울타워")
 
+    def test_footnote_markers_are_removed(self):
+        self.assertEqual(model.quote_for("도봉산은 준비가 필요합니다.[1] 다음", "도봉산"), "도봉산은 준비가 필요합니다.")
+
     def test_absent_name(self):
         self.assertIsNone(model.quote_for("아무 말", "한라산"))
 
