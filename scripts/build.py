@@ -266,7 +266,19 @@ def weekend_fact(places):
                [p for p in sun_bad if p["w"].get("sat", {}).get("verdict") == "good"]
     return {"n": len(ks), "multi": len(multi), "sat_bad": len(sat_bad), "sun_bad": len(sun_bad),
             "swap": len({p["name"] for p in other_ok}),
-            "examples": [p["name"] for p in ex]}
+            "examples": [p["name"] for p in ex], **all_ai_fact(ks)}
+
+
+def all_ai_fact(ks):
+    """AI 서비스 모두가 추천한 곳 중 토요일에 피할 곳: 이번 주 가장 강한 발견."""
+    total = len(META.get("models", [])) or 6
+    every = [p for p in ks if p["ai_count"] >= total]
+    sat_bad = [p for p in every if p["w"].get("sat", {}).get("verdict") == "bad"]
+    sun_bad = [p for p in every if p["w"].get("sun", {}).get("verdict") == "bad"]
+    day, pool = ("sat", sat_bad) if sat_bad else ("sun", sun_bad)
+    worst = lambda p: p["w"][day]["reason"].split(" · ")[-1]  # noqa: E731 - 이유 중 가장 센 것 (마지막)
+    return {"every": len(every), "every_sat_bad": len(sat_bad), "every_sun_bad": len(sun_bad),
+            "every_ex": [(p["name"], worst(p)) for p in pool[:2]]}
 
 
 def index_page(places, sat, sun):
@@ -276,10 +288,20 @@ def index_page(places, sat, sun):
     lis = lambda rows, kind: "".join(row(p, d, "sat", total, kind) for p, d in rows)  # noqa: E731
     n_korea = sum(1 for p in places if p.get("korea") and p["w"])
     f = weekend_fact(places)
-    fact = (f'<p class="fact"><span class="lbl">이번 주 발견</span> AI 2곳 이상이 추천한 {f["multi"]}곳 중 '
-            f'<b>토요일 {f["sat_bad"]}곳, 일요일 {f["sun_bad"]}곳</b>은 예보상 피하는 게 낫습니다'
-            f'{" (" + e(", ".join(f["examples"])) + " 등)" if f["examples"] else ""}.'
-            f'{" 그중 " + str(f["swap"]) + "곳은 다른 날 가면 날씨가 좋습니다." if f["swap"] else ""}</p>') if f["multi"] else ""
+    if f["every_sat_bad"] or f["every_sun_bad"]:
+        ex = ", ".join(f"{n} {r}" for n, r in f["every_ex"])
+        fact = (f'<p class="fact"><span class="lbl">이번 주 발견</span> AI {total}곳이 모두 추천한 {f["every"]}곳 중 '
+                f'<b>토요일 {f["every_sat_bad"]}곳, 일요일 {f["every_sun_bad"]}곳</b>은 예보상 피하는 게 낫습니다'
+                f'{" (" + e(ex) + " 등)" if ex else ""}. AI 2곳 이상이 추천한 {f["multi"]}곳으로 넓히면 '
+                f'토 {f["sat_bad"]}곳, 일 {f["sun_bad"]}곳.'
+                f'{" 그중 " + str(f["swap"]) + "곳은 다른 날 가면 날씨가 좋습니다." if f["swap"] else ""}</p>')
+    elif f["multi"]:
+        fact = (f'<p class="fact"><span class="lbl">이번 주 발견</span> AI 2곳 이상이 추천한 {f["multi"]}곳 중 '
+                f'<b>토요일 {f["sat_bad"]}곳, 일요일 {f["sun_bad"]}곳</b>은 예보상 피하는 게 낫습니다'
+                f'{" (" + e(", ".join(f["examples"])) + " 등)" if f["examples"] else ""}.'
+                f'{" 그중 " + str(f["swap"]) + "곳은 다른 날 가면 날씨가 좋습니다." if f["swap"] else ""}</p>')
+    else:
+        fact = ""
     opts = "".join(f'<option value="{e(c)}"{" selected" if c == "서울" else ""}>{e(c)}</option>' for c in ORIGINS)
     theme_btns = '<button type="button" class="chip on" data-theme="all" aria-pressed="true">전체</button>' + "".join(
         f'<button type="button" class="chip" data-theme="{t}" aria-pressed="false">{e(n)}</button>'
@@ -512,7 +534,9 @@ def build(today: date | None = None):
     good, avoid, *_ = pick(places, ORIGINS["서울"], "sat", "all", "day")
     f = weekend_fact(places)
     og.render(SITE / "og/index.png", "AI가 추천한 곳, 이번 주말엔?",
-              f"{ko_day(sat)}–{ko_day(sun)} · AI {total}곳이 여러 번 추천한 {f['multi']}곳 중 토 {f['sat_bad']}곳·일 {f['sun_bad']}곳은 피하세요",
+              (f"{ko_day(sat)}–{ko_day(sun)} · AI {total}곳이 모두 추천한 {f['every']}곳 중 토 {f['every_sat_bad']}곳은 피하세요"
+               if f["every_sat_bad"] else
+               f"{ko_day(sat)}–{ko_day(sun)} · AI {total}곳이 여러 번 추천한 {f['multi']}곳 중 토 {f['sat_bad']}곳·일 {f['sun_bad']}곳은 피하세요"),
               [(p["name"], p["w"]["sat"]["label"], p["w"]["sat"]["verdict"]) for p, _ in (good[:2] + avoid[:2])])
 
     for p in places:
