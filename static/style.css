@@ -184,3 +184,4 @@ footer p{margin:4px 0}
   #map{height:440px}
   .viewbar{margin-left:0}
 }
+.stale{color:var(--bad)}

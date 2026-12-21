@@ -11,8 +11,10 @@ API 키는 환경변수 GENRANK_API_KEY 로만 받는다. 저장소와 화면에
 """
 import json
 import os
+import shutil
 import sys
 import time
+from datetime import datetime, timedelta, timezone
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -54,14 +56,13 @@ def get(path, **params):
     raise RuntimeError(f"{path} 요청 실패")
 
 
-def save(name, obj):
-    (OUT / name).write_text(json.dumps(obj, ensure_ascii=False), "utf-8")
+def save(name, obj, out):
+    (out / name).write_text(json.dumps(obj, ensure_ascii=False), "utf-8")
 
 
-def main():
-    OUT.mkdir(parents=True, exist_ok=True)
-    save("runs.json", get("/runs", weeks=2))
-    save("models.json", get("/models"))
+def fetch_all(out):
+    save("runs.json", get("/runs", weeks=2), out)
+    save("models.json", get("/models"), out)
 
     questions, rankings = {}, {}
     for theme, _, cat in THEMES:
@@ -70,8 +71,8 @@ def main():
         questions[theme] = [q for q in qs if not q.get("region_id") and q.get("status", "active") == "active"]
         rankings[theme] = get(f"/categories/{cat}/rankings", limit=50)
         print(f"{theme}: 질문 {len(questions[theme])}개")
-    save("questions.json", questions)
-    save("rankings.json", rankings)
+    save("questions.json", questions, out)
+    save("rankings.json", rankings, out)
 
     slugs = sorted({q["slug"] for qs in questions.values() for q in qs})
     results, missing = [], []
@@ -79,8 +80,33 @@ def main():
         part = get("/questions/results", slugs=",".join(slugs[i:i + 50]))
         results += part.get("results", [])
         missing += part.get("missing", [])
-    save("results.json", results)
+    save("results.json", results, out)
     print(f"질문 결과 {len(results)}개, 없음 {len(missing)}개")
+
+
+def main():
+    """새로 받은 자료가 다 모였을 때만 data/genrank/ 를 바꾼다.
+    실패하면 지난번 자료(Actions 캐시)를 그대로 쓰고, 그 사실을 status.json 에 남겨 화면에 알린다."""
+    now = datetime.now(timezone(timedelta(hours=9))).isoformat(timespec="minutes")
+    tmp = OUT.parent / "genrank.new"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    status_file = OUT.parent / "status.json"
+    try:
+        fetch_all(tmp)
+    except Exception as e:  # noqa: BLE001 - 어떤 실패든 지난 자료로 버틴다
+        msg = str(e).replace(os.environ.get("GENRANK_API_KEY") or "\0", "***")[:300]
+        print(f"GenRank 수집 실패: {msg}")
+        print(f"::warning title=GenRank 수집 실패::{msg}")  # Actions 요약에 남긴다
+        shutil.rmtree(tmp, ignore_errors=True)
+        if (OUT / "results.json").exists():
+            status_file.write_text(json.dumps({"genrank": "stale", "at": now, "error": msg}, ensure_ascii=False), "utf-8")
+            print("지난번에 받은 GenRank 자료로 계속합니다.")
+            return
+        sys.exit(1)
+    shutil.rmtree(OUT, ignore_errors=True)
+    tmp.rename(OUT)
+    status_file.write_text(json.dumps({"genrank": "fresh", "at": now}, ensure_ascii=False), "utf-8")
 
 
 if __name__ == "__main__":

@@ -188,6 +188,14 @@ def row(p, dist, day, total, kind, depth=""):
 <div class="side">{wx_cell(w)}</div></li>"""
 
 
+def stale_note():
+    st = META.get("status") or {}
+    if st.get("genrank") != "stale":
+        return ""
+    return (f'<p class="stale">GenRank.com 응답을 받지 못해 ({e(st.get("at", ""))}) '
+            f'지난번 받은 {e(str(META.get("week") or ""))} 주 측정 자료를 그대로 씁니다. 예보는 새로 받았습니다.</p>')
+
+
 def page(title, desc, body, path, og_path, data_json="", depth="", head=""):
     canon = f"{SITE_URL}/{path}"
     mock = META.get("mock")
@@ -220,7 +228,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", head=""):
 {banner}<main id="top">{body}</main>
 <footer><p>AI 추천: <a href="{GR}" rel="noopener">GenRank.com</a>이 AI 서비스 {len(META.get("models", [])) or 6}곳({e(", ".join(META.get("models", [])))})에 매주 같은 질문을 해 모은 답 · {e(str(META.get("week") or ""))} 주 측정</p>
 <p>날씨: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> 예보 · {e(BUILT)} 기준 · 위치: <a href="https://www.wikidata.org" rel="noopener">Wikidata</a> · 사진: <a href="https://commons.wikimedia.org" rel="noopener">Wikimedia Commons</a>(장소 페이지에 촬영자·라이선스) · 지도: © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> 기여자</p>
-<p>출처: GenRank.com · <a href="https://github.com/CHKIm9955/aisokmaeum" rel="noopener">소스 코드</a> · <a href="{depth}about.html">방법과 AI 사용 내역</a></p></footer>
+{stale_note()}<p>출처: GenRank.com · <a href="https://github.com/CHKIm9955/aisokmaeum" rel="noopener">소스 코드</a> · <a href="{depth}about.html">방법과 AI 사용 내역</a></p></footer>
 {data_json}
 <script>window.ASSET_BASE = "{depth}static/";</script>
 <script src="{depth}static/app.js" defer></script>
@@ -464,7 +472,9 @@ def build(today: date | None = None):
     today = today or datetime.now(timezone(timedelta(hours=9))).date()
     meta, places, sat, sun = prepare(raw, today)
     META = meta
-    BUILT = meta.get("built_at", "")[:16].replace("T", " ")
+    sf = ROOT / "data" / "status.json"
+    META["status"] = json.loads(sf.read_text("utf-8")) if sf.exists() else {}
+    BUILT =meta.get("built_at", "")[:16].replace("T", " ")
     if SITE.exists():
         shutil.rmtree(SITE)
     for d in ("p", "q", "t", "og/p", "og/q", "og/t", "data"):
@@ -517,6 +527,8 @@ def build(today: date | None = None):
                                         '<section class="lead"><h1>찾는 장소 페이지가 없어요</h1><p class="sub">이번 주 AI 답에서 빠진 곳일 수 있어요. <a href="{SITE_URL}/">주말판으로 돌아가기</a></p></section>',
                                         "404.html", "og/index.png", depth=f"{SITE_URL}/"), "utf-8")
     shutil.copy(ROOT / "data" / "places.json", SITE / "data" / "places.json")
+    if (ROOT / "data" / "status.json").exists():
+        shutil.copy(ROOT / "data" / "status.json", SITE / "data" / "status.json")
     if META.get("mock") and (ROOT / "data" / "mock").exists():
         shutil.copytree(ROOT / "data" / "mock", SITE / "mock")
     print(f"pages: {len(urls)} (places {len(places)}, questions {len(qs)})")
