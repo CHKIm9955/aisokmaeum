@@ -35,7 +35,17 @@
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function icsText(lines) {
     return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ai-weekend-weather//KO", "CALSCALE:GREGORIAN"]
-      .concat(lines).concat(["END:VCALENDAR"]).join("\r\n");
+      .concat(lines).concat(["END:VCALENDAR"]).map(fold).join("\r\n") + "\r\n";
+  }
+  // 캘린더 규격(RFC 5545)은 한 줄 75바이트까지: 긴 링크는 다음 줄로 접는다 (한글 한 글자는 3바이트)
+  function fold(line) {
+    var out = "", n = 0;
+    Array.from(line).forEach(function (ch) {
+      var b = encodeURIComponent(ch).replace(/%../g, "x").length;
+      if (n + b > 73) { out += "\r\n "; n = 1; }
+      out += ch; n += b;
+    });
+    return out;
   }
   function esc(s) { return String(s).replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n"); }
   function download(name, text) {
@@ -72,6 +82,9 @@
   function getWatch() {
     try { var a = JSON.parse(localStorage.getItem("weekend-watch") || "[]"); return Array.isArray(a) ? a : []; } catch (err) { return []; }
   }
+  function hasWatch() {
+    try { return localStorage.getItem("weekend-watch") !== null; } catch (err) { return false; }
+  }
   function setWatch(a) {
     try { localStorage.setItem("weekend-watch", JSON.stringify(a.slice(0, 12))); } catch (err) { /* 저장 불가 브라우저 */ }
   }
@@ -89,8 +102,9 @@
   }
 
   // 사진을 못 받으면 그 자리에 이름 첫 글자 (빈 네모를 남기지 않는다)
-  document.addEventListener("error", function (ev) {
-    var img = ev.target;
+  document.addEventListener("error", function (ev) { noPhoto(ev.target); }, true);
+  $$(".thumb img, .hero img").forEach(function (img) { if (img.complete && !img.naturalWidth && img.loading !== "lazy") noPhoto(img); });
+  function noPhoto(img) {
     if (!img || img.tagName !== "IMG") return;
     var box = img.closest(".thumb, .hero");
     if (!box) return;
@@ -102,7 +116,7 @@
     } else {
       box.hidden = true;
     }
-  }, true);
+  }
 
   // 장소 페이지 버튼
   $$(".acts").forEach(function (box) {
@@ -140,7 +154,7 @@
     }).addTo(m);
     // 지도 그림이 8초 넘게 안 오면 (느린 망) 그 위에 알린다. 점과 팝업은 그림 없이도 쓸 수 있다
     var slow = setTimeout(function () {
-      var n = el("p", "mapnote", "지도 그림이 늦게 오고 있어요. 점은 눌러 볼 수 있고, 목록 보기가 더 빠릅니다.");
+      var n = el("p", "mapnote", "지도 그림이 늦게 오고 있어요." + (node.id === "map" ? " 점은 눌러 볼 수 있고, 목록 보기가 더 빠릅니다." : " 길찾기 버튼은 바로 쓸 수 있습니다."));
       n.setAttribute("role", "status");
       node.parentNode.insertBefore(n, node.nextSibling);
       tiles.once("load", function () { n.remove(); });
@@ -149,7 +163,7 @@
     tiles.on("tileerror", function () {
       if (node.getAttribute("data-tileerr")) return;
       node.setAttribute("data-tileerr", "1");
-      var n = el("p", "mapnote", "지도 그림 일부를 받지 못했어요. 점과 목록은 그대로 쓸 수 있습니다.");
+      var n = el("p", "mapnote", "지도 그림 일부를 받지 못했어요." + (node.id === "map" ? " 점과 목록은 그대로 쓸 수 있습니다." : " 길찾기 버튼은 그대로 쓸 수 있습니다."));
       n.setAttribute("role", "status");
       node.parentNode.insertBefore(n, node.nextSibling);
     });
@@ -198,12 +212,8 @@
   if (Q.get("theme") && (Q.get("theme") === "all" || D.themes[Q.get("theme")])) S.theme = Q.get("theme");
   if (Q.get("range") && D.ranges[Q.get("range")]) S.range = Q.get("range");
   S.view = Q.get("view") === "map" ? "map" : "list";
-  // 금요일 알림 링크에 담긴 지켜보는 곳을 이 기기 목록에 합친다
-  if (Q.get("watch")) {
-    var wl = getWatch();
-    Q.get("watch").split(",").forEach(function (sl) { if (sl && wl.indexOf(sl) < 0) wl.push(sl); });
-    setWatch(wl);
-  }
+  // 금요일 알림 링크에 담긴 지켜보는 곳: 이 기기에 목록이 아직 없을 때만 쓴다 (여기서 뺀 곳이 매주 되살아나지 않게)
+  if (Q.get("watch") && !hasWatch()) setWatch(Q.get("watch").split(",").filter(Boolean));
   var BY = {};
   D.places.forEach(function (p) { BY[p.s] = p; });
 
@@ -443,7 +453,7 @@
     wb.type = "button";
     wb.dataset.slug = p.s;
     watchBtn(wb, p.s);
-    wb.addEventListener("click", function () { toggleWatch(p.s); watchBtn(wb, p.s); renderWatch(); });
+    wb.addEventListener("click", function () { toggleWatch(p.s); syncWatch(p.s); });
     acts.appendChild(wb);
     main.appendChild(acts);
     li.appendChild(main);
@@ -497,10 +507,19 @@
       var x = el("button", "unwatch", "빼기");
       x.type = "button";
       x.setAttribute("aria-label", p.n + " 지켜보기 그만");
-      x.addEventListener("click", function () { toggleWatch(p.s); renderWatch(); $$(".watchb").forEach(function (b) { if (b.dataset.slug === p.s) watchBtn(b, p.s); }); render(); });
+      x.addEventListener("click", function () { toggleWatch(p.s); syncWatch(p.s); });
       li.appendChild(x);
       ol.appendChild(li);
     });
+  }
+
+  // 같은 곳이 여러 칸에 나올 수 있어 버튼을 모두 맞춘다. 목록이 위에 생겨도 보던 자리는 그대로 둔다
+  function syncWatch(slug) {
+    var btn = $$(".watchb").filter(function (b) { return b.dataset.slug === slug; });
+    var y = btn.length ? btn[0].getBoundingClientRect().top : null;
+    btn.forEach(function (b) { watchBtn(b, slug); });
+    renderWatch();
+    if (y != null) window.scrollBy(0, btn[0].getBoundingClientRect().top - y);
   }
 
   function render() {

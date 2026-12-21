@@ -163,12 +163,13 @@ def quote_for(text: str, name: str, limit: int = 110) -> str | None:
     return None
 
 
-INDOOR_WORDS = re.compile(r"박물관|미술관|도서관|아쿠아리움|수족관|갤러리|전시관|기념관|과학관|역사관|문학관|Museum|Library")
+INDOOR_WORDS = re.compile(r"박물관|미술관|도서관|아쿠아리움|수족관|갤러리|전시관|기념관|과학관|역사관|문학관"
+                          r"|문화회관|아트센터|스타필드|코엑스|롯데월드(?!타워)|잡월드|영화의전당|(?<!용암)동굴|만장굴|Museum|Library")
 
 
 def fix_indoor(place: dict) -> dict:
     """'실내' 테마는 GenRank 문화 분야(places-cultural)에서 오지만 궁·한옥마을 같은 야외도 섞여 있다.
-    이름으로 실내 시설만 실내로 두고, 나머지는 명소로 옮긴다."""
+    이름으로 실내 시설(쇼핑몰, 관람 동굴 포함)만 실내로 두고, 나머지는 명소로 옮긴다."""
     themes = [t for t in place["themes"] if t != "indoor"]
     if INDOOR_WORDS.search(place.get("name", "")):
         themes.append("indoor")

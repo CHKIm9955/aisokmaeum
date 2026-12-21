@@ -323,17 +323,31 @@ def main_from_previous(prev):
     finish(places, cache, meta)
 
 
-def finish(places, cache, meta):
-    fixes = json.loads((ROOT / "scripts" / "coords_fix.json").read_text("utf-8"))
-    for name, (lat, lng, why) in ((k, v) for k, v in fixes.items() if not k.startswith("_")):
-        for p in places.values():
-            if p["name"] == name:
-                cache[p["slug"]] = {**cache.get(p["slug"], {}), "lat": lat, "lng": lng, "desc": why}
+def apply_fixes(places, cache, fixes):
+    """scripts/coords_fix.json: 틀린 좌표 고치기, 영어로 온 이름 바꾸기, 예보를 붙일 수 없는 이름 빼기."""
+    renames, excluded = fixes.get("_이름", {}), fixes.get("_제외", {})
     for p in places.values():
+        name = p.setdefault("name_src", p["name"])  # GenRank.com 이 준 이름 (고침 목록은 이 이름으로 찾는다)
+        p.pop("coord_fix", None)
+        p.pop("excluded", None)
+        if name in fixes and not name.startswith("_"):
+            lat, lng, why, *other = fixes[name]
+            c = {**cache.get(p["slug"], {}), "lat": lat, "lng": lng, "desc": why}
+            if other:  # Wikidata 항목이 동명의 다른 곳: 그 항목의 사진과 링크도 쓰지 않는다
+                c["wikidata"] = None
+            cache[p["slug"]] = c
+            p["coord_fix"] = why
+        p["name"] = renames.get(name, name)
         c = cache.get(p["slug"], {})
         p["lat"], p["lng"] = c.get("lat"), c.get("lng")
         p["wikidata"] = c.get("wikidata")
         p["korea"] = bool(p["lat"] is not None and in_korea(p["lat"], p["lng"]))
+        if name in excluded:
+            p["korea"], p["excluded"] = False, excluded[name]
+
+
+def finish(places, cache, meta):
+    apply_fixes(places, cache, json.loads((ROOT / "scripts" / "coords_fix.json").read_text("utf-8")))
     COORDS.parent.mkdir(parents=True, exist_ok=True)
     COORDS.write_text(json.dumps(cache, ensure_ascii=False, indent=0), "utf-8")
 

@@ -59,16 +59,26 @@ def qurl(slug):
 
 
 # ------------------------------------------------------------------ 데이터 준비
+# GenRank.com 응답이 영어로 주는 국내 서비스 이름만 한국어로 보여 준다
+MODEL_KO = {"Naver AI Tab": "네이버 AI탭", "Naver AI Briefing": "네이버 AI 브리핑", "Google AI Overviews": "구글 AI 개요"}
+
+
+def ko_model(m):
+    return MODEL_KO.get(m, m)
+
+
 def prepare(raw, today):
     sat, sun = weekend(today)
-    meta = raw["meta"]
+    meta = {**raw["meta"], "models": [ko_model(m) for m in raw["meta"].get("models", [])]}
     places = []
     for p in raw["places"]:
         fix_indoor(p)
         days = {d["date"]: d for d in p.get("days", [])}
         rec = dict(p)
         # 지난 배포 자료로 빌드할 때도 인용 속 흔적(강조 표시)을 지운다
-        rec["quotes"] = [{**q, "text": re.sub(r"\s*\[강조 표시 (?:시작|끝)\]\s*", " ", q.get("text") or "").strip()}
+        rec["models"] = {ko_model(m): v for m, v in (p.get("models") or {}).items()}
+        rec["questions"] = [{**q, "models": [ko_model(m) for m in q["models"]]} for q in p.get("questions", [])]
+        rec["quotes"] = [{**q, "model": ko_model(q["model"]), "text": re.sub(r"\s*\[강조 표시 (?:시작|끝)\]\s*", " ", q.get("text") or "").strip()}
                          for q in p.get("quotes") or []]
         rec["w"] = {}
         indoor = "indoor" in p["themes"]
@@ -499,7 +509,7 @@ def place_page(p, sat, sun):
         f'<li class="{judge(d, wants_snow=p.get("snow_question", False), indoor="indoor" in p["themes"])["verdict"]}">'
         f'<b>{e(ko_day(date.fromisoformat(d["date"])))}</b>{icon(judge(d)["icon"])}'
         f'<span>{temp(d.get("tmax"))}/{temp(d.get("tmin"))}</span><small>{d.get("pop") if d.get("pop") is not None else "–"}%</small></li>'
-        for d in p["days_list"]) or '<li class="muted">국외 장소이거나 위치를 찾지 못해 예보가 없습니다.</li>'
+        for d in p["days_list"]) or f'<li class="muted">{e(p.get("excluded") or "국외 장소이거나 위치를 찾지 못했습니다.")} 그래서 예보를 붙이지 않았습니다.</li>'
     models_tbl = "".join(
         f'<tr><th scope="row">{e(m)}</th><td>{v["mentions"]}/{v["trials"]}</td><td><span class="bar"><i style="width:{0 if not v["trials"] else round(100 * v["mentions"] / v["trials"])}%"></i></span></td></tr>'
         for m, v in sorted(p["models"].items(), key=lambda kv: -kv[1]["mentions"]))
@@ -539,7 +549,8 @@ def place_page(p, sat, sun):
     minimap = ""
     if p.get("korea"):
         minimap = (f'<section class="block"><h2>위치 <small>OpenStreetMap · 좌표 출처 '
-                   f'{"Wikidata" if p.get("wikidata") else "Open-Meteo 지명 검색"}</small></h2>'
+                   f'{"손 보정" if p.get("coord_fix") else "Wikidata" if p.get("wikidata") else "Open-Meteo 지명 검색"}</small></h2>'
+                   + (f'<p class="hint">{e(p["coord_fix"])}</p>' if p.get("coord_fix") else "") +
                    f'<div data-lat="{p["lat"]}" data-lng="{p["lng"]}" data-name="{e(p["name"])}" '
                    f'role="img" aria-label="{e(p["name"])} 위치 지도" class="minimap loading"></div></section>')
     body = f"""

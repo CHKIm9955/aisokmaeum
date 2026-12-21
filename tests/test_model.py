@@ -242,6 +242,37 @@ class PlanBTest(unittest.TestCase):
         self.assertIsNone(self.build.plan_b(self.bad, "sat"))
 
 
+class FixesTest(unittest.TestCase):
+    def setUp(self):
+        import enrich
+        self.places = {n: {"slug": n, "name": n} for n in ("Ansan", "제주", "황룡", "오대산")}
+        self.cache = {n: {"lat": 37.0, "lng": 128.0, "wikidata": "Q1"} for n in self.places}
+        fixes = {"Ansan": [37.577, 126.946, "근거", "다른 항목"], "제주": [33.4996, 126.5312, "근거"],
+                 "_이름": {"Ansan": "안산"}, "_제외": {"황룡": "중국의 자연유산"}}
+        for _ in range(2):  # 지난 배포 자료로 다시 돌려도 같은 결과여야 한다
+            enrich.apply_fixes(self.places, self.cache, fixes)
+
+    def test_wrong_item_loses_its_photo_and_link(self):
+        p = self.places["Ansan"]
+        self.assertEqual((p["name"], p["lat"], p["wikidata"]), ("안산", 37.577, None))
+
+    def test_rough_coordinate_keeps_the_item(self):
+        self.assertEqual((self.places["제주"]["lat"], self.places["제주"]["wikidata"]), (33.4996, "Q1"))
+
+    def test_excluded_place_gets_no_forecast(self):
+        self.assertFalse(self.places["황룡"]["korea"])
+        self.assertTrue(self.places["오대산"]["korea"])
+
+
+class IndoorMallCaveTest(unittest.TestCase):
+    def test_mall_and_show_cave_are_indoor_but_heritage_area_is_not(self):
+        t = lambda n: model.fix_indoor({"name": n, "themes": ["sight"]})["themes"]  # noqa: E731
+        self.assertIn("indoor", t("코엑스몰"))
+        self.assertIn("indoor", t("고수동굴"))
+        self.assertNotIn("indoor", t("제주 화산섬과 용암동굴"))
+        self.assertNotIn("indoor", t("롯데월드타워 (서울스카이)"))
+
+
 class ModelFactTest(unittest.TestCase):
     def test_rate_per_model(self):
         import build
