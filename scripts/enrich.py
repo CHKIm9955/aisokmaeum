@@ -5,6 +5,7 @@ data/places.json 하나로 만든다.
 - 예보: Open-Meteo 일별 예보, 지난 3일 + 앞으로 8일. 키가 필요 없다.
 """
 import json
+import os
 import sys
 import time
 import urllib.parse
@@ -25,7 +26,7 @@ UA = {"User-Agent": "ai-weekend-weather/1.0 (GenRank.com contest project)"}
 def http_json(url, tries=3):
     for i in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=15) as r:
                 return json.load(r)
         except Exception:  # noqa: BLE001 - 외부 서비스 실패는 재시도 후 빈 값
             if i == tries - 1:
@@ -34,24 +35,37 @@ def http_json(url, tries=3):
 
 
 def wikidata_coord(name):
+    """장소 이름 → Wikidata 좌표. 검색 상위 5개 중 한국 안에 있는 첫 항목을 고르고,
+    한국 안에 없으면 첫 좌표를 돌려준다(국외 장소 표시용)."""
     q = urllib.parse.urlencode({"action": "wbsearchentities", "search": name, "language": "ko",
-                                "uselang": "ko", "limit": 3, "format": "json"})
-    found = http_json(f"https://www.wikidata.org/w/api.php?{q}") or {}
-    for hit in found.get("search", []):
-        q2 = urllib.parse.urlencode({"action": "wbgetclaims", "entity": hit["id"],
-                                     "property": "P625", "format": "json"})
-        c = http_json(f"https://www.wikidata.org/w/api.php?{q2}") or {}
+                                "uselang": "ko", "limit": 5, "format": "json"})
+    found_json = http_json(f"https://www.wikidata.org/w/api.php?{q}")
+    if found_json is None:
+        return None  # 네트워크 실패: 캐시하지 않고 다음 빌드에서 다시
+    hits = found_json.get("search", [])
+    if not hits:
+        return {"lat": None, "lng": None}
+    q2 = urllib.parse.urlencode({"action": "wbgetentities", "ids": "|".join(h["id"] for h in hits),
+                                 "props": "claims", "format": "json"})
+    ent_json = http_json(f"https://www.wikidata.org/w/api.php?{q2}")
+    if ent_json is None:
+        return None
+    ents = ent_json.get("entities", {})
+    found = []
+    for hit in hits:
         try:
-            v = c["claims"]["P625"][0]["mainsnak"]["datavalue"]["value"]
-        except (KeyError, IndexError):
+            v = ents[hit["id"]]["claims"]["P625"][0]["mainsnak"]["datavalue"]["value"]
+        except (KeyError, IndexError, TypeError):
             continue
         lat, lng = v["latitude"], v["longitude"]
         # 정밀도가 낮은 좌표(정수 도 단위)는 쓰지 않는다
         if float(lat).is_integer() and float(lng).is_integer():
             continue
-        return {"lat": round(lat, 5), "lng": round(lng, 5), "wikidata": hit["id"],
-                "desc": hit.get("description", "")}
-    return {"lat": None, "lng": None}
+        found.append({"lat": round(lat, 5), "lng": round(lng, 5), "wikidata": hit["id"],
+                      "desc": hit.get("description", "")})
+    if not found:
+        return {"lat": None, "lng": None}
+    return next((f for f in found if in_korea(f["lat"], f["lng"])), found[0])
 
 
 def forecasts(points):
@@ -101,11 +115,23 @@ def main():
                 p.setdefault("rank", {})[theme] = {"rank": r.get("rank"), "prev": r.get("previous_rank")}
 
     cache = json.loads(COORDS.read_text("utf-8")) if COORDS.exists() else {}
+    # 언급 많은 곳부터 좌표를 찾는다. 한 번에 최대 8분, 남은 곳은 다음 빌드에서 이어 찾는다.
+    todo = sorted((p for p in places.values() if p["slug"] not in cache and p["mentions"] > 0),
+                  key=lambda p: -p["mentions"])
+    print(f"장소 {len(places)}곳 중 좌표를 새로 찾을 곳 {len(todo)}곳", flush=True)
+    deadline = time.monotonic() + float(os.environ.get("COORD_BUDGET_SEC", "480"))
+    for i, p in enumerate(todo):
+        if time.monotonic() > deadline:
+            print(f"  시간 예산 소진: {len(todo) - i}곳은 다음 빌드에서", flush=True)
+            break
+        c = wikidata_coord(p["name"])
+        if c is not None:
+            cache[p["slug"]] = c
+        time.sleep(0.1)
+        if i % 50 == 0:
+            print(f"  좌표 {i}/{len(todo)}", flush=True)
     for p in places.values():
-        if p["slug"] not in cache:
-            cache[p["slug"]] = wikidata_coord(p["name"])
-            time.sleep(0.2)
-        c = cache[p["slug"]]
+        c = cache.get(p["slug"], {})
         p["lat"], p["lng"] = c.get("lat"), c.get("lng")
         p["wikidata"] = c.get("wikidata")
         p["korea"] = bool(p["lat"] is not None and in_korea(p["lat"], p["lng"]))
