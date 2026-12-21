@@ -128,6 +128,60 @@ def wikidata_coord(name):
     return None if failed else {"lat": None, "lng": None}
 
 
+PHOTOS = ROOT / "data" / "photos.json"
+
+
+def _plain(html_text):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html_text or "")).strip()
+
+
+def photos(qids, cache):
+    """Wikidata 대표 사진(P18) → Wikimedia Commons 480px 썸네일과 촬영자·라이선스.
+    cache: {qid: 사진 정보 또는 {}}. 새로 찾은 것만 묻는다. 50개씩 두 번 요청."""
+    todo = [q for q in qids if q and q not in cache]
+    for i in range(0, len(todo), 50):
+        chunk = todo[i:i + 50]
+        q = urllib.parse.urlencode({"action": "wbgetentities", "ids": "|".join(chunk), "props": "claims",
+                                    "format": "json"})
+        ents = (http_json(f"https://www.wikidata.org/w/api.php?{q}") or {}).get("entities")
+        if ents is None:
+            continue  # 실패: 다음 빌드에서
+        files = {}
+        for qid in chunk:
+            try:
+                files[qid] = ents[qid]["claims"]["P18"][0]["mainsnak"]["datavalue"]["value"]
+            except (KeyError, IndexError, TypeError):
+                cache[qid] = {}
+        if not files:
+            continue
+        q = urllib.parse.urlencode({"action": "query", "prop": "imageinfo", "iiprop": "url|extmetadata",
+                                    "iiurlwidth": 480, "format": "json",
+                                    "iiextmetadatafilter": "Artist|LicenseShortName|LicenseUrl",
+                                    "titles": "|".join("File:" + f for f in files.values())})
+        res = http_json(f"https://commons.wikimedia.org/w/api.php?{q}")
+        if res is None:
+            continue
+        norm = {n["to"]: n["from"] for n in res.get("query", {}).get("normalized", [])}
+        by_title = {}
+        for page in res.get("query", {}).get("pages", {}).values():
+            info = (page.get("imageinfo") or [None])[0]
+            if not info or not info.get("thumburl"):
+                continue
+            meta = info.get("extmetadata") or {}
+            lic = _plain((meta.get("LicenseShortName") or {}).get("value"))
+            if not lic:
+                continue  # 라이선스를 모르면 쓰지 않는다
+            by_title[norm.get(page["title"], page["title"])] = {
+                "src": info["thumburl"].split("?")[0], "w": info.get("thumbwidth"), "h": info.get("thumbheight"),
+                "page": info.get("descriptionurl"), "license": lic,
+                "license_url": (meta.get("LicenseUrl") or {}).get("value"),
+                "artist": _plain((meta.get("Artist") or {}).get("value"))[:80] or "작자 미상"}
+        for qid, f in files.items():
+            cache[qid] = by_title.get("File:" + f, {})
+        time.sleep(0.5)
+    return cache
+
+
 def forecasts(points):
     """points: [(lat,lng)] → 같은 순서의 일별 예보 목록. 50곳씩 한 번에 묻는다."""
     out = []
@@ -206,6 +260,14 @@ def main():
     COORDS.write_text(json.dumps(cache, ensure_ascii=False, indent=0), "utf-8")
 
     targets = [p for p in places.values() if p["korea"]]
+    pcache = json.loads(PHOTOS.read_text("utf-8")) if PHOTOS.exists() else {}
+    photos([p.get("wikidata") for p in targets], pcache)
+    PHOTOS.write_text(json.dumps(pcache, ensure_ascii=False), "utf-8")
+    for p in targets:
+        ph = pcache.get(p.get("wikidata") or "")
+        if ph:
+            p["photo"] = ph
+    print(f"사진 {sum(1 for p in targets if p.get('photo'))}곳", flush=True)
     fcs = forecasts([(p["lat"], p["lng"]) for p in targets])
     for p, fc in zip(targets, fcs):
         p["days"] = to_days(fc)

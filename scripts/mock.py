@@ -34,6 +34,20 @@ QS = {
 }
 
 
+def mock_photo(i, name):
+    """예시 화면용 단색 그림 (실제 사진 아님). site/mock/ 에 복사된다."""
+    from PIL import Image, ImageDraw
+    out = ROOT / "data" / "mock"
+    out.mkdir(parents=True, exist_ok=True)
+    hues = [(96, 124, 104), (70, 104, 136), (150, 120, 84), (120, 92, 110), (84, 120, 120)]
+    im = Image.new("RGB", (480, 320), hues[i % len(hues)])
+    d = ImageDraw.Draw(im)
+    d.polygon([(0, 320), (160, 140), (260, 230), (360, 110), (480, 320)], fill=tuple(c // 2 for c in hues[i % len(hues)]))
+    f = out / f"p{i}.jpg"
+    im.save(f, quality=80)
+    return f"mock/p{i}.jpg"
+
+
 def main():
     today = date.today()
     places = []
@@ -52,8 +66,13 @@ def main():
                          "tmax": random.randint(-6, 8), "tmin": random.randint(-14, 0),
                          "wind": random.randint(5, 50), "snow": snow})
         korea = 33 <= lat <= 39
+        photo = None
+        if len(places) % 3 != 2:  # 셋 중 하나는 사진 없음(빈 상태 확인용)
+            photo = {"src": mock_photo(len(places), name), "w": 480, "h": 320, "page": "https://commons.wikimedia.org/",
+                     "license": "CC BY-SA 4.0", "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+                     "artist": "예시 촬영자"}
         places.append({
-            "slug": name, "id": name, "name": name, "themes": [theme], "models": models,
+            "slug": name, "id": name, "name": name, "themes": [theme], "models": models, "photo": photo,
             "questions": qs, "ai_count": n_ai, "mentions": sum(v["mentions"] for v in models.values()),
             "snow_question": any(q["snow"] for q in qs),
             "quotes": [{"model": qs[0]["models"][0] if qs[0]["models"] else MODELS[0],

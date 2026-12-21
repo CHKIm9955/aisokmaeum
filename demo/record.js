@@ -148,12 +148,23 @@ async function bestSetup(page) {
     await sleep(3500);
   }
 
+  // 7-1. 지도
+  await smoothTo(page, '#controls', 10);
+  await page.click('.viewbar button[data-view="map"]');
+  await caption(page, '지도로 보기: 예보 색으로 칠한 AI 추천 장소', '원 크기는 추천한 AI 수 · 누르면 사진과 주말 날씨');
+  await sleep(2500);
+  const dot = await page.$$('.leaflet-interactive');
+  if (dot.length > 3) { await dot[dot.length - 2].click({ force: true }); }
+  await sleep(3500);
+  await page.click('.viewbar button[data-view="list"]');
+  await sleep(600);
+
   // 8. 장소 페이지 (피할 곳이 있으면 그 첫 장소: 왜 피해야 하는지 보여 주기 좋다)
   const link = await page.$('#avoid .pname') || await page.$('#good .pname');
   if (link) {
     const name = (await link.textContent()).trim();
     await Promise.all([page.waitForLoadState('networkidle'), link.click()]);
-    await caption(page, name + ': 토·일 판정과 이유', '카카오맵 길찾기 · 캘린더에 넣기 · 친구에게 보내기');
+    await caption(page, name + ': 사진, 토·일 판정과 이유', '카카오맵 길찾기 · 캘린더에 넣기 · 친구에게 보내기');
     await sleep(4500);
     await smoothTo(page, '.strip', 70);
     await caption(page, '앞으로의 일별 예보', 'Open-Meteo · 장소 좌표 기준');

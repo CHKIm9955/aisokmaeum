@@ -84,6 +84,23 @@ def prepare(raw, today):
     return meta, places, sat, sun
 
 
+def photo_credit(ph):
+    return f"사진: {ph.get('artist') or '작자 미상'} · {ph.get('license')} · Wikimedia Commons"
+
+
+def src_at(src, depth):
+    """외부 주소는 그대로, 예시 데이터의 상대 경로는 페이지 깊이에 맞춘다."""
+    return src if src.startswith("http") else depth + src
+
+
+def thumb(p, depth=""):
+    ph = p.get("photo")
+    if not ph:
+        return f'<a class="thumb none" href="{depth}{purl(p["slug"])}" tabindex="-1" aria-hidden="true"><span>{e(p["name"][:1])}</span></a>'
+    return (f'<a class="thumb" href="{depth}{purl(p["slug"])}" tabindex="-1" aria-hidden="true" title="{e(photo_credit(ph))}">'
+            f'<img src="{e(src_at(ph["src"], depth))}" width="96" height="72" loading="lazy" decoding="async" alt=""></a>')
+
+
 def compact(p):
     """화면 스크립트가 쓰는 최소 필드."""
     q = p["quotes"][0] if p.get("quotes") else None
@@ -92,6 +109,8 @@ def compact(p):
             "w": {k: {"v": v["verdict"], "i": v["icon"], "r": v["reason"], "sc": v["score"],
                       "x": v.get("tmax"), "m": v.get("tmin"), "p": v.get("pop")} for k, v in p["w"].items()},
             "sv": p["snowview"], "rs": p["recent_snow"],
+            "ph": p.get("photo") and {"s": p["photo"]["src"], "w": p["photo"].get("w"), "h": p["photo"].get("h"),
+                                      "c": photo_credit(p["photo"])},
             "q": q and {"m": q["model"], "x": q["text"], "qq": q["question"], "qs": q["question_slug"]}}
 
 
@@ -162,7 +181,7 @@ def row(p, dist, day, total, kind, depth=""):
     quote = (f'<blockquote><p>“{e(q["text"])}”</p><cite>{e(q["model"])} · '
              f'<a href="{e(gr_question(q["question_slug"]))}" rel="noopener">질문: {e(q["question"])}</a></cite></blockquote>'
              if q and kind in ("avoid", "good") else "")
-    return f"""<li class="row {kind}">
+    return f"""<li class="row {kind}">{thumb(p, depth)}
 <div class="main"><a class="pname" href="{depth}{purl(p['slug'])}">{e(p['name'])}</a>
 <span class="meta">{ai_badge(p['ai_count'], total)} <span>{e(themes)}</span> <span>{round(dist)}km</span>
 <a class="src" href="{e(gr_entity(p['slug']))}" rel="noopener">GenRank.com 순위</a></span>{why}{quote}</div>
@@ -190,6 +209,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", head=""):
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
+<link rel="stylesheet" href="{depth}static/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="{depth}static/style.css">
 {head}
 </head><body>
@@ -199,9 +219,10 @@ def page(title, desc, body, path, og_path, data_json="", depth="", head=""):
 <nav><a href="{depth}t/mountain.html">산</a><a href="{depth}t/beach.html">바다</a><a href="{depth}t/island.html">섬</a><a href="{depth}about.html">만든 방법</a></nav></header>
 {banner}<main id="top">{body}</main>
 <footer><p>AI 추천: <a href="{GR}" rel="noopener">GenRank.com</a>이 AI 서비스 {len(META.get("models", [])) or 6}곳({e(", ".join(META.get("models", [])))})에 매주 같은 질문을 해 모은 답 · {e(str(META.get("week") or ""))} 주 측정</p>
-<p>날씨: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> 예보 · {e(BUILT)} 기준 · 위치: <a href="https://www.wikidata.org" rel="noopener">Wikidata</a></p>
+<p>날씨: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> 예보 · {e(BUILT)} 기준 · 위치: <a href="https://www.wikidata.org" rel="noopener">Wikidata</a> · 사진: <a href="https://commons.wikimedia.org" rel="noopener">Wikimedia Commons</a>(장소 페이지에 촬영자·라이선스) · 지도: © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> 기여자</p>
 <p>출처: GenRank.com · <a href="https://github.com/CHKIm9955/aisokmaeum" rel="noopener">소스 코드</a> · <a href="{depth}about.html">방법과 AI 사용 내역</a></p></footer>
 {data_json}
+<script>window.ASSET_BASE = "{depth}static/";</script>
 <script src="{depth}static/app.js" defer></script>
 </body></html>"""
 
@@ -250,10 +271,13 @@ def index_page(places, sat, sun):
 <button type="button" id="geo" class="ghost">내 위치</button>
 <div class="seg" role="group" aria-label="날"><button type="button" class="on" data-day="sat" aria-pressed="true">토 {e(ko_day(sat))}</button><button type="button" data-day="sun" aria-pressed="false">일 {e(ko_day(sun))}</button></div>
 <label>거리<select id="range">{range_opts}</select></label>
+<div class="viewbar" role="group" aria-label="보기 방식"><button type="button" class="on" data-view="list" aria-pressed="true">목록</button><button type="button" data-view="map" aria-pressed="false">지도</button></div>
 <div class="chips" role="group" aria-label="테마">{theme_btns}</div>
 <p class="status" id="status" role="status" aria-live="polite"></p>
 <p class="sr" id="count" aria-live="polite"></p>
 </section>
+<section class="block mapwrap" id="mapwrap" hidden aria-label="지도"><div id="map"></div>
+<p class="legend"><span class="lg good"></span>가기 좋음 <span class="lg meh"></span>애매 <span class="lg bad"></span>피하세요 <span class="lg snow"></span>눈꽃 남은 곳 · 원 크기는 추천한 AI 수 · 지도 © OpenStreetMap 기여자</p></section>
 <div id="results">
 <section class="block"><h2 id="h-good">서울에서 토요일에 가기 좋은 곳</h2><p class="hint">AI 여러 곳이 추천했고 예보도 괜찮은 순서</p>
 <ol class="rows" id="good">{lis(good, "good") or '<li class="empty">조건에 맞는 곳이 없어요. 거리를 넓혀 보세요.</li>'}</ol></section>
@@ -317,11 +341,27 @@ def place_page(p, sat, sun):
                    f'<a class="btn" href="https://map.kakao.com/link/to/{urllib.parse.quote(p["name"])},{p["lat"]},{p["lng"]}" rel="noopener">카카오맵 길찾기</a>'
                    f'<button type="button" class="btn ghost" data-act="ics" data-date="{sat.isoformat()}">토요일 일정 넣기</button>'
                    f'<button type="button" class="btn ghost" data-act="share">친구에게 보내기</button></div>')
+    ph = p.get("photo")
+    hero = ""
+    if ph:
+        lic = (f'<a href="{e(ph["license_url"])}" rel="noopener license">{e(ph["license"])}</a>'
+               if ph.get("license_url") else e(ph["license"]))
+        hero = (f'<figure class="hero"><img src="{e(src_at(ph["src"], "../"))}" width="{ph.get("w") or 480}" height="{ph.get("h") or 320}" '
+                f'alt="{e(p["name"])} 사진" fetchpriority="high">'
+                f'<figcaption>사진: {e(ph.get("artist") or "작자 미상")} · {lic} · '
+                f'<a href="{e(ph.get("page") or "")}" rel="noopener">Wikimedia Commons</a></figcaption></figure>')
+    minimap = ""
+    if p.get("korea"):
+        minimap = (f'<section class="block"><h2>위치 <small>OpenStreetMap · 좌표 출처 '
+                   f'{"Wikidata" if p.get("wikidata") else "Open-Meteo 지명 검색"}</small></h2>'
+                   f'<div class="minimap" data-lat="{p["lat"]}" data-lng="{p["lng"]}" data-name="{e(p["name"])}" '
+                   f'role="img" aria-label="{e(p["name"])} 위치 지도"></div></section>')
     body = f"""
 <nav class="crumb"><a href="../index.html">주말판</a> › {e(themes)}</nav>
-<section class="lead"><p class="kicker">{e(themes)} · {ai_badge(p["ai_count"], total)}</p>
+<section class="lead{' has-photo' if hero else ''}"><div><p class="kicker">{e(themes)} · {ai_badge(p["ai_count"], total)}</p>
 <h1>{e(p["name"])}</h1>
-<p class="sub">AI {total}곳 중 {p["ai_count"]}곳이 최근 4주 동안 추천한 곳입니다. 이번 주말 예보는 아래와 같아요.</p></section>
+<p class="sub">AI {total}곳 중 {p["ai_count"]}곳이 최근 4주 동안 추천한 곳입니다. 이번 주말 예보는 아래와 같아요.</p></div>
+{hero}</section>
 <section class="block verdicts">{verdicts or '<p class="muted">이번 주말 예보가 없습니다.</p>'}</section>
 {actions}
 <section class="block"><h2>앞으로 {len(p["days_list"]) or ""}일 예보 <small>Open-Meteo · 장소 좌표 기준</small></h2><ol class="strip" style="--n:{len(p["days_list"]) or 1}">{strip}</ol></section>
@@ -329,6 +369,7 @@ def place_page(p, sat, sun):
 <section class="block"><h2>어느 AI가 몇 번 추천했나 <small>최근 4주, 추천 횟수/질문 횟수</small></h2><div class="tbl"><table class="mt"><thead><tr><th scope="col">AI 서비스</th><th scope="col">추천/질문</th><th scope="col"><span class="sr">비율</span></th></tr></thead><tbody>{models_tbl}</tbody></table></div>
 <p class="src"><a href="{e(gr_entity(p["slug"]))}" rel="noopener">GenRank.com에서 {e(p["name"])} 순위 보기</a> · {e(str(META.get("week") or ""))} 주 측정</p></section>
 <section class="block"><h2>이 곳이 나온 질문</h2><ul class="qlist">{qs}</ul></section>
+{minimap}
 <p class="srcline">원본: <a href="{e(gr_entity(p["slug"]))}" rel="noopener">GenRank.com {e(p["name"])} 페이지</a>
 {f'· 위치 <a href="https://www.wikidata.org/wiki/{e(p["wikidata"])}" rel="noopener">Wikidata</a>' if p.get("wikidata") else ""}</p>"""
     wsum = " / ".join(f'{"토" if k == "sat" else "일"} {p["w"][k]["label"]}' for k in ("sat", "sun") if k in p["w"])
@@ -393,6 +434,8 @@ def about_page():
 <br>쓴 경로: <code>/runs</code>, <code>/models</code>, <code>/categories/{{key}}/questions</code>, <code>/categories/{{key}}/rankings</code>, <code>/questions/results</code></li>
 <li><b>위치</b>: 장소 이름으로 Wikidata를 검색해 좌표(P625)를 얻고, 없으면 Open-Meteo 지명 검색(GeoNames)으로 한 번 더 찾습니다. 좌표가 없거나 국외면 예보를 붙이지 않습니다.</li>
 <li><b>날씨</b>: Open-Meteo 일별 예보(날씨 코드, 강수확률, 최고·최저 기온, 최대 풍속, 적설)와 지난 3일 적설.</li>
+<li><b>사진</b>: 장소의 Wikidata 대표 사진(P18)을 Wikimedia Commons에서 480px로 불러옵니다. 라이선스를 확인할 수 없는 사진은 쓰지 않고, 장소 페이지마다 촬영자·라이선스·원본 링크를 적습니다.</li>
+<li><b>지도</b>: OpenStreetMap 타일과 Leaflet(BSD-2, 저장소에 포함)으로 그립니다. 키가 필요 없습니다.</li>
 </ul>
 <h2>판정 규칙</h2>
 <ul>
@@ -474,6 +517,8 @@ def build(today: date | None = None):
                                         '<section class="lead"><h1>찾는 장소 페이지가 없어요</h1><p class="sub">이번 주 AI 답에서 빠진 곳일 수 있어요. <a href="{SITE_URL}/">주말판으로 돌아가기</a></p></section>',
                                         "404.html", "og/index.png", depth=f"{SITE_URL}/"), "utf-8")
     shutil.copy(ROOT / "data" / "places.json", SITE / "data" / "places.json")
+    if META.get("mock") and (ROOT / "data" / "mock").exists():
+        shutil.copytree(ROOT / "data" / "mock", SITE / "mock")
     print(f"pages: {len(urls)} (places {len(places)}, questions {len(qs)})")
 
 

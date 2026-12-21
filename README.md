@@ -17,8 +17,8 @@ AI 6곳에 "겨울에 가볼 만한 산", "주말에 갈 바다"를 물으면 �
 
 | 주소 | 내용 |
 |---|---|
-| `/` | 출발지·날·거리·테마별 갈 곳, 피할 곳, 눈 볼 곳, 날씨 나쁠 때 실내 |
-| `/p/{장소}.html` | 장소 하나: 토·일 판정과 이유, 8일 예보, 어느 AI가 어떤 질문에 추천했는지, AI 답 원문 한 줄, GenRank 장소 페이지 링크 |
+| `/` | 출발지·날·거리·테마별 갈 곳, 피할 곳, 눈 볼 곳, 날씨 나쁠 때 실내. 목록/지도 전환 (`?view=map`) |
+| `/p/{장소}.html` | 장소 하나: 대표 사진(촬영자·라이선스 표기), 위치 지도, 토·일 판정과 이유, 8일 예보, 어느 AI가 어떤 질문에 추천했는지, AI 답 원문 한 줄, GenRank 장소 페이지 링크 |
 | `/q/{질문}.html` | GenRank 질문 하나: 이번 주 AI들이 부른 장소와 각 장소의 주말 날씨 |
 | `/t/{테마}.html` | 테마별 전체 목록 |
 | `/about.html` | 판정 규칙, 데이터 출처, AI 사용 내역, 한계 |
@@ -31,7 +31,9 @@ AI 6곳에 "겨울에 가볼 만한 산", "주말에 갈 바다"를 물으면 �
 |---|---|---|
 | GenRank.com API v2 | AI 6곳의 장소 추천, 답 원문, 최근 4주 언급 횟수, 측정 주간 | 매일 빌드 때 받아 저장, 새 측정 주가 나오면 자동 반영 |
 | [Open-Meteo](https://open-meteo.com/) | 장소 좌표별 8일 예보(날씨 코드, 강수확률, 최고·최저 기온, 바람, 적설)와 지난 3일 적설 | 매일 06:00, 금요일 17:00 |
-| [Wikidata](https://www.wikidata.org/) | 장소 이름 → 좌표(P625) | 처음 한 번, 이후 캐시 |
+| [Wikidata](https://www.wikidata.org/) | 장소 이름 → 좌표(P625), 대표 사진(P18) | 처음 한 번, 이후 캐시 |
+| [Wikimedia Commons](https://commons.wikimedia.org/) | 사진 480px 썸네일, 촬영자, 라이선스 (라이선스 없으면 안 씀) | 처음 한 번, 이후 캐시 |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) | 지도 타일 (Leaflet 1.9.4를 `static/vendor/`에 포함, BSD-2) | 브라우저에서 |
 
 쓰는 GenRank API 경로 (모두 GET, `https://www.genrank.com/api/v2`, `language=ko`):
 
@@ -92,4 +94,4 @@ API 키는 저장소 Secret `GENRANK_API_KEY`에만 있고, 브라우저로 내�
 이 저장소의 코드, 문구, 디자인은 Anthropic의 Claude(Claude Code)가 작성했고, 기획 방향과 공개·제출은 저장소 주인이 결정했습니다.
 사이트가 보여 주는 AI 추천은 GenRank.com이 각 AI 서비스에 질문해 모은 결과이며, 이 사이트가 AI에게 새로 묻지 않습니다.
 
-출처: GenRank.com · 예보: Open-Meteo (CC BY 4.0) · 좌표: Wikidata (CC0)
+출처: GenRank.com · 예보: Open-Meteo (CC BY 4.0) · 좌표: Wikidata (CC0) · 사진: Wikimedia Commons (사진마다 라이선스 표기) · 지도: © OpenStreetMap 기여자 (ODbL)

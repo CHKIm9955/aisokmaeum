@@ -80,6 +80,44 @@
     });
   });
 
+  // ---------------------------------------------------------- 지도 (Leaflet + OpenStreetMap, 키 없음)
+  var leafletCbs = null;
+  function withLeaflet(cb) {
+    if (window.L) return cb(window.L);
+    if (leafletCbs) { leafletCbs.push(cb); return; }
+    leafletCbs = [cb];
+    var sc = document.createElement("script");
+    sc.src = (window.ASSET_BASE || "static/") + "vendor/leaflet/leaflet.js";
+    sc.onload = function () { leafletCbs.forEach(function (f) { f(window.L); }); };
+    sc.onerror = function () {
+      $$(".minimap, #map").forEach(function (m) { m.textContent = "지도를 불러오지 못했어요. 새로고침해 주세요."; m.classList.add("maperr"); });
+    };
+    document.head.appendChild(sc);
+  }
+  function baseMap(L, node, opts) {
+    var m = L.map(node, Object.assign({ scrollWheelZoom: false, attributionControl: true }, opts || {}));
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18, attribution: "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> 기여자"
+    }).addTo(m);
+    return m;
+  }
+  var COLOR = { good: "#2f6b4f", meh: "#a2761a", bad: "#b4432d", snow: "#3d6788" };
+
+  $$(".minimap").forEach(function (node) {
+    var lat = +node.getAttribute("data-lat"), lng = +node.getAttribute("data-lng");
+    if (isNaN(lat) || isNaN(lng)) return;
+    var io = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
+      if (!es[0].isIntersecting) return;
+      io.disconnect();
+      withLeaflet(function (L) {
+        var m = baseMap(L, node).setView([lat, lng], 11);
+        L.circleMarker([lat, lng], { radius: 9, color: "#1c1b18", weight: 2, fillColor: "#b4432d", fillOpacity: 0.9 })
+          .addTo(m).bindTooltip(node.getAttribute("data-name"), { permanent: true, direction: "top", offset: [0, -8] });
+      });
+    }, { rootMargin: "200px" }) : null;
+    if (io) io.observe(node); else withLeaflet(function () {});
+  });
+
   // ---------------------------------------------------------- 주말판 (첫 화면)
   var dataEl = $("#data");
   if (!dataEl) return;
@@ -105,6 +143,7 @@
   if (Q.get("day") === "sun" || Q.get("day") === "sat") S.day = Q.get("day");
   if (Q.get("theme") && (Q.get("theme") === "all" || D.themes[Q.get("theme")])) S.theme = Q.get("theme");
   if (Q.get("range") && D.ranges[Q.get("range")]) S.range = Q.get("range");
+  S.view = Q.get("view") === "map" ? "map" : "list";
 
   // 오래된 데이터 안내 (매일 새로 만드는데 36시간 넘게 그대로면)
   var built = new Date((D.built || "").replace(" ", "T") + ":00+09:00");
@@ -113,6 +152,71 @@
   }
 
   function originCoord() { return S.origin === "내 위치" ? S.coord : D.origins[S.origin]; }
+
+  // 지도용: 거리·테마 조건에 맞는 모든 곳 (판정 무관)
+  function inRange() {
+    var o = originCoord(), lim = D.ranges[S.range], day = S.day, out = [];
+    D.places.forEach(function (p) {
+      if (!p.w[day] || p.la == null) return;
+      if (S.theme !== "all" && p.t.indexOf(S.theme) < 0) return;
+      var dist = km(o, [p.la, p.lo]);
+      if (dist <= lim) out.push({ p: p, d: dist });
+    });
+    return out;
+  }
+
+  var MAP = null, LAYER = null;
+  function popupEl(r) {
+    var p = r.p, w = p.w[S.day];
+    var box = el("div", "pop");
+    if (p.ph) {
+      var img = el("img");
+      img.src = p.ph.s; img.alt = ""; img.width = 200; img.height = Math.round(200 * (p.ph.h || 3) / (p.ph.w || 4));
+      box.appendChild(img);
+    }
+    var a = el("a", "pname", p.n); a.href = p.u; box.appendChild(a);
+    box.appendChild(el("div", "pmeta", "AI " + p.a + "/" + D.total + " 추천 · " + Math.round(r.d) + "km"));
+    var v = { good: "가기 좋음", meh: "애매함", bad: "피하는 게 나아요" }[w.v];
+    box.appendChild(el("div", "pwx " + w.v, (WORD[w.i] || "") + " " + t(w.x) + "/" + t(w.m) + " · " + v));
+    if (w.v !== "good" && w.r && w.r !== WORD[w.i]) box.appendChild(el("div", "pwhy", w.r));
+    if (p.ph) box.appendChild(el("div", "pcredit", p.ph.c));
+    return box;
+  }
+  function renderMap() {
+    if (S.view !== "map") return;
+    withLeaflet(function (L) {
+      if (!MAP) {
+        MAP = baseMap(L, $("#map"));
+        LAYER = L.layerGroup().addTo(MAP);
+      }
+      LAYER.clearLayers();
+      var rows = inRange(), o = originCoord(), pts = [o];
+      rows.sort(function (a, b) { return a.p.a - b.p.a; });  // 많이 추천된 곳이 위에 오도록
+      rows.forEach(function (r) {
+        var w = r.p.w[S.day], kind = r.p.sv ? "snow" : w.v;
+        L.circleMarker([r.p.la, r.p.lo], {
+          radius: 4 + r.p.a * 1.3, color: "#1c1b18", weight: 1, fillColor: COLOR[kind], fillOpacity: 0.85
+        }).bindPopup(popupEl(r), { maxWidth: 240 }).addTo(LAYER);
+        pts.push([r.p.la, r.p.lo]);
+      });
+      L.circleMarker(o, { radius: 7, color: "#1c1b18", weight: 3, fillColor: "#fff", fillOpacity: 1 })
+        .bindTooltip("출발: " + S.origin, { permanent: true, direction: "right", offset: [8, 0] }).addTo(LAYER);
+      MAP.invalidateSize();
+      if (pts.length > 1) MAP.fitBounds(pts, { padding: [24, 24], maxZoom: 11 }); else MAP.setView(o, 9);
+      var cnt = $("#count");
+      if (cnt) cnt.textContent = "지도에 " + rows.length + "곳";
+    });
+  }
+  function setView(v) {
+    S.view = v;
+    $$(".viewbar button").forEach(function (b) {
+      var on = b.getAttribute("data-view") === v;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+    });
+    $("#mapwrap").hidden = v !== "map";
+    $("#results").hidden = v === "map";
+    render();
+  }
 
   function pick() {
     var o = originCoord(), lim = D.ranges[S.range], day = S.day;
@@ -147,6 +251,19 @@
   function rowEl(r, kind) {
     var p = r.p, w = p.w[S.day];
     var li = el("li", "row " + kind);
+    var th = el("a", "thumb" + (p.ph ? "" : " none"));
+    th.href = p.u;
+    th.tabIndex = -1;
+    th.setAttribute("aria-hidden", "true");
+    if (p.ph) {
+      th.title = p.ph.c;
+      var img = el("img");
+      img.src = p.ph.s; img.width = 96; img.height = 72; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+      th.appendChild(img);
+    } else {
+      th.appendChild(el("span", "", p.n.slice(0, 1)));
+    }
+    li.appendChild(th);
     var main = el("div", "main");
     var a = el("a", "pname", p.n);
     a.href = p.u;
@@ -243,8 +360,10 @@
     if (S.day !== "sat") u.set("day", S.day);
     if (S.theme !== "all") u.set("theme", S.theme);
     if (S.range !== "day") u.set("range", S.range);
+    if (S.view === "map") u.set("view", "map");
     var qs = u.toString();
     try { history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "")); } catch (err) { /* file:// 등 */ }
+    renderMap();
     try { localStorage.setItem("weekend-prefs", JSON.stringify({ origin: S.origin, coord: S.coord, theme: S.theme, range: S.range })); } catch (err) { /* 저장 불가 브라우저 */ }
   }
 
@@ -312,5 +431,8 @@
       "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:주말판 확인", "END:VALARM", "END:VEVENT"]));
   });
 
-  render();
+  $$(".viewbar button").forEach(function (b) {
+    b.addEventListener("click", function () { setView(b.getAttribute("data-view")); });
+  });
+  if (S.view === "map") setView("map"); else render();
 })();
