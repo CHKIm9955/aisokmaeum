@@ -193,6 +193,11 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class DegreeTest(unittest.TestCase):
+    def test_half_rounds_away_from_zero_like_the_page_script(self):
+        self.assertEqual([model.deg(v) for v in (-21.5, -20.5, -0.4, 0.5, 2.4)], [-22, -21, 0, 1, 2])
+
+
 class LowChanceRainLabelTest(unittest.TestCase):
     def test_low_chance_rain_is_called_cloudy(self):
         r = model.judge({"code": 63, "pop": 20, "tmax": 5, "tmin": -2, "wind": 10})

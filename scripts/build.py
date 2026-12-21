@@ -22,7 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import og  # noqa: E402
-from model import ORIGINS, THEME_NAME, fix_indoor, judge, km, ko_day, snow_view, weekend  # noqa: E402
+from model import ORIGINS, THEME_NAME, deg, fix_indoor, judge, km, ko_day, snow_view, weekend  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -225,7 +225,7 @@ def icon(name, cls=""):
 
 
 def temp(v):
-    return "–" if v is None else f"{round(v)}°"
+    return "–" if v is None else f"{deg(v)}°"
 
 
 def wx_cell(w):
@@ -378,8 +378,8 @@ def fact_items(f, total):
     items = []
     if f["every_sat_bad"] or f["every_sun_bad"]:
         ex = ", ".join(f"{n} {r}" for n, r in f["every_ex"])
-        items.append(f'AI {total}곳이 모두 추천한 {f["every"]}곳 중 <b>토요일 {f["every_sat_bad"]}곳, 일요일 {f["every_sun_bad"]}곳</b>은 '
-                     f'예보상 피하는 게 낫습니다{" (" + e(ex) + " 등)" if ex else ""}. AI 2곳 이상이 추천한 {f["multi"]}곳으로 넓히면 '
+        items.append(f'{e(ex) + " 등 " if ex else ""}<b>토요일 {f["every_sat_bad"]}곳, 일요일 {f["every_sun_bad"]}곳</b>이 '
+                     f'예보상 피할 곳입니다. AI 2곳 이상이 추천한 {f["multi"]}곳으로 넓히면 '
                      f'토 {f["sat_bad"]}곳, 일 {f["sun_bad"]}곳.{" 그중 " + str(f["swap"]) + "곳은 다른 날 가면 날씨가 좋습니다." if f["swap"] else ""}')
     elif f["multi"]:
         items.append(f'AI 2곳 이상이 추천한 {f["multi"]}곳 중 <b>토요일 {f["sat_bad"]}곳, 일요일 {f["sun_bad"]}곳</b>은 예보상 피하는 게 낫습니다'
@@ -430,6 +430,10 @@ def index_page(places, sat, sun):
                 + (f'<details><summary>이번 주 발견 {len(items) - 1}개 더</summary><ul>'
                    + "".join(f"<li>{i}</li>" for i in items[1:]) + "</ul></details>" if len(items) > 1 else "")
                 + '<button type="button" class="widen" id="share-fact">이 발견 보내기</button></section>')
+    # 머리기사: 이번 주 가장 강한 발견. 피할 곳이 없는 주에는 하는 일을 적는다
+    day, n_bad = ("토요일", f["every_sat_bad"]) if f["every_sat_bad"] >= f["every_sun_bad"] else ("일요일", f["every_sun_bad"])
+    headline = (f'AI {total}곳이 모두 추천한 {f["every"]}곳 중 <em>{n_bad}곳</em>, 이번 {day}엔 가지 마세요' if n_bad else
+                f'AI {total}곳이 추천한 <span class="nw">산·바다·섬·명소</span> {n_korea}곳에 이번 주말 예보를 붙였습니다')
     opts = "".join(f'<option value="{e(c)}"{" selected" if c == "서울" else ""}>{e(c)}</option>' for c in ORIGINS)
     theme_btns = '<button type="button" class="chip on" data-theme="all" aria-pressed="true">전체</button>' + "".join(
         f'<button type="button" class="chip" data-theme="{t}" aria-pressed="false">{e(n)}</button>'
@@ -443,8 +447,8 @@ def index_page(places, sat, sun):
     body = f"""
 <section class="lead">
 <p class="kicker">{e(ko_day(sat))}–{e(ko_day(sun))} 주말판 · AI 답 {e(str(META.get("week")))} 주 측정</p>
-<h1>AI {total}곳이 추천한 <span class="nw">산·바다·섬·명소</span> {n_korea}곳에 <br class="br">이번 주말 예보를 붙였습니다</h1>
-<p class="sub">금요일 밤, 주말 갈 곳을 AI에게 물어보려던 사람에게. AI가 날씨를 모르고 추천한 곳 중 그날 비·눈·강풍인 곳을 걸러 드립니다.</p>
+<h1>{headline}</h1>
+<p class="sub">AI가 추천한 산·바다·섬·명소 {n_korea}곳에 그 자리의 주말 예보를 붙여 갈 곳과 피할 곳을 나눕니다. 금요일 밤, 주말에 어디 갈지 AI에게 물어보려던 사람을 위한 판입니다.</p>
 {fact}
 </section>
 <section class="controls" id="controls" aria-label="조건 고르기">
@@ -459,7 +463,7 @@ def index_page(places, sat, sun):
 <nav class="jump" id="jump" aria-label="이번 주 판 바로가기"><a class="cond" href="#controls"><span id="cond">서울 · {e(ko_day(sat))} · {e(RANGES["day"][0])}</span><u>조건 바꾸기</u></a>
 <span class="jl"><a class="good" href="#s-good">좋음 <b id="n-good">{len(good)}</b></a><a class="bad" href="#s-avoid">피하세요 <b id="n-avoid">{len(avoid)}</b></a><a class="snow" href="#s-snow">눈꽃 <b id="n-snow">{len(snow)}</b></a><a href="#s-indoor">실내 <b id="n-indoor">{len(indoor)}</b></a></span></nav>
 <section class="block mapwrap" id="mapwrap" hidden aria-label="지도"><div id="map" class="loading"></div>
-<p class="legend"><span class="lg good"></span>가기 좋음 <span class="lg meh"></span>애매 <span class="lg bad"></span>피하세요 <span class="lg snow"></span>눈꽃 남은 곳 · 원 크기는 추천한 AI 수 · 지도 © OpenStreetMap 기여자</p></section>
+<p class="legend"><span class="nw"><i class="lg good"></i>가기 좋음</span> <span class="nw"><i class="lg meh"></i>애매</span> <span class="nw"><i class="lg bad"></i>피하세요</span> <span class="nw"><i class="lg snow"></i>파란 테두리: 눈꽃 남은 곳</span> <span class="nw">원 크기: 추천한 AI 수</span></p></section>
 <section class="block watch" id="s-watch" hidden aria-labelledby="h-watch"><h2 id="h-watch">지켜보는 곳의 이번 주말</h2>
 <p class="hint">장소 옆 '지켜보기'로 고른 곳. 이 기기에만 저장되고, 금요일 알림 링크에도 담깁니다.</p><ol class="wlist" id="watch"></ol></section>
 <div id="results">
@@ -479,7 +483,7 @@ def index_page(places, sat, sun):
 <script type="application/json" id="data">{data}</script>"""
     return page(f"{NAME} | AI 6곳 추천 × 이번 주말 예보",
                 f"AI {total}곳이 추천한 국내 산·바다·섬·명소에 {ko_day(sat)}·{ko_day(sun)} 예보와 거리를 붙였습니다. "
-                f"추천은 받았지만 이번 주말 비·눈 오는 곳을 걸러 드려요.",
+                f"추천은 받았지만 이번 주말 비·눈·강풍·한파인 곳을 걸러 드려요.",
                 body, "", "og/index.png")
 
 

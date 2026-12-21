@@ -28,7 +28,8 @@
     var h = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.pow(Math.sin(dLon / 2), 2);
     return 2 * R * Math.asin(Math.sqrt(h));
   }
-  function t(v) { return v == null ? "–" : Math.round(v) + "°"; }
+  // .5는 0에서 먼 쪽으로 (model.py deg 와 같은 반올림): -21.5 → -22
+  function t(v) { return v == null ? "–" : (v < 0 && v > -0.5 ? 0 : Math.sign(v) * Math.round(Math.abs(v))) + "°"; }
   var WORD = { sun: "맑음", partly: "구름 조금", cloud: "흐림", fog: "안개", rain: "비", snow: "눈", storm: "뇌우", na: "예보 없음" };
 
   // ---------------------------------------------------------- 공용 동작: 일정(.ics), 공유
@@ -149,6 +150,7 @@
   function baseMap(L, node, opts) {
     node.classList.remove("loading");
     var m = L.map(node, Object.assign({ scrollWheelZoom: false, attributionControl: true }, opts || {}));
+    m.attributionControl.setPrefix('<a href="https://leafletjs.com" rel="noopener">Leaflet</a>');
     var tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18, attribution: "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> 기여자"
     }).addTo(m);
@@ -269,9 +271,10 @@
       var rows = inRange(), o = originCoord(), pts = [o];
       rows.sort(function (a, b) { return a.p.a - b.p.a; });  // 많이 추천된 곳이 위에 오도록
       rows.forEach(function (r) {
-        var w = r.p.w[S.day], kind = r.p.sv ? "snow" : w.v;
+        // 안쪽 색은 언제나 판정, 눈꽃은 파란 테두리 (눈이 있어도 피할 곳이면 피할 곳으로 보여야 한다)
+        var w = r.p.w[S.day];
         L.circleMarker([r.p.la, r.p.lo], {
-          radius: 4 + r.p.a * 1.3, color: "#1c1b18", weight: 1, fillColor: COLOR[kind], fillOpacity: 0.85
+          radius: 4 + r.p.a * 1.3, color: r.p.sv ? COLOR.snow : "#1c1b18", weight: r.p.sv ? 4 : 1, fillColor: COLOR[w.v], fillOpacity: 0.85
         }).bindPopup(popupEl(r), { maxWidth: 240 }).addTo(LAYER);
         pts.push([r.p.la, r.p.lo]);
       });
@@ -653,7 +656,7 @@
   var sf = $("#share-fact");
   if (sf) sf.addEventListener("click", function () {
     var txt = $$("#fact li").map(function (li) { return "· " + li.textContent.trim(); }).join("\n");
-    share("AI 추천 여행지, 이번 주말엔 가지 마세요: 이번 주 발견\n" + txt, location.href.split("?")[0], sf);
+    share($("h1").textContent.replace(/\s+/g, " ").trim() + "\n" + txt, location.href.split("?")[0], sf);
   });
 
   // 요약 줄의 바로가기: 지도 보기 중이면 목록으로 돌려 놓고 해당 칸으로 간다

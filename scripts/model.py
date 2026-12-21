@@ -73,6 +73,11 @@ def wmo_label(code: int | None) -> tuple[str, str]:
     return "cloud", "흐림"
 
 
+def deg(v) -> int:
+    """기온 반올림. 화면 스크립트(app.js t)와 같게 .5는 0에서 먼 쪽으로: -21.5 → -22"""
+    return int(abs(v) + 0.5) * (1 if v >= 0 else -1)
+
+
 def judge(day: dict, *, wants_snow: bool = False, indoor: bool = False) -> dict:
     """하루 예보를 판정한다.
 
@@ -106,14 +111,14 @@ def judge(day: dict, *, wants_snow: bool = False, indoor: bool = False) -> dict:
         reasons.append(f"바람 {round(wind)}km/h")
     if tmin is not None and tmin <= -15:  # 산 정상 체감은 더 낮다: 일반 나들이엔 무리
         score *= 0.6
-        reasons.append(f"최저 {round(tmin)}°")
+        reasons.append(f"최저 {deg(tmin)}°")
     elif tmin is not None and tmin <= -12:
         score *= 0.8
-        reasons.append(f"최저 {round(tmin)}°")
+        reasons.append(f"최저 {deg(tmin)}°")
     tmax = day.get("tmax")
     if tmax is not None and tmax <= -10:  # 한낮에도 영하 10도 아래: 산 정상 좌표에서 흔하다
         score *= 0.6
-        reasons.append(f"한낮에도 {round(tmax)}°")
+        reasons.append(f"한낮에도 {deg(tmax)}°")
     if indoor:  # 실내 명소는 날씨 영향이 적다
         score = 0.75 + 0.25 * score
     verdict = "good" if score >= 0.7 else ("meh" if score >= 0.4 else "bad")
