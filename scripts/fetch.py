@@ -48,7 +48,7 @@ def get(path, **params):
 
 
 def main():
-    max_cats = int(os.environ.get("MAX_CATEGORIES", "40"))
+    max_cats = int(os.environ.get("MAX_CATEGORIES", "120"))
     DATA.mkdir(exist_ok=True)
     (DATA / "cat").mkdir(exist_ok=True)
 
@@ -59,9 +59,12 @@ def main():
     (DATA / "categories.json").write_text(json.dumps(cats, ensure_ascii=False), "utf-8")
 
     # 질문·브랜드가 많은 전국 단위 카테고리부터 (지역 단위는 matrix가 없음)
+    # 퀴즈가 재미있으려면 "치킨", "노트북"처럼 구체적인 하위 분야가 좋다.
+    # 하위 분야(level 1 이상)를 질문 수 순으로 먼저, 넓은 상위 분야는 뒤에 둔다.
     pool = [c for c in cats.get("categories", [])
             if c.get("brands", 0) >= 4 and c.get("questions", 0) >= 1]
-    pool.sort(key=lambda c: (c.get("questions", 0), c.get("brands", 0)), reverse=True)
+    pool.sort(key=lambda c: (min(c.get("level", 0), 1), c.get("questions", 0), c.get("brands", 0)),
+              reverse=True)
 
     done = 0
     for c in pool:

@@ -195,13 +195,18 @@ def quiz_item(c):
 
 
 def index_page(cats):
-    split = sorted(cats, key=lambda c: c["disagreement"], reverse=True)[:8]
-    unanimous = [c for c in cats if c["agree_top"] == len(c["models"])][:8]
+    def n_picks(c):
+        return len(set(f["brand"] for f in c["favs"]))
+    # 엇갈림: AI별 1픽이 여러 갈래인 분야를 우선, 같으면 추천 비율 편차가 큰 순
+    split = sorted((c for c in cats if n_picks(c) >= 2),
+                   key=lambda c: (n_picks(c), c["disagreement"]), reverse=True)[:8]
+    unanimous = sorted((c for c in cats if n_picks(c) == 1 and c["agree_top"] == len(c["models"])),
+                       key=lambda c: c["brands"][0]["mean"], reverse=True)[:8]
 
     def li(c, note):
         return (f'<li><a href="c/{e(c["key"])}.html"><b>{e(c["name"])}</b>'
                 f'<span>{note}</span></a></li>')
-    split_html = "".join(li(c, f'AI별 1픽 {len(set(f["brand"] for f in c["favs"]))}가지') for c in split)
+    split_html = "".join(li(c, f'AI별 1픽이 {n_picks(c)}갈래') for c in split)
     una_html = "".join(li(c, f'모두 {e(c["brands"][0]["name"])}') for c in unanimous) \
         or "<li>이번 주에는 만장일치 카테고리가 없습니다.</li>"
     all_html = "".join(f'<a class="chip" href="c/{e(c["key"])}.html">{e(c["name"])}</a>'
