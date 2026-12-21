@@ -10,6 +10,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -182,9 +183,48 @@ def photos(qids, cache):
     return cache
 
 
+def _openmeteo(url):
+    """Open-Meteo 요청. 한도(429)면 그 이유를 돌려준다: (응답, 오류 문구)."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+            return json.load(r), None
+    except urllib.error.HTTPError as e:  # 429 Minutely/Hourly/Daily API request limit exceeded
+        try:
+            reason = json.loads(e.read().decode("utf-8")).get("reason", "")
+        except Exception:  # noqa: BLE001
+            reason = ""
+        return None, f"HTTP {e.code} {reason}".strip()
+    except Exception as e:  # noqa: BLE001
+        return None, type(e).__name__
+
+
+FC_CACHE = ROOT / "data" / "forecasts.json"
+FC_MAX_AGE = 3 * 3600  # 같은 날 여러 번 배포해도 3시간 안에 받은 예보는 다시 쓴다 (Open-Meteo 하루 한도 아끼기)
+
+
 def forecasts(points):
-    """points: [(lat,lng)] → 같은 순서의 일별 예보 목록. 50곳씩 한 번에 묻는다."""
-    out = []
+    """3시간 안에 받은 예보가 있으면 쓰고, 나머지만 Open-Meteo에 묻는다."""
+    now = time.time()
+    try:
+        cache = json.loads(FC_CACHE.read_text("utf-8")) if FC_CACHE.exists() else {}
+    except ValueError:
+        cache = {}
+    key = lambda p: f"{p[0]:.4f},{p[1]:.4f}"  # noqa: E731
+    fresh = {k: v for k, v in cache.items() if now - v.get("t", 0) < FC_MAX_AGE}
+    todo = [p for p in points if key(p) not in fresh]
+    print(f"예보: {len(points)}곳 중 {len(points) - len(todo)}곳은 3시간 안에 받은 것 사용, {len(todo)}곳 새로 요청", flush=True)
+    for p, fc in zip(todo, _forecasts(todo)):
+        if fc:
+            fresh[key(p)] = {"t": now, "fc": fc}
+    FC_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    FC_CACHE.write_text(json.dumps(fresh, ensure_ascii=False), "utf-8")
+    return [(fresh.get(key(p)) or {}).get("fc") for p in points]
+
+
+def _forecasts(points):
+    """points: [(lat,lng)] → 같은 순서의 일별 예보 목록. 50곳씩 한 번에 묻는다.
+    한 묶음이 실패하면 1분 쉬고(분당 한도) 두 번까지 다시 묻는다. 끝내 실패한 묶음은 Actions 경고로 남긴다."""
+    out, failed = [], []
     for i in range(0, len(points), 50):
         chunk = points[i:i + 50]
         q = urllib.parse.urlencode({
@@ -193,12 +233,20 @@ def forecasts(points):
             "daily": "weather_code,precipitation_probability_max,temperature_2m_max,"
                      "temperature_2m_min,wind_speed_10m_max,snowfall_sum",
             "timezone": "Asia/Seoul", "past_days": 3, "forecast_days": 8})
-        res = http_json(f"https://api.open-meteo.com/v1/forecast?{q}")
+        res, err = None, None
+        for attempt in range(3):
+            res, err = _openmeteo(f"https://api.open-meteo.com/v1/forecast?{q}")
+            if res is not None:
+                break
+            time.sleep(65 if "429" in (err or "") else 5)
         if res is None:
+            failed.append(err)
             out += [None] * len(chunk)
             continue
         out += res if isinstance(res, list) else [res]
-        time.sleep(1)
+        time.sleep(2)
+    if failed:
+        print(f"::warning title=예보 일부 실패::{len(points)}곳 중 {len(failed) * 50}곳 안팎 예보를 받지 못함 ({failed[0]})", flush=True)
     return out
 
 

@@ -45,6 +45,12 @@ jobs:
           path: data/photos.json
           key: photos-v1-${{ github.run_id }}
           restore-keys: photos-v1-
+      - name: 최근 예보 캐시 불러오기 (3시간 안이면 다시 쓰기)
+        uses: actions/cache@v4
+        with:
+          path: data/forecasts.json
+          key: forecasts-v1-${{ github.run_id }}
+          restore-keys: forecasts-v1-
       - name: 지난번 GenRank 자료 불러오기 (응답 실패 대비)
         uses: actions/cache@v4
         with:
