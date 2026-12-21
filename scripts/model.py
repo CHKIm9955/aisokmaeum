@@ -96,8 +96,11 @@ def judge(day: dict, *, wants_snow: bool = False, indoor: bool = False) -> dict:
     if wind >= 45:
         score *= 0.6
         reasons.append(f"바람 {round(wind)}km/h")
-    if tmin is not None and tmin <= -12:
-        score *= 0.75
+    if tmin is not None and tmin <= -15:  # 산 정상 체감은 더 낮다: 일반 나들이엔 무리
+        score *= 0.6
+        reasons.append(f"최저 {round(tmin)}°")
+    elif tmin is not None and tmin <= -12:
+        score *= 0.8
         reasons.append(f"최저 {round(tmin)}°")
     if indoor:  # 실내 명소는 날씨 영향이 적다
         score = 0.75 + 0.25 * score
@@ -138,6 +141,8 @@ def quote_for(text: str, name: str, limit: int = 110) -> str | None:
         return None
     clean = re.sub(r"[*#`>_]|\[(.*?)\]\(.*?\)", r"\1", text)
     for sent in re.split(r"(?<=[.!?。])\s+|\n+", clean):
+        if sent.count("|") >= 2:  # 표의 한 줄은 문장이 아니다: 장소 이름이 든 칸만
+            sent = next((c for c in sent.split("|") if name in c), "")
         if name in sent:
             s = sent.strip(" -•·\t")
             return s if len(s) <= limit else s[: limit - 1].rstrip() + "…"

@@ -51,6 +51,11 @@ class JudgeTest(unittest.TestCase):
         r = model.judge(self.day(code=63, pop=90), indoor=True)
         self.assertEqual(r["verdict"], "good")
 
+    def test_bitter_cold_is_not_good(self):
+        r = model.judge(self.day(tmin=-20))
+        self.assertEqual(r["verdict"], "meh")
+        self.assertEqual(r["reason"], "최저 -20°")
+
     def test_missing_forecast(self):
         r = model.judge({"code": None})
         self.assertEqual((r["verdict"], r["icon"]), ("meh", "na"))
@@ -80,6 +85,10 @@ class QuoteTest(unittest.TestCase):
         q = model.quote_for("지리산 " + "가" * 200, "지리산", limit=20)
         self.assertEqual(len(q), 20)
         self.assertTrue(q.endswith("…"))
+
+    def test_markdown_table_row_keeps_only_the_cell(self):
+        text = "| 지역 | 명소 |\n| 서울 | 경복궁, N서울타워 | 궁궐 |"
+        self.assertEqual(model.quote_for(text, "경복궁"), "경복궁, N서울타워")
 
     def test_absent_name(self):
         self.assertIsNone(model.quote_for("아무 말", "한라산"))
