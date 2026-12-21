@@ -214,6 +214,9 @@ def to_days(fc):
 
 
 def main():
+    prev = ROOT / "data" / "prev_places.json"
+    if not (GR / "results.json").exists() and prev.exists():
+        return main_from_previous(json.loads(prev.read_text("utf-8")))
     load = lambda n: json.loads((GR / n).read_text("utf-8"))  # noqa: E731
     questions, results, runs = load("questions.json"), load("results.json"), load("runs.json")
     models = load("models.json")
@@ -246,6 +249,33 @@ def main():
                 if c is not None:
                     cache[p["slug"]] = c
             print(f"  좌표 {min(i + 40, len(todo))}/{len(todo)}", flush=True)
+    done = [r for r in runs.get("runs", []) if r.get("status") == "completed"]
+    meta = {"week": max((r["week_start"] for r in done), default=None),
+            "models": [m.get("name") for m in models.get("models", [])],
+            "themes": [{"key": t, "name": n, "category": c,
+                        "questions": [{"slug": q["slug"], "text": q.get("text", "")}
+                                      for q in questions.get(t, [])]} for t, n, c in THEMES],
+            "category_of": {t: c for c, t in THEME_BY_CAT.items()}}
+    finish(places, cache, meta)
+
+
+def main_from_previous(prev):
+    """GenRank 응답이 없을 때: 지난 배포의 장소 목록(AI 추천 부분)은 그대로 두고 좌표·예보·사진만 새로 붙인다."""
+    print("GenRank 원자료가 없어 지난 배포의 장소 목록으로 만듭니다.", flush=True)
+    places = {}
+    for p in prev["places"]:
+        for k in ("days", "photo"):
+            p.pop(k, None)
+        places[p["slug"]] = p
+    cache = json.loads(COORDS.read_text("utf-8")) if COORDS.exists() else {}
+    for p in places.values():  # 캐시에 없으면 지난 배포의 좌표를 쓴다
+        if p["slug"] not in cache and p.get("lat") is not None:
+            cache[p["slug"]] = {"lat": p["lat"], "lng": p["lng"], "wikidata": p.get("wikidata")}
+    meta = {k: v for k, v in prev["meta"].items() if k != "built_at"}
+    finish(places, cache, meta)
+
+
+def finish(places, cache, meta):
     fixes = json.loads((ROOT / "scripts" / "coords_fix.json").read_text("utf-8"))
     for name, (lat, lng, why) in ((k, v) for k, v in fixes.items() if not k.startswith("_")):
         for p in places.values():
@@ -272,14 +302,7 @@ def main():
     for p, fc in zip(targets, fcs):
         p["days"] = to_days(fc)
 
-    done = [r for r in runs.get("runs", []) if r.get("status") == "completed"]
-    week = max((r["week_start"] for r in done), default=None)
-    meta = {"built_at": datetime.now(KST).isoformat(timespec="minutes"), "week": week,
-            "models": [m.get("name") for m in models.get("models", [])],
-            "themes": [{"key": t, "name": n, "category": c,
-                        "questions": [{"slug": q["slug"], "text": q.get("text", "")}
-                                      for q in questions.get(t, [])]} for t, n, c in THEMES],
-            "category_of": {t: c for c, t in THEME_BY_CAT.items()}}
+    meta = {"built_at": datetime.now(KST).isoformat(timespec="minutes"), **meta}
     # 최근 4주 동안 한 번도 추천되지 않은 곳(답 본문의 곁가지 언급)은 뺀다
     out = {"meta": meta, "places": sorted((p for p in places.values() if p["ai_count"] > 0),
                                           key=lambda p: -p["mentions"])}

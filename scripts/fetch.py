@@ -84,6 +84,11 @@ def fetch_all(out):
     print(f"질문 결과 {len(results)}개, 없음 {len(missing)}개")
 
 
+def latest_week(runs):
+    done = [r.get("week_start") for r in (runs or {}).get("runs", []) if r.get("status") == "completed"]
+    return max(done) if done else None
+
+
 def main():
     """새로 받은 자료가 다 모였을 때만 data/genrank/ 를 바꾼다.
     실패하면 지난번 자료(Actions 캐시)를 그대로 쓰고, 그 사실을 status.json 에 남겨 화면에 알린다."""
@@ -93,13 +98,23 @@ def main():
     tmp.mkdir(parents=True)
     status_file = OUT.parent / "status.json"
     try:
+        # 하루 1000회 한도를 아끼려고, 새 측정 주가 나왔을 때만 전부 다시 받는다 (/runs 1회)
+        if (OUT / "results.json").exists() and (OUT / "runs.json").exists():
+            old = latest_week(json.loads((OUT / "runs.json").read_text("utf-8")))
+            new = latest_week(get("/runs", weeks=2))
+            if old and old == new:
+                shutil.rmtree(tmp, ignore_errors=True)
+                status_file.write_text(json.dumps({"genrank": "fresh", "at": now, "week": new, "reused": True},
+                                                  ensure_ascii=False), "utf-8")
+                print(f"측정 주 {new} 그대로: 지난번 받은 자료를 씁니다.")
+                return
         fetch_all(tmp)
     except Exception as e:  # noqa: BLE001 - 어떤 실패든 지난 자료로 버틴다
         msg = str(e).replace(os.environ.get("GENRANK_API_KEY") or "\0", "***")[:300]
         print(f"GenRank 수집 실패: {msg}")
         print(f"::warning title=GenRank 수집 실패::{msg}")  # Actions 요약에 남긴다
         shutil.rmtree(tmp, ignore_errors=True)
-        if (OUT / "results.json").exists():
+        if (OUT / "results.json").exists() or (OUT.parent / "prev_places.json").exists():
             status_file.write_text(json.dumps({"genrank": "stale", "at": now, "error": msg}, ensure_ascii=False), "utf-8")
             print("지난번에 받은 GenRank 자료로 계속합니다.")
             return

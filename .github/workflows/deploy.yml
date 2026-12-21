@@ -51,6 +51,12 @@ jobs:
           path: data/genrank
           key: genrank-v1-${{ github.run_id }}
           restore-keys: genrank-v1-
+      - name: 지난 배포의 장소 목록 받기 (GenRank 자료가 캐시에 없을 때만)
+        run: |
+          if [ ! -f data/genrank/results.json ]; then
+            mkdir -p data
+            curl -fsSL "${{ vars.SITE_URL || 'https://chkim9955.github.io/aisokmaeum' }}/data/places.json" -o data/prev_places.json || echo "지난 배포 자료 없음"
+          fi
       - name: GenRank.com 데이터 받기
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
