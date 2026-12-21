@@ -144,7 +144,23 @@ def quote_for(text: str, name: str, limit: int = 110) -> str | None:
     return None
 
 
-def collect_places(results: list[dict], theme_of_question: dict[str, str]) -> dict[str, dict]:
+INDOOR_WORDS = re.compile(r"박물관|미술관|도서관|아쿠아리움|수족관|갤러리|전시관|기념관|과학관|역사관|문학관|Museum|Library")
+
+
+def fix_indoor(place: dict) -> dict:
+    """'실내' 테마는 GenRank 문화 분야(places-cultural)에서 오지만 궁·한옥마을 같은 야외도 섞여 있다.
+    이름으로 실내 시설만 실내로 두고, 나머지는 명소로 옮긴다."""
+    themes = [t for t in place["themes"] if t != "indoor"]
+    if INDOOR_WORDS.search(place.get("name", "")):
+        themes.append("indoor")
+    elif "indoor" in place["themes"] and "sight" not in themes:
+        themes.append("sight")
+    place["themes"] = themes
+    return place
+
+
+def collect_places(results: list[dict], theme_of_question: dict[str, str],
+                   model_names: dict[str, str] | None = None) -> dict[str, dict]:
     """질문별 결과(/questions/results)를 장소별로 모은다.
 
     반환: slug → {name, slug, id, themes, models: {모델이름: {"mentions","trials"}},
@@ -157,15 +173,27 @@ def collect_places(results: list[dict], theme_of_question: dict[str, str]) -> di
         theme = theme_of_question.get(qslug)
         if not qslug or not theme:
             continue
-        names = {m["model_id"]: m.get("name") or m["model_id"] for m in res.get("models", [])}
+        # 모델 이름은 /models 목록을 우선한다 (질문마다 models 배열이 비거나 달라도 같은 AI로 센다)
+        # 목록을 받으면 그 AI만 센다 (지난 측정에만 있던 AI는 빼서 "AI N곳 중" 분모와 맞춘다)
+        names = {}
+        for m in res.get("models", []):
+            mid = m.get("model_id") or m.get("id")
+            if mid:
+                names[mid] = m.get("name") or mid
+        names.update(model_names or {})
+        if model_names:  # 목록의 id나 이름과 맞는 것만
+            allowed = set(model_names.values())
+            names = {k: v for k, v in names.items() if v in allowed}
         ents = {e["id"]: e for e in res.get("entities", []) if e.get("id")}
         # 최근 4주 모델별 언급
         for cell in (res.get("cells_4w") or {}).get("cells", []):
             e = ents.get(cell.get("entity_id"))
             if not e:
                 continue
+            m = names.get(cell.get("model_id"))
+            if not m:
+                continue
             p = _place(places, e, theme)
-            m = names.get(cell["model_id"], cell["model_id"])
             agg = p["models"].setdefault(m, {"mentions": 0, "trials": 0})
             agg["mentions"] += cell.get("mentions") or 0
             agg["trials"] += cell.get("trials") or 0
@@ -173,7 +201,9 @@ def collect_places(results: list[dict], theme_of_question: dict[str, str]) -> di
         for r in res.get("responses", []):
             if r.get("status", "ok") != "ok":
                 continue
-            m = names.get(r.get("model_id"), r.get("model_id"))
+            m = names.get(r.get("model_id"))
+            if not m:
+                continue
             for e in r.get("entities", []):
                 if e.get("role", "answer") != "answer" or not e.get("slug"):
                     continue
@@ -191,6 +221,7 @@ def collect_places(results: list[dict], theme_of_question: dict[str, str]) -> di
                                             "question_slug": qslug,
                                             "week": r.get("week_start") or res.get("week_start")})
     for p in places.values():
+        fix_indoor(p)
         p["ai_count"] = sum(1 for v in p["models"].values() if v["mentions"] > 0)
         p["mentions"] = sum(v["mentions"] for v in p["models"].values())
         p["snow_question"] = any(q["snow"] for q in p["questions"])

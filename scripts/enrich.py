@@ -6,6 +6,8 @@ data/places.json 하나로 만든다.
 """
 import json
 import os
+import re
+from concurrent.futures import ThreadPoolExecutor
 import sys
 import time
 import urllib.parse
@@ -20,7 +22,22 @@ ROOT = Path(__file__).resolve().parent.parent
 GR = ROOT / "data" / "genrank"
 COORDS = ROOT / "data" / "coords.json"
 KST = timezone(timedelta(hours=9))
-UA = {"User-Agent": "ai-weekend-weather/1.0 (GenRank.com contest project)"}
+# Wikimedia 정책: 연락 가능한 주소가 담긴 User-Agent가 없으면 막힐 수 있다
+UA = {"User-Agent": "ai-weekend-weather/1.1 (https://github.com/CHKIm9955/aisokmaeum) python-urllib"}
+REGION_PREFIX = re.compile(r"^(서울|부산|인천|대구|대전|광주|울산|세종|제주|제주도|강원|강원도|경기|경기도|"
+                           r"경주|전주|여수|통영|강릉|속초|안동|목포|순천|남해|거제|포항|춘천|공주|부여|단양|양양|태안|"
+                           r"서귀포|충북|충남|전북|전남|경북|경남)\s+")
+
+
+def name_variants(name):
+    """검색어 후보: 원래 이름 → 괄호 뺀 이름 → 띄어쓰기 없앤 이름 → 앞의 지역명 뺀 이름."""
+    base = re.sub(r"\s*\(.*?\)", "", name).strip()
+    out = [name, base, base.replace(" ", ""), REGION_PREFIX.sub("", base)]
+    seen = []
+    for v in out:
+        if v and v not in seen:
+            seen.append(v)
+    return seen
 
 
 def http_json(url, tries=3):
@@ -34,7 +51,7 @@ def http_json(url, tries=3):
             time.sleep(3 * (i + 1))
 
 
-def wikidata_coord(name):
+def _wikidata_one(name):
     """장소 이름 → Wikidata 좌표. 검색 상위 5개 중 한국 안에 있는 첫 항목을 고르고,
     한국 안에 없으면 첫 좌표를 돌려준다(국외 장소 표시용)."""
     q = urllib.parse.urlencode({"action": "wbsearchentities", "search": name, "language": "ko",
@@ -66,6 +83,41 @@ def wikidata_coord(name):
     if not found:
         return {"lat": None, "lng": None}
     return next((f for f in found if in_korea(f["lat"], f["lng"])), found[0])
+
+
+def _openmeteo_geocode(name):
+    """Open-Meteo 지명 검색(GeoNames). 한국 결과만 쓴다."""
+    q = urllib.parse.urlencode({"name": name, "count": 5, "language": "ko", "format": "json"})
+    res = http_json(f"https://geocoding-api.open-meteo.com/v1/search?{q}")
+    if res is None:
+        return None
+    for r in res.get("results") or []:
+        if r.get("country_code") == "KR" and in_korea(r["latitude"], r["longitude"]):
+            return {"lat": round(r["latitude"], 5), "lng": round(r["longitude"], 5), "wikidata": None,
+                    "desc": "Open-Meteo 지명 검색", "source": "geonames"}
+    return {"lat": None, "lng": None}
+
+
+def wikidata_coord(name):
+    """이름 후보를 차례로 Wikidata에서 찾고, 한국 좌표가 안 나오면 Open-Meteo 지명 검색으로 한 번 더.
+    네트워크 실패만 있었으면 None (캐시하지 않음)."""
+    failed, foreign = False, None
+    for v in name_variants(name):
+        c = _wikidata_one(v)
+        if c is None:
+            failed = True
+            continue
+        if c.get("lat") is not None:
+            if in_korea(c["lat"], c["lng"]):
+                return c
+            foreign = foreign or c
+    for v in name_variants(name)[1:3] or [name]:
+        g = _openmeteo_geocode(v)
+        if g and g.get("lat") is not None:
+            return g
+    if foreign:
+        return foreign
+    return None if failed else {"lat": None, "lng": None}
 
 
 def forecasts(points):
@@ -105,7 +157,9 @@ def main():
     models = load("models.json")
     rankings = load("rankings.json")
     theme_of_q = {q["slug"]: t for t, qs in questions.items() for q in qs}
-    places = collect_places(results, theme_of_q)
+    model_names = {(m.get("id") or m.get("model_id")): m.get("name") for m in models.get("models", [])
+                   if (m.get("id") or m.get("model_id")) and m.get("name")}
+    places = collect_places(results, theme_of_q, model_names or None)
 
     # 순위 정보(분야별 주간 순위)
     for theme, rk in rankings.items():
@@ -119,17 +173,17 @@ def main():
     todo = sorted((p for p in places.values() if p["slug"] not in cache and p["mentions"] > 0),
                   key=lambda p: -p["mentions"])
     print(f"장소 {len(places)}곳 중 좌표를 새로 찾을 곳 {len(todo)}곳", flush=True)
-    deadline = time.monotonic() + float(os.environ.get("COORD_BUDGET_SEC", "480"))
-    for i, p in enumerate(todo):
-        if time.monotonic() > deadline:
-            print(f"  시간 예산 소진: {len(todo) - i}곳은 다음 빌드에서", flush=True)
-            break
-        c = wikidata_coord(p["name"])
-        if c is not None:
-            cache[p["slug"]] = c
-        time.sleep(0.1)
-        if i % 50 == 0:
-            print(f"  좌표 {i}/{len(todo)}", flush=True)
+    deadline = time.monotonic() + float(os.environ.get("COORD_BUDGET_SEC", "900"))
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for i in range(0, len(todo), 40):
+            if time.monotonic() > deadline:
+                print(f"  시간 예산 소진: {len(todo) - i}곳은 다음 빌드에서", flush=True)
+                break
+            chunk = todo[i:i + 40]
+            for p, c in zip(chunk, pool.map(lambda x: wikidata_coord(x["name"]), chunk)):
+                if c is not None:
+                    cache[p["slug"]] = c
+            print(f"  좌표 {min(i + 40, len(todo))}/{len(todo)}", flush=True)
     for p in places.values():
         c = cache.get(p["slug"], {})
         p["lat"], p["lng"] = c.get("lat"), c.get("lng")
@@ -151,7 +205,9 @@ def main():
                         "questions": [{"slug": q["slug"], "text": q.get("text", "")}
                                       for q in questions.get(t, [])]} for t, n, c in THEMES],
             "category_of": {t: c for c, t in THEME_BY_CAT.items()}}
-    out = {"meta": meta, "places": sorted(places.values(), key=lambda p: -p["mentions"])}
+    # 최근 4주 동안 한 번도 추천되지 않은 곳(답 본문의 곁가지 언급)은 뺀다
+    out = {"meta": meta, "places": sorted((p for p in places.values() if p["ai_count"] > 0),
+                                          key=lambda p: -p["mentions"])}
     (ROOT / "data" / "places.json").write_text(json.dumps(out, ensure_ascii=False), "utf-8")
     print(f"장소 {len(places)}곳, 국내 좌표 {len(targets)}곳, 예보 {sum(1 for p in targets if p.get('days'))}곳")
 

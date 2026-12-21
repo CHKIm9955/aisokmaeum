@@ -126,6 +126,39 @@ class CollectTest(unittest.TestCase):
     def test_unknown_question_is_skipped(self):
         self.assertEqual(model.collect_places(self.RESULTS[1:], {}), {})
 
+    def test_global_model_names_merge_ids(self):
+        res = [dict(self.RESULTS[0], models=[])]  # 질문별 모델 목록이 비어도
+        places = model.collect_places(res, {"q-snow": "mountain"}, {"m1": "GPT", "m2": "Gemini"})
+        self.assertEqual(set(places["seorak"]["models"]), {"GPT", "Gemini"})
+        self.assertEqual(places["seorak"]["ai_count"], 2)
+
+
+class RetiredModelTest(unittest.TestCase):
+    def test_models_outside_list_are_ignored(self):
+        places = model.collect_places(CollectTest.RESULTS, {"q-snow": "mountain"}, {"m1": "GPT"})
+        self.assertEqual(set(places["seorak"]["models"]), {"GPT"})
+        self.assertEqual(places["seorak"]["ai_count"], 1)
+
+
+class ModelIdMismatchTest(unittest.TestCase):
+    def test_names_match_even_when_ids_differ(self):
+        places = model.collect_places(CollectTest.RESULTS, {"q-snow": "mountain"}, {"u1": "GPT", "u2": "Gemini"})
+        self.assertEqual(places["seorak"]["ai_count"], 2)
+
+
+class IndoorTest(unittest.TestCase):
+    def test_palace_from_cultural_category_is_not_indoor(self):
+        p = model.fix_indoor({"name": "경복궁", "themes": ["indoor", "heritage"]})
+        self.assertEqual(p["themes"], ["heritage", "sight"])
+
+    def test_museum_is_indoor_even_from_sight_category(self):
+        p = model.fix_indoor({"name": "국립중앙박물관", "themes": ["sight"]})
+        self.assertIn("indoor", p["themes"])
+
+    def test_mountain_stays_mountain(self):
+        p = model.fix_indoor({"name": "설악산 국립공원", "themes": ["indoor", "mountain"]})
+        self.assertEqual(p["themes"], ["mountain", "sight"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import og  # noqa: E402
-from model import ORIGINS, THEME_NAME, judge, km, ko_day, snow_view, weekend  # noqa: E402
+from model import ORIGINS, THEME_NAME, fix_indoor, judge, km, ko_day, snow_view, weekend  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -63,6 +63,7 @@ def prepare(raw, today):
     meta = raw["meta"]
     places = []
     for p in raw["places"]:
+        fix_indoor(p)
         days = {d["date"]: d for d in p.get("days", [])}
         rec = dict(p)
         rec["w"] = {}
