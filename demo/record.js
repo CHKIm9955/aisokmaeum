@@ -64,10 +64,12 @@ const has = (page, sel) => page.$$eval(sel, (els) => els.length).catch(() => 0);
 // 피할 곳이 가장 많이 나오는 출발지·날을 고른다 (그 주 날씨에 따라 다름)
 async function bestSetup(page) {
   let best = { origin: '서울', day: 'sat', n: -1 };
-  for (const origin of ['서울', '부산', '대전', '강릉', '제주']) {
+  const origins = await page.$$eval('#origin option', (os) => os.map((o) => o.value).filter((v) => v !== '내 위치'));
+  for (const origin of origins) {
     for (const day of ['sat', 'sun']) {
       await setQuiet(page, origin, day);
-      const n = await has(page, '#avoid li.row');
+      // 피할 곳이 많고, 그중 다른 날은 괜찮은 곳(날 바꾸기 제안)이 있으면 더 좋다
+      const n = (await has(page, '#avoid li.row')) * 10 + (await has(page, '#avoid .swap')) * 6;
       const g = await has(page, '#good li.row');
       if (g >= 3 && n > best.n) best = { origin, day, n };
     }
@@ -87,6 +89,7 @@ async function bestSetup(page) {
       document.head.appendChild(st);
     });
   });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin }).catch(() => {});
   const page = await ctx.newPage();
   await page.goto(BASE, { waitUntil: 'networkidle' });
 
@@ -132,6 +135,18 @@ async function bestSetup(page) {
     await smoothTo(page, '#avoid', 60);
     await caption(page, 'AI는 추천했지만 이번엔 피하세요', '이유(강수확률·바람·기온)와 AI 답 원문을 함께 보여 줍니다');
     await sleep(5500);
+    const swap = await page.$('#avoid .swap');
+    if (swap) {
+      await smoothTo(page, '#avoid .alt', 260);
+      await caption(page, '다른 날은 괜찮으면 그날 날씨를 보여 주고', '버튼 하나로 그날 판으로 바꿉니다');
+      await sleep(3000);
+      await swap.click();
+      await sleep(1600);
+      await caption(page, '날이 바뀌자 목록이 그날 예보로 다시 정렬됩니다', '피할 곳이었던 곳이 가기 좋은 곳으로');
+      await sleep(4000);
+      await page.click(`.seg button[data-day="${best.day}"]`);
+      await sleep(500);
+    }
   }
 
   // 6. 눈꽃 (눈 소식이 있는 주에만)
@@ -165,7 +180,13 @@ async function bestSetup(page) {
     const name = (await link.textContent()).trim();
     await Promise.all([page.waitForLoadState('networkidle'), link.click()]);
     await caption(page, name + ': 사진, 토·일 판정과 이유', '카카오맵 길찾기 · 캘린더에 넣기 · 친구에게 보내기');
-    await sleep(4500);
+    await sleep(4000);
+    const shareBtn = await page.$('.acts [data-act="share"]');
+    if (shareBtn) {
+      await shareBtn.click();
+      await caption(page, '같이 갈 사람에게: 판정과 예보가 담긴 문구와 링크를 복사', '받은 사람은 같은 장소 페이지를 엽니다');
+      await sleep(3500);
+    }
     await smoothTo(page, '.strip', 70);
     await caption(page, '앞으로의 일별 예보', 'Open-Meteo · 장소 좌표 기준');
     await sleep(3000);

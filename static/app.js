@@ -184,7 +184,7 @@
     gr.href = "https://www.genrank.com/ko-kr/e/" + encodeURIComponent(p.s);
     gr.rel = "noopener";
     box.appendChild(gr);
-    if (p.ph) box.appendChild(el("div", "pcredit", "사진 " + p.ph.c));
+    if (p.ph) box.appendChild(el("div", "pcredit", p.ph.c));
     return box;
   }
   function renderMap() {
