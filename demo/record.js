@@ -91,7 +91,7 @@ async function bestSetup(page) {
   });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin }).catch(() => {});
   const page = await ctx.newPage();
-  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.goto(BASE + '?fresh=' + Date.now(), { waitUntil: 'networkidle' });  // CDN에 남은 옛 HTML을 피한다
 
   // 1. 문제
   await card(page, 'AI에게 "주말에 갈 만한 산"을 물으면\n날씨는 빼고 답합니다', 'AI는 주말 날씨를 모른다 · GenRank.com 데이터로 만든 주말 나들이 판');

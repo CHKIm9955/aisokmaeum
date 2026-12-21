@@ -205,7 +205,17 @@ def stale_note():
             f'지난번 받은 {e(str(META.get("week") or ""))} 주 측정 자료를 그대로 씁니다. 예보는 새로 받았습니다.</p>')
 
 
+def asset_ver():
+    """style.css·app.js 내용으로 만든 짧은 판 번호. 배포 직후에도 브라우저·CDN이 옛 파일을 쓰지 않게 주소에 붙인다."""
+    import hashlib
+    h = hashlib.sha1()
+    for n in ("style.css", "app.js"):
+        h.update((ROOT / "static" / n).read_bytes())
+    return h.hexdigest()[:8]
+
+
 def page(title, desc, body, path, og_path, data_json="", depth="", head=""):
+    ver = asset_ver()
     canon = f"{SITE_URL}/{path}"
     mock = META.get("mock")
     banner = '<p class="mockbar">예시 데이터로 만든 화면입니다. 실제 수치가 아닙니다.</p>' if mock else ""
@@ -227,7 +237,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", head=""):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
 <link rel="stylesheet" href="{depth}static/vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="{depth}static/style.css">
+<link rel="stylesheet" href="{depth}static/style.css?v={ver}">
 {head}
 </head><body>
 <a class="skip" href="#top">본문으로 건너뛰기</a>
@@ -240,7 +250,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", head=""):
 {stale_note()}<p>출처: GenRank.com · <a href="https://github.com/CHKIm9955/aisokmaeum" rel="noopener">소스 코드</a> · <a href="{depth}about.html">방법과 AI 사용 내역</a></p></footer>
 {data_json}
 <script>window.ASSET_BASE = "{depth}static/";</script>
-<script src="{depth}static/app.js" defer></script>
+<script src="{depth}static/app.js?v={ver}" defer></script>
 </body></html>"""
 
 
