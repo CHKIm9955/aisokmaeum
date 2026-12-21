@@ -95,6 +95,7 @@
     document.head.appendChild(sc);
   }
   function baseMap(L, node, opts) {
+    node.classList.remove("loading");
     var m = L.map(node, Object.assign({ scrollWheelZoom: false, attributionControl: true }, opts || {}));
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18, attribution: "© <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> 기여자"
@@ -179,7 +180,11 @@
     var v = { good: "가기 좋음", meh: "애매함", bad: "피하는 게 나아요" }[w.v];
     box.appendChild(el("div", "pwx " + w.v, (WORD[w.i] || "") + " " + t(w.x) + "/" + t(w.m) + " · " + v));
     if (w.v !== "good" && w.r && w.r !== WORD[w.i]) box.appendChild(el("div", "pwhy", w.r));
-    if (p.ph) box.appendChild(el("div", "pcredit", p.ph.c));
+    var gr = el("a", "src", "GenRank.com 순위 · " + D.week + " 주 측정");
+    gr.href = "https://www.genrank.com/ko-kr/e/" + encodeURIComponent(p.s);
+    gr.rel = "noopener";
+    box.appendChild(gr);
+    if (p.ph) box.appendChild(el("div", "pcredit", "사진 " + p.ph.c));
     return box;
   }
   function renderMap() {

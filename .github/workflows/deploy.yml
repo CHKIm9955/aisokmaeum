@@ -69,6 +69,14 @@ jobs:
         run: python scripts/build.py
       - name: 배포 전 검사 (메타 태그, GenRank 링크, 키 노출)
         run: python scripts/check_site.py
+      - name: README용 화면 캡처 (휴대폰·PC)
+        continue-on-error: true
+        run: |
+          npm i --no-save --silent playwright@1
+          npx playwright install --with-deps chromium > /dev/null
+          python -m http.server -d site 8000 > /dev/null 2>&1 &
+          sleep 1
+          node demo/screens.js http://localhost:8000/ site/screens
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

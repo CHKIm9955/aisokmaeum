@@ -1,0 +1,38 @@
+// 배포 직전 사이트를 휴대폰·PC 크기로 찍어 site/screens/에 넣는다. README가 이 그림을 보여 준다.
+// 사용: node demo/screens.js <로컬 주소> <저장 폴더>
+const { chromium } = require('playwright');
+const base = process.argv[2] || 'http://localhost:8000/';
+const out = process.argv[3] || 'site/screens';
+
+(async () => {
+  const fs = require('fs');
+  fs.mkdirSync(out, { recursive: true });
+  const b = await chromium.launch();
+  const shots = [
+    { name: 'mobile-home', w: 390, h: 844, path: '' },
+    { name: 'mobile-avoid', w: 390, h: 844, path: '', go: '#s-avoid' },
+    { name: 'mobile-map', w: 390, h: 844, path: '?view=map' },
+    { name: 'desktop-home', w: 1280, h: 900, path: '' },
+  ];
+  for (const s of shots) {
+    const ctx = await b.newContext({ viewport: { width: s.w, height: s.h }, deviceScaleFactor: 2, locale: 'ko-KR' });
+    const pg = await ctx.newPage();
+    await pg.goto(base + s.path, { waitUntil: 'networkidle' });
+    if (s.go) await pg.evaluate(sel => { const el = document.querySelector(sel); if (el) window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 56); }, s.go);
+    await pg.waitForTimeout(1500);
+    await pg.screenshot({ path: `${out}/${s.name}.png` });
+    await ctx.close();
+  }
+  // 장소 페이지: 첫 화면 '피하세요' 첫 곳, 없으면 '가기 좋은 곳' 첫 곳
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ko-KR' });
+  const pg = await ctx.newPage();
+  await pg.goto(base, { waitUntil: 'networkidle' });
+  const href = await pg.evaluate(() => (document.querySelector('#avoid .pname') || document.querySelector('#good .pname') || {}).href);
+  if (href) {
+    await pg.goto(href, { waitUntil: 'networkidle' });
+    await pg.waitForTimeout(800);
+    await pg.screenshot({ path: `${out}/mobile-place.png` });
+  }
+  await b.close();
+  console.log('찍은 화면:', fs.readdirSync(out).join(', '));
+})().catch(e => { console.error(e); process.exit(1); });

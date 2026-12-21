@@ -272,7 +272,7 @@ def index_page(places, sat, sun):
 <section class="lead">
 <p class="kicker">{e(ko_day(sat))}–{e(ko_day(sun))} 주말판 · AI 답 {e(str(META.get("week")))} 주 측정</p>
 <h1>AI {total}곳이 추천한 <span class="nw">산·바다·섬·명소</span> {n_korea}곳에 <br class="br">이번 주말 예보를 붙였습니다</h1>
-<p class="sub">AI는 주말 갈 곳을 날씨 없이 추천합니다. 출발지와 날을 고르면 이번 주말 비·눈·강풍인 곳을 걸러 드려요.</p>
+<p class="sub">금요일 밤, 주말 갈 곳을 AI에게 물어보려던 사람에게. AI가 날씨를 모르고 추천한 곳 중 그날 비·눈·강풍인 곳을 걸러 드립니다.</p>
 {fact}
 </section>
 <section class="controls" id="controls" aria-label="조건 고르기">
@@ -286,10 +286,10 @@ def index_page(places, sat, sun):
 </section>
 <nav class="jump" id="jump" aria-label="이번 주 판 바로가기"><a class="cond" href="#controls"><span id="cond">서울 · {e(ko_day(sat))} · {e(RANGES["day"][0])}</span><u>조건 바꾸기</u></a>
 <span class="jl"><a class="good" href="#s-good">좋음 <b id="n-good">{len(good)}</b></a><a class="bad" href="#s-avoid">피하세요 <b id="n-avoid">{len(avoid)}</b></a><a class="snow" href="#s-snow">눈꽃 <b id="n-snow">{len(snow)}</b></a><a href="#s-indoor">실내 <b id="n-indoor">{len(indoor)}</b></a></span></nav>
-<section class="block mapwrap" id="mapwrap" hidden aria-label="지도"><div id="map"></div>
+<section class="block mapwrap" id="mapwrap" hidden aria-label="지도"><div id="map" class="loading"></div>
 <p class="legend"><span class="lg good"></span>가기 좋음 <span class="lg meh"></span>애매 <span class="lg bad"></span>피하세요 <span class="lg snow"></span>눈꽃 남은 곳 · 원 크기는 추천한 AI 수 · 지도 © OpenStreetMap 기여자</p></section>
 <div id="results">
-<section class="block" id="s-good"><h2 id="h-good">서울에서 토요일에 가기 좋은 곳</h2><p class="hint">AI 여러 곳이 추천했고 예보도 괜찮은 순서</p>
+<section class="block" id="s-good"><h2 id="h-good">서울에서 토요일에 가기 좋은 곳</h2><p class="hint">AI 여러 곳이 추천했고 예보도 괜찮은 순서 · AI 답은 <a href="{GR}" rel="noopener">GenRank.com</a> {e(str(META.get("week")))} 주 측정</p>
 <ol class="rows" id="good">{lis(good, "good") or '<li class="empty">조건에 맞는 곳이 없어요. 거리를 넓혀 보세요.</li>'}</ol></section>
 <section class="block" id="s-avoid"><h2>AI는 추천했지만 이번엔 피하세요</h2><p class="hint">AI 2곳 이상이 추천했지만 그날 예보가 나쁜 곳. 이유와 AI 답 원문</p>
 <ol class="rows" id="avoid">{lis(avoid, "avoid") or '<li class="empty">이번 주말엔 피할 곳이 없어요.</li>'}</ol></section>
@@ -364,8 +364,8 @@ def place_page(p, sat, sun):
     if p.get("korea"):
         minimap = (f'<section class="block"><h2>위치 <small>OpenStreetMap · 좌표 출처 '
                    f'{"Wikidata" if p.get("wikidata") else "Open-Meteo 지명 검색"}</small></h2>'
-                   f'<div class="minimap" data-lat="{p["lat"]}" data-lng="{p["lng"]}" data-name="{e(p["name"])}" '
-                   f'role="img" aria-label="{e(p["name"])} 위치 지도"></div></section>')
+                   f'<div data-lat="{p["lat"]}" data-lng="{p["lng"]}" data-name="{e(p["name"])}" '
+                   f'role="img" aria-label="{e(p["name"])} 위치 지도" class="minimap loading"></div></section>')
     body = f"""
 <nav class="crumb"><a href="../index.html">주말판</a> › {e(themes)}</nav>
 <section class="lead{' has-photo' if hero else ''}"><div><p class="kicker">{e(themes)} · {ai_badge(p["ai_count"], total)}</p>
