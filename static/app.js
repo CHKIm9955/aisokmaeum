@@ -285,7 +285,24 @@
     li.appendChild(head);
     li.appendChild(sideEl(w));
     var main = el("div", "body");
-    if (kind === "avoid") main.appendChild(el("p", "why bad", "AI는 추천했지만 " + w.r));
+    if (kind === "avoid") {
+      main.appendChild(el("p", "why bad", "AI는 추천했지만 " + w.r));
+      // 다른 날은 괜찮으면 날을 바꾸자고 제안한다
+      var od = S.day === "sat" ? "sun" : "sat", ow = p.w[od];
+      if (ow && ow.v !== "bad") {
+        var alt = el("p", "alt " + ow.v, (od === "sun" ? "일요일 " + D.sun : "토요일 " + D.sat) + "은 " +
+          (WORD[ow.i] || "") + " " + t(ow.x) + "/" + t(ow.m) + " · " + (ow.v === "good" ? "가기 좋아요" : "애매해요") + " ");
+        var sw = el("button", "swap", (od === "sun" ? "일요일" : "토요일") + " 판 보기");
+        sw.type = "button";
+        sw.addEventListener("click", function () {
+          setDay(od);
+          var h = $("#s-good");
+          if (h) h.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        alt.appendChild(sw);
+        main.appendChild(alt);
+      }
+    }
     if (kind === "snow") main.appendChild(el("p", "why snow", "최근 사흘 눈 " + p.rs + "cm · 주말 낮 기온 영하권"));
     if (p.q && (kind === "avoid" || kind === "good")) {
       var bq = el("blockquote");
@@ -395,15 +412,19 @@
   sel.addEventListener("change", function () { S.origin = sel.value; render(); });
   $("#range").value = S.range;
   $("#range").addEventListener("change", function () { S.range = $("#range").value; render(); });
+  function setDay(d) {
+    S.day = d;
+    $$(".seg button").forEach(function (x) {
+      var on = x.getAttribute("data-day") === d;
+      x.classList.toggle("on", on); x.setAttribute("aria-pressed", on);
+    });
+    render();
+  }
   $$(".seg button").forEach(function (b) {
     var isOn = b.getAttribute("data-day") === S.day;
     b.classList.toggle("on", isOn);
     b.setAttribute("aria-pressed", isOn);
-    b.addEventListener("click", function () {
-      S.day = b.getAttribute("data-day");
-      $$(".seg button").forEach(function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
-      render();
-    });
+    b.addEventListener("click", function () { setDay(b.getAttribute("data-day")); });
   });
   $$(".chip").forEach(function (b) {
     if (b.getAttribute("data-theme") === S.theme) {

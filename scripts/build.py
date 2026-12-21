@@ -175,6 +175,12 @@ def row(p, dist, day, total, kind, depth=""):
     why = ""
     if kind == "avoid" and w:
         why = f'<p class="why bad">AI는 추천했지만 {e(w["reason"])}</p>'
+        od = "sun" if day == "sat" else "sat"
+        ow = p["w"].get(od)
+        if ow and ow["verdict"] != "bad":
+            why += (f'<p class="alt {ow["verdict"]}">{"일요일" if od == "sun" else "토요일"}은 '
+                    f'{e(ow["label"])} {temp(ow.get("tmax"))}/{temp(ow.get("tmin"))} · '
+                    f'{"가기 좋아요" if ow["verdict"] == "good" else "애매해요"}</p>')
     elif kind == "snow":
         why = f'<p class="why snow">최근 사흘 눈 {p["recent_snow"]}cm · 주말 낮 기온 영하권</p>'
     q = p["quotes"][0] if p.get("quotes") else None
@@ -244,7 +250,10 @@ def weekend_fact(places):
     bad = lambda k: [p for p in multi if p["w"].get(k, {}).get("verdict") == "bad"]  # noqa: E731
     sat_bad, sun_bad = bad("sat"), bad("sun")
     ex = sorted({p["name"]: p for p in sat_bad + sun_bad}.values(), key=lambda p: -p["ai_count"])[:3]
+    other_ok = [p for p in sat_bad if p["w"].get("sun", {}).get("verdict") == "good"] + \
+               [p for p in sun_bad if p["w"].get("sat", {}).get("verdict") == "good"]
     return {"n": len(ks), "multi": len(multi), "sat_bad": len(sat_bad), "sun_bad": len(sun_bad),
+            "swap": len({p["name"] for p in other_ok}),
             "examples": [p["name"] for p in ex]}
 
 
@@ -257,7 +266,8 @@ def index_page(places, sat, sun):
     f = weekend_fact(places)
     fact = (f'<p class="fact"><span class="lbl">이번 주 발견</span> AI 2곳 이상이 추천한 {f["multi"]}곳 중 '
             f'<b>토요일 {f["sat_bad"]}곳, 일요일 {f["sun_bad"]}곳</b>은 예보상 피하는 게 낫습니다'
-            f'{" (" + e(", ".join(f["examples"])) + " 등)" if f["examples"] else ""}.</p>') if f["multi"] else ""
+            f'{" (" + e(", ".join(f["examples"])) + " 등)" if f["examples"] else ""}.'
+            f'{" 그중 " + str(f["swap"]) + "곳은 다른 날 가면 날씨가 좋습니다." if f["swap"] else ""}</p>') if f["multi"] else ""
     opts = "".join(f'<option value="{e(c)}"{" selected" if c == "서울" else ""}>{e(c)}</option>' for c in ORIGINS)
     theme_btns = '<button type="button" class="chip on" data-theme="all" aria-pressed="true">전체</button>' + "".join(
         f'<button type="button" class="chip" data-theme="{t}" aria-pressed="false">{e(n)}</button>'
