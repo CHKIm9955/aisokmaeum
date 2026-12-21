@@ -168,7 +168,7 @@ def row(p, dist, day, total, kind, depth=""):
 <div class="side">{wx_cell(w)}</div></li>"""
 
 
-def page(title, desc, body, path, og_path, data_json="", depth=""):
+def page(title, desc, body, path, og_path, data_json="", depth="", head=""):
     canon = f"{SITE_URL}/{path}"
     mock = META.get("mock")
     banner = '<p class="mockbar">예시 데이터로 만든 화면입니다. 실제 수치가 아닙니다.</p>' if mock else ""
@@ -190,7 +190,9 @@ def page(title, desc, body, path, og_path, data_json="", depth=""):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
 <link rel="stylesheet" href="{depth}static/style.css">
+{head}
 </head><body>
+<a class="skip" href="#top">본문으로 건너뛰기</a>
 {ICONS}
 <header class="mast"><a class="brand" href="{depth}index.html">AI는 <em>주말 날씨</em>를 모른다</a>
 <nav><a href="{depth}t/mountain.html">산</a><a href="{depth}t/beach.html">바다</a><a href="{depth}t/island.html">섬</a><a href="{depth}about.html">만든 방법</a></nav></header>
@@ -204,12 +206,27 @@ def page(title, desc, body, path, og_path, data_json="", depth=""):
 
 
 # ------------------------------------------------------------------ 페이지
+def weekend_fact(places):
+    """이번 주의 발견: AI 여러 곳이 추천한 곳 중 주말 예보가 나쁜 곳의 수."""
+    ks = [p for p in places if p.get("korea") and p["w"]]
+    multi = [p for p in ks if p["ai_count"] >= 2]
+    bad = lambda k: [p for p in multi if p["w"].get(k, {}).get("verdict") == "bad"]  # noqa: E731
+    sat_bad, sun_bad = bad("sat"), bad("sun")
+    ex = sorted({p["name"]: p for p in sat_bad + sun_bad}.values(), key=lambda p: -p["ai_count"])[:3]
+    return {"n": len(ks), "multi": len(multi), "sat_bad": len(sat_bad), "sun_bad": len(sun_bad),
+            "examples": [p["name"] for p in ex]}
+
+
 def index_page(places, sat, sun):
     total = len(META.get("models", [])) or 6
     origin = ORIGINS["서울"]
     good, avoid, snow, indoor = pick(places, origin, "sat", "all", "day")
     lis = lambda rows, kind: "".join(row(p, d, "sat", total, kind) for p, d in rows)  # noqa: E731
     n_korea = sum(1 for p in places if p.get("korea") and p["w"])
+    f = weekend_fact(places)
+    fact = (f'<p class="fact"><span class="lbl">이번 주 발견</span> AI 2곳 이상이 추천한 {f["multi"]}곳 중 '
+            f'<b>토요일 {f["sat_bad"]}곳, 일요일 {f["sun_bad"]}곳</b>은 예보상 피하는 게 낫습니다'
+            f'{" (" + e(", ".join(f["examples"])) + " 등)" if f["examples"] else ""}.</p>') if f["multi"] else ""
     opts = "".join(f'<option value="{e(c)}"{" selected" if c == "서울" else ""}>{e(c)}</option>' for c in ORIGINS)
     theme_btns = '<button type="button" class="chip on" data-theme="all" aria-pressed="true">전체</button>' + "".join(
         f'<button type="button" class="chip" data-theme="{t}" aria-pressed="false">{e(n)}</button>'
@@ -223,18 +240,20 @@ def index_page(places, sat, sun):
     body = f"""
 <section class="lead">
 <p class="kicker">{e(ko_day(sat))}–{e(ko_day(sun))} 주말판 · AI 답 {e(str(META.get("week")))} 주 측정</p>
-<h1>AI 6곳이 추천한 산·바다·섬·명소 {n_korea}곳에 <br class="br">이번 주말 예보를 붙였습니다</h1>
+<h1>AI {total}곳이 추천한 <span class="nw">산·바다·섬·명소</span> {n_korea}곳에 <br class="br">이번 주말 예보를 붙였습니다</h1>
 <p class="sub">AI에게 “주말에 갈 만한 산”을 물으면 날씨는 빼고 답합니다. 출발지와 날만 고르면, 추천은 받았지만 이번 주말엔 비·눈·강풍인 곳을 걸러 드려요.</p>
+{fact}
 </section>
-<form class="controls" id="controls" aria-label="조건 고르기" onsubmit="return false">
+<section class="controls" id="controls" aria-label="조건 고르기">
 <label>출발<select id="origin">{opts}</select></label>
 <button type="button" id="geo" class="ghost">내 위치</button>
 <div class="seg" role="group" aria-label="날"><button type="button" class="on" data-day="sat" aria-pressed="true">토 {e(ko_day(sat))}</button><button type="button" data-day="sun" aria-pressed="false">일 {e(ko_day(sun))}</button></div>
 <label>거리<select id="range">{range_opts}</select></label>
 <div class="chips" role="group" aria-label="테마">{theme_btns}</div>
 <p class="status" id="status" role="status" aria-live="polite"></p>
-</form>
-<div id="results" aria-live="polite">
+<p class="sr" id="count" aria-live="polite"></p>
+</section>
+<div id="results">
 <section class="block"><h2 id="h-good">서울에서 토요일에 가기 좋은 곳</h2><p class="hint">AI 여러 곳이 추천했고 예보도 괜찮은 순서</p>
 <ol class="rows" id="good">{lis(good, "good") or '<li class="empty">조건에 맞는 곳이 없어요. 거리를 넓혀 보세요.</li>'}</ol></section>
 <section class="block"><h2>AI는 추천했지만 이번엔 피하세요</h2><p class="hint">AI 2곳 이상이 추천했지만 그날 예보가 나쁜 곳. 이유와 AI 답 원문</p>
@@ -250,7 +269,7 @@ def index_page(places, sat, sun):
 <section class="block"><h2>질문별로 보기</h2><ul class="qlist">{question_links(places)}</ul></section>
 <script type="application/json" id="data">{data}</script>"""
     return page(f"{NAME}: AI 추천 여행지 × 이번 주말 예보",
-                f"AI 6곳이 추천한 국내 산·바다·섬·명소에 {ko_day(sat)}·{ko_day(sun)} 예보와 거리를 붙였습니다. "
+                f"AI {total}곳이 추천한 국내 산·바다·섬·명소에 {ko_day(sat)}·{ko_day(sun)} 예보와 거리를 붙였습니다. "
                 f"추천은 받았지만 이번 주말 비·눈 오는 곳을 걸러 드려요.",
                 body, "", "og/index.png")
 
@@ -265,6 +284,15 @@ def question_links(places, depth=""):
     return "".join(f'<li><a href="{depth}{qurl(s)}">{e(t)}</a> <small>{n}곳</small></li>' for s, (t, n) in items)
 
 
+VERDICT = {"good": "가기 좋음", "meh": "애매함", "bad": "피하는 게 나아요"}
+
+
+def verdict_text(w):
+    """판정 + 이유. 이유가 날씨 이름뿐이면 판정만."""
+    v = VERDICT[w["verdict"]]
+    return v if w["reason"] == w["label"] else f"{v} · {w['reason']}"
+
+
 def place_page(p, sat, sun):
     total = len(META.get("models", [])) or 6
     themes = " · ".join(THEME_NAME.get(t, t) for t in p["themes"])
@@ -274,13 +302,13 @@ def place_page(p, sat, sun):
         f'<span>{temp(d.get("tmax"))}/{temp(d.get("tmin"))}</span><small>{d.get("pop") if d.get("pop") is not None else "–"}%</small></li>'
         for d in p["days_list"]) or '<li class="muted">국외 장소이거나 위치를 찾지 못해 예보가 없습니다.</li>'
     models_tbl = "".join(
-        f'<tr><th>{e(m)}</th><td>{v["mentions"]}/{v["trials"]}</td><td><span class="bar"><i style="width:{0 if not v["trials"] else round(100 * v["mentions"] / v["trials"])}%"></i></span></td></tr>'
+        f'<tr><th scope="row">{e(m)}</th><td>{v["mentions"]}/{v["trials"]}</td><td><span class="bar"><i style="width:{0 if not v["trials"] else round(100 * v["mentions"] / v["trials"])}%"></i></span></td></tr>'
         for m, v in sorted(p["models"].items(), key=lambda kv: -kv[1]["mentions"]))
     qs = "".join(f'<li><a href="../{qurl(q["slug"])}">{e(q["text"])}</a> <small>{e(", ".join(q["models"]))}</small> '
                  f'<a class="src" href="{e(gr_question(q["slug"]))}" rel="noopener">GenRank.com</a></li>' for q in p["questions"])
-    quotes = "".join(f'<blockquote><p>“{e(q["text"])}”</p><cite>{e(q["model"])} · {e(q["question"])} · {e(str(q.get("week") or ""))} 주</cite></blockquote>'
+    quotes = "".join(f'<blockquote><p>“{e(q["text"])}”</p><cite>{e(q["model"])} · <a href="{e(gr_question(q["question_slug"]))}" rel="noopener">{e(q["question"])}</a> · {e(str(q.get("week") or ""))} 주 측정</cite></blockquote>'
                      for q in p.get("quotes", [])) or '<p class="muted">이번 주 답에서 이 장소가 나온 문장을 찾지 못했습니다.</p>'
-    verdicts = "".join(f'<div class="vd {p["w"][k]["verdict"]}"><b>{"토" if k == "sat" else "일"} {e(ko_day(d))}</b>{wx_cell(p["w"][k])}<span>{e(p["w"][k]["reason"])}</span></div>'
+    verdicts = "".join(f'<div class="vd {p["w"][k]["verdict"]}"><b>{"토" if k == "sat" else "일"} {e(ko_day(d))}</b>{wx_cell(p["w"][k])}<span>{e(verdict_text(p["w"][k]))}</span></div>'
                        for k, d in (("sat", sat), ("sun", sun)) if k in p["w"])
     actions = ""
     if p.get("korea"):
@@ -295,16 +323,24 @@ def place_page(p, sat, sun):
 <p class="sub">AI {total}곳 중 {p["ai_count"]}곳이 최근 4주 동안 추천한 곳입니다. 이번 주말 예보는 아래와 같아요.</p></section>
 <section class="block verdicts">{verdicts or '<p class="muted">이번 주말 예보가 없습니다.</p>'}</section>
 {actions}
-<section class="block"><h2>8일 예보</h2><ol class="strip">{strip}</ol></section>
+<section class="block"><h2>앞으로 {len(p["days_list"]) or ""}일 예보 <small>Open-Meteo · 장소 좌표 기준</small></h2><ol class="strip" style="--n:{len(p["days_list"]) or 1}">{strip}</ol></section>
 <section class="block"><h2>AI가 이렇게 말했습니다</h2>{quotes}</section>
-<section class="block"><h2>어느 AI가 몇 번 추천했나 <small>최근 4주, 추천 횟수/질문 횟수</small></h2><table class="mt">{models_tbl}</table></section>
+<section class="block"><h2>어느 AI가 몇 번 추천했나 <small>최근 4주, 추천 횟수/질문 횟수</small></h2><div class="tbl"><table class="mt"><thead><tr><th scope="col">AI 서비스</th><th scope="col">추천/질문</th><th scope="col"><span class="sr">비율</span></th></tr></thead><tbody>{models_tbl}</tbody></table></div>
+<p class="src"><a href="{e(gr_entity(p["slug"]))}" rel="noopener">GenRank.com에서 {e(p["name"])} 순위 보기</a> · {e(str(META.get("week") or ""))} 주 측정</p></section>
 <section class="block"><h2>이 곳이 나온 질문</h2><ul class="qlist">{qs}</ul></section>
 <p class="srcline">원본: <a href="{e(gr_entity(p["slug"]))}" rel="noopener">GenRank.com {e(p["name"])} 페이지</a>
 {f'· 위치 <a href="https://www.wikidata.org/wiki/{e(p["wikidata"])}" rel="noopener">Wikidata</a>' if p.get("wikidata") else ""}</p>"""
     wsum = " / ".join(f'{"토" if k == "sat" else "일"} {p["w"][k]["label"]}' for k in ("sat", "sun") if k in p["w"])
     desc = f"{p['name']}: AI {total}곳 중 {p['ai_count']}곳이 추천. 이번 주말 예보 {wsum or '없음'}. AI 답 원문과 8일 예보."
+    ld = {"@context": "https://schema.org", "@type": "TouristAttraction", "name": p["name"],
+          "url": f"{SITE_URL}/{purl(p['slug'])}", "description": desc,
+          "sameAs": [gr_entity(p["slug"])] + ([f"https://www.wikidata.org/wiki/{p['wikidata']}"] if p.get("wikidata") else [])}
+    if p.get("lat") is not None:
+        ld["geo"] = {"@type": "GeoCoordinates", "latitude": p["lat"], "longitude": p["lng"]}
+    head = ('<script type="application/ld+json">'
+            + json.dumps(ld, ensure_ascii=False).replace("</", "<\\/") + "</script>")
     return page(f"{p['name']} 이번 주말 날씨와 AI 추천 | {NAME}", desc, body, purl(p["slug"]),
-                f"og/p/{urllib.parse.quote(fname(p['slug']))}.png", depth="../")
+                f"og/p/{urllib.parse.quote(fname(p['slug']))}.png", depth="../", head=head)
 
 
 def question_page(slug, text, places, sat):
@@ -340,7 +376,7 @@ def theme_page(theme, places):
 <p class="sub">AI 추천 수가 많은 순서. 이름을 누르면 AI 답 원문과 8일 예보.</p></section>
 <section class="block"><div class="tbl"><table class="qt"><thead><tr><th>{e(name)}</th><th>추천한 AI</th><th>토</th><th>일</th></tr></thead><tbody>{lis}</tbody></table></div></section>
 <p class="srcline">원본: <a href="{e(gr_category(cat))}" rel="noopener">GenRank.com {e(name)} 순위</a></p>"""
-    return page(f"AI 추천 {name} 이번 주말 날씨 | {NAME}", f"AI 6곳이 추천한 {name} {len(items)}곳의 이번 주말 예보.",
+    return page(f"AI 추천 {name} 이번 주말 날씨 | {NAME}", f"AI {len(META.get('models', [])) or 6}곳이 추천한 {name} {len(items)}곳의 이번 주말 예보.",
                 body, f"t/{theme}.html", f"og/t/{theme}.png", depth="../")
 
 
@@ -396,8 +432,9 @@ def build(today: date | None = None):
     (SITE / "about.html").write_text(about_page(), "utf-8")
     urls = ["", "about.html"]
     good, avoid, *_ = pick(places, ORIGINS["서울"], "sat", "all", "day")
-    og.render(SITE / "og/index.png", "이번 주말, AI 추천 여행지 날씨",
-              f"{ko_day(sat)}–{ko_day(sun)} · AI 6곳이 추천한 곳 중",
+    f = weekend_fact(places)
+    og.render(SITE / "og/index.png", "AI가 추천한 곳, 이번 주말엔?",
+              f"{ko_day(sat)}–{ko_day(sun)} · AI {total}곳이 여러 번 추천한 {f['multi']}곳 중 토 {f['sat_bad']}곳·일 {f['sun_bad']}곳은 피하세요",
               [(p["name"], p["w"]["sat"]["label"], p["w"]["sat"]["verdict"]) for p, _ in (good[:2] + avoid[:2])])
 
     for p in places:
@@ -433,8 +470,8 @@ def build(today: date | None = None):
     (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n", "utf-8")
     (SITE / ".nojekyll").write_text("", "utf-8")
     (SITE / "404.html").write_text(page(f"찾는 페이지가 없어요 | {NAME}", "페이지를 찾지 못했습니다.",
-                                        '<section class="lead"><h1>찾는 장소 페이지가 없어요</h1><p class="sub">이번 주 AI 답에서 빠진 곳일 수 있어요. <a href="index.html">주말판으로 돌아가기</a></p></section>',
-                                        "404.html", "og/index.png"), "utf-8")
+                                        '<section class="lead"><h1>찾는 장소 페이지가 없어요</h1><p class="sub">이번 주 AI 답에서 빠진 곳일 수 있어요. <a href="{SITE_URL}/">주말판으로 돌아가기</a></p></section>',
+                                        "404.html", "og/index.png", depth=f"{SITE_URL}/"), "utf-8")
     shutil.copy(ROOT / "data" / "places.json", SITE / "data" / "places.json")
     print(f"pages: {len(urls)} (places {len(places)}, questions {len(qs)})")
 

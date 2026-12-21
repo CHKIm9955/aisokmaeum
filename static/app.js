@@ -99,6 +99,12 @@
     range: saved.range || "day"
   };
   if (S.origin === "내 위치" && !S.coord) S.origin = "서울";
+  // 주소에 담긴 조건이 저장된 조건보다 먼저 (링크를 받은 사람이 같은 화면을 보도록). 내 위치 좌표는 주소에 넣지 않는다.
+  var Q = new URLSearchParams(location.search);
+  if (Q.get("from") && D.origins[Q.get("from")]) S.origin = Q.get("from");
+  if (Q.get("day") === "sun" || Q.get("day") === "sat") S.day = Q.get("day");
+  if (Q.get("theme") && (Q.get("theme") === "all" || D.themes[Q.get("theme")])) S.theme = Q.get("theme");
+  if (Q.get("range") && D.ranges[Q.get("range")]) S.range = Q.get("range");
 
   // 오래된 데이터 안내 (매일 새로 만드는데 36시간 넘게 그대로면)
   var built = new Date((D.built || "").replace(" ", "T") + ":00+09:00");
@@ -228,8 +234,17 @@
       }
       res[k].forEach(function (r) { ol.appendChild(rowEl(r, k)); });
     });
+    var cnt = $("#count");
+    if (cnt) cnt.textContent = "가기 좋은 곳 " + res.good.length + "곳, 피할 곳 " + res.avoid.length + "곳";
     var themeName = S.theme === "all" ? "" : " " + (D.themes[S.theme] || "");
     $("#h-good").textContent = S.origin + "에서 " + (S.day === "sat" ? "토요일" : "일요일") + "에 가기 좋은" + themeName + " 곳";
+    var u = new URLSearchParams();
+    if (S.origin !== "서울" && S.origin !== "내 위치") u.set("from", S.origin);
+    if (S.day !== "sat") u.set("day", S.day);
+    if (S.theme !== "all") u.set("theme", S.theme);
+    if (S.range !== "day") u.set("range", S.range);
+    var qs = u.toString();
+    try { history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "")); } catch (err) { /* file:// 등 */ }
     try { localStorage.setItem("weekend-prefs", JSON.stringify({ origin: S.origin, coord: S.coord, theme: S.theme, range: S.range })); } catch (err) { /* 저장 불가 브라우저 */ }
   }
 
@@ -245,6 +260,9 @@
   $("#range").value = S.range;
   $("#range").addEventListener("change", function () { S.range = $("#range").value; render(); });
   $$(".seg button").forEach(function (b) {
+    var isOn = b.getAttribute("data-day") === S.day;
+    b.classList.toggle("on", isOn);
+    b.setAttribute("aria-pressed", isOn);
     b.addEventListener("click", function () {
       S.day = b.getAttribute("data-day");
       $$(".seg button").forEach(function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
