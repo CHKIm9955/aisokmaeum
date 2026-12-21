@@ -107,6 +107,13 @@ class QuoteTest(unittest.TestCase):
         self.assertIsNone(model.quote_for("아무 말", "한라산"))
 
 
+class HighlightQuoteTest(unittest.TestCase):
+    def test_google_highlight_markers_are_removed(self):
+        q = model.quote_for("고르기는 어렵지만, [강조 표시 시작] 설악산 국립공원 [강조 표시 끝]이 대표적입니다.", "설악산 국립공원")
+        self.assertNotIn("강조 표시", q)
+        self.assertIn("설악산 국립공원", q)
+
+
 class CollectTest(unittest.TestCase):
     RESULTS = [{
         "question": {"slug": "q-snow", "text": "겨울 눈꽃 산행하기 좋은 산 어디야?"},

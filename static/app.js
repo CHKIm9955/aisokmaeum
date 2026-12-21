@@ -223,6 +223,19 @@
     render();
   }
 
+  // "설악산"과 "설악산 국립공원"처럼 같은 곳은 한 줄만 (앞선 줄을 남긴다). build.py 의 uniq 와 같은 규칙
+  function base(n) { return n.replace(/\s+/g, "").replace(/(국립|도립|군립)공원$/, ""); }
+  function uniq(rows, n) {
+    var seen = {}, out = [];
+    for (var i = 0; i < rows.length && out.length < n; i++) {
+      var b = base(rows[i].p.n);
+      if (seen[b]) continue;
+      seen[b] = 1;
+      out.push(rows[i]);
+    }
+    return out;
+  }
+
   function pick() {
     var o = originCoord(), lim = D.ranges[S.range], day = S.day;
     var rows = [];
@@ -235,11 +248,11 @@
     var outdoor = rows.filter(function (r) { return !isIndoor(r) && (S.theme === "all" || r.p.t.indexOf(S.theme) >= 0); });
     var byAi = function (a, b) { return b.p.a - a.p.a || a.d - b.d; };
     return {
-      good: outdoor.filter(function (r) { return r.p.w[day].v === "good"; })
-        .sort(function (a, b) { return b.p.a - a.p.a || b.p.w[day].sc - a.p.w[day].sc || a.d - b.d; }).slice(0, 8),
-      avoid: outdoor.filter(function (r) { return r.p.w[day].v === "bad" && r.p.a >= 2; }).sort(byAi).slice(0, 5),
-      snow: outdoor.filter(function (r) { return r.p.sv; }).sort(byAi).slice(0, 5),
-      indoor: rows.filter(isIndoor).sort(byAi).slice(0, 4)
+      good: uniq(outdoor.filter(function (r) { return r.p.w[day].v === "good"; })
+        .sort(function (a, b) { return b.p.a - a.p.a || b.p.w[day].sc - a.p.w[day].sc || a.d - b.d; }), 8),
+      avoid: uniq(outdoor.filter(function (r) { return r.p.w[day].v === "bad" && r.p.a >= 2; }).sort(byAi), 5),
+      snow: uniq(outdoor.filter(function (r) { return r.p.sv; }).sort(byAi), 5),
+      indoor: uniq(rows.filter(isIndoor).sort(byAi), 4)
     };
   }
 

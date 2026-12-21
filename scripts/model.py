@@ -148,6 +148,7 @@ def quote_for(text: str, name: str, limit: int = 110) -> str | None:
     if not text or not name:
         return None
     clean = re.sub(r"\[\d+(?:,\s*\d+)*\]", "", text)  # 각주 번호 [1], [2, 3]
+    clean = re.sub(r"\[강조 표시 (?:시작|끝)\]\s*", "", clean)  # 구글 AI 개요 답의 강조 표시 흔적
     clean = re.sub(r"[*#`>_]|\[(.*?)\]\(.*?\)", r"\1", clean)
     for sent in re.split(r"(?<=[.!?。])\s+|\n+", clean):
         if sent.count("|") >= 2:  # 표의 한 줄은 문장이 아니다: 장소 이름이 든 칸만

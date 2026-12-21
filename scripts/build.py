@@ -13,6 +13,7 @@ from __future__ import annotations
 import html
 import json
 import os
+import re
 import shutil
 import sys
 import urllib.parse
@@ -116,6 +117,24 @@ def compact(p):
             "q": q and {"m": q["model"], "x": q["text"], "qq": q["question"], "qs": q["question_slug"]}}
 
 
+def base_name(n):
+    """'설악산 국립공원' → '설악산': 같은 곳이 두 줄로 나오지 않게."""
+    return re.sub(r"(국립|도립|군립)공원$", "", re.sub(r"\s+", "", n))
+
+
+def uniq(rows, n):
+    seen, out = set(), []
+    for r in rows:
+        b = base_name(r[0]["name"])
+        if b in seen:
+            continue
+        seen.add(b)
+        out.append(r)
+        if len(out) == n:
+            break
+    return out
+
+
 def pick(places, origin, day, theme, rng):
     """첫 화면 결과 (static/app.js 의 pick 과 같은 규칙)."""
     limit = RANGES[rng][1]
@@ -128,12 +147,12 @@ def pick(places, origin, day, theme, rng):
             continue
         rows.append((p, dist))
     outdoor = [(p, d) for p, d in rows if "indoor" not in p["themes"] and (theme == "all" or theme in p["themes"])]
-    good = sorted((r for r in outdoor if r[0]["w"][day]["verdict"] == "good"),
-                  key=lambda r: (-r[0]["ai_count"], -r[0]["w"][day]["score"], r[1]))[:8]
-    avoid = sorted((r for r in outdoor if r[0]["w"][day]["verdict"] == "bad" and r[0]["ai_count"] >= 2),
-                   key=lambda r: (-r[0]["ai_count"], r[1]))[:5]
-    snow = sorted((r for r in outdoor if r[0]["snowview"]), key=lambda r: (-r[0]["ai_count"], r[1]))[:5]
-    indoor = sorted((r for r in rows if "indoor" in r[0]["themes"]), key=lambda r: (-r[0]["ai_count"], r[1]))[:4]
+    good = uniq(sorted((r for r in outdoor if r[0]["w"][day]["verdict"] == "good"),
+                       key=lambda r: (-r[0]["ai_count"], -r[0]["w"][day]["score"], r[1])), 8)
+    avoid = uniq(sorted((r for r in outdoor if r[0]["w"][day]["verdict"] == "bad" and r[0]["ai_count"] >= 2),
+                        key=lambda r: (-r[0]["ai_count"], r[1])), 5)
+    snow = uniq(sorted((r for r in outdoor if r[0]["snowview"]), key=lambda r: (-r[0]["ai_count"], r[1])), 5)
+    indoor = uniq(sorted((r for r in rows if "indoor" in r[0]["themes"]), key=lambda r: (-r[0]["ai_count"], r[1])), 4)
     return good, avoid, snow, indoor
 
 
