@@ -60,6 +60,12 @@ class JudgeTest(unittest.TestCase):
         self.assertEqual(r["verdict"], "meh")
         self.assertEqual(r["reason"], "최저 -20°")
 
+    def test_summit_freezing_all_day_is_avoid(self):
+        # 설악산 대청봉 좌표: 한낮 -17°, 최저 -26°
+        r = model.judge(self.day(tmax=-17, tmin=-26))
+        self.assertEqual(r["verdict"], "bad")
+        self.assertEqual(r["reason"], "최저 -26° · 한낮에도 -17°")
+
     def test_missing_forecast(self):
         r = model.judge({"code": None})
         self.assertEqual((r["verdict"], r["icon"]), ("meh", "na"))

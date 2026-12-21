@@ -106,6 +106,10 @@ def judge(day: dict, *, wants_snow: bool = False, indoor: bool = False) -> dict:
     elif tmin is not None and tmin <= -12:
         score *= 0.8
         reasons.append(f"최저 {round(tmin)}°")
+    tmax = day.get("tmax")
+    if tmax is not None and tmax <= -10:  # 한낮에도 영하 10도 아래: 산 정상 좌표에서 흔하다
+        score *= 0.6
+        reasons.append(f"한낮에도 {round(tmax)}°")
     if indoor:  # 실내 명소는 날씨 영향이 적다
         score = 0.75 + 0.25 * score
     verdict = "good" if score >= 0.7 else ("meh" if score >= 0.4 else "bad")
