@@ -1,0 +1,46 @@
+:root{--bg:#f6f5fb;--ink:#1d1b2e;--sub:#615d7a;--card:#fff;--line:#e6e3f2;--brand:#6c4cf5;--brand2:#ff6fb5;--ok:#13a36b;--no:#e0435a;
+font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.6}
+a{color:var(--brand)}main{max-width:980px;margin:0 auto;padding:0 16px 48px}
+.top{display:flex;justify-content:space-between;align-items:center;max-width:980px;margin:0 auto;padding:14px 16px}
+.logo{font-weight:800;font-size:1.15rem;text-decoration:none;color:var(--ink)}
+.top nav a{margin-left:14px;text-decoration:none;color:var(--sub);font-size:.95rem}
+.hero{padding:40px 0 24px;text-align:center}.hero.small{padding:24px 0 8px;text-align:left}
+.hero h1{font-size:clamp(1.6rem,4.5vw,2.6rem);line-height:1.25;margin:.2em 0;
+background:linear-gradient(90deg,var(--brand),var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero.small h1{font-size:clamp(1.4rem,3.5vw,2rem)}.hero p{color:var(--sub)}
+.eyebrow{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);font-weight:700;margin:0}
+.verdict{font-size:1.1rem}.verdict b{color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin:16px 0;box-shadow:0 4px 18px rgba(60,40,140,.05)}
+.card h2{font-size:1.15rem;margin:0 0 12px}.hint{color:var(--sub);font-size:.9rem;margin-top:-4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid2 .card{margin:0}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}.top nav a{margin-left:10px;font-size:.85rem}}
+.btn{display:inline-block;border:0;border-radius:999px;padding:11px 20px;font:inherit;font-weight:700;cursor:pointer;
+background:linear-gradient(90deg,var(--brand),var(--brand2));color:#fff;text-decoration:none}
+.btn.ghost{background:#efeafe;color:var(--brand)}.btn:focus-visible,.choice:focus-visible{outline:3px solid #b9a8ff;outline-offset:2px}
+.quiz.big{border:2px solid #d9cfff}.q{font-size:1.15rem;font-weight:700;margin:.3em 0 .8em}.step{color:var(--sub);margin:0;font-size:.85rem}
+.choices{display:grid;gap:10px}
+.choice{text-align:left;font:inherit;font-size:1.05rem;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);background:#fbfaff;cursor:pointer}
+.choice:hover{border-color:var(--brand)}
+.bar{position:relative;display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:#f3f1fa;overflow:hidden}
+.bar .fill{position:absolute;inset:0 auto 0 0;background:#e0d8ff;z-index:0;transition:width .6s}
+.bar.ok .fill{background:#c9f1de}.bar.no .fill{background:#fbd3da}
+.bar .lbl,.bar .val{position:relative;z-index:1}.bar .lbl{font-weight:700}.bar .val{color:var(--sub);font-size:.9rem}
+.result{font-weight:700;margin:14px 0 6px}.result.good{color:var(--ok)}.result.bad{color:var(--no)}
+.nav{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}
+.tbl{overflow-x:auto}.heat{border-collapse:separate;border-spacing:3px;width:100%;font-size:.92rem}
+.heat th{font-weight:600;color:var(--sub);font-size:.82rem;white-space:nowrap;padding:4px}
+.heat th.b{text-align:left;color:var(--ink);font-size:.95rem;white-space:nowrap}
+.heat td{text-align:center;border-radius:8px;padding:8px 4px;min-width:62px;
+background:color-mix(in srgb,var(--brand) calc(var(--v,0)*85%),#f4f2fb)}
+.heat td.hi{color:#fff;font-weight:600}.heat td.lo{color:var(--ink)}
+.heat td.na{background:#f4f4f4;color:#aaa}.heat td.agree{background:none;font-weight:700}
+.rk{display:inline-block;min-width:1.6em;color:var(--brand);font-weight:800}
+.mv{font-size:.72rem;margin-left:4px}.mv.up{color:var(--ok)}.mv.down{color:var(--no)}.mv.same{color:#aaa}.mv.new{color:var(--brand2)}
+.list{padding-left:18px;margin:0}.list li{margin:6px 0}
+.rank-list{list-style:none;padding:0;margin:0}.rank-list a{display:flex;justify-content:space-between;gap:8px;padding:10px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.rank-list span{color:var(--sub);font-size:.88rem;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{padding:6px 12px;border-radius:999px;background:#f0edfb;text-decoration:none;color:var(--ink);font-size:.9rem}
+.share{display:flex;gap:10px;flex-wrap:wrap}.prose li{margin:4px 0}
+footer{max-width:980px;margin:0 auto;padding:20px 16px 40px;color:var(--sub);font-size:.85rem;border-top:1px solid var(--line)}
+.mock{background:#fff4d6;border:1px solid #f1d58a;border-radius:12px;padding:10px 14px;margin:12px 0 0;font-weight:600}

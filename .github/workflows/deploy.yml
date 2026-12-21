@@ -1,0 +1,47 @@
+name: 데이터 갱신 및 배포
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 21 * * *"   # 매일 06:00 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: GenRank.com 데이터 받기
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+          MAX_CATEGORIES: ${{ vars.MAX_CATEGORIES || '40' }}
+        run: python scripts/fetch.py
+      - name: 사이트 만들기
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://chkim9955.github.io/aisokmaeum' }}
+        run: python scripts/build.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
