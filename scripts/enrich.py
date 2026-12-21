@@ -192,6 +192,11 @@ def main():
                 if c is not None:
                     cache[p["slug"]] = c
             print(f"  좌표 {min(i + 40, len(todo))}/{len(todo)}", flush=True)
+    fixes = json.loads((ROOT / "scripts" / "coords_fix.json").read_text("utf-8"))
+    for name, (lat, lng, why) in ((k, v) for k, v in fixes.items() if not k.startswith("_")):
+        for p in places.values():
+            if p["name"] == name:
+                cache[p["slug"]] = {**cache.get(p["slug"], {}), "lat": lat, "lng": lng, "desc": why}
     for p in places.values():
         c = cache.get(p["slug"], {})
         p["lat"], p["lng"] = c.get("lat"), c.get("lng")
