@@ -51,6 +51,10 @@ class JudgeTest(unittest.TestCase):
         r = model.judge(self.day(code=63, pop=90), indoor=True)
         self.assertEqual(r["verdict"], "good")
 
+    def test_flurries_with_low_chance_are_not_avoid(self):
+        r = model.judge(self.day(code=71, pop=21))
+        self.assertEqual(r["verdict"], "meh")
+
     def test_bitter_cold_is_not_good(self):
         r = model.judge(self.day(tmin=-20))
         self.assertEqual(r["verdict"], "meh")

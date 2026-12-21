@@ -89,6 +89,10 @@ def judge(day: dict, *, wants_snow: bool = False, indoor: bool = False) -> dict:
             "snow": 0.45, "storm": 0.0}[icon]
     if wants_snow and icon == "snow":
         base = 0.9  # 눈꽃을 보러 가는 사람에게 눈은 좋은 소식
+    elif icon in ("rain", "snow") and pop < 60:
+        # 일별 날씨 코드는 그날 가장 궂은 시간 기준이라, 강수확률이 낮으면 '잠깐 흩날림'에 가깝다
+        w = min(max((pop - 30) / 30, 0), 1)
+        base = 0.75 * (1 - w) + base * w
     score = base * (1 - min(pop, 100) / 160)
     reasons = []
     if pop >= 60:

@@ -39,12 +39,40 @@ async function card(page, title, sub) {
 }
 const uncard = (page) => page.evaluate(() => { const c = document.getElementById('__card'); if (c) c.remove(); });
 
-async function smoothTo(page, selector, offset = 90) {
+async function smoothTo(page, selector, offset = 24) {
+  // 붙어 있는 조건 막대(sticky) 높이만큼 더 내려서 제목이 가리지 않게
   await page.evaluate(([sel, off]) => {
+    const cap = document.getElementById('__cap');
+    if (cap) cap.style.opacity = '0';  // 움직이는 동안엔 이전 자막을 숨긴다
     const el = document.querySelector(sel);
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - off, behavior: 'smooth' });
+    const bar = document.querySelector('.controls');
+    const stick = bar && getComputedStyle(bar).position === 'sticky' && sel !== '#controls' ? bar.offsetHeight + 24 : 0;
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - off - stick, behavior: 'smooth' });
   }, [selector, offset]);
-  await sleep(1200);
+  await sleep(1300);
+}
+
+// 제목 카드가 덮고 있을 때 쓰는 조작 (마우스 대신 DOM 이벤트)
+const setQuiet = (page, origin, day) => page.evaluate(([o, d]) => {
+  const sel = document.querySelector('#origin');
+  sel.value = o; sel.dispatchEvent(new Event('change'));
+  document.querySelector(`.seg button[data-day="${d}"]`).click();
+}, [origin, day]);
+
+const has = (page, sel) => page.$$eval(sel, (els) => els.length).catch(() => 0);
+
+// 피할 곳이 가장 많이 나오는 출발지·날을 고른다 (그 주 날씨에 따라 다름)
+async function bestSetup(page) {
+  let best = { origin: '서울', day: 'sat', n: -1 };
+  for (const origin of ['서울', '부산', '대전', '강릉', '제주']) {
+    for (const day of ['sat', 'sun']) {
+      await setQuiet(page, origin, day);
+      const n = await has(page, '#avoid li.row');
+      const g = await has(page, '#good li.row');
+      if (g >= 3 && n > best.n) best = { origin, day, n };
+    }
+  }
+  return best;
 }
 
 (async () => {
@@ -64,14 +92,19 @@ async function smoothTo(page, selector, offset = 90) {
 
   // 1. 문제
   await card(page, 'AI에게 "주말에 갈 만한 산"을 물으면\n날씨는 빼고 답합니다', 'AI는 주말 날씨를 모른다 · GenRank.com 데이터로 만든 주말 나들이 판');
-  await sleep(4000);
+  // 제목 카드가 덮고 있는 동안 이번 주에 보여 주기 좋은 조합을 찾고 처음 상태로 돌린다
+  const t0 = Date.now();
+  const best = await bestSetup(page);
+  await setQuiet(page, '서울', 'sat');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(Math.max(0, 4000 - (Date.now() - t0)));
   await uncard(page);
 
   // 2. 첫 화면과 이번 주 발견
   await caption(page, 'AI 6곳이 추천한 장소에 이번 주말 예보를 붙였습니다', 'GenRank.com 주간 측정 + Open-Meteo 예보 + Wikidata 좌표');
   await sleep(3500);
   if (await page.$('.fact')) {
-    await smoothTo(page, '.fact', 220);
+    await smoothTo(page, '.fact', 260);
     await caption(page, '이번 주 발견: AI 여러 곳이 추천했지만 주말엔 피해야 할 곳의 수', '매일 새 예보로 다시 계산합니다');
     await sleep(4000);
   }
@@ -79,46 +112,56 @@ async function smoothTo(page, selector, offset = 90) {
   // 3. 조건 바꾸기
   await smoothTo(page, '#controls', 10);
   await caption(page, '출발지와 날만 고르면 목록이 바로 바뀝니다');
-  await page.selectOption('#origin', '부산');
-  await sleep(1500);
-  await page.click('.seg button[data-day="sun"]');
-  await sleep(1500);
-  await page.click('.chip[data-theme="beach"]');
-  await sleep(2200);
+  await sleep(1200);
+  await page.click('.chip[data-theme="mountain"]');
+  await sleep(1800);
   await page.click('.chip[data-theme="all"]');
-  await page.selectOption('#origin', '서울');
-  await page.click('.seg button[data-day="sat"]');
-  await sleep(1000);
+  await sleep(600);
+  await page.selectOption('#origin', best.origin);
+  await sleep(1500);
+  await page.click(`.seg button[data-day="${best.day}"]`);
+  await sleep(1800);
 
   // 4. 가기 좋은 곳
-  await smoothTo(page, '#h-good', 140);
+  await smoothTo(page, '#h-good', 60);
   await caption(page, '가기 좋은 곳: AI 여러 곳이 추천했고 예보도 괜찮은 순서', '장소마다 길찾기 · 일정 넣기 · 보내기');
   await sleep(4500);
 
   // 5. 피할 곳
-  await smoothTo(page, '#avoid', 170);
-  await caption(page, 'AI는 추천했지만 이번엔 피하세요', '이유(강수확률·바람·기온)와 AI 답 원문을 함께 보여 줍니다');
-  await sleep(5000);
+  if (await has(page, '#avoid li.row')) {
+    await smoothTo(page, '#avoid', 60);
+    await caption(page, 'AI는 추천했지만 이번엔 피하세요', '이유(강수확률·바람·기온)와 AI 답 원문을 함께 보여 줍니다');
+    await sleep(5500);
+  }
 
-  // 6. 눈꽃
-  await smoothTo(page, '#snow', 170);
-  await caption(page, '최근 눈이 왔고 주말에도 영하권인 곳', '"겨울 눈꽃 산행" 질문에 나온 곳은 눈 예보를 좋은 소식으로 봅니다');
-  await sleep(4000);
+  // 6. 눈꽃 (눈 소식이 있는 주에만)
+  if (await has(page, '#snow li.row')) {
+    await smoothTo(page, '#snow', 60);
+    await caption(page, '최근 눈이 왔고 주말에도 영하권인 곳', '"겨울 눈꽃 산행" 질문에 나온 곳은 눈 예보를 좋은 소식으로 봅니다');
+    await sleep(4000);
+  }
 
-  // 7. 장소 페이지
-  const link = await page.$('#good .pname') || await page.$('.rows .pname');
+  // 7. 실내 대안
+  if (await has(page, '#indoor li.row')) {
+    await smoothTo(page, '#indoor', 60);
+    await caption(page, '비·눈 오면 대신 갈 곳', 'AI가 추천한 박물관·미술관 중 가까운 곳');
+    await sleep(3500);
+  }
+
+  // 8. 장소 페이지 (피할 곳이 있으면 그 첫 장소: 왜 피해야 하는지 보여 주기 좋다)
+  const link = await page.$('#avoid .pname') || await page.$('#good .pname');
   if (link) {
     const name = (await link.textContent()).trim();
     await Promise.all([page.waitForLoadState('networkidle'), link.click()]);
     await caption(page, name + ': 토·일 판정과 이유', '카카오맵 길찾기 · 캘린더에 넣기 · 친구에게 보내기');
     await sleep(4500);
-    await smoothTo(page, '.strip', 160);
+    await smoothTo(page, '.strip', 70);
     await caption(page, '앞으로의 일별 예보', 'Open-Meteo · 장소 좌표 기준');
     await sleep(3000);
-    await smoothTo(page, 'blockquote', 140);
+    await smoothTo(page, 'blockquote', 70);
     await caption(page, 'AI가 실제로 한 말과 질문, 측정 주간', '모든 인용은 GenRank.com 질문 페이지로 연결됩니다');
     await sleep(4500);
-    await smoothTo(page, '.mt', 140);
+    await smoothTo(page, '.mt', 90);
     await caption(page, '어느 AI가 최근 4주 동안 몇 번 추천했나', 'GenRank.com /questions/results 의 모델별 언급 횟수');
     await sleep(4500);
   }
