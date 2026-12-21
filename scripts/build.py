@@ -161,22 +161,32 @@ def pick(places, origin, day, theme, rng):
 
 PLACES: list = []
 ALT_KM = 80
+ALT_WARMER = 4
+
+
+def really_better(bad, alt):
+    """추위 때문에 피하는 곳이면 한낮이 4° 이상 따뜻해야 '대신'이라 부른다.
+    (도봉산 -10° 대신 5km 옆 북한산 -8° 같은, 판정 경계만 넘은 제안을 막는다)"""
+    if bad.get("icon") in ("rain", "snow", "storm", "fog"):
+        return True
+    a, b = alt.get("tmax"), bad.get("tmax")
+    return a is not None and b is not None and a - b >= ALT_WARMER
 
 
 def plan_b(p, day):
-    """AI가 추천했지만 그날 피할 곳 → 근처(80km 안) 같은 테마, 그날 가기 좋은 AI 추천지 하나.
+    """AI가 추천했지만 그날 피할 곳 → 근처(80km 안) 같은 테마, 그날 가기 좋은 곳 하나 (AI 2곳 이상 추천).
     static/app.js 의 planB 와 같은 규칙."""
-    if p.get("lat") is None:
+    if p.get("lat") is None or day not in p["w"]:
         return None
     mine = set(p["themes"]) - {"indoor"}
     best = None
     for c in PLACES:
-        if c is p or not c.get("korea") or c.get("lat") is None or "indoor" in c["themes"]:
+        if c is p or c["ai_count"] < 2 or not c.get("korea") or c.get("lat") is None or "indoor" in c["themes"]:
             continue
         w = c["w"].get(day)
         if not w or w["verdict"] != "good" or not (mine & set(c["themes"])):
             continue
-        if base_name(c["name"]) == base_name(p["name"]):
+        if base_name(c["name"]) == base_name(p["name"]) or not really_better(p["w"][day], w):
             continue
         d = km((p["lat"], p["lng"]), (c["lat"], c["lng"]))
         if d > ALT_KM:
@@ -369,8 +379,14 @@ def fact_items(f, total):
         items.append(f'“{e(f["snow_q"])}” 같은 눈꽃 질문에 AI가 답한 {f["snow_asked"]}곳 중 '
                      f'<b>지금 눈이 남아 있을 곳은 {f["snow_now"]}곳</b>입니다 (최근 사흘 적설 1cm 이상, 주말 낮 영하권).')
     r = f["model_rates"]
-    if len(r) >= 2 and r[0][1] - r[-1][1] >= 5:
-        dn = "토요일" if f["model_day"] == "sat" else "일요일"
+    dn = "토요일" if f["model_day"] == "sat" else "일요일"
+    if len(r) >= 2 and r[0][1] - r[-1][1] < 10:
+        # 몇 % 차이로 AI를 줄 세우지 않는다: 차이가 작으면 '다 비슷하다'가 사실이다
+        items.append(f'어느 AI에게 물어도 비슷합니다. AI {len(r)}곳 각각의 추천지 중 '
+                     f'<b>{r[-1][1]}~{r[0][1]}%</b>가 {dn}에 피할 곳입니다. AI를 바꿔 물어도 날씨는 따로 봐야 합니다.'
+                     if r[0][1] != r[-1][1] else
+                     f'어느 AI에게 물어도 같습니다. AI {len(r)}곳 각각의 추천지 중 <b>{r[0][1]}%</b>가 {dn}에 피할 곳입니다.')
+    elif len(r) >= 2:
         items.append(f'AI마다 날씨 운이 다릅니다. {dn} 기준으로 {e(r[0][0])} 추천 {r[0][2]}곳 중 <b>{r[0][1]}%</b>가 피할 곳인데, '
                      f'{e(r[-1][0])} 추천은 {r[-1][2]}곳 중 {r[-1][1]}%입니다.')
     return items
@@ -613,9 +629,9 @@ def about_page():
 <li><b>가기 좋음 / 애매 / 피하세요</b>: 날씨 코드(맑음 1.0 ~ 비 0.15 ~ 뇌우 0)에 강수확률을 곱해 깎고, 바람 45km/h 이상, 최저 −12° 이하(−15° 이하는 크게), 한낮에도 −10° 이하면 더 깎습니다. 산은 좌표가 정상 부근이라 산 아래보다 춥게 나옵니다. 0.7 이상 좋음, 0.4 미만 피하세요. 눈꽃·겨울 질문에 나온 산은 눈 예보를 감점하지 않습니다.</li>
 <li><b>눈꽃이 남아 있을 곳</b>: 지난 사흘 적설 1cm 이상이고 주말 낮 최고기온 2° 이하.</li>
 <li><b>AI n/6</b>: 최근 4주 동안 그 AI가 한 번이라도 이 장소를 답에 넣었으면 1로 셉니다.</li>
-<li><b>대신 갈 곳</b>: 피할 곳마다, 그 장소에서 80km 안에 있고 테마(산·바다·섬 등)가 같으며 그날 '가기 좋음'인 AI 추천지 중 추천한 AI가 가장 많은 곳(같으면 가까운 곳) 하나.</li>
+<li><b>대신 갈 곳</b>: 피할 곳마다, 그 장소에서 80km 안에 있고 테마(산·바다·섬 등)가 같으며 그날 '가기 좋음'인 곳(AI 2곳 이상 추천) 중 추천한 AI가 가장 많은 곳(같으면 가까운 곳) 하나. 추위 때문에 피하는 곳이면 한낮이 4° 이상 따뜻한 곳만 제안합니다.</li>
 <li><b>강수확률 30% 아래의 비·눈</b>: 일별 날씨 코드는 그날 가장 궂은 시간 기준이라, '흐림, 비 조금'으로 부르고 감점도 줄입니다.</li>
-<li><b>AI마다 날씨 운</b>: 첫 화면 발견의 AI별 비율은, 그 AI가 최근 4주 동안 추천한 국내 장소(10곳 이상인 AI만) 중 그날 '피하세요'인 곳의 비율입니다.</li>
+<li><b>AI별 피할 곳 비율</b>: 첫 화면 발견의 AI별 비율은, 그 AI가 최근 4주 동안 추천한 국내 장소(10곳 이상인 AI만) 중 그날 '피하세요'인 곳의 비율입니다. 차이가 10%p보다 작으면 순위를 매기지 않고 '비슷하다'고 적습니다.</li>
 </ul>
 <h2>지켜보는 곳</h2>
 <p>장소 옆 '지켜보기'를 누르면 이 기기(브라우저 저장소)에만 저장되고 서버로 보내지 않습니다. 첫 화면 맨 위에 그곳의 토·일 판정이 모이고, '금요일 알림'을 넣으면 알림 링크에 지켜보는 곳과 출발지가 담겨 다른 기기에서 열어도 같은 목록이 나옵니다.</p>

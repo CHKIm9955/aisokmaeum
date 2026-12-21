@@ -205,7 +205,7 @@ class LowChanceRainLabelTest(unittest.TestCase):
 
 
 def _place(name, themes, lat, lng, ai, sat, models=None):
-    v = {"verdict": sat, "label": "맑음", "tmax": 3, "tmin": -4, "reason": "맑음"}
+    v = {"verdict": sat, "icon": "snow" if sat == "bad" else "sun", "label": "맑음", "tmax": 3, "tmin": -4, "reason": "맑음"}
     return {"slug": name, "name": name, "themes": themes, "lat": lat, "lng": lng, "korea": True,
             "ai_count": ai, "w": {"sat": v}, "models": models or {}, "questions": [], "snowview": False}
 
@@ -226,6 +226,17 @@ class PlanBTest(unittest.TestCase):
         self.assertEqual(c["name"], "오대산")
         self.assertLess(d, 80)
 
+    def test_cold_place_needs_clearly_warmer_alternative(self):
+        self.bad["w"]["sat"].update(icon="sun", tmax=-10)
+        self.near_good["w"]["sat"].update(icon="sun", tmax=-8)
+        self.assertIsNone(self.build.plan_b(self.bad, "sat"))
+        self.near_good["w"]["sat"]["tmax"] = -5
+        self.assertEqual(self.build.plan_b(self.bad, "sat")[0]["name"], "오대산")
+
+    def test_place_named_by_one_ai_is_not_offered(self):
+        self.near_good["ai_count"] = 1
+        self.assertIsNone(self.build.plan_b(self.bad, "sat"))
+
     def test_none_when_nothing_good_nearby(self):
         self.near_good["w"]["sat"]["verdict"] = "bad"
         self.assertIsNone(self.build.plan_b(self.bad, "sat"))
@@ -241,3 +252,11 @@ class ModelFactTest(unittest.TestCase):
             ks.append(_place(f"b{i}", ["mountain"], 37, 128, 1, "bad" if i < 1 else "good", {"B": {"mentions": 2}}))
         r = build.model_fact(ks)
         self.assertEqual(r["model_rates"], [("A", 40, 10), ("B", 10, 10)])
+
+    def test_small_gap_is_not_ranked(self):
+        import build
+        f = {"every_sat_bad": 0, "every_sun_bad": 0, "multi": 0, "snow_asked": 0, "model_day": "sat",
+             "model_rates": [("A", 25, 124), ("B", 20, 245)]}
+        text = build.fact_items(f, 6)[0]
+        self.assertIn("20~25%", text)
+        self.assertNotIn("A ", text.replace("AI ", ""))

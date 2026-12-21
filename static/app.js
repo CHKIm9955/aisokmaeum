@@ -317,14 +317,19 @@
     };
   }
 
-  // AI가 추천했지만 그날 피할 곳 → 80km 안, 같은 테마, 그날 가기 좋은 AI 추천지 하나 (build.py plan_b 와 같은 규칙)
+  // 추위 때문에 피하는 곳이면 한낮이 4° 이상 따뜻해야 '대신'이라 부른다 (build.py really_better 와 같은 규칙)
+  function reallyBetter(bad, alt) {
+    if (["rain", "snow", "storm", "fog"].indexOf(bad.i) >= 0) return true;
+    return alt.x != null && bad.x != null && alt.x - bad.x >= 4;
+  }
+  // AI가 추천했지만 그날 피할 곳 → 80km 안, 같은 테마, 그날 가기 좋은 곳 하나 (build.py plan_b 와 같은 규칙)
   function planB(p, day) {
     if (p.la == null) return null;
     var best = null;
     D.places.forEach(function (c) {
-      if (c === p || c.la == null || c.t.indexOf("indoor") >= 0) return;
+      if (c === p || c.a < 2 || c.la == null || c.t.indexOf("indoor") >= 0) return;
       var w = c.w[day];
-      if (!w || w.v !== "good" || base(c.n) === base(p.n)) return;
+      if (!w || w.v !== "good" || base(c.n) === base(p.n) || !reallyBetter(p.w[day], w)) return;
       if (!p.t.some(function (k) { return k !== "indoor" && c.t.indexOf(k) >= 0; })) return;
       var d = km([p.la, p.lo], [c.la, c.lo]);
       if (d > 80) return;
