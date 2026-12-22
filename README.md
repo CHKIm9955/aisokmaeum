@@ -1,6 +1,6 @@
 # AI 추천 여행지, 제철 주말은 따로 있습니다
 
-**https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/4eo6bjPMX54
+**https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/INx7dF7ngW0
 
 AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**인지는 말해 주지 않습니다. [GenRank.com](https://www.genrank.com/ko-kr)이 AI 6곳에 물어 모은 이번 주 답에서 국내 야외 여행지를 소개한 205문장 가운데 몇 월에 가라고 말한 문장은 0개입니다. 모든 곳의 905문장으로 넓혀도 8개(전시 기간, 해외 여행지의 철, 개관 시기)뿐입니다. [문장 205개 전부와 세는 규칙](https://chkim9955.github.io/aisokmaeum/said.html)을 AI 이름, GenRank.com 원문 링크와 함께 공개합니다.
 이 사이트는 이번 주말 예보를 보여 주는 서비스가 아닙니다. 예보가 닿지 않는 **1년 52번의 주말 가운데 어느 주말에 가고 2027년 연차를 어느 날 낼지**를 정해 줍니다. AI가 추천한 국내 여행지 466곳마다 지난 10년의 실제 날씨(기상관측소 48곳, 2015~2024년 3,653일)에서 좋은 날이 가장 많았던 **제철 주말**을 찾아 날짜로 붙입니다. AI 6곳이 모두 추천한 야외 31곳은 이맘때 좋은 날이 평균 2%이고, 저마다의 제철 주말에는 82%입니다.
@@ -19,7 +19,7 @@ AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**�
 
 - **휴대폰 배치(360×740 실측)**: 위에서부터 제호(Noto Serif KR 700 17.6px) → 메뉴 → 발행 줄 → 머리기사(22.7px 3줄) → 설명 → 10년 기록표(한 장 84px). 화면 크기별 규칙은 `static/style.css:16`의 `@media (max-width:600px)`(본문 15px, 제호와 메뉴 두 줄)와 `:22`의 `@media (min-width:900px)`(달력·연휴 2단)이고, PC 1280px의 머리기사는 37.6px 2줄입니다. 11쪽 모두 가로 넘침 0px, 가장 작은 글자 12px, 명암비 4.9:1 이상([mobile-check.json](docs/screens/mobile-check.json)). 실캡처 `mobile-home.png` 390×844, `desktop-home.png` 1280×900.
 - **디자인 전수 검사**: 주말판 신문 지면입니다. 맨 위에 제호와 겹줄, 그 아래 발행 줄 "제52호 12/26–27 주말판 · 다음 판 12/28(월) D-6", 명조 머리기사가 오고 카드 없이 괘선으로만 나눕니다. 11쪽의 요소 10,060개에서 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 0, 왼쪽 색 띠 0, 이모지 0. 글꼴은 Noto Serif KR(제목)과 Pretendard(본문) 둘, 종이색 `#f4f1e8`에 먹색 `#1c1b18`, 괘선 `#d8d2c2`입니다(`static/style.css:6`).
-- **쪽마다 다른 주소·제목·설명·공유 그림**: 장소 `/p/` 1,783개, 분야 `/t/` 7개, 질문 `/q/` 30개, 달 `/m/` 12개를 더한 sitemap 1,836개가 모두 200이고 제목·설명·`og:image`가 각각 1,836가지, 그림 파일도 모두 200입니다([url-check.json](docs/screens/url-check.json)). 쪽마다 다른 값은 `scripts/build.py:39`의 `PAGES` 표가 정하고 sitemap.xml에도 쪽마다 공유 그림(`image:loc`)이 실립니다. 예: `/p/제주.html` → `/og/p/제주.png`, `/q/beaches-world-ko.html`, `/t/park.html`, `/m/1.html`.
+- **쪽마다 다른 주소·제목·설명·공유 그림**: 장소 `/p/` 1,783개, 분야 `/t/` 7개, 질문 `/q/` 30개, 달 `/m/` 12개를 더한 sitemap 1,836개가 모두 200이고 제목·설명·`og:image`가 각각 1,836가지, 그림 파일도 모두 200입니다([url-check.json](docs/screens/url-check.json)). 쪽마다 다른 값은 `scripts/build.py:39`의 `PAGES` 표가 정하고 sitemap.xml에도 쪽마다 공유 그림(`image:loc`)이 실립니다. 예: `/p/제주.html` → `/og/p/제주.png`, `/q/beaches-world-ko.html`, `/t/park.html`, `/m/3.html`.
 - **상태 안내와 핵심 흐름**: 빈 결과·느린 응답·오류의 실제 화면 `state-*.png`와 그 문구, 23단계(붙여 넣기, 담기, 보낸 링크, 다시 온 사람, 연차 계획표, 근거 쪽)를 실제 브라우저로 누른 결과([flow-check.json](docs/screens/flow-check.json)).
 
 ## 실행 방법

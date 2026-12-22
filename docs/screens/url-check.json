@@ -1,6 +1,6 @@
 {
   "site": "https://chkim9955.github.io/aisokmaeum/",
-  "checked_at": "2026-12-22T08:22:39.717Z",
+  "checked_at": "2026-12-22T09:25:58.819Z",
   "sitemap_urls": 1836,
   "ok_200_with_title_description_og_image_source": 1836,
   "distinct": {
@@ -14,7 +14,7 @@
     "ok_200_image": 1836,
     "not_ok": []
   },
-  "retried_after_429": 0,
+  "retried_after_429": 1,
   "all_ok": true,
   "by_kind": {
     "첫 화면": {
@@ -23,7 +23,7 @@
       "example": {
         "url": "https://chkim9955.github.io/aisokmaeum/",
         "title": "AI 추천 여행지, 제철 주말은 따로 있습니다 | AI 답에 날짜를 붙이는 2027년 여행 달력",
-        "description": "AI 6곳이 추천한 국내 여행지 466곳마다 지난 10년 날씨 기록으로 제철 주말을 찾았습니다. 받은 AI 답을 붙여 넣으면 장소마다 갈 날짜를 붙여 2027년 여행 달력으로 만들고, 2027년 연휴 10번과 연차를 붙인 연휴마다 그때 제철인 곳을 알려 드려요.",
+        "description": "AI 6곳이 추천한 국내 여행지 466곳마다 지난 10년 날씨 기록으로 제철 주말을 찾았습니다. 받은 AI 답을 붙여 넣으면 곳마다 갈 날짜가 붙은 2027년 여행 달력이 되고, 연차 계획표는 연차 며칠로 언제 쉬어야 제철인 곳이 가장 많은지 알려 드려요.",
         "og_image": "https://chkim9955.github.io/aisokmaeum/og/index.png"
       }
     },
@@ -91,10 +91,10 @@
       "urls": 12,
       "ok_200": 12,
       "example": {
-        "url": "https://chkim9955.github.io/aisokmaeum/m/1.html",
-        "title": "1월에 가기 좋은 AI 추천 여행지 7곳 | AI 추천 여행지, 제철 주말은 따로 있습니다",
-        "description": "1월 어디 갈까? 지리산, 설악산, 태백산 등 AI가 추천한 곳 중 지난 10년 1월 날씨가 좋았던 곳과 저마다의 제철 주말.",
-        "og_image": "https://chkim9955.github.io/aisokmaeum/og/m/1.png"
+        "url": "https://chkim9955.github.io/aisokmaeum/m/3.html",
+        "title": "3월에 가기 좋은 AI 추천 여행지 12곳 | AI 추천 여행지, 제철 주말은 따로 있습니다",
+        "description": "3월 어디 갈까? 용마산, 북한산, 아차산 등 AI가 추천한 곳 중 지난 10년 3월 날씨가 좋았던 곳과 저마다의 제철 주말.",
+        "og_image": "https://chkim9955.github.io/aisokmaeum/og/m/3.png"
       }
     }
   },
