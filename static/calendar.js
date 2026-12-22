@@ -364,6 +364,8 @@
       if (p.n === "N서울타워") names.push("남산타워", "서울타워", "남산서울타워");
       var area = p.n.match(/^(\S+) 역사유적지구$/);  // '경주 역사유적지구'는 AI 답에서 그냥 '경주'다
       if (area) names.push(area[1]);
+      // '강원 속초해수욕장'에서 꼬리를 떼면 '강원 속초'인데, 그 말은 해수욕장이 아니라 속초다: 지역 이름만 남은 별명은 버린다
+      names = names.filter(function (n) { var rest = n.replace(REGION, ""); return n === p.n || rest === n || !REGION.test(rest + " "); });
       names.map(function (n) { return n.replace(/\s+/g, ""); })
         .filter(function (n, i, a) { return n.length >= 2 && a.indexOf(n) === i && (n === own || !VAGUE.test(n)); })
         .forEach(function (n) { out.push({ n: n, p: p, own: n === own ? 1 : 0 }); });
@@ -387,9 +389,9 @@
   // 글에서 찾은 여행지와 그 이름이 놓인 자리 [{p: 장소, s: 이름 첫 글자, e: 이름 끝 다음 글자}…] (글자 번호는 Array.from 기준). 글에 나온 차례대로.
   function findHits(text) {
     NAMES = NAMES || aliases();
-    var chars = [], at = [];
-    Array.from(text).forEach(function (ch, i) { if (!/\s/.test(ch)) { chars.push(ch); at.push(i); } });
-    var flat = chars.join(""), used = [], hits = {};
+    var chars = [], at = [], cps = Array.from(text);
+    cps.forEach(function (ch, i) { if (!/\s/.test(ch)) { chars.push(ch); at.push(i); } });
+    var flat = chars.join(""), used = [], hits = {}, occ = [];
     if (flat.length !== chars.length) flat = chars.map(function (c) { return c.length > 1 ? "■" : c; }).join("");
     NAMES.forEach(function (x) {
       for (var i = flat.indexOf(x.n); i >= 0; i = flat.indexOf(x.n, i + 1)) {
@@ -405,9 +407,23 @@
           if (glued || (x.n.length === 2 && !ext && /[가-힣]/.test(tail) && !AFTER.test(tail) && !AFTER2.test(flat.substr(nx, 2)) && !orEnd)) continue;
         }
         for (var k = i; k < nx + ext; k++) used[k] = 1;
-        var b = W.base(x.p.n);
-        if (!hits[b] || i < hits[b].at) hits[b] = { p: hits[b] && hits[b].p.a > x.p.a ? hits[b].p : x.p, at: i, s: at[i], e: at[nx + ext - 1] + 1 };
+        occ.push({ p: x.p, n: x.n, at: i, end: nx + ext });
       }
+    });
+    // 지역과 장소가 붙은 말('서울 아차산', '제주 만장굴', '부산 영도')은 뒤의 한 곳을 말한 것이다: 앞의 지역 이름에는 날짜를 붙이지 않는다.
+    // 앞이 시·도 이름이고 뒤는 아닐 때, 둘 사이가 띄어쓰기 한 칸 이하일 때만 ('제주 부산'처럼 지역을 늘어놓은 말, 줄이 바뀐 말은 그대로 둔다)
+    function region(o) { return REGION.test(o.n + " "); }
+    var inOrder = occ.slice().sort(function (a, b) { return a.at - b.at; });
+    inOrder.forEach(function (o, i) {
+      var nx = inOrder[i + 1];
+      if (!nx || nx.at !== o.end || nx.p === o.p || !region(o) || region(nx)) return;
+      var gap = cps.slice(at[o.end - 1] + 1, at[nx.at]).join("");
+      if (gap === "" || gap === " ") o.lead = true;
+    });
+    occ.forEach(function (o) {
+      if (o.lead) return;
+      var b = W.base(o.p.n);
+      if (!hits[b] || o.at < hits[b].at) hits[b] = { p: hits[b] && hits[b].p.a > o.p.a ? hits[b].p : o.p, at: o.at, s: at[o.at], e: at[o.end - 1] + 1 };
     });
     return Object.keys(hits).map(function (b) { return hits[b]; }).sort(function (a, b) { return a.at - b.at; });
   }
