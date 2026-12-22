@@ -581,7 +581,7 @@ def index_page(places, sat, sun):
                       ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     body = f"""
 <section class="lead">
-<p class="kicker">{e(ko_day(sat))}–{e(ko_day(sun))} 주말판 · AI 답 {e(str(META.get("week")))} 주 측정</p>
+<p class="kicker line">{e(yearplan.wk(sat))} 주말판 · <span class="nb"><a href="{GR}" rel="noopener">GenRank.com</a> {week_short()}</span></p>
 <h1>{headline}</h1>
 <p class="sub">{"대신 " if n_bad else ""}{lead_sub}</p>
 {swap}
