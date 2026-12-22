@@ -401,7 +401,8 @@
         if (x.n.length <= 3) {  // 짧은 이름은 낱말의 처음이어야 한다 ('다시 우도에'는 우도, '좌우도'는 아님)
           var glued = i > 0 && at[i] === at[i - 1] + 1 && /[가-힣A-Za-z0-9]/.test(flat[i - 1]);
           var tail = nx < flat.length && at[nx] === at[nx - 1] + 1 ? flat[nx] : "";
-          if (glued || (x.n.length === 2 && !ext && /[가-힣]/.test(tail) && !AFTER.test(tail) && !AFTER2.test(flat.substr(nx, 2)))) continue;
+          var orEnd = tail === "나" && (nx + 1 >= flat.length || at[nx + 1] !== at[nx] + 1 || !/[가-힣]/.test(flat[nx + 1]));  // '우도나 제주'의 '나'
+          if (glued || (x.n.length === 2 && !ext && /[가-힣]/.test(tail) && !AFTER.test(tail) && !AFTER2.test(flat.substr(nx, 2)) && !orEnd)) continue;
         }
         for (var k = i; k < nx + ext; k++) used[k] = 1;
         var b = W.base(x.p.n);
@@ -419,17 +420,44 @@
   var OTHER_SEASON = /봄|여름|가을|단풍|벚꽃|철쭉|진달래|유채|수국|억새|피서/;
   // 이 이름에 눈꽃 날짜를 붙일 글인가: 글이 겨울 산행을 말하되, 이름이 놓인 문장이 다른 철만 말하면 아니다
   // ('가을 단풍은 설악산. 겨울 눈꽃은 덕유산'에서 설악산에는 눈꽃 날짜를 붙이지 않는다). build.py 의 winter_at 과 같다
+  // 이름이 놓인 구절(쉼표까지)이 먼저다: '겨울 눈꽃은 덕유산, 가을 단풍은 내장산'에서 내장산에는 눈꽃 날짜를 붙이지 않는다
+  function partAt(text, s, e, stop) {
+    var cps = Array.from(text), a = s, b = e;
+    while (a > 0 && !stop.test(cps[a - 1])) a--;
+    while (b < cps.length && !stop.test(cps[b])) b++;
+    return cps.slice(a, b).join("");
+  }
   function winterAt(text, s, e) {
     if (!WINTER_ASK.test(text)) return false;
-    var cps = Array.from(text), a = s, b = e;
-    while (a > 0 && !/[\n.!?]/.test(cps[a - 1])) a--;
-    while (b < cps.length && !/[\n.!?]/.test(cps[b])) b++;
-    var sent = cps.slice(a, b).join("");
+    var part = partAt(text, s, e, /[\n.!?,;]/), sent = partAt(text, s, e, /[\n.!?]/);
+    if (WINTER_ASK.test(part)) return true;
+    if (OTHER_SEASON.test(part)) return false;
     return WINTER_ASK.test(sent) || !OTHER_SEASON.test(sent);
   }
-  function bestOf(p, winterAsk) {
+  // AI가 철만 말한 문장('봄에는 청산도'): 한 해의 제철 주말 앞에, 그 철 안에서 좋은 날이 가장 많았던 주말도 함께 붙인다.
+  // 이름이 놓인 구절(쉼표까지)에 철이 하나면 그 철, 구절에 철이 없으면 문장에서 찾는다. 철이 둘 이상이면 붙이지 않는다
+  var SEASONS = [
+    { k: "봄", re: /봄|벚꽃|철쭉|진달래|유채/, m: [3, 4, 5] },
+    { k: "여름", re: /여름|수국|피서/, m: [6, 7, 8] },
+    { k: "가을", re: /가을|단풍|억새/, m: [9, 10, 11] }
+  ];
+  function seasonAt(text, s, e) {
+    function named(stop) { var part = partAt(text, s, e, stop); return SEASONS.filter(function (x) { return x.re.test(part); }); }
+    var f = named(/[\n.!?,;]/);
+    if (!f.length) f = named(/[\n.!?]/);
+    return f.length === 1 ? f[0] : null;
+  }
+  W.seasonAt = seasonAt;
+  // i: 한 해에서 고른 주말. si: AI가 말한 철 안에서 고른 주말(i 와 같거나 철을 말하지 않았으면 -1), sk: 그 철의 이름
+  function bestOf(p, winterAsk, season) {
     var snow = !!(winterAsk && p.YS && p.stop >= 15), arr = snow ? p.YS : p.Y;
-    return { snow: snow, arr: arr, i: bestIn(arr, arr.map(function (_, k) { return k; })) };
+    var all = arr.map(function (_, k) { return k; }), i = bestIn(arr, all), si = -1;
+    if (season && !winterAsk) {
+      var idx = all.filter(function (k) { return season.m.indexOf(+SATS[k].slice(5, 7)) >= 0; });
+      if (idx.length) si = bestIn(arr, idx);
+      if (si === i) si = -1;
+    }
+    return { snow: snow, arr: arr, i: i, si: si, sk: si >= 0 ? season.k : "" };
   }
   // 찾은 곳 이름 옆의 AI 추천 수. 누르면 GenRank.com 의 그 장소 쪽으로 간다 (build.py 의 src_badge 와 같은 꼴)
   function aiBadge(p) {
@@ -437,7 +465,7 @@
     s.href = "https://www.genrank.com/ko-kr/e/" + encodeURIComponent(p.s); s.rel = "noopener"; s.title = "GenRank.com " + D.weekShort;
     return s;
   }
-  function foundEl(p, winterAsk) {
+  function foundEl(p, winterAsk, season) {
     var li = el("li", "fd"), cb = el("div", "cb"), ct = el("p", "ct"), a = el("a", "pname", p.n);
     li.appendChild(thumbEl(p));
     a.href = p.u;
@@ -456,12 +484,13 @@
       li.appendChild(cb);
       return { li: li };
     }
-    var best = bestOf(p, winterAsk), snow = best.snow, arr = best.arr, i = best.i, k = snow ? "snow" : p.yk;
+    var best = bestOf(p, winterAsk, season), snow = best.snow, arr = best.arr, i = best.i, k = snow ? "snow" : p.yk;
     var b = el("p", "when", snow ? "눈꽃 제철 주말은 " : "제철 주말은 ");
     b.appendChild(el("b", "", W.wk(SATS[i])));
     holidayTag(b, SATS[i]);
     cb.appendChild(b);
     cb.appendChild(el("p", "cwhy", why(k, arr[i])));
+    if (best.sk) cb.appendChild(el("p", "cwhy", "AI가 말한 " + best.sk + "에 간다면 " + W.wk(SATS[best.si]) + ": " + D.words[k] + " " + arr[best.si] + "%"));
     cb.appendChild(stripEl(arr, i, !!snow));
     if (nowLine) cb.appendChild(nowLine);
     var tools = el("p", "cact"), btn = smallBtn("내 달력에 담기", add);
@@ -500,10 +529,10 @@
   // 날짜를 끼워 넣은 답: 붙여 넣은 글을 한 글자도 바꾸지 않고, 여행지 이름 바로 뒤에 (제철 10/23–24)를 끼운다.
   // 그대로 복사해 같이 갈 사람에게 보내거나, 날짜를 들고 AI에게 되물을 문장으로 복사한다. 아래 목록과 같은 규칙(bestOf)의 날짜다.
   var anno = $("#ans-anno"), annoText = $("#ans-text"), annoSum = $("#ans-sum"), annoAi = $("#ans-ai"), copyBtn = $("#ans-copy"), askBtn = $("#ans-ask"), annoPlain = "", askPlain = "";
-  function tagOf(p, winterAsk) {
+  function tagOf(p, winterAsk, season) {
     if (!p.Y) return { t: "실내, 궂은 주말에" };
-    var best = bestOf(p, winterAsk), d = W.wk(SATS[best.i]);
-    return { t: (best.snow ? "눈꽃 제철 " : "제철 ") + d, d: d, i: best.i, snow: best.snow };
+    var best = bestOf(p, winterAsk, season), d = W.wk(SATS[best.i]);
+    return { t: (best.sk ? best.sk + "엔 " + W.wk(SATS[best.si]) + ", " : "") + (best.snow ? "눈꽃 제철 " : "제철 ") + d, d: d, i: best.i, snow: best.snow };
   }
   // 이 답만의 사실 한 줄: AI가 한 답에 묶어 준 곳들의 제철이 주말 몇 번으로 갈리는지 (달력 차례로)
   function spread(tags) {
@@ -529,7 +558,7 @@
     var cps = Array.from(text), pos = 0, plain = "", asks = [], tags = [];
     annoText.textContent = "";
     hits.forEach(function (h) {
-      var tag = tagOf(h.p, h.w), seg = cps.slice(pos, h.e).join(""), ins = "(" + tag.t + ")";
+      var tag = tagOf(h.p, h.w, h.sn), seg = cps.slice(pos, h.e).join(""), ins = "(" + tag.t + ")";
       annoText.appendChild(document.createTextNode(seg));
       annoText.appendChild(el("b", "ins", ins));
       plain += seg + ins;
@@ -588,10 +617,10 @@
       msg.textContent = W.fill(N.empty.paste_none, { n: D.places.length });
       return;
     }
-    hits.forEach(function (h) { h.w = winterAt(box.value, h.s, h.e); });
+    hits.forEach(function (h) { h.w = winterAt(box.value, h.s, h.e); h.sn = seasonAt(box.value, h.s, h.e); });
     annotate(box.value, hits);
     if (demo) demo.hidden = true; // 내 답의 결과가 나오면 예시 한 줄은 접는다
-    var rows = hits.slice(0, 15).map(function (h) { return foundEl(h.p, h.w); });
+    var rows = hits.slice(0, 15).map(function (h) { return foundEl(h.p, h.w, h.sn); });
     var adds = rows.filter(function (r) { return r.add; });
     msg.classList.add("ok");
     msg.textContent = "여행지 " + ps.length + "곳을 찾아 제철 주말을 붙였습니다." + (ps.length > 15 ? " 아래 목록은 먼저 나온 15곳입니다." : "");

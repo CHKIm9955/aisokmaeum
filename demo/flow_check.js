@@ -162,6 +162,14 @@ const out = process.argv[3] || 'site/screens';
       await pg.waitForFunction(() => document.querySelectorAll('#ans-text .ins').length === 2, null, { timeout: 3000 });
       const before = await pg.$$eval('#ans-text .ins', a => a.map(x => (x.previousSibling ? x.previousSibling.textContent : '').slice(-3)));
       need(before[0] === '제주도' && before[1] === '강릉시', '날짜가 낱말 가운데에 끼워짐: ' + before.join(' / '));
+      // AI가 철만 말한 문장: 그 철 안에서 좋은 날이 가장 많았던 주말을 한 해의 제철 앞에 함께 붙인다. '제주나'의 '나'는 조사로 읽는다
+      await pg.fill('#ans', '봄에는 제주나 강릉이 좋아요');
+      await pg.$eval('#ans', b => b.dispatchEvent(new Event('paste', { bubbles: true })));
+      await pg.waitForFunction(() => document.querySelector('#ans-text').textContent.startsWith('봄에는') && document.querySelectorAll('#ans-text .ins').length === 2, null, { timeout: 3000 });
+      const sp = await pg.evaluate(() => ({ ins: [...document.querySelectorAll('#ans-text .ins')].map(x => x.textContent),
+        said: [...document.querySelectorAll('#ans-list .cwhy')].filter(x => /^AI가 말한 봄에 간다면 \d+\/\d+/.test(x.textContent)).length }));
+      need(sp.ins.every(x => /^\((봄엔 \d+\/\d+–[\d/]+, )?제철 \d+\/\d+–[\d/]+\)$/.test(x)), '철을 말한 문장에 붙은 날짜가 이상함: ' + sp.ins.join(' '));
+      need(sp.ins.filter(x => x.startsWith('(봄엔 ')).length === sp.said, '글에 끼운 봄 날짜와 목록의 봄 줄 수가 다름: ' + sp.ins.join(' ') + ' / ' + sp.said);
       await pg.fill('#ans', ex.t);
       await pg.click('#ans-go');
       await pg.waitForFunction(n => document.querySelectorAll('#ans-list li').length === n, r.rows.length, { timeout: 3000 });

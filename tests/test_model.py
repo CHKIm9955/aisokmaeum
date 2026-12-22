@@ -413,6 +413,13 @@ class ExampleDemoTest(unittest.TestCase):
         rows = self.build.example_demo({"t": "철쭉이 좋은 태백산"}, ks, self.SAT)
         self.assertEqual([(snow, d) for _, snow, d in rows], [(False, self.sats[42])])
 
+    def test_snow_weekend_goes_only_to_the_clause_that_talks_about_winter(self):
+        ks = [self.place("덕유산", 42, snow_best=3, snow_top=40), self.place("내장산", 43, snow_best=4, snow_top=40),
+              self.place("태백산", 41, snow_best=5, snow_top=40)]
+        rows = self.build.example_demo({"t": "겨울 눈꽃은 덕유산, 가을 단풍은 내장산. 태백산도 좋아요"}, ks, self.SAT)
+        self.assertEqual([(p["name"], snow, d) for p, snow, d in rows],
+                         [("덕유산", True, self.sats[3]), ("내장산", False, self.sats[43]), ("태백산", True, self.sats[5])])
+
     def test_places_come_in_the_order_of_the_answer_and_a_longer_name_wins(self):
         ks = [self.place("남산", 5), self.place("경주 남산", 6), self.place("설악산 국립공원", 7), self.place("설악산", 8), self.place("한라산", 9)]
         ex = {"t": "한라산과 경주 남산, 그리고 설악산 국립공원과 설악산"}

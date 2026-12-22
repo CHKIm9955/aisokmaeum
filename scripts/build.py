@@ -1340,15 +1340,23 @@ SNOW_MIN = 15  # 눈꽃 주말을 붙이는 문턱: 눈꽃 볼 날이 가장 잦
 
 def winter_at(text, s, e):
     """이 이름에 눈꽃 날짜를 붙일 글인가 (static/calendar.js 의 winterAt 과 같다): 글이 겨울 산행을 말하되,
-    이름이 놓인 문장이 다른 철만 말하면 아니다."""
+    이름이 놓인 구절이나 문장이 다른 철만 말하면 아니다 ('겨울 눈꽃은 덕유산, 가을 단풍은 내장산'의 내장산)."""
     if not WINTER_ASK.search(text):
         return False
-    a, b = s, e
-    while a > 0 and text[a - 1] not in "\n.!?":
-        a -= 1
-    while b < len(text) and text[b] not in "\n.!?":
-        b += 1
-    sent = text[a:b]
+
+    def part_at(stop):
+        a, b = s, e
+        while a > 0 and text[a - 1] not in stop:
+            a -= 1
+        while b < len(text) and text[b] not in stop:
+            b += 1
+        return text[a:b]
+
+    part, sent = part_at("\n.!?,;"), part_at("\n.!?")  # 이름이 놓인 구절(쉼표까지)이 먼저다
+    if WINTER_ASK.search(part):
+        return True
+    if OTHER_SEASON.search(part):
+        return False
     return bool(WINTER_ASK.search(sent)) or not OTHER_SEASON.search(sent)
 
 
