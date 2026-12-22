@@ -67,6 +67,17 @@ def ko_model(m):
     return MODEL_KO.get(m, m)
 
 
+def beyond_name(text, name):
+    """인용문에 장소 이름 말고 몇 글자가 더 있나 (기호·띄어쓰기 빼고)."""
+    return len(re.sub(r"[\W_]", "", text)) - len(re.sub(r"[\W_]", "", name))
+
+
+def lead_quote(p):
+    """목록 줄에 보여 줄 AI 답 한 문장. 답이 "거제도"처럼 이름뿐이면 보여 주지 않는다."""
+    q = p["quotes"][0] if p.get("quotes") else None
+    return q if q and beyond_name(q["text"], p["name"]) > 3 else None
+
+
 def prepare(raw, today):
     sat, sun = weekend(today)
     meta = {**raw["meta"], "models": [ko_model(m) for m in raw["meta"].get("models", [])]}
@@ -80,6 +91,7 @@ def prepare(raw, today):
         rec["questions"] = [{**q, "models": [ko_model(m) for m in q["models"]]} for q in p.get("questions", [])]
         rec["quotes"] = [{**q, "model": ko_model(q["model"]), "text": re.sub(r"\s*\[강조 표시 (?:시작|끝)\]\s*", " ", q.get("text") or "").strip()}
                          for q in p.get("quotes") or []]
+        rec["quotes"].sort(key=lambda q: beyond_name(q["text"], p["name"]) <= 8)  # 이름만 나열한 답은 뒤로
         rec["w"] = {}
         indoor = "indoor" in p["themes"]
         for key, d in (("sat", sat), ("sun", sun)):
@@ -124,7 +136,7 @@ def thumb(p, depth=""):
 
 def compact(p):
     """화면 스크립트가 쓰는 최소 필드."""
-    q = p["quotes"][0] if p.get("quotes") else None
+    q = lead_quote(p)
     return {"s": p["slug"], "n": p["name"], "t": p["themes"], "a": p["ai_count"],
             "la": p.get("lat"), "lo": p.get("lng"), "u": purl(p["slug"]),
             "w": {k: {"v": v["verdict"], "i": v["icon"], "r": v["reason"], "sc": v["score"],
@@ -273,7 +285,7 @@ def row(p, dist, day, total, kind, depth=""):
                     f'AI {c["ai_count"]}/{total} 추천</span></p>')
     elif kind == "snow":
         why = f'<p class="why snow">최근 사흘 눈 {p["recent_snow"]}cm · 주말 낮 기온 영하권</p>'
-    q = p["quotes"][0] if p.get("quotes") else None
+    q = lead_quote(p)
     quote = (f'<blockquote><p>“{e(q["text"])}”</p><cite>{e(q["model"])} · '
              f'<a href="{e(gr_question(q["question_slug"]))}" rel="noopener">질문: {e(q["question"])}</a></cite></blockquote>'
              if q and kind in ("avoid", "good") else "")

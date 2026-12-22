@@ -257,6 +257,14 @@ class PlanBTest(unittest.TestCase):
         self.assertIsNone(self.build.plan_b(self.bad, "sat"))
 
 
+class QuoteTest(unittest.TestCase):
+    def test_name_only_answer_is_not_a_quote(self):
+        from build import lead_quote
+        self.assertIsNone(lead_quote({"name": "거제도", "quotes": [{"text": "거제도"}]}))
+        self.assertIsNone(lead_quote({"name": "국립제주박물관", "quotes": [{"text": "국립제주박물관 — 제주"}]}))
+        self.assertIsNotNone(lead_quote({"name": "경복궁", "quotes": [{"text": "경복궁: 조선의 정궁이에요."}]}))
+
+
 class WikiPhotoTest(unittest.TestCase):
     def test_maps_and_station_platforms_are_not_views(self):
         from enrich import is_view
