@@ -12,6 +12,8 @@
 // 10. 다시 올 이유: 다음 판까지 남은 날, 다시 온 사람에게 맨 위에서 먼저 알리는 '지난 방문 뒤 달라진 것'과 담아 둔 곳,
 //     한 주 전에 다녀간 사람의 화면 미리 보기(?since=last), 제철 소식 캘린더 구독 파일(feed.ics)
 // 11. 2027년 연휴마다 제철인 곳과 10년 기록표
+// 11-2. 연차를 붙이면 길어지는 연휴: 줄마다 연차 낼 날과 쉬는 날 수가 있고, 연차 하루에 2.5일 넘게 쉰다
+// 11-3. 근거 쪽(said.html): 머리기사 아래 링크로 들어가면 AI 답 문장 전부와 AI마다 센 표가 있고, 숫자가 첫 화면과 같다
 // 12. 상태 안내: 빈 결과·느린 응답·요청 실패를 실제로 일으켜 화면에 뜬 문구를 적고(states), 화면을 state-*.png 로 남긴다
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -250,9 +252,9 @@ const out = process.argv[3] || 'site/screens';
     return '일정 ' + r.events + '개, 첫 일정 ' + r.first.slice(0, 60);
   });
   await step('2027년 연휴마다 그때 제철인 곳이 있고, 장소 페이지의 10년 기록표로 이어진다', async () => {
-    const r = await pg.evaluate(() => ({ rows: document.querySelectorAll('#holidays ol li').length, hit: document.querySelectorAll('#holidays ol li .hp').length,
-      first: ((document.querySelector('#holidays ol li') || {}).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60),
-      href: (document.querySelector('#holidays .hp a') || document.createElement('a')).getAttribute('href'),
+    const r = await pg.evaluate(() => ({ rows: document.querySelectorAll('#holidays ol:not(.brg) li').length, hit: document.querySelectorAll('#holidays ol:not(.brg) li .hp').length,
+      first: ((document.querySelector('#holidays ol:not(.brg) li') || {}).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60),
+      href: (document.querySelector('#holidays ol:not(.brg) .hp a') || document.createElement('a')).getAttribute('href'),
       grids: [...document.querySelectorAll('#rec .recw')].map(x => x.getAttribute('aria-label') || '') }));
     need(r.grids.length === 2 && r.grids.every(x => /지난 10년 기록/.test(x)), '첫 화면 기록표가 없음: ' + r.grids.length);
     if (!r.rows) return '연휴가 모두 지나 구획이 없음 · 기록표 ' + r.grids.length + '개';
@@ -261,6 +263,41 @@ const out = process.argv[3] || 'site/screens';
     const g = await pg.$$eval('#when .recw', xs => xs.map(x => x.getAttribute('aria-label') || ''));
     need(g.length >= 2, '장소 페이지 기록표가 없음');
     return '연휴 ' + r.rows + '번 중 ' + r.hit + '번에 제철인 곳 · ' + r.first + ' · ' + g[0].slice(0, 70);
+  });
+  await step('연차를 붙이면 길어지는 연휴: 줄마다 연차 낼 날과 쉬는 날 수가 있고, 연차 하루에 2.5일 넘게 쉰다', async () => {
+    await pg.goto(base, { waitUntil: 'load' });
+    const rows = await pg.$$eval('#holidays ol.brg li', xs => xs.map(li => {
+      const t = (li.querySelector('.hn') || li).textContent.replace(/\s+/g, ' ').trim();
+      const m = t.match(/(\d+)일 · 연차 (\d+)일/);
+      return { t: t.slice(0, 70), days: m ? +m[1] : 0, leave: m ? +m[2] : 0, lv: (li.querySelector('.lv') || {}).textContent || '', place: !!li.querySelector('.hp a, .soon a') };
+    }));
+    if (!rows.length) return '연차를 낼 수 있는 조합이 모두 지나 목록이 없음';
+    const bad = rows.filter(x => !x.days || !x.leave || x.leave > 4 || x.days < 2.5 * x.leave || !/\d+\/\d+\([월화수목금]\)/.test(x.lv) || !x.place);
+    need(!bad.length, '규칙에 어긋난 줄: ' + JSON.stringify(bad).slice(0, 200));
+    const best = rows.slice().sort((a, b) => b.days / b.leave - a.days / a.leave)[0];
+    return rows.length + '가지 · 연차 하루에 가장 길게: ' + best.t;
+  });
+  await step('근거 쪽: 머리기사 아래 링크로 들어가면 AI 답 문장 전부와 AI마다 센 표가 있고, 숫자가 첫 화면과 같다', async () => {
+    await pg.goto(base, { waitUntil: 'load' });
+    const link = await pg.$('.lead .sub a[href="said.html"]');
+    const said = link ? (await link.textContent()).replace(/\s+/g, ' ').trim() : null;
+    if (link) await Promise.all([pg.waitForNavigation({ waitUntil: 'load' }), link.click()]);
+    else await pg.goto(new URL('said.html', base).href, { waitUntil: 'load' });
+    const r = await pg.evaluate(() => {
+      const num = x => +(x || '').replace(/\D/g, '');
+      const sum = [...document.querySelectorAll('.tally .sum td')].map(td => num(td.textContent));
+      return { h1: document.querySelector('h1').textContent.replace(/\s+/g, ' ').trim(), sum, ais: document.querySelectorAll('.tally tbody tr:not(.sum)').length,
+        rows: document.querySelectorAll('.said > li > ul > li').length, places: document.querySelectorAll('.said > li').length,
+        marked: document.querySelectorAll('.said mark').length, src: document.querySelectorAll('.said a.src[href*="genrank.com"]').length,
+        best: document.querySelectorAll('.said .rc').length, wide: document.querySelectorAll('.saidl li').length };
+    });
+    need(r.rows === r.sum[0] && r.src === r.rows && r.best === r.places, '문장 수가 표와 다르거나 원문 링크·제철 주말이 빠짐: ' + JSON.stringify(r).slice(0, 200));
+    need(!r.rows || (r.ais >= 2 && r.marked >= r.sum[1]), 'AI마다 센 표나 표시가 없음: ' + JSON.stringify(r).slice(0, 200));
+    if (said) {
+      const m = said.match(/(\d+)문장 중 몇 월을 말한 문장 (\d+)개/);
+      need(m && +m[1] === r.sum[0] && +m[2] === r.sum[2], '첫 화면 "' + said + '"과 근거 쪽 합계 ' + r.sum.join('/') + '가 다름');
+    }
+    return r.h1 + ' · 장소 ' + r.places + '곳, AI ' + r.ais + '곳, 철을 말한 문장 ' + r.sum[1] + '개' + (said ? ' · 첫 화면: ' + said : ' · 첫 화면에는 문장이 적어 숫자를 싣지 않음');
   });
 
   // ---------------------------------------------------------------- 상태 안내: 실제로 일으켜 화면에 뜬 문구를 적고 화면을 남긴다

@@ -2,7 +2,7 @@
 import re
 import sys
 import unittest
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -217,6 +217,82 @@ class HolidayTest(unittest.TestCase):
         self.assertIsNone(yearplan.holiday_of(date(2027, 10, 16)))
 
 
+class BridgeTest(unittest.TestCase):
+    """연차를 붙이면 길어지는 2027년 연휴: 쉬는 날 덩어리 사이의 평일을 연차로 잇는 조합."""
+
+    def test_rest_days_match_the_official_calendar(self):
+        days = [date(2027, 1, 1) + timedelta(days=k) for k in range(365)]
+        sundays = sum(1 for d in days if d.weekday() == 6)
+        self.assertEqual(sundays, 52)
+        self.assertTrue(all(d.weekday() != 6 for d in yearplan.OFF_2027))       # 일요일과 겹친 공휴일은 일요일로 센다
+        self.assertEqual(sundays + len(yearplan.OFF_2027), 72)                  # 월력요항: 공휴일 72일
+        self.assertEqual(sum(1 for d in days if yearplan.is_off(d)), 119)       # 월력요항: 주5일 근무자가 쉬는 날 119일
+
+    def test_every_long_weekend_is_made_of_rest_days(self):
+        for first, n, name in yearplan.HOLIDAYS:
+            self.assertTrue(all(yearplan.is_off(first + timedelta(days=k)) for k in range(n)), name)
+
+    def test_seven_ways_to_stretch_a_holiday(self):
+        got = [(yearplan.span(d, n), n, yearplan.leave_text(leave), name) for d, n, leave, name, _ in yearplan.BRIDGES]
+        self.assertEqual(got, [
+            ("2/6–14", 9, "2/10(수)–12(금)", "설"),
+            ("5/1–5", 5, "5/4(화)", "노동절·어린이날"),
+            ("5/1–9", 9, "5/4(화), 5/6(목)–7(금)", "노동절·어린이날"),
+            ("5/13–16", 4, "5/14(금)", "부처님오신날"),
+            ("9/11–16", 6, "9/13(월)", "추석"),
+            ("9/11–19", 9, "9/13(월), 9/17(금)", "추석"),
+            ("10/2–11", 10, "10/5(화)–8(금)", "개천절·한글날"),
+        ])
+
+    def test_each_one_obeys_the_rule(self):
+        for first, n, leave, name, alts in yearplan.BRIDGES:
+            for f, m, lv in [(first, n, leave)] + alts:
+                days = [f + timedelta(days=k) for k in range(m)]
+                self.assertTrue(1 <= len(lv) <= yearplan.MAX_LEAVE, name)
+                self.assertGreaterEqual(m, yearplan.DAYS_PER_LEAVE * len(lv), name)
+                self.assertEqual([d for d in days if not yearplan.is_off(d)], lv, name)       # 낀 평일은 모두 연차
+                self.assertTrue(yearplan.is_off(days[0]) and yearplan.is_off(days[-1]), name)
+                self.assertFalse(yearplan.is_off(days[0] - timedelta(days=1)), name)          # 앞뒤로 더 늘릴 수 없는 덩어리
+                self.assertFalse(yearplan.is_off(days[-1] + timedelta(days=1)), name)
+
+    def test_same_cost_same_length_is_kept_as_another_choice(self):
+        chuseok = next(b for b in yearplan.BRIDGES if yearplan.span(b[0], b[1]) == "9/11–16")
+        self.assertEqual([(yearplan.span(f, m), yearplan.leave_text(lv)) for f, m, lv in chuseok[4]], [("9/14–19", "9/17(금)")])
+        self.assertEqual(sum(len(b[4]) for b in yearplan.BRIDGES), 1)
+
+    def test_no_shorter_break_for_the_same_or_more_leave(self):
+        spans = {(yearplan.span(d, n), len(leave)) for d, n, leave, *_ in yearplan.BRIDGES}
+        self.assertNotIn(("5/5–9", 2), spans)      # 연차 이틀로 닷새: 연차 하루로 닷새(5/1–5)가 있다
+        self.assertNotIn(("2/27–3/7", 4), spans)   # 연차 나흘로 아흐레는 하루에 2.25일이라 기준 미달
+
+    def test_leave_text(self):
+        d = lambda m, day: date(2027, m, day)  # noqa: E731
+        self.assertEqual(yearplan.leave_text([d(9, 13)]), "9/13(월)")
+        self.assertEqual(yearplan.leave_text([d(2, 10), d(2, 11), d(2, 12)]), "2/10(수)–12(금)")
+        self.assertEqual(yearplan.leave_text([d(5, 4), d(5, 6), d(5, 7)]), "5/4(화), 5/6(목)–7(금)")
+        self.assertEqual(yearplan.leave_text([d(9, 30), d(10, 1)]), "9/30(목)–10/1(금)")
+
+    def test_windows_follow_the_ten_holidays(self):
+        w = yearplan.run_windows()
+        self.assertEqual(len(w), len(yearplan.HOLIDAYS) + len(yearplan.BRIDGES))
+        self.assertEqual(w[:10], [(d, n) for d, n, _ in yearplan.HOLIDAYS])
+        self.assertEqual(w[10], (date(2027, 2, 6), 9))
+
+    def test_picks_use_the_bridge_window_and_drop_spent_ones(self):
+        k = len(yearplan.HOLIDAYS)
+        runs = [0] * (k + len(yearplan.BRIDGES))
+        runs[k + 4] = 80                                   # 추석 9/11–16 창
+        o = {"kind": "town", "pct": [20] * 51 + [80], "runs": runs}
+        a, b = {"name": "둘", "ai_count": 2, "o": o}, {"name": "여섯", "ai_count": 6, "o": o}
+        got = yearplan.bridge_picks([a, b, {"name": "하나", "ai_count": 1, "o": o}], date(2026, 12, 22))
+        self.assertEqual(len(got), 7)
+        self.assertEqual([[r[0]["name"] for r in g[5]] for g in got], [[], [], [], [], ["여섯", "둘"], [], []])
+        self.assertEqual(got[4][5][0][1:], ("town", 80))
+        later = yearplan.bridge_picks([a, b], date(2027, 9, 13))      # 9/13(월)은 이미 연차를 낼 수 없는 날
+        self.assertEqual([yearplan.span(g[0], g[1]) for g in later], ["10/2–11"])
+        self.assertEqual(yearplan.bridge_picks([a, b], date(2027, 10, 5)), [])
+
+
 class NoticeTest(unittest.TestCase):
     """빈 결과·느린 응답·오류 안내는 scripts/notices.py 한 곳에 있고, 화면 스크립트가 쓰는 이름이 모두 거기 있어야 한다."""
 
@@ -298,6 +374,32 @@ class WhenSentenceTest(unittest.TestCase):
         self.assertIn("날짜나 몇째 주까지 말한 문장은 1개", text)
         only_month = build.year_fact(self.places(texts[:3] + texts[4:] + texts[4:5]), 6)[-1]
         self.assertIn("어느 주말인지 말한 문장은 없습니다", only_month)
+
+    def test_fact_links_to_the_page_with_every_sentence(self):
+        import build
+        texts = ["가을 단풍이 아름다운 능선길입니다"] * 10 + ["정상까지 두 시간이면 오르는 산입니다"] * 50
+        ks = self.places(texts)
+        self.assertIn('<a href="said.html">문장 60개를 모두 보기</a>', build.year_fact(ks, 6)[-1])
+        rows = build.said_rows(ks)
+        self.assertEqual(len(rows), 60)                                    # 첫 화면의 숫자와 근거 쪽의 줄 수는 같은 함수에서 나온다
+        self.assertEqual(sum(1 for r in rows if r[2]), 10)
+        self.assertEqual(sum(1 for r in rows if r[3]), 0)
+        self.assertFalse(build.year_fact(self.places(texts[:40]), 6)[-1:] and "said.html" in build.year_fact(self.places(texts[:40]), 6)[-1])
+
+    def test_why_a_sentence_is_left_out(self):
+        import build
+        o, q = {"pct": [80]}, {"text": "1월 10일까지 볼 수 있는 전시가 있습니다"}
+        self.assertEqual(build.left_out({"name": "푸켓", "korea": False, "ai_count": 3, "o": None}, q), "국외")
+        self.assertEqual(build.left_out({"name": "미술관", "korea": True, "ai_count": 6, "o": None}, q), "실내이거나 날씨 기록을 붙이지 않는 곳")
+        self.assertEqual(build.left_out({"name": "뒷산", "korea": True, "ai_count": 1, "o": o}, q), "AI 1곳만 추천한 곳")
+        self.assertEqual(build.left_out({"name": "설악산", "korea": True, "ai_count": 3, "o": o}, {"text": "설악산 국립공원"}), "이름만 적은 답")
+        self.assertIsNone(build.left_out({"name": "설악산", "korea": True, "ai_count": 3, "o": o}, q))
+
+    def test_marks_the_words_that_say_when(self):
+        import build
+        self.assertEqual(build.mark_when("가을 단풍 <명소>"), "<mark>가을</mark> <mark>단풍</mark> &lt;명소&gt;")
+        self.assertEqual(build.mark_when("10월에 가세요"), "<mark>10월</mark>에 가세요")
+        self.assertEqual(build.mark_when("봄래식당 옆 주차장"), "봄래식당 옆 주차장")
 
 
 if __name__ == "__main__":

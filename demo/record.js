@@ -425,7 +425,10 @@ async function bestSetup(f) {
       if (!lines.length || rows + need <= 4) { lines.push(cut); rows += need; }
     });
     const top = document.querySelector('.swap3 .pname, #months .pname');
+    // 머리기사 아래의 근거 링크: "이번 주 답 216문장 중 몇 월을 말한 문장 0개" (문장 전부는 said.html)
+    const sd = ((document.querySelector('.lead .sub a[href="said.html"]') || {}).textContent || '').match(/([\d,]+)문장 중 몇 월을 말한 문장 (\d+)개/);
     return {
+      said: sd && { n: sd[1], month: +sd[2] },
       places: D.places.length, total: D.total, week: D.weekShort,
       vs: vs && { n: vs[1], now: +vs[2], best: +vs[3] },
       ex: D.ex && { model: D.ex.m, question: D.ex.q, week: D.weekShort, lines, names: names.filter((n) => lines.some((t) => t.includes(n))),
@@ -449,7 +452,7 @@ async function bestSetup(f) {
     '받은 답을 그대로 붙여 넣으면 날짜가 붙습니다 글은 이 기기 밖으로 나가지 않습니다 한 달에 한 곳, 그곳의 제철 주말 마음에 안 드는 달은 ‘다른 곳’ 내 캘린더에 넣고 링크로 보냅니다 ' +
     '매주 월요일, 이번 주 제철 소식 언제 가면 좋을까 떠나기 전, 실제 예보로 한 번 더 피할 곳엔 이유와 대신 갈 곳 예보가 좋은 곳부터 전국 AI 추천지를 지도 한 장에 AI가 실제로 한 말, 그대로 같은 곳, 다른 주말 ' +
     '이맘때 좋은 날 평균 지난 기록 다시 올 이유 근거 지도 장소 페이지 이번 주말 판 어디는 있는데, 언제가 없습니다 물었습니다 측정 관측소 쪽 일 곳 숫자 0123456789%' +
-    '10년 기록표: 칸 하나가 하루, 한 줄이 한 해 다시 열면, 달라진 것부터 캘린더 구독, 그리고 2027년 연휴');
+    '10년 기록표: 칸 하나가 하루, 한 줄이 한 해 다시 열면, 달라진 것부터 캘린더 구독, 그리고 2027년 연휴 연차를 붙이면 길어지는 연휴 문장 중 몇 월을 말한 문장 개 전부 공개');
   await sleep(500);
   const start = Date.now();
 
@@ -606,6 +609,15 @@ async function bestSetup(f) {
     }
     await rest(300);
   }
+  // 연차를 붙이면 길어지는 연휴: 연차 낼 날과 그때 제철인 곳
+  if (LINE.n11d && await has(f, '#bridge')) {
+    await st('hl', null);
+    await to(f, '#bridge', 10);
+    await st('say', null, '연차를 붙이면 길어지는 연휴', await voice('n11d'));
+    await sleep(300);
+    await spot(f, '#holidays .brg');
+    await rest(300);
+  }
   // 4장. 떠나기 전 확인: 장소 페이지 → 이번 주말 판 → 지도
   // 지도는 타일을 받는 데 오래 걸릴 수 있다. 4장이 시작될 때 셋째 틀에서 열어 두고, 차례가 오면 올린다
   const mapNext = prepare('desk', wk + '&range=any&view=map', async (fr) => { await sleep(1800); await to(fr, '#mapwrap', 8, false); }, 2);
@@ -662,6 +674,22 @@ async function bestSetup(f) {
     await sleep(250);
     await spot(f, 'blockquote');
     await rest(300);
+    // 근거 쪽: AI 답 문장을 모두 옮겨 놓고 센 표. 몇 월을 말한 문장이 0개인 주에만 이 문장을 읽는다
+    if (LINE.n16b && info.said && info.said.month === 0) {
+      next = await prepare('phone', 'said.html');
+      await rest(300);
+      f = await show(next, null, '근거', 'AI 답 ' + info.said.n + '문장 중 몇 월을 말한 문장 0개, 전부 공개', await voice('n16b'));
+      await sleep(900);
+      await st('hl', null);
+      await to(f, '#h-tally', 10);
+      await spot(f, '.tally');
+      await sleep(2600);
+      await st('hl', null);
+      await to(f, '#h-said', 10);
+      await sleep(300);
+      await spot(f, '.said > li');
+      await rest(300);
+    }
   } else {
     await rest(600);
     await st('chapter', CHAPTERS.length + 1);

@@ -13,6 +13,8 @@
 - 첫 화면: 스크립트 없이 온 첫 HTML 안에 GenRank.com 의 장소(/e/)·질문(/q/)·분야(/c/) 링크가 저마다 있고, 10년 기록표 둘과
   '지난 판과 달라진 것'이 있음
 - feed.ics (제철 소식 캘린더 구독): 달력 형식이고, 일정마다 날짜·고유 번호가 있고, 한 줄이 75바이트를 넘지 않음
+- 근거 쪽(said.html): 첫 화면이 말한 문장 수와 이 쪽에 옮긴 문장 수, 표의 합계가 같고, 문장마다 GenRank.com 원문 링크가 있음
+- 첫 화면의 연차 목록: 줄마다 연차 낼 날이 있고, 연휴 목록과 따로 셈
 """
 import json
 import re
@@ -100,6 +102,26 @@ def main() -> int:
                 errors.append(f"{rel}: 첫 HTML에 10년 기록표가 둘 있어야 함 ({first.count(chr(34) + 'recw' + chr(34))}개)")
             if 'id="since"' not in first or 'id="back"' not in first:
                 errors.append(f"{rel}: '지난 판과 달라진 것' 구획이 없음")
+    said = SITE / "said.html"
+    if not said.exists():
+        errors.append("said.html: 없음")
+    else:
+        sh = said.read_text("utf-8")
+        body = sh.split('id="h-wide"', 1)[0]
+        n_li = len(re.findall(r"<li><q>", body))
+        total = re.search(r'<tr class="sum"><th scope="row">모두</th><td>(\d+)</td><td>(\d+)</td><td>(\d+)</td>', sh)
+        head = re.search(r"문장 (\d+)개 전부", sh)
+        if not total or not head or not (n_li == int(total.group(1)) == int(head.group(1))):
+            errors.append(f"said.html: 옮긴 문장 {n_li}개가 표의 합계·제목과 다름")
+        if n_li and body.count('rel="noopener">GenRank.com 원문</a>') < n_li:
+            errors.append("said.html: GenRank.com 원문 링크가 없는 문장이 있음")
+        home = (SITE / "index.html").read_text("utf-8")
+        for said_n, said_m in re.findall(r'<a href="said\.html">이번 주 답 (\d+)문장 중 몇 월을 말한 문장 (\d+)개</a>', home):
+            if total and (int(said_n), int(said_m)) != (int(total.group(1)), int(total.group(3))):
+                errors.append(f"index.html: 머리기사 아래 문장 수({said_n}, {said_m})가 said.html({total.group(1)}, {total.group(3)})과 다름")
+        brg = re.search(r'<ol class="swap3 hol3 brg">(.*?)</ol>', home, re.S)
+        if brg and brg.group(1).count("<li>") != brg.group(1).count('class="lv"'):
+            errors.append("index.html: 연차 목록에 연차 낼 날이 없는 줄이 있음")
     feed = SITE / "feed.ics"
     if not feed.exists():
         errors.append("feed.ics: 없음")

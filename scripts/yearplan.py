@@ -1,5 +1,6 @@
 """여행 달력: 앞으로 열두 달, 한 달에 한 곳을 그곳의 제철 주말에 꽂는다. 이번 주 제철 소식(news), 지난 판과 달라진 것(changes),
-새 측정 주에 순위가 오른 곳(movers), 2027년 연휴마다 제철인 곳(holiday_picks)도 같은 기준으로 고른다. (외부 호출 없음)
+새 측정 주에 순위가 오른 곳(movers), 2027년 연휴마다 제철인 곳(holiday_picks), 연차를 붙이면 길어지는 연휴(bridges, bridge_picks)도
+같은 기준으로 고른다. (외부 호출 없음)
 
 고르는 규칙 (static/calendar.js 의 autoPlan 과 같다)
   1. AI 2곳 이상이 추천한 야외 장소 가운데, 그 달에 제철인 곳만 후보로 둔다.
@@ -26,6 +27,95 @@ HOLIDAYS = [(date(2027, 1, 1), 3, "새해 첫 연휴"), (date(2027, 2, 6), 4, "�
             (date(2027, 5, 1), 3, "노동절 연휴"), (date(2027, 7, 17), 3, "제헌절 연휴"), (date(2027, 8, 14), 3, "광복절 연휴"),
             (date(2027, 9, 14), 3, "추석 연휴"), (date(2027, 10, 2), 3, "개천절 연휴"), (date(2027, 10, 9), 3, "한글날 연휴"),
             (date(2027, 12, 25), 3, "성탄절 연휴")]
+
+
+# 2027년 공휴일 가운데 일요일이 아닌 20일 (같은 월력요항: 공휴일 72일 = 일요일 52일 + 이 20일. 이 가운데 토요일 5일을 빼면
+# 주5일 근무자가 쉬는 날은 토요일 52일을 더해 119일). 일요일과 겹친 설날·현충일·광복절·개천절은 일요일로 이미 센다.
+OFF_2027 = {
+    date(2027, 1, 1): "새해 첫날", date(2027, 2, 6): "설 연휴", date(2027, 2, 8): "설 연휴", date(2027, 2, 9): "설 대체공휴일",
+    date(2027, 3, 1): "삼일절", date(2027, 5, 1): "노동절", date(2027, 5, 3): "노동절 대체공휴일", date(2027, 5, 5): "어린이날",
+    date(2027, 5, 13): "부처님오신날", date(2027, 7, 17): "제헌절", date(2027, 7, 19): "제헌절 대체공휴일",
+    date(2027, 8, 16): "광복절 대체공휴일", date(2027, 9, 14): "추석 연휴", date(2027, 9, 15): "추석", date(2027, 9, 16): "추석 연휴",
+    date(2027, 10, 4): "개천절 대체공휴일", date(2027, 10, 9): "한글날", date(2027, 10, 11): "한글날 대체공휴일",
+    date(2027, 12, 25): "성탄절", date(2027, 12, 27): "성탄절 대체공휴일",
+}
+MAX_LEAVE, DAYS_PER_LEAVE = 4, 2.5   # 연차는 나흘까지, 연차 하루에 2.5일 넘게 쉬는 조합만
+WEEKDAY = "월화수목금토일"
+
+
+def is_off(d: date) -> bool:
+    """쉬는 날인가: 토요일, 일요일, 2027년 공휴일."""
+    return d.weekday() >= 5 or d in OFF_2027
+
+
+def bridges(year=2027):
+    """연차를 붙이면 길어지는 연휴: [(첫날, 날 수, [연차 낼 날…], 이름, [연차와 날 수가 같은 다른 선택 (첫날, 날 수, [연차 낼 날…])…])].
+    쉬는 날 덩어리(주말, 공휴일)들 사이에 낀 평일을 모두 연차로 내 덩어리를 잇는다. 낀 평일이 모두 MAX_LEAVE 일 이하이고
+    쉬는 날이 연차 하루에 DAYS_PER_LEAVE 일 이상인 조합만 남긴다. 날짜가 겹치는 조합끼리는, 연차가 같거나 적은데 더 길게(또는 연차가
+    더 적은데 같은 길이로) 쉬는 조합이 있으면 뺀다. 연차와 길이가 같으면 이른 쪽을 남기고 늦은 쪽을 '다른 선택'으로 붙인다."""
+    day, end = date(year, 1, 1), date(year, 12, 31)
+    while is_off(day - timedelta(days=1)):
+        day -= timedelta(days=1)
+    blocks, gaps = [], []          # 쉬는 날 덩어리 [(첫날, 끝날)] 과 그 사이 평일들
+    while day <= end:
+        if is_off(day):
+            last = day
+            while is_off(last + timedelta(days=1)):
+                last += timedelta(days=1)
+            blocks.append((day, last))
+            day = last + timedelta(days=1)
+        else:
+            if len(gaps) < len(blocks):
+                gaps.append([])
+            if blocks:
+                gaps[-1].append(day)
+            day += timedelta(days=1)
+    cands = []
+    for i in range(len(blocks)):
+        leave = []
+        for j in range(i + 1, len(blocks)):
+            leave = leave + gaps[j - 1]
+            if len(leave) > MAX_LEAVE:
+                break
+            first, n = blocks[i][0], (blocks[j][1] - blocks[i][0]).days + 1
+            if n >= DAYS_PER_LEAVE * len(leave) and all(d.year == year for d in leave):
+                cands.append((first, n, leave))
+    overlap = lambda a, b: a[0] <= b[0] + timedelta(days=b[1] - 1) and b[0] <= a[0] + timedelta(days=a[1] - 1)  # noqa: E731
+    beaten = lambda a, b: overlap(a, b) and len(b[2]) <= len(a[2]) and b[1] >= a[1] and (len(b[2]), -b[1]) != (len(a[2]), -a[1])  # noqa: E731
+    kept = [c for c in cands if not any(beaten(c, d) for d in cands)]
+    out = []
+    for c in sorted(kept, key=lambda c: (c[0], len(c[2]))):
+        twin = next((o for o in out if overlap(o, c) and (len(o[2]), o[1]) == (len(c[2]), c[1])), None)
+        if twin:
+            twin[4].append(c)
+            continue
+        names = []
+        for k in range(c[1]):
+            nm = re.sub(r" (대체공휴일|연휴)$", "", OFF_2027.get(c[0] + timedelta(days=k), ""))
+            if nm and nm not in names:
+                names.append(nm)
+        out.append((c[0], c[1], c[2], "·".join(names), []))
+    return out
+
+
+BRIDGES = bridges()
+
+
+def run_windows():
+    """10년 기록에서 비율을 셀 연휴 창 [(첫날, 날 수)]: 연휴 10번, 이어서 연차를 붙인 연휴(BRIDGES). holiday_hit 의 번호가 이 순서다."""
+    return [(d, n) for d, n, _ in HOLIDAYS] + [(d, n) for d, n, *_ in BRIDGES]
+
+
+def leave_text(leave):
+    """연차 낼 날을 짧게: [9/13] → '9/13(월)', [2/10, 2/11, 2/12] → '2/10(수)–12(금)', [5/4, 5/6, 5/7] → '5/4(화), 5/6(목)–7(금)'."""
+    runs = []
+    for d in leave:
+        if runs and (d - runs[-1][-1]).days == 1:
+            runs[-1].append(d)
+        else:
+            runs.append([d])
+    one = lambda d, md=True: (f"{d.month}/{d.day}" if md else f"{d.day}") + f"({WEEKDAY[d.weekday()]})"  # noqa: E731
+    return ", ".join(one(r[0]) if len(r) == 1 else f"{one(r[0])}–{one(r[-1], r[-1].month != r[0].month)}" for r in runs)
 
 
 def wk(sat: date) -> str:
@@ -200,6 +290,24 @@ def holiday_picks(places, today):
                 seen.add(base(r[0]["name"]))
                 uniq.append(r)
         out.append((k, first, n, name, uniq))
+    return out
+
+
+def bridge_picks(places, today):
+    """연차를 붙인 연휴마다 제철인 곳: [(첫날, 날 수, [연차 낼 날…], 이름, [다른 선택…], [(장소, 종류, 비율)…])].
+    연차 낼 날이 지난 조합은 빠진다. 제철 기준과 순서는 holiday_picks 와 같고, 비율은 그 기간과 앞뒤 일주일의 10년 기록이다."""
+    out = []
+    for j, (first, n, leave, name, alts) in enumerate(BRIDGES):
+        if leave[0] <= today:
+            continue
+        rows = [(p, *hit) for p in places if (hit := holiday_hit(p, len(HOLIDAYS) + j, first.month))]
+        rows.sort(key=lambda r: (-r[0]["ai_count"], -r[2]))
+        seen, uniq = set(), []
+        for r in rows:
+            if base(r[0]["name"]) not in seen:
+                seen.add(base(r[0]["name"]))
+                uniq.append(r)
+        out.append((first, n, leave, name, alts, uniq))
     return out
 
 

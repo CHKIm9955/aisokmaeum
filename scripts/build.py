@@ -45,12 +45,13 @@ PAGES = {
     "theme":    ("t/{id}.html",   "AI 추천 {name} {n}곳, {what} | {site}",             "og/t/{id}.png"),
     "weekend":  ("weekend.html",  "이번 주말에 떠난다면: {day} 예보로 다시 본 AI 추천지 | {site}", "og/weekend.png"),
     "about":    ("about.html",    "만든 방법 | {site}",                                "og/about.png"),
+    "said":     ("said.html",     "AI가 여행지를 소개한 문장 {n}개, 몇 월을 말한 문장 {m}개 | {site}", "og/said.png"),
 }
 
 
 # 검색엔진에 주는 구조화 데이터(JSON-LD)의 schema.org 형. 장소 쪽은 place_page() 가 TouristAttraction 으로 따로 쓴다
 LD_TYPE = {"home": "WebSite", "month": "CollectionPage", "question": "CollectionPage", "theme": "CollectionPage",
-           "weekend": "CollectionPage", "about": "AboutPage"}
+           "weekend": "CollectionPage", "about": "AboutPage", "said": "Dataset"}
 
 
 def ld_json(obj):
@@ -227,8 +228,8 @@ def prepare(raw, today):
         rec["snowview"] = (not indoor) and nature and snow_view(recent, min(tmaxes) if tmaxes else None)
         rec["recent_snow"] = round(recent, 1)
         rec["days_list"] = [days[k] for k in sorted(days) if k >= today.isoformat()][:8]
-        # 지난 10년 기록으로 본 1년 (주말 52개, 2027년 연휴 10번, 그 날들의 10년 기록표)
-        rec["o"] = climate.outlook(p, sat, runs=[(d, n) for d, n, _ in yearplan.HOLIDAYS]) if p.get("korea") else None
+        # 지난 10년 기록으로 본 1년 (주말 52개, 2027년 연휴 10번과 연차를 붙인 연휴, 그 날들의 10년 기록표)
+        rec["o"] = climate.outlook(p, sat, runs=yearplan.run_windows()) if p.get("korea") else None
         places.append(rec)
     # '덕유산'에 사진이 없으면 같은 곳인 '덕유산국립공원'의 사진을 쓴다
     shot = {base_name(p["name"]): p["photo"] for p in places if p.get("photo") and p.get("korea")}
@@ -748,29 +749,53 @@ def since_section(places, sat):
 </section>"""
 
 
+def holiday_cells(rows):
+    """연휴 한 줄의 장소 칸과 비율 칸: 맨 앞 장소와 두 곳 더, 나머지는 몇 곳인지. 제철인 곳이 없으면 실내 명소를 권한다."""
+    if not rows:
+        return ('<span class="soon">제철인 야외 추천지가 없습니다. <a href="t/indoor.html">실내 명소</a>를 권합니다.</span>'
+                '<span class="go"></span>')
+    p, kind, v = rows[0]
+    also = "".join(f', <a href="{purl(q["slug"])}">{e(q["name"])}</a>' for q, _, _ in rows[1:3])
+    more = f' <small>외 {len(rows) - 3}곳</small>' if len(rows) > 3 else ""
+    return (f'<span class="hp"><a class="pname" href="{purl(p["slug"])}">{e(p["name"])}</a>{also}{more}</span>'
+            f'<span class="go"><small>{e(climate.SPAN_WORD[kind])}</small> <b>{v}%</b></span>')
+
+
+def bridge_block(places):
+    """연차를 붙이면 길어지는 연휴와 그때 제철인 곳 (yearplan.bridge_picks). 연차 낼 날이 모두 지나면 내지 않는다."""
+    picks = yearplan.bridge_picks(ks_all(places), TODAY)
+    if not picks:
+        return ""
+
+    def li(first, n, leave, name, alts, rows):
+        alt = "".join(f' <small class="alt">{e(yearplan.leave_text(a[2]))}에 내면 {yearplan.span(a[0], a[1])}</small>' for a in alts)
+        return (f'<li><span class="hn"><b>{e(name)}</b> <span class="cd">{yearplan.span(first, n)}</span> '
+                f'<small>{n}일 · 연차 {len(leave)}일 <span class="lv">{e(yearplan.leave_text(leave))}</span></small>{alt}</span>'
+                f'{holiday_cells(rows)}</li>')
+
+    first, n, leave, name, *_ = max(picks, key=lambda r: (r[1] / len(r[2]), r[1]))
+    return f"""<h3 id="bridge">연차를 붙이면 <small>쉬는 날 사이에 낀 평일을 연차로 이은 연휴 {len(picks)}가지</small></h3>
+<p class="hint">연차 하루에 가장 길게 쉬는 조합은 <b>{e(name)} {yearplan.span(first, n)}</b>입니다. {e(yearplan.leave_text(leave))} 하루를 내면 {n}일을 쉽니다. 연차 {yearplan.MAX_LEAVE}일까지, 연차 하루에 {yearplan.DAYS_PER_LEAVE}일 넘게 쉬는 조합만 골랐고, 제철 기준은 위와 같습니다.</p>
+<ol class="swap3 hol3 brg">{"".join(li(*r) for r in picks)}</ol>"""
+
+
 def holiday_section(places):
-    """2027년 연휴마다 그때 제철인 곳 (yearplan.holiday_picks). 연휴가 모두 지나면 구획을 내지 않는다."""
+    """2027년 연휴마다 그때 제철인 곳 (yearplan.holiday_picks), 그 아래 연차를 붙이면 길어지는 연휴(bridge_block).
+    연휴가 모두 지나면 구획을 내지 않는다."""
     picks = yearplan.holiday_picks(ks_all(places), TODAY)
     if not picks:
         return ""
 
     def li(k, first, n, name, rows):
-        head = (f'<span class="hn"><b>{e(name)}</b> <span class="cd">{yearplan.span(first, n)}</span> '
-                f'<small>{n}일 · D-{max(0, (first - TODAY).days)}</small></span>')
-        if not rows:
-            return (f'<li>{head}<span class="soon">제철인 야외 추천지가 없습니다. <a href="t/indoor.html">실내 명소</a>를 권합니다.</span>'
-                    f'<span class="go"></span></li>')
-        p, kind, v = rows[0]
-        also = "".join(f', <a href="{purl(q["slug"])}">{e(q["name"])}</a>' for q, _, _ in rows[1:3])
-        more = f' <small>외 {len(rows) - 3}곳</small>' if len(rows) > 3 else ""
-        return (f'<li>{head}<span class="hp"><a class="pname" href="{purl(p["slug"])}">{e(p["name"])}</a>{also}{more}</span>'
-                f'<span class="go"><small>{e(climate.SPAN_WORD[kind])}</small> <b>{v}%</b></span></li>')
+        return (f'<li><span class="hn"><b>{e(name)}</b> <span class="cd">{yearplan.span(first, n)}</span> '
+                f'<small>{n}일 · D-{max(0, (first - TODAY).days)}</small></span>{holiday_cells(rows)}</li>')
 
     n_hit = sum(1 for r in picks if r[4])
     return f"""<section class="block hol" id="holidays" aria-labelledby="h-hol">
 <h2 id="h-hol">2027년 연휴 {len(picks)}번, 그때 제철인 곳 <small>연차 계획을 낼 때 · 사흘 넘게 쉬는 연휴 가운데 {n_hit}번에 제철인 AI 추천지가 있습니다</small></h2>
 <p class="hint">AI 2곳 이상이 추천한 곳 가운데, 연휴 날짜와 그 앞뒤 일주일의 지난 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 곳입니다. 비율은 맨 앞 장소의 값입니다. 연휴 날짜는 <a href="{yearplan.HOLIDAY_SRC}" rel="noopener">우주항공청 2027년 월력요항</a>.</p>
 <ol class="swap3 hol3">{"".join(li(*r) for r in picks)}</ol>
+{bridge_block(places)}
 </section>"""
 
 
@@ -859,7 +884,7 @@ def index_page(places, sat, sun):
     news, n_now = news_section(places, sat)
     now_link = f'이번 주말이 제철인 곳 {n_now}곳' if n_now else "이번 주 제철 소식"
     swap = (f'{figure}{srcs}'
-            f'<p class="hint more"><a href="#now">{now_link}</a> · <a href="#holidays">2027년 연휴</a> · <a href="#cal">열두 달 달력</a> '
+            f'<p class="hint more"><a href="#now">{now_link}</a> · <a href="#holidays">2027년 연휴와 연차</a> · <a href="#cal">열두 달 달력</a> '
             f'<span class="nw">매주 월요일 새 주말판</span></p>') if swap_rows else ""
     # AI가 가장 많이 추천한 세 곳의 이맘때와 제철 주말은 달력 아래 '찾은 것'에 싣는다
     top_html = (f'<h3 class="yfh">AI가 가장 많이 추천한 세 곳, 이맘때와 제철 주말</h3>'
@@ -878,15 +903,19 @@ def index_page(places, sat, sun):
     g = gap_fact(ks, total)
     yfacts = year_fact(ks, total, gap=not g)
     yfact_html = ('<h3 class="yfh">지난 10년 기록에서 찾은 것</h3><ul class="yfact">' + "".join(f"<li>{i}</li>" for i in yfacts) + "</ul>") if yfacts else ""
+    # 머리기사 아래 한 줄의 근거: AI 답 문장 가운데 몇 월을 말한 문장 수와 그 문장 전부(said.html). 문장이 적으면 숫자를 말하지 않는다
+    said = said_rows(ks)
+    said_note = (f'않아서(<a href="said.html">이번 주 답 {len(said)}문장 중 몇 월을 말한 문장 {sum(1 for r in said if r[3])}개</a>)'
+                 if len(said) >= SAID_MIN else "않아서")
     # 머리기사: 이맘때와 제철 주말의 차이가 크면 그 숫자를, 아니면 하는 일을 적는다
     if g and g[2] - g[1] >= 20:
         headline = (f'AI {total}곳이 모두 <span class="nw">추천한 {g[0]}곳,</span> <span class="nw">이맘때 좋은 날은 <em>{g[1]}%</em>,</span> '
                     f'<span class="nw">제철 주말엔 <em class="up">{g[2]}%</em></span>')
-        lead_sub = (f'야외 여행지 {g[0]}곳의 지난 10년 기상관측 기록 평균입니다. AI는 <b>어디</b>인지만 말하고 <b>어느 주말</b>인지는 말하지 않아서, '
+        lead_sub = (f'야외 여행지 {g[0]}곳의 지난 10년 기상관측 기록 평균입니다. AI는 <b>어디</b>인지만 말하고 <b>어느 주말</b>인지는 말하지 {said_note}, '
                     f'여행지마다 나들이하기 좋은 날이 가장 많았던 <b>제철 주말</b>을 찾아 날짜로 붙였습니다.')
     else:
         headline = f'AI {total}곳이 추천한 여행지 {n_out}곳, <span class="nw">제철 주말</span>을 10년 날씨로 찾았습니다'
-        lead_sub = (f'AI는 <b>어디</b>인지만 말하고 <b>어느 주말</b>인지는 말하지 않아서, 여행지마다 가까운 기상관측소의 지난 10년 기록에서 '
+        lead_sub = (f'AI는 <b>어디</b>인지만 말하고 <b>어느 주말</b>인지는 말하지 {said_note}, 여행지마다 가까운 기상관측소의 지난 10년 기록에서 '
                     f'나들이하기 좋은 날이 가장 많았던 <b>제철 주말</b>을 찾아 날짜로 붙였습니다.')
     body = f"""
 <p class="backline" id="back" hidden></p>
@@ -1026,19 +1055,19 @@ def year_fact(ks, total, gap=True):
         pick = late[:1] + [p for p in late[1:] if peak[p["name"]].month != peak[late[0]["name"]].month][:1]
         out.append(f'AI가 눈꽃 산행 질문에 답한 산 {len(snowy)}곳 중 <b>눈꽃을 볼 수 있는 날이 1월에 가장 많았던 곳은 {len(snowy) - len(late)}곳</b>입니다. '
                    f'가장 많았던 주말은 {", ".join(nb(p["name"] + " " + yearplan.wk(peak[p["name"]])) for p in pick)}처럼 산마다 다릅니다.')
-    # 날씨를 타는 야외 장소(위의 두 줄과 같은 곳)를 소개한 문장만 센다
-    sents = [q["text"] for p in multi for q in p.get("quotes") or [] if beyond_name(q["text"], p["name"]) > 8]
-    if len(sents) >= 50:
-        n = lambda rx: sum(1 for t in sents if rx.search(t))  # noqa: E731
-        season, month, dated = n(TIME_WORD), n(MONTH_WORD), n(DATE_WORD)
+    # 날씨를 타는 야외 장소(위의 두 줄과 같은 곳)를 소개한 문장만 센다. 문장 전부는 said.html 에 있다 (said_rows 를 함께 쓴다)
+    rows = said_rows(ks)
+    if len(rows) >= SAID_MIN:
+        season, month, dated = (sum(1 for r in rows if r[k]) for k in (2, 3, 4))
         if not month:
             tail = "<b>몇 월인지 말한 문장은 하나도 없습니다.</b>"
         elif not dated:
             tail = f"<b>몇 월인지까지 말한 문장은 {month}개</b>이고, 어느 주말인지 말한 문장은 없습니다."
         else:
             tail = f"<b>몇 월인지까지 말한 문장은 {month}개</b>, 날짜나 몇째 주까지 말한 문장은 {dated}개입니다."
-        out.append(f'AI 답에서 이 야외 여행지들을 소개한 문장 {len(sents)}개 중 계절이나 볼거리의 철을 말한 문장은 '
-                   f'<b>{round(100 * season / len(sents))}%({season}개)</b>입니다. {tail}')
+        out.append(f'AI 답에서 이 야외 여행지들을 소개한 문장 {len(rows)}개 중 계절이나 볼거리의 철을 말한 문장은 '
+                   f'<b>{round(100 * season / len(rows))}%({season}개)</b>입니다. {tail} '
+                   f'<a href="said.html">문장 {len(rows)}개를 모두 보기</a>')
     return out
 
 
@@ -1046,6 +1075,127 @@ def year_fact(ks, total, gap=True):
 MONTH_WORD = re.compile(r"\d{1,2}\s*월")
 DATE_WORD = re.compile(r"\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*월\s*(?:초|중|하)순|(?:첫|둘|셋|넷|마지막)\s*째?\s*주(?:말|간|쯤|에|의|는|가|를|까지|부터|[\s,.)]|$)")
 TIME_WORD = re.compile(r"\d{1,2}\s*월|봄(?!래)|여름|가을|겨울|사계절|단풍|벚꽃|철쭉|진달래|유채|수국|억새|눈꽃|설경|상고대|피서|해수욕을")
+
+
+SAID_MIN = 50   # 문장이 이보다 적으면 비율을 말하지 않는다
+
+
+def said_rows(ks):
+    """'언제'를 말했는지 세는 문장: AI 2곳 이상이 추천하고 10년 기록이 있는 국내 야외 장소를 소개한 문장(이름만 적은 답은 뺌).
+    [(장소, 인용, 계절·볼거리의 철을 말했나, 몇 월을 말했나, 날짜나 몇째 주까지 말했나)]. 첫 화면의 문장(year_fact)과 said.html 이 함께 쓴다.
+    한 문장이 두 곳을 함께 소개하면 곳마다 한 번씩 센다."""
+    multi = [p for p in ks if p["ai_count"] >= 2 and p.get("o")]
+    return [(p, q, bool(TIME_WORD.search(q["text"])), bool(MONTH_WORD.search(q["text"])), bool(DATE_WORD.search(q["text"])))
+            for p in multi for q in p.get("quotes") or [] if beyond_name(q["text"], p["name"]) > 8]
+
+
+def left_out(p, q):
+    """문장을 세지 않은 까닭 (said_rows 의 조건을 그대로 말로). 센 문장이면 None."""
+    if not p.get("korea"):
+        return "국외"
+    if not p.get("o"):
+        return "실내이거나 날씨 기록을 붙이지 않는 곳"
+    if p["ai_count"] < 2:
+        return "AI 1곳만 추천한 곳"
+    if beyond_name(q["text"], p["name"]) <= 8:
+        return "이름만 적은 답"
+    return None
+
+
+def mark_when(text):
+    """문장에서 '언제'를 말한 낱말(TIME_WORD)에 표시를 한다."""
+    out, at = [], 0
+    for m in TIME_WORD.finditer(text):
+        out.append(e(text[at:m.start()]) + f"<mark>{e(m.group(0))}</mark>")
+        at = m.end()
+    return "".join(out) + e(text[at:])
+
+
+def said_page(places):
+    """근거 쪽: AI가 국내 야외 여행지를 소개한 문장 전부와, 문장마다 '언제'를 말했는지, 그 옆에 10년 기록으로 찾은 제철 주말."""
+    total = len(META.get("models", [])) or 6
+    week = e(str(META.get("week") or ""))
+    rows = said_rows(ks_all(places))
+    n_season, n_month, n_dated = (sum(1 for r in rows if r[k]) for k in (2, 3, 4))
+    uniq = len({q["text"] for _, q, *_ in rows})
+    by_place = {}
+    for r in rows:
+        by_place.setdefault(r[0]["slug"], []).append(r)
+    order = sorted(by_place.values(), key=lambda rs: (-rs[0][0]["ai_count"], rs[0][0]["name"]))
+
+    models = list(dict.fromkeys(ko_model(m) for m in META.get("models", []))) or sorted({r[1]["model"] for r in rows})
+    tally = ""
+    for m in models:
+        mine = [r for r in rows if r[1]["model"] == m]
+        tally += (f'<tr><th scope="row">{e(m)}</th><td>{len(mine)}</td><td>{sum(1 for r in mine if r[2])}</td>'
+                  f'<td>{sum(1 for r in mine if r[3])}</td><td>{sum(1 for r in mine if r[4])}</td></tr>')
+    tally += (f'<tr class="sum"><th scope="row">모두</th><td>{len(rows)}</td><td>{n_season}</td><td>{n_month}</td><td>{n_dated}</td></tr>')
+
+    def li(r):
+        p, q, season, month, dated = r
+        tag = "날짜까지 말함" if dated else "몇 월을 말함" if month else "철을 말함" if season else "언제는 없음"
+        return (f'<li><q>{mark_when(q["text"])}</q> <cite>{e(q["model"])} · <a href="{qurl(q["question_slug"])}">{e(q["question"])}</a> · '
+                f'<a class="src" href="{e(gr_question(q["question_slug"]))}" rel="noopener">GenRank.com 원문</a></cite> '
+                f'<span class="tag{" on" if season else ""}">{tag}</span></li>')
+
+    def block(rs):
+        p = rs[0][0]
+        o = p["o"]
+        best = (f'<span class="rc">10년 기록의 제철 주말 <b>{yearplan.wk(date.fromisoformat(o["day"]))}</b> 무렵 · '
+                f'{e(climate.SPAN_WORD[o["kind"]])} {o["pct"][o["best"]]}%</span>')
+        return (f'<li><h3><a href="{purl(p["slug"])}">{e(p["name"])}</a> <small>AI {total}곳 중 {p["ai_count"]}곳 추천</small></h3>'
+                f'{best}<ul>{"".join(li(r) for r in rs)}</ul></li>')
+
+    # 세지 않은 문장까지 넓혀: 이번 주 답 전체에서 몇 월을 말한 문장은 어디에 있었나
+    every = [(p, q) for p in places for q in p.get("quotes") or []]
+    monthed = [(p, q, left_out(p, q)) for p, q in every if MONTH_WORD.search(q["text"])]
+    why = {}
+    for _, _, w in monthed:
+        why[w or "위에서 센 문장"] = why.get(w or "위에서 센 문장", 0) + 1
+    seen, wide = set(), ""
+    for p, q, w in monthed:
+        if (q["text"], w) in seen:
+            continue
+        seen.add((q["text"], w))
+        wide += (f'<li><q>{mark_when(q["text"])}</q> <cite>{e(q["model"])} · {e(p["name"])} · '
+                 f'<a class="src" href="{e(gr_question(q["question_slug"]))}" rel="noopener">GenRank.com 원문</a></cite> '
+                 f'<span class="tag">{e(w or "위에서 센 문장")}</span></li>')
+    wide_sum = ", ".join(f"{k} {v}개" for k, v in sorted(why.items(), key=lambda kv: -kv[1]))
+    wide_html = (f'<p>이번 주 AI 답에 나온 모든 곳의 문장 {len(every):,}개로 넓혀도 몇 월을 말한 문장은 <b>{len(monthed)}개</b>입니다 ({e(wide_sum)}). '
+                 f'같은 문장이 두 곳에 걸리면 아래에는 한 번만 적었습니다.</p><ul class="saidl">{wide}</ul>' if monthed else
+                 f'<p>이번 주 AI 답에 나온 모든 곳의 문장 {len(every):,}개로 넓혀도 몇 월을 말한 문장은 없습니다.</p>')
+
+    if rows:
+        head = (f'AI가 국내 야외 여행지를 소개한 문장 {len(rows)}개, 몇 월에 가라는 문장은 <em>{n_month}개</em>' if not n_month else
+                f'AI가 국내 야외 여행지를 소개한 문장 {len(rows)}개 중 몇 월을 말한 문장은 <em>{n_month}개</em>')
+        share = f"{round(100 * n_season / len(rows))}%"
+        body_list = f'<ol class="said">{"".join(block(rs) for rs in order)}</ol>'
+    else:
+        head, share = "AI가 국내 야외 여행지를 소개한 문장을 이번 주에는 찾지 못했습니다", "0%"
+        body_list = f'<p class="muted">{NOTICES["empty"]["quote"]}</p>'
+    body = f"""<section class="lead">
+<h1>{head}</h1>
+<p class="sub"><a href="{GR}" rel="noopener">GenRank.com</a>이 {week} 주에 AI {total}곳에 같은 질문을 해 모은 답에서, AI 2곳 이상이 추천한 국내 야외 여행지 {len(by_place)}곳을 소개한 문장을 모두 옮겼습니다. 계절이나 볼거리의 철을 말한 문장은 {n_season}개({share})이고, 그 낱말에 표시를 했습니다. 장소마다 지난 10년 관측 기록으로 찾은 제철 주말을 나란히 적었습니다.</p>
+</section>
+<section class="block" aria-labelledby="h-tally">
+<h2 id="h-tally">AI마다 센 결과 <small>{week} 주 측정</small></h2>
+<div class="tw"><table class="tally"><caption class="sr">AI마다 문장 수와 언제를 말한 문장 수</caption>
+<thead><tr><th scope="col">AI</th><th scope="col">소개한 문장</th><th scope="col">철을 말함</th><th scope="col">몇 월을 말함</th><th scope="col">날짜까지</th></tr></thead>
+<tbody>{tally}</tbody></table></div>
+<p class="hint">세는 규칙: 문장에 “10월”처럼 숫자와 ‘월’이 있으면 몇 월을 말한 것으로, “10월 중순”, “둘째 주”, “10월 9일”이 있으면 날짜까지 말한 것으로 셉니다. 철을 말한 문장은 봄·여름·가을·겨울·사계절이나 단풍·벚꽃·철쭉·진달래·유채·수국·억새·눈꽃·설경·상고대·피서 같은 낱말이 있는 문장입니다. 한 문장이 두 곳을 함께 소개하면 곳마다 한 번씩 세어, 서로 다른 문장은 {uniq}개입니다. 이름만 적은 답은 세지 않았습니다. 규칙은 <a href="{REPO}/blob/main/scripts/build.py" rel="noopener">scripts/build.py</a>의 said_rows 에 있습니다.</p>
+</section>
+<section class="block" aria-labelledby="h-said">
+<h2 id="h-said">문장 {len(rows)}개 전부 <small>추천한 AI가 많은 곳부터 · 장소 이름을 누르면 10년 기록표</small></h2>
+{body_list}
+</section>
+<section class="block" aria-labelledby="h-wide">
+<h2 id="h-wide">몇 월을 말한 문장은 어디에 있었나 <small>세지 않은 문장까지 넓혀서</small></h2>
+{wide_html}
+</section>
+<p class="hint more"><a href="index.html">첫 화면: 이 곳들의 제철 주말로 만든 여행 달력</a> · <a href="about.html">세는 규칙과 데이터 출처</a></p>"""
+    desc = (f"GenRank.com {META.get('week') or ''} 주 측정에서 AI {total}곳이 국내 야외 여행지 {len(by_place)}곳을 소개한 문장 {len(rows)}개 전부. "
+            f"철을 말한 문장 {n_season}개, 몇 월을 말한 문장 {n_month}개. 장소마다 10년 관측 기록의 제철 주말을 함께 적었습니다.")
+    return (len(rows), n_season, n_month, len(by_place)), page_of("said", desc, body, n=len(rows), m=n_month)
 
 
 def example_answer(places):
@@ -1309,6 +1459,9 @@ def about_page():
 </ul>
 <h2>2027년 연휴</h2>
 <p>사흘 넘게 이어 쉬는 연휴 {len(yearplan.HOLIDAYS)}번의 날짜는 우주항공청이 2026년 6월에 발표한 <a href="{yearplan.HOLIDAY_SRC}" rel="noopener">「2027년 월력요항」</a>의 주5일 기준 연휴 그대로입니다. 연휴마다, 연휴 날짜와 앞뒤 일주일의 지난 10년 기록에서 좋은 날의 비율이 그곳 1년 최고에 가까운 AI 추천지(2곳 이상 추천)를 추천한 AI가 많은 순서로 고릅니다. 지난 연휴는 목록에서 빠집니다.</p>
+<p><b>연차를 붙이면.</b> 같은 월력요항의 공휴일 {52 + len(yearplan.OFF_2027)}일과 토요일로 2027년의 쉬는 날을 모두 늘어놓고, 쉬는 날 덩어리 사이에 낀 평일을 연차로 이어 봅니다. 연차 {yearplan.MAX_LEAVE}일까지, 연차 하루에 {yearplan.DAYS_PER_LEAVE}일 넘게 쉬는 조합만 남기고, 날짜가 겹치는 조합 가운데 연차가 같거나 적은데 더 길게 쉬는 조합이 있으면 뺍니다. 그렇게 남은 {len(yearplan.BRIDGES)}가지마다 연차 낼 날과, 그 기간과 앞뒤 일주일의 10년 기록에서 제철인 곳을 같은 기준으로 적습니다. 연차 낼 날이 지난 조합은 빠집니다. 규칙은 <a href="{REPO}/blob/main/scripts/yearplan.py" rel="noopener">scripts/yearplan.py</a>의 bridges 에 있습니다.</p>
+<h2>AI가 ‘언제’를 말했는지 세는 법</h2>
+<p>첫 화면 머리기사 아래의 “이번 주 답 몇 문장 중 몇 월을 말한 문장 몇 개”는 <a href="said.html">근거 쪽</a>에 문장을 모두 옮겨 놓고 셉니다. 세는 문장은 AI 2곳 이상이 추천하고 10년 기록이 있는 국내 야외 여행지를 소개한 문장이고, 이름만 적은 답은 뺍니다. 숫자와 ‘월’이 함께 있으면 몇 월을 말한 문장, 중순·몇째 주·며칠이 있으면 날짜까지 말한 문장, 계절이나 단풍·벚꽃·눈꽃 같은 볼거리의 철이 있으면 철을 말한 문장으로 셉니다. 근거 쪽에는 AI마다 센 표, 문장마다 GenRank.com 원문 링크, 같은 곳의 10년 기록으로 찾은 제철 주말, 그리고 세지 않은 문장(국외, 실내, AI 1곳만 추천)까지 넓혔을 때 몇 월을 말한 문장이 어디에 있었는지를 함께 적습니다.</p>
 <h2>데이터</h2>
 <ul>
 <li><b>AI 추천</b>: <a href="{GR}" rel="noopener">GenRank.com</a> API. 장소 분야(산, 해변, 섬, 국립공원, 관광 명소, 유네스코 유산, 박물관·문화 명소)의 질문 목록과 질문별 AI 답 원문, 답에 나온 장소, 최근 4주 AI별 추천 횟수.
@@ -1343,10 +1496,11 @@ def about_page():
 <p>AI 답은 GenRank.com이 매주 측정하고, 이 사이트는 매일 오전 6시와 금요일 오후 5시(KST)에 GenRank.com 응답과 예보를 다시 읽어 새로 만듭니다. 판정 규칙과 10년 기록을 세는 규칙은 <a href="{REPO}/tree/main/tests" rel="noopener">테스트</a>로 고정해 두었습니다.</p>
 <h2>배포할 때마다 스스로 재는 것</h2>
 <ul>
-<li><b>휴대폰 360px 실측</b> (<a href="screens/mobile-check.json">mobile-check.json</a>): 10쪽을 열어 가로 넘침, 누르는 곳 24px, 글자 12px, 명암비 4.5:1, 첫 HTML의 달력이 스크립트가 그린 달력과 같은지 잽니다.</li>
-<li><b>핵심 흐름 20단계</b> (<a href="screens/flow-check.json">flow-check.json</a>): 붙여 넣기, 담기, 바꾸기, 캘린더 파일, 보낸 링크, 다시 온 사람의 화면(<a href="screens/return-visit.png">그림</a>), 구독 파일, 연휴를 실제 브라우저로 눌러 봅니다.</li>
+<li><b>휴대폰 360px 실측</b> (<a href="screens/mobile-check.json">mobile-check.json</a>): 11쪽을 열어 가로 넘침, 누르는 곳 24px, 글자 12px, 명암비 4.5:1, 첫 HTML의 달력이 스크립트가 그린 달력과 같은지 잽니다. 같은 첫 화면을 1280px 폭으로도 열어 휴대폰에서 달라지는 배치(글자 크기, 단 수, 줄 수)를 나란히 적습니다.</li>
+<li><b>디자인 전수 검사</b> (같은 파일의 design_summary): 11쪽에서 보이는 요소 전부의 계산된 스타일을 읽어 그라데이션, 그림자, 흐림 효과, 모서리를 둥글린 상자, 한쪽에만 두른 색 띠, 이모지가 몇 개인지 세고, 실제로 쓰인 글꼴과 글자 색, 바탕색을 모두 적습니다.</li>
+<li><b>핵심 흐름 22단계</b> (<a href="screens/flow-check.json">flow-check.json</a>): 붙여 넣기, 담기, 바꾸기, 캘린더 파일, 보낸 링크, 다시 온 사람의 화면(<a href="screens/return-visit.png">그림</a>), 구독 파일, 연휴, 연차를 붙인 연휴, 근거 쪽을 실제 브라우저로 눌러 봅니다.</li>
 <li><b>상태 안내</b>: 같은 검사가 빈 결과, 느린 응답, 요청 실패를 일부러 일으켜 화면에 뜬 문구를 적고 화면을 남깁니다. <a href="screens/state-empty.png">조건에 맞는 곳이 없을 때</a>, <a href="screens/state-slow.png">지도를 받는 동안</a>, <a href="screens/state-error.png">지도를 받지 못했을 때</a>.</li>
-<li><b>모든 주소</b> (<a href="screens/url-check.json">url-check.json</a>): sitemap.xml의 주소를 하나씩 요청해 200으로 열리는지, 쪽마다 제목·설명·출처 줄이 있는지 종류별(장소, 질문, 달, 테마)로 셉니다.</li>
+<li><b>모든 주소</b> (<a href="screens/url-check.json">url-check.json</a>): sitemap.xml의 주소를 하나씩 요청해 200으로 열리는지, 쪽마다 제목·설명·공유 그림·출처 줄이 있는지 종류별(장소, 질문, 달, 테마, 근거)로 세고, 종류마다 실제 주소 하나와 그 쪽의 제목·설명·공유 그림 주소를 적습니다. 제목·설명·공유 그림이 쪽마다 다른지(서로 다른 값의 수)와 공유 그림 파일이 200으로 열리는지도 셉니다.</li>
 </ul>
 <h2>AI 사용 내역</h2>
 <p>코드, 화면 문구, 디자인은 Anthropic의 Claude(Claude Code)로 작성했습니다. 기획 방향 결정과 공개·제출은 제작자가 했습니다. 사이트에 보이는 AI 추천은 GenRank.com이 각 AI 서비스에 질문해 모은 결과이며, 이 사이트가 AI에게 새로 묻지 않습니다. 글꼴은 Pretendard(SIL OFL), 공유 그림은 Noto Sans CJK(SIL OFL)를 씁니다.</p>
@@ -1354,7 +1508,7 @@ def about_page():
 <p>예보는 지점 하나(장소 좌표)의 값이라 산 정상과 입구 날씨가 다를 수 있습니다. 이름이 같은 다른 장소가 검색되면 위치가 틀릴 수 있어, 장소 페이지마다 위치 출처(Wikidata) 링크를 붙였습니다.</p>
 <p>지난 10년 기록은 그 장소가 아니라 가까운 관측소(대부분 도시와 해안)의 값입니다. 높은 산은 관측소보다 비와 눈이 잦아 실제 좋은 날은 적을 수 있고, 단풍·벚꽃 같은 볼거리의 때는 따로 세지 않습니다. 관측 기록의 하루는 한국 시간 오전 9시부터 다음 날 9시까지라 하루 안의 소나기 시각은 알 수 없습니다. 과거의 비율이지 그 주말의 예보가 아니어서, 달력에 넣은 일정은 전날 저녁 알림에서 실제 예보를 한 번 더 확인하도록 만들었습니다.</p>
 </section>"""
-    return page_of("about", "데이터 출처(GenRank.com, Open-Meteo, NOAA 10년 관측 기록, Wikidata), 제철 주말과 10년 기록표를 세는 규칙, 매주 바뀌는 것, 2027년 연휴, 스스로 재는 검사, AI 사용 내역.", body)
+    return page_of("about", "데이터 출처(GenRank.com, Open-Meteo, NOAA 10년 관측 기록, Wikidata), 제철 주말과 10년 기록표를 세는 규칙, 매주 바뀌는 것, 2027년 연휴와 연차, AI 답 문장을 세는 법, 스스로 재는 검사, AI 사용 내역.", body)
 
 
 # ------------------------------------------------------------------ 빌드
@@ -1386,7 +1540,10 @@ def build(today: date | None = None):
     (SITE / "index.html").write_text(index_page(places, sat, sun), "utf-8")
     (SITE / "weekend.html").write_text(weekend_page(places, sat, sun), "utf-8")
     (SITE / "about.html").write_text(about_page(), "utf-8")
-    urls = ["", "weekend.html", "about.html"]
+    (said_n, said_season, said_month, said_places), said_html = said_page(places)
+    (SITE / "said.html").write_text(said_html, "utf-8")
+    og.render(SITE / "og/said.png", f"AI가 여행지를 소개한 문장 {said_n}개", f"몇 월을 말한 문장 {said_month}개 · 철을 말한 문장 {said_season}개 · 문장 전부와 10년 기록의 제철 주말", [])
+    urls = ["", "weekend.html", "about.html", "said.html"]
     good, avoid, *_ = pick(places, ORIGINS["서울"], "sat", "all", "day")
     og.render(SITE / "og/weekend.png", "이번 주말에 떠난다면", f"{ko_day(sat)}–{ko_day(sun)} 예보로 다시 본 AI 추천지",
               [(p["name"], p["w"]["sat"]["label"], p["w"]["sat"]["verdict"]) for p, _ in (good[:2] + avoid[:2])])
