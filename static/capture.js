@@ -711,6 +711,10 @@
     var f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
     if (f) read(f);
   });
+  // PC(넓은 화면에 마우스)에서는 칸의 안내 글을 끌어다 놓기와 Ctrl+V로 바꾼다. 휴대폰은 첫 HTML의 글 그대로
+  if (window.matchMedia && window.matchMedia("(min-width:601px) and (pointer:fine)").matches) {
+    box.placeholder = "AI 답 캡처를 여기에 끌어다 놓거나 Ctrl+V로 붙이세요. 글로 붙여 넣어도 됩니다. 예: 가을엔 내장산 단풍길…";
+  }
   // 글로 쓰면 '제철 주말 찾기' 단추가 나온다 (붙여 넣으면 단추 없이 바로 찾는다)
   // 글로 붙여 넣는 사람에게만 '제철 주말 찾기' 단추를 보인다 (한 번 보이면 칸을 비워도 남아, 빈 칸으로 누르면 안내가 나온다)
   if (textBtn) box.addEventListener("input", function () { if (box.value.trim()) textBtn.hidden = false; });
