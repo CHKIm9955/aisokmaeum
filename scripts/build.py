@@ -1026,6 +1026,7 @@ def index_page(places, sat, sun):
 <h3 class="annoh" id="h-anno">받은 답 그대로, 여행지 이름 뒤에 제철 주말을 끼워 넣었습니다</h3>
 <blockquote id="ans-text" tabindex="0" aria-labelledby="h-anno"></blockquote>
 <p class="annos" id="ans-sum"></p>
+<p class="annos" id="ans-ai"></p>
 <p class="pact" aria-live="polite"><button type="button" class="btn" id="ans-copy">날짜 붙인 답 복사</button><button type="button" class="btn ghost" id="ans-ask">AI에게 되물을 문장 복사</button></p>
 </div>
 <ol class="found" id="ans-list"></ol>

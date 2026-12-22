@@ -109,6 +109,16 @@ const out = process.argv[3] || 'site/screens';
       need(same || parts.reduce((n, m) => n + +m[2], 0) === dated, '한 줄 요약의 곳 수가 다름: ' + sum);
       need(same || new Set(r.rows.filter(x => x[1]).map(x => x[1])).size === parts.length, '한 줄 요약의 주말 수가 다름: ' + sum);
     }
+    // 찾은 곳마다 이름 옆에 AI 추천 수가 GenRank.com 링크로 붙고, 둘째 줄이 그 수를 센 것과 맞는다
+    const ai = await pg.evaluate(() => ({ line: document.querySelector('#ans-ai').textContent,
+      badges: [...document.querySelectorAll('#ans-list li')].map(li => { const b = li.querySelector('.ct .src'); return b ? [b.textContent, b.href] : null; }) }));
+    need(ai.badges.every(b => b && /^AI \d+\/\d+$/.test(b[0]) && b[1].startsWith('https://www.genrank.com/ko-kr/e/')), '찾은 곳에 GenRank.com 링크가 없음');
+    if (ai.badges.length >= 2 && ai.badges.length < 15) {
+      const full = ai.badges.filter(b => { const m = b[0].match(/(\d+)\/(\d+)/); return m[1] === m[2]; }).length;
+      const m = ai.line.match(/모두 추천한 곳은 (\d+)곳/);
+      need(m ? +m[1] === full : full === 0 && /모두 추천한 곳은 없/.test(ai.line), 'AI 추천 수 한 줄이 목록과 다름: ' + ai.line);
+      need(ai.line.startsWith('이 ' + ai.badges.length + '곳 가운데') && /GenRank\.com \d+\/\d+ 주 측정/.test(ai.line), 'AI 추천 수 한 줄의 꼴이 다름: ' + ai.line);
+    }
     // 복사: 클립보드로 넘기는 글을 받아 본다
     await pg.evaluate(() => { window.__copied = []; navigator.clipboard.writeText = t => { window.__copied.push(t); return Promise.resolve(); }; });
     await pg.click('#ans-copy');

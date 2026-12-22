@@ -474,7 +474,7 @@ h2{word-break:keep-all}
 .when-sec .rec2{margin-top:12px}
 /* 이름 옆 AI 추천 수(GenRank.com 장소 쪽으로 가는 링크), 머리기사 아래 분야 링크 */
 .pn{min-width:0}
-.pn .src,.srcs a,.chg .src,.hp .src,.lvt .src{display:inline-block;padding:5px 2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pn .src,.ct .src,.srcs a,.chg .src,.hp .src,.lvt .src{display:inline-block;padding:5px 2px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .srcs{margin:8px 0 0;font-size:.82rem;color:var(--muted);max-width:40em}
 .exsrc{margin-top:-4px}
 .exsrc .src{font-size:inherit}

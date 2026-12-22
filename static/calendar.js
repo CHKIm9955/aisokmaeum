@@ -367,11 +367,18 @@
     var snow = !!(winterAsk && p.YS && p.stop >= 15), arr = snow ? p.YS : p.Y;
     return { snow: snow, arr: arr, i: bestIn(arr, arr.map(function (_, k) { return k; })) };
   }
+  // 찾은 곳 이름 옆의 AI 추천 수. 누르면 GenRank.com 의 그 장소 쪽으로 간다 (build.py 의 src_badge 와 같은 꼴)
+  function aiBadge(p) {
+    var s = el("a", "src", "AI " + p.a + "/" + D.total);
+    s.href = "https://www.genrank.com/ko-kr/e/" + encodeURIComponent(p.s); s.rel = "noopener"; s.title = "GenRank.com " + D.weekShort;
+    return s;
+  }
   function foundEl(p, winterAsk) {
     var li = el("li", "fd"), cb = el("div", "cb"), ct = el("p", "ct"), a = el("a", "pname", p.n);
     li.appendChild(thumbEl(p));
     a.href = p.u;
     ct.appendChild(a);
+    ct.appendChild(aiBadge(p));
     cb.appendChild(ct);
     // 떠나기 전 확인: 이번 토요일에 간다면 (실제 예보). 제철 주말 아래에 한 줄로 붙인다
     var w = p.w.sat, nowLine = null;
@@ -423,7 +430,7 @@
   }
   // 날짜를 끼워 넣은 답: 붙여 넣은 글을 한 글자도 바꾸지 않고, 여행지 이름 바로 뒤에 (제철 10/23–24)를 끼운다.
   // 그대로 복사해 같이 갈 사람에게 보내거나, 날짜를 들고 AI에게 되물을 문장으로 복사한다. 아래 목록과 같은 규칙(bestOf)의 날짜다.
-  var anno = $("#ans-anno"), annoText = $("#ans-text"), annoSum = $("#ans-sum"), copyBtn = $("#ans-copy"), askBtn = $("#ans-ask"), annoPlain = "", askPlain = "";
+  var anno = $("#ans-anno"), annoText = $("#ans-text"), annoSum = $("#ans-sum"), annoAi = $("#ans-ai"), copyBtn = $("#ans-copy"), askBtn = $("#ans-ask"), annoPlain = "", askPlain = "";
   function tagOf(p, winterAsk) {
     if (!p.Y) return { t: "실내, 궂은 주말에" };
     var best = bestOf(p, winterAsk), d = W.wk(SATS[best.i]);
@@ -438,6 +445,16 @@
     var gs = keys.map(function (k) { return by[k]; }).sort(function (a, b) { return a.i - b.i; });
     return "AI가 한 답에 묶어 준 " + tags.length + "곳의 제철은 주말 " + gs.length + "번으로 갈립니다: " +
       gs.slice(0, 8).map(function (g) { return g.d + " " + g.n + "곳"; }).join(", ") + (gs.length > 8 ? " …" : "") + ".";
+  }
+  // 이 답만의 사실 둘째 줄: 이 답의 곳들을 다른 AI도 추천했는지 (GenRank.com 의 AI별 추천 수로 센다)
+  function agree(ps) {
+    if (ps.length < 2) return "";
+    var all = ps.filter(function (p) { return p.a >= D.total; }).length;
+    var solo = ps.filter(function (p) { return p.a === 1; });
+    var one = solo.length ? "AI 한 곳만 추천한 곳은 " + solo.length + "곳(" + solo.slice(0, 2).map(function (p) { return p.n; }).join(", ") +
+      (solo.length > 2 ? " 외" : "") + ")입니다" : "";
+    return "이 " + ps.length + "곳 가운데 AI " + D.total + "곳이 모두 추천한 곳은 " +
+      (all ? all + "곳" + (one ? ", " + one : "입니다") : one ? "없고, " + one : "없습니다") + " (GenRank.com " + D.weekShort + ").";
   }
   function annotate(text, hits, winterAsk) {
     var cps = Array.from(text), pos = 0, plain = "", asks = [], tags = [];
@@ -455,6 +472,8 @@
     annoText.appendChild(document.createTextNode(rest));
     annoSum.textContent = spread(tags);
     annoSum.hidden = !annoSum.textContent;
+    annoAi.textContent = agree(hits.map(function (h) { return h.p; }));
+    annoAi.hidden = !annoAi.textContent;
     annoPlain = (plain + rest).trim() + "\n\n제철 = 지난 10년 날씨 기록에서 좋은 날이 가장 많았던 주말 · " + location.origin + location.pathname;
     askPlain = asks.length ? "네가 추천한 곳마다 지난 10년 날씨 기록에서 좋은 날이 가장 많았던 주말(제철 주말)을 찾아 봤어.\n" + asks.join(", ") +
       ".\n이 날짜에 맞춰 어디부터 갈지 순서를 정하고, 한 곳마다 1박 2일 일정을 짜 줘." : "";

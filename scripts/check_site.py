@@ -77,7 +77,7 @@ def main() -> int:
                 errors.append("index.html: 붙여 넣기 칸과 '제철 주말 찾기' 단추가 머리기사 아래에 없음")
             elif any(0 <= at[k] < at["box"] for k in ("rec", "since")):
                 errors.append("index.html: 붙여 넣기 칸이 10년 기록표나 '지난 판과 달라진 것'보다 아래에 있음")
-            if not all(k in html for k in ('id="ans-text"', 'id="ans-copy"', 'id="ans-ask"')):
+            if not all(k in html for k in ('id="ans-text"', 'id="ans-copy"', 'id="ans-ask"', 'id="ans-ai"')):
                 errors.append("index.html: 날짜를 끼워 넣은 답을 보여 줄 자리나 복사 단추가 없음")
             demo = re.search(r'id="ex-out">(.*?)</p>', html, re.S)
             if demo and len(re.findall(r"<b>\d{1,2}/\d{1,2}–", demo.group(1))) < 2:
