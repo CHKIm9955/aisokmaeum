@@ -1,6 +1,6 @@
 {
   "site": "https://chkim9955.github.io/aisokmaeum/",
-  "checked_at": "2026-12-22T13:02:09.257Z",
+  "checked_at": "2026-12-22T13:31:55.636Z",
   "sitemap_urls": 1836,
   "ok_200_with_title_description_og_image_source": 1836,
   "distinct": {
@@ -71,10 +71,10 @@
       "urls": 30,
       "ok_200": 30,
       "example": {
-        "url": "https://chkim9955.github.io/aisokmaeum/q/beaches-world-ko.html",
-        "title": "“세계 최고의 해변은 어디인가?” AI 답 속 여행지의 제철 주말 | AI 추천 여행지, 제철 주말은 따로 있습니다",
-        "description": "“세계 최고의 해변은 어디인가?” 이번 주 AI들이 이 질문에 답하며 부른 22곳입니다. 1곳에는 지난 10년 날씨 기록으로 찾은 제철 주말을 붙였고, 이번 주말에 간다면 0곳은 예보가 나쁩니다.",
-        "og_image": "https://chkim9955.github.io/aisokmaeum/og/q/beaches-world-ko.png"
+        "url": "https://chkim9955.github.io/aisokmaeum/q/islands-visit-ko.html",
+        "title": "“여행하기 가장 좋은 섬은 어디인가?” AI 답 속 여행지의 제철 주말 | AI 추천 여행지, 제철 주말은 따로 있습니다",
+        "description": "“여행하기 가장 좋은 섬은 어디인가?” 이번 주 AI들이 이 질문에 답하며 부른 32곳입니다. 10곳에는 지난 10년 날씨 기록으로 찾은 제철 주말을 붙였고, 이번 주말에 간다면 4곳은 예보가 나쁩니다.",
+        "og_image": "https://chkim9955.github.io/aisokmaeum/og/q/islands-visit-ko.png"
       }
     },
     "테마": {

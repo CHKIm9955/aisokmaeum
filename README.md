@@ -1,6 +1,6 @@
 # AI 추천 여행지, 제철 주말은 따로 있습니다
 
-**https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/j1nwum14wV8
+**https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/ZCNWScq_ClQ
 
 AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**인지는 말해 주지 않습니다. [GenRank.com](https://www.genrank.com/ko-kr)이 AI 6곳에 물어 모은 이번 주 답에서 국내 야외 여행지를 소개한 205문장 가운데 몇 월에 가라는 문장은 0개입니다([문장 전부](https://chkim9955.github.io/aisokmaeum/said.html)).
 받은 AI 답을 붙여 넣으면 여행지 466곳마다 지난 10년의 실제 날씨(기상관측소 48곳, 2015~2024년)에서 좋은 날이 가장 많았던 **제철 주말**이 날짜로 붙고, 2027년 연차 낼 날을 정해 줍니다. 이번 주말 예보가 아니라 1년 52번의 주말에서 고릅니다. AI 6곳이 모두 추천한 야외 31곳은 이맘때 좋은 날이 평균 2%, 제철 주말에는 82%입니다.
@@ -208,8 +208,8 @@ PAGES = {
 | 쪽 종류 | 쪽 수 | 실제로 연 주소 | 그 쪽의 공유 그림 (`og:image`) |
 |---|---|---|---|
 | 장소 | 1,783 | [`/p/제주.html`](https://chkim9955.github.io/aisokmaeum/p/%EC%A0%9C%EC%A3%BC.html) | [`/og/p/제주.png`](https://chkim9955.github.io/aisokmaeum/og/p/%EC%A0%9C%EC%A3%BC.png) |
-| 질문 | 30 | [`/q/beaches-world-ko.html`](https://chkim9955.github.io/aisokmaeum/q/beaches-world-ko.html) | [`/og/q/beaches-world-ko.png`](https://chkim9955.github.io/aisokmaeum/og/q/beaches-world-ko.png) |
-| 달 | 12 | [`/m/2.html`](https://chkim9955.github.io/aisokmaeum/m/2.html) | [`/og/m/2.png`](https://chkim9955.github.io/aisokmaeum/og/m/2.png) |
+| 질문 | 30 | [`/q/islands-visit-ko.html`](https://chkim9955.github.io/aisokmaeum/q/islands-visit-ko.html) | [`/og/q/islands-visit-ko.png`](https://chkim9955.github.io/aisokmaeum/og/q/islands-visit-ko.png) |
+| 달 | 12 | [`/m/1.html`](https://chkim9955.github.io/aisokmaeum/m/1.html) | [`/og/m/1.png`](https://chkim9955.github.io/aisokmaeum/og/m/1.png) |
 | 테마 | 7 | [`/t/park.html`](https://chkim9955.github.io/aisokmaeum/t/park.html) | [`/og/t/park.png`](https://chkim9955.github.io/aisokmaeum/og/t/park.png) |
 | 근거 | 1 | [`/said.html`](https://chkim9955.github.io/aisokmaeum/said.html) | [`/og/said.png`](https://chkim9955.github.io/aisokmaeum/og/said.png) |
 

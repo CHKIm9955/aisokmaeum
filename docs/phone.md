@@ -1,6 +1,6 @@
 # 휴대폰 화면 배치도 (360×740 실측)
 
-실제 배포 사이트를 휴대폰 크기(360×740, Chromium)로 열어 `demo/mobile_check.js`가 잰 값을 옮긴 글입니다. 잰 때는 2026-12-22 22:00 KST이고, 이 파일은 `scripts/phone_doc.py`가 [mobile-check.json](screens/mobile-check.json)에서 만들었습니다. 같은 화면의 그림은 [mobile-home.png](screens/mobile-home.png)(390×844), 붙여 넣은 뒤는 [mobile-paste.png](screens/mobile-paste.png)입니다.
+실제 배포 사이트를 휴대폰 크기(360×740, Chromium)로 열어 `demo/mobile_check.js`가 잰 값을 옮긴 글입니다. 잰 때는 2026-12-22 22:30 KST이고, 이 파일은 `scripts/phone_doc.py`가 [mobile-check.json](screens/mobile-check.json)에서 만들었습니다. 같은 화면의 그림은 [mobile-home.png](screens/mobile-home.png)(390×844), 붙여 넣은 뒤는 [mobile-paste.png](screens/mobile-paste.png)입니다.
 
 ## 첫 화면: 스크롤하기 전에 보이는 것
 
@@ -33,7 +33,7 @@ AI 답을 붙여 넣는 칸과 '제철 주말 찾기' 단추는 스크롤 없이
 | 머리기사 | AI 6곳이 모두 추천한 31곳, 이맘때 좋은 날은 2%, 제철 주말엔 82% | 166px | 87px | 18px | 20px · 320px | Noto Serif KR 700 22.7px | `#1c1b18` | 통째로 |
 | 머리기사 아래 설명 | AI는 어디만 말하고 언제는 말하지 않습니다(이번 주 답 205문장 중 몇 월을 말한 문장 0개). 제철 주말은 지난 10년 … | 261px | 71px | 8px | 20px · 320px | Pretendard Variable 400 14.9px | `#3b3a35` | 통째로 |
 | 붙여 넣기 칸의 이름표 | AI에게 받은 추천을 붙여 넣으면, 제철 주말을 붙여 드립니다 | 359px | 50px | 27px | 20px · 320px | Noto Serif KR 700 18.4px | `#1c1b18` | 통째로 |
-| AI 답 붙여 넣기 칸 | (빈 칸) 예: 가을에는 내장산 단풍길, 아이와 함께라면 경포해변을 추천합니다… | 417px | 70px | 8px | 20px · 320px | Pretendard Variable 400 16px | `#1c1b18` | 통째로 |
+| AI 답 붙여 넣기 칸 | (빈 칸) 예: 가을에는 내장산 단풍길, 아이와 함께라면 해운대를 추천합니다… | 417px | 70px | 8px | 20px · 320px | Pretendard Variable 400 16px | `#1c1b18` | 통째로 |
 | '제철 주말 찾기' 단추 | 제철 주말 찾기 | 497px | 44px | 10px | 20px · 133px | Pretendard Variable 600 14.7px | `#f4f1e8` | 통째로 |
 | 예시 답에 붙는 날짜 | 예: 네이버 AI탭의 답 겨울철 눈꽃과 능선 산행: 태백산, 소백산, 오대산에 붙는 날짜 태백산 눈꽃 12/18–19 · 소백… | 548px | 90px | 7px | 20px · 320px | Pretendard Variable 400 14.1px | `#6a665c` | 통째로 |
 | 10년 기록표 두 장 | 이맘때 12/26–27 무렵 150일 중 5일 12/19 12/26–27 1/3 제철 주말 10/23–24 무렵 149일 중 … | 1008px | 151px | 370px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
