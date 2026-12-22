@@ -1,6 +1,6 @@
 {
   "site": "http://localhost:8000/",
-  "checked_at": "2026-12-22T21:53:36.848Z",
+  "checked_at": "2026-12-22T22:40:21.746Z",
   "sitemap_urls": 1836,
   "ok_200_with_title_description_og_image_source": 1836,
   "distinct": {
@@ -63,7 +63,7 @@
       "example": {
         "url": "https://chkim9955.github.io/aisokmaeum/p/제주.html",
         "title": "제주 가기 좋은 시기: 10년 기록으로 찾은 제철 주말 | AI 추천 여행지, 제철 주말은 따로 있습니다",
-        "description": "제주: AI 6곳 중 6곳이 추천. 제철 주말은 10/16–17 (지난 10년 섬 여행하기 좋은 날 76%). 이번 주말 예보 토 이슬비 / 일 이슬비. AI 답 원문과 8일 예보.",
+        "description": "제주: AI 6곳 중 6곳이 추천. 제철 주말은 10/16–17 (지난 10년 섬 여행하기 좋은 날 76%). 이번 주말 예보 토 이슬비 / 일 비. AI 답 원문과 8일 예보.",
         "og_image": "https://chkim9955.github.io/aisokmaeum/og/p/제주.png"
       }
     },
