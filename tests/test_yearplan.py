@@ -395,6 +395,24 @@ class WhenSentenceTest(unittest.TestCase):
         self.assertEqual(build.left_out({"name": "설악산", "korea": True, "ai_count": 3, "o": o}, {"text": "설악산 국립공원"}), "이름만 적은 답")
         self.assertIsNone(build.left_out({"name": "설악산", "korea": True, "ai_count": 3, "o": o}, q))
 
+    def test_a_line_that_only_lists_place_names_is_not_a_sentence(self):
+        """"경복궁, N서울타워, 국립중앙박물관"처럼 이름만 늘어놓은 답은 소개한 문장으로 세지 않는다."""
+        import build
+        o = {"pct": [80]}
+        old = build.NAMES[:]
+        build.NAMES[:] = sorted(["경복궁", "n서울타워", "국립중앙박물관", "설악산", "공룡능선", "대청봉", "강원도"], key=lambda n: (-len(n), n))
+        try:
+            tower = {"name": "N서울타워", "korea": True, "ai_count": 6, "o": o}
+            self.assertEqual(build.beyond_names("경복궁, N서울타워, 국립중앙박물관"), 0)
+            self.assertEqual(build.left_out(tower, {"text": "경복궁, N서울타워, 국립중앙박물관"}), "이름만 적은 답")
+            self.assertEqual(build.left_out({"name": "대청봉", "korea": True, "ai_count": 2, "o": o}, {"text": "강원도 설악산 (공룡능선 & 대청봉)"}), "이름만 적은 답")
+            said = {"text": "N서울타워: 남산에서 시내 전경을 내려다보기 좋은 야경·전망 명소입니다."}
+            self.assertIsNone(build.left_out(tower, said))
+            tower["quotes"] = [{"text": "경복궁, N서울타워, 국립중앙박물관"}, said]
+            self.assertEqual([r[1]["text"] for r in build.said_rows([tower])], [said["text"]])
+        finally:
+            build.NAMES[:] = old
+
     def test_marks_the_words_that_say_when(self):
         import build
         self.assertEqual(build.mark_when("가을 단풍 <명소>"), "<mark>가을</mark> <mark>단풍</mark> &lt;명소&gt;")

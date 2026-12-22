@@ -202,6 +202,24 @@ def beyond_name(text, name):
     return len(re.sub(r"[\W_]", "", text)) - len(re.sub(r"[\W_]", "", name))
 
 
+NAMES: list = []   # 이번 주 답에 나온 모든 곳의 이름 (기호·띄어쓰기를 빼고 소문자로, 긴 것부터). prepare() 가 채운다
+
+
+def beyond_names(text):
+    """인용문에서 아는 장소 이름을 모두 지우고 남는 글자 수 (기호·띄어쓰기 빼고).
+    "경복궁, N서울타워, 국립중앙박물관"처럼 이름만 늘어놓은 답은 0 이 된다."""
+    s = re.sub(r"[\W_]", "", text).lower()
+    for n in NAMES:
+        if n in s:
+            s = s.replace(n, "")
+    return len(s)
+
+
+def names_only(text, name):
+    """소개하는 말 없이 이름만 적은 답인가: 그 장소 이름 말고 8자 이하이거나, 아는 장소 이름을 모두 지우면 3자 이하."""
+    return beyond_name(text, name) <= 8 or beyond_names(text) <= 3
+
+
 def lead_quote(p):
     """목록 줄에 보여 줄 AI 답 한 문장. 답이 "거제도"처럼 이름뿐이면 보여 주지 않는다."""
     q = p["quotes"][0] if p.get("quotes") else None
@@ -212,6 +230,8 @@ def prepare(raw, today):
     sat, sun = weekend(today)
     meta = {**raw["meta"], "models": [ko_model(m) for m in raw["meta"].get("models", [])]}
     places = []
+    strip = lambda t: re.sub(r"[\W_]", "", t or "").lower()
+    NAMES[:] = sorted({n for p in raw["places"] for n in (strip(p.get("name")), strip(p.get("slug"))) if len(n) >= 2}, key=lambda n: (-len(n), n))
     for p in raw["places"]:
         fix_indoor(p)
         days = {d["date"]: d for d in p.get("days", [])}
@@ -221,7 +241,7 @@ def prepare(raw, today):
         rec["questions"] = [{**q, "models": [ko_model(m) for m in q["models"]]} for q in p.get("questions", [])]
         rec["quotes"] = [{**q, "model": ko_model(q["model"]), "text": re.sub(r"\s*\[강조 표시 (?:시작|끝)\]\s*", " ", q.get("text") or "").strip()}
                          for q in p.get("quotes") or []]
-        rec["quotes"].sort(key=lambda q: beyond_name(q["text"], p["name"]) <= 8)  # 이름만 나열한 답은 뒤로
+        rec["quotes"].sort(key=lambda q: names_only(q["text"], p["name"]))  # 이름만 나열한 답은 뒤로
         rec["w"] = {}
         indoor = "indoor" in p["themes"]
         for key, d in (("sat", sat), ("sun", sun)):
@@ -1091,12 +1111,12 @@ SAID_MIN = 50   # 문장이 이보다 적으면 비율을 말하지 않는다
 
 
 def said_rows(ks):
-    """'언제'를 말했는지 세는 문장: AI 2곳 이상이 추천하고 10년 기록이 있는 국내 야외 장소를 소개한 문장(이름만 적은 답은 뺌).
+    """'언제'를 말했는지 세는 문장: AI 2곳 이상이 추천하고 10년 기록이 있는 국내 야외 장소를 소개한 문장(장소 이름만 적거나 늘어놓은 답은 뺌, names_only).
     [(장소, 인용, 계절·볼거리의 철을 말했나, 몇 월을 말했나, 날짜나 몇째 주까지 말했나)]. 첫 화면의 문장(year_fact)과 said.html 이 함께 쓴다.
     한 문장이 두 곳을 함께 소개하면 곳마다 한 번씩 센다."""
     multi = [p for p in ks if p["ai_count"] >= 2 and p.get("o")]
     return [(p, q, bool(TIME_WORD.search(q["text"])), bool(MONTH_WORD.search(q["text"])), bool(DATE_WORD.search(q["text"])))
-            for p in multi for q in p.get("quotes") or [] if beyond_name(q["text"], p["name"]) > 8]
+            for p in multi for q in p.get("quotes") or [] if not names_only(q["text"], p["name"])]
 
 
 def left_out(p, q):
@@ -1107,7 +1127,7 @@ def left_out(p, q):
         return "실내이거나 날씨 기록을 붙이지 않는 곳"
     if p["ai_count"] < 2:
         return "AI 1곳만 추천한 곳"
-    if beyond_name(q["text"], p["name"]) <= 8:
+    if names_only(q["text"], p["name"]):
         return "이름만 적은 답"
     return None
 
@@ -1126,6 +1146,8 @@ def said_page(places):
     total = len(META.get("models", [])) or 6
     week = e(str(META.get("week") or ""))
     rows = said_rows(ks_all(places))
+    # 같은 장소들의 답 가운데 이름만 적거나 늘어놓아 세지 않은 줄 수 (규칙 설명에 함께 적는다)
+    n_bare = sum(1 for p in ks_all(places) if p["ai_count"] >= 2 and p.get("o") for q in p.get("quotes") or [] if names_only(q["text"], p["name"]))
     n_season, n_month, n_dated = (sum(1 for r in rows if r[k]) for k in (2, 3, 4))
     uniq = len({q["text"] for _, q, *_ in rows})
     by_place = {}
@@ -1192,7 +1214,7 @@ def said_page(places):
 <div class="tw"><table class="tally"><caption class="sr">AI마다 문장 수와 언제를 말한 문장 수</caption>
 <thead><tr><th scope="col">AI</th><th scope="col">소개한 문장</th><th scope="col">철을 말함</th><th scope="col">몇 월을 말함</th><th scope="col">날짜까지</th></tr></thead>
 <tbody>{tally}</tbody></table></div>
-<p class="hint">세는 규칙: 문장에 “10월”처럼 숫자와 ‘월’이 있으면 몇 월을 말한 것으로, “10월 중순”, “둘째 주”, “10월 9일”이 있으면 날짜까지 말한 것으로 셉니다. 철을 말한 문장은 봄·여름·가을·겨울·사계절이나 단풍·벚꽃·철쭉·진달래·유채·수국·억새·눈꽃·설경·상고대·피서 같은 낱말이 있는 문장입니다. 한 문장이 두 곳을 함께 소개하면 곳마다 한 번씩 세어, 서로 다른 문장은 {uniq}개입니다. 이름만 적은 답은 세지 않았습니다. 규칙은 <a href="{REPO}/blob/main/scripts/build.py" rel="noopener">scripts/build.py</a>의 said_rows 에 있습니다.</p>
+<p class="hint">세는 규칙: 문장에 “10월”처럼 숫자와 ‘월’이 있으면 몇 월을 말한 것으로, “10월 중순”, “둘째 주”, “10월 9일”이 있으면 날짜까지 말한 것으로 셉니다. 철을 말한 문장은 봄·여름·가을·겨울·사계절이나 단풍·벚꽃·철쭉·진달래·유채·수국·억새·눈꽃·설경·상고대·피서 같은 낱말이 있는 문장입니다. 한 문장이 두 곳을 함께 소개하면 곳마다 한 번씩 세어, 서로 다른 문장은 {uniq}개입니다. 소개하는 말 없이 장소 이름만 적거나 늘어놓은 답{f" {n_bare}개" if n_bare else ""}은 세지 않았습니다(아는 장소 이름을 지우면 3자 이하인 줄). 규칙은 <a href="{REPO}/blob/main/scripts/build.py" rel="noopener">scripts/build.py</a>의 said_rows 에 있습니다.</p>
 </section>
 <section class="block" aria-labelledby="h-said">
 <h2 id="h-said">문장 {len(rows)}개 전부 <small>추천한 AI가 많은 곳부터 · 장소 이름을 누르면 10년 기록표</small></h2>
@@ -1471,7 +1493,7 @@ def about_page():
 <p>사흘 넘게 이어 쉬는 연휴 {len(yearplan.HOLIDAYS)}번의 날짜는 우주항공청이 2026년 6월에 발표한 <a href="{yearplan.HOLIDAY_SRC}" rel="noopener">「2027년 월력요항」</a>의 주5일 기준 연휴 그대로입니다. 연휴마다, 연휴 날짜와 앞뒤 일주일의 지난 10년 기록에서 좋은 날의 비율이 그곳 1년 최고에 가까운 AI 추천지(2곳 이상 추천)를 추천한 AI가 많은 순서로 고릅니다. 지난 연휴는 목록에서 빠집니다.</p>
 <p><b>연차를 붙이면.</b> 같은 월력요항의 공휴일 {52 + len(yearplan.OFF_2027)}일과 토요일로 2027년의 쉬는 날을 모두 늘어놓고, 쉬는 날 덩어리 사이에 낀 평일을 연차로 이어 봅니다. 연차 {yearplan.MAX_LEAVE}일까지, 연차 하루에 {yearplan.DAYS_PER_LEAVE}일 이상 쉬는 조합만 남기고, 날짜가 겹치는 조합 가운데 연차가 같거나 적은데 더 길게 쉬는 조합이 있으면 뺍니다. 그렇게 남은 {len(yearplan.BRIDGES)}가지마다 연차 낼 날과, 그 기간과 앞뒤 일주일의 10년 기록에서 제철인 곳을 같은 기준으로 적습니다. 연차 낼 날이 지난 조합은 빠집니다. 규칙은 <a href="{REPO}/blob/main/scripts/yearplan.py" rel="noopener">scripts/yearplan.py</a>의 bridges 에 있습니다.</p>
 <h2>AI가 ‘언제’를 말했는지 세는 법</h2>
-<p>첫 화면 머리기사 아래의 “이번 주 답 몇 문장 중 몇 월을 말한 문장 몇 개”는 <a href="said.html">근거 쪽</a>에 문장을 모두 옮겨 놓고 셉니다. 세는 문장은 AI 2곳 이상이 추천하고 10년 기록이 있는 국내 야외 여행지를 소개한 문장이고, 이름만 적은 답은 뺍니다. 숫자와 ‘월’이 함께 있으면 몇 월을 말한 문장, 중순·몇째 주·며칠이 있으면 날짜까지 말한 문장, 계절이나 단풍·벚꽃·눈꽃 같은 볼거리의 철이 있으면 철을 말한 문장으로 셉니다. 근거 쪽에는 AI마다 센 표, 문장마다 GenRank.com 원문 링크, 같은 곳의 10년 기록으로 찾은 제철 주말, 그리고 세지 않은 문장(국외, 실내, AI 1곳만 추천)까지 넓혔을 때 몇 월을 말한 문장이 어디에 있었는지를 함께 적습니다.</p>
+<p>첫 화면 머리기사 아래의 “이번 주 답 몇 문장 중 몇 월을 말한 문장 몇 개”는 <a href="said.html">근거 쪽</a>에 문장을 모두 옮겨 놓고 셉니다. 세는 문장은 AI 2곳 이상이 추천하고 10년 기록이 있는 국내 야외 여행지를 소개한 문장이고, 소개하는 말 없이 장소 이름만 적거나 늘어놓은 답은 뺍니다. 숫자와 ‘월’이 함께 있으면 몇 월을 말한 문장, 중순·몇째 주·며칠이 있으면 날짜까지 말한 문장, 계절이나 단풍·벚꽃·눈꽃 같은 볼거리의 철이 있으면 철을 말한 문장으로 셉니다. 근거 쪽에는 AI마다 센 표, 문장마다 GenRank.com 원문 링크, 같은 곳의 10년 기록으로 찾은 제철 주말, 그리고 세지 않은 문장(국외, 실내, AI 1곳만 추천)까지 넓혔을 때 몇 월을 말한 문장이 어디에 있었는지를 함께 적습니다.</p>
 <h2>데이터</h2>
 <ul>
 <li><b>AI 추천</b>: <a href="{GR}" rel="noopener">GenRank.com</a> API. 장소 분야(산, 해변, 섬, 국립공원, 관광 명소, 유네스코 유산, 박물관·문화 명소)의 질문 목록과 질문별 AI 답 원문, 답에 나온 장소, 최근 4주 AI별 추천 횟수.
