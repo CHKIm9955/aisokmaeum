@@ -22,8 +22,9 @@ jobs:
           node-version: "20"
       - name: 한글 글꼴, Playwright 설치
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-noto-cjk ffmpeg
+          # 패키지 목록 받기가 저장소 한 곳에서 멈추면(12/23 새벽에 두 번, 13분 넘게) 20초 뒤 그곳은 건너뛰고 있는 목록으로 계속한다
+          sudo timeout 180 apt-get update -qq -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=1 || echo "apt-get update 가 다 받지 못함: 있는 목록으로 계속"
+          sudo timeout 600 apt-get install -y -qq -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::Retries=2 fonts-noto-cjk ffmpeg
           npm i --no-save playwright@1
           npx playwright install --with-deps chromium
       # 미리 보기: 배포(deploy.yml)와 같은 순서로 이 브랜치의 사이트를 짓고 이 기계에서 연다
