@@ -1005,8 +1005,8 @@ def index_page(places, sat, sun):
         n_ai, n_mt, lo, hi = pf["snow"]
         facts.append(f'<div><dt><b class="dn">{lo if lo == hi else f"{lo}~{hi}"}%</b></dt><dd><a class="src" href="{GR}" rel="noopener">AI {n_ai}곳이 눈꽃 산행으로 추천한 산 {n_mt}곳 (GenRank.com {week_short()})</a>에서 '
                      f'눈꽃 볼 날이 가장 잦았던 주말의 비율. 눈 온 뒤 사흘 안의 맑고 추운 날을 지난 10년 관측 기록에서 셌습니다.</dd></div>')
-    if pf["diff"]:
-        dp, dq, dc = pf["diff"][0]
+    if pf["gap"] and pf["gap"][0][2]["pct"] - pf["gap"][0][2]["avg"] >= 30:
+        dp, dq, dc = pf["gap"][0]
         facts.append(f'<div><dt><b class="dn">{dc["avg"]}%</b> <span class="sr">대</span><span aria-hidden="true">→</span> <b class="up">{dc["pct"]}%</b></dt>'
                      f'<dd><a class="src" href="{e(gr_question(dq["question_slug"]))}" rel="noopener">{e(dq["model"])} 답에서 {e(dc["season"])} 여행지로 꼽힌 {e(dp["name"])} (GenRank.com {week_short()})</a>의 좋은 날, '
                      f'{e(dc["season"])} 주말 평균과 기록의 제철 주말 {yearplan.wk(dc["day"])}.</dd></div>')
@@ -1224,13 +1224,14 @@ def pen_checks(rows, sat):
             continue
         o = p["o"]
         s, e_ = redpen.name_span(q["text"], (p["name"], base_name(p["name"])))
-        out.append(redpen.check(q["text"], s, e_, o["pct"], (o.get("snow") or {}).get("pct"), sats))
+        out.append(redpen.check(q["text"], s, e_, o["pct"], (o.get("snow") or {}).get("pct"), sats, beach="beach" in (p.get("themes") or [])))
     return out
 
 
 def pen_facts(rows, checks):
     """빨간 펜 판정에서 뽑은 숫자: 맞춰 본 문장 수와 갈래, 눈꽃 볼 날의 범위, 말한 철과 기록이 가장 크게 어긋난 문장.
-    {"said": 철을 말한 문장, "t": 갈래별 수, "graded": 맞춰 본 문장, "snow": (AI 수, 산 수, 최저 %, 최고 %) 또는 None, "diff": [(장소, 인용, 판정)…] 차이 큰 순}"""
+    {"said": 철을 말한 문장, "t": 갈래별 수, "graded": 맞춰 본 문장, "snow": (AI 수, 산 수, 최저 %, 최고 %) 또는 None,
+     "diff": 다른 철인 문장 [(장소, 인용, 판정)…], "gap": 다른 철과 볼거리의 철을 함께, 말한 철의 주말 평균과 제철 주말의 차이가 큰 순}"""
     done = [(r, c) for r, c in zip(rows, checks) if c]
     t = redpen.tally(c for _, c in done)
     snow = [(r, c) for r, c in done if c["kind"] == "snow"]
@@ -1238,9 +1239,10 @@ def pen_facts(rows, checks):
     for r, c in snow:
         by_place[r[0]["slug"]] = c["pct"]
     diff = sorted(((r[0], r[1], c) for r, c in done if c["kind"] == "diff"), key=lambda x: x[2]["avg"] - x[2]["pct"])
+    gap = sorted(((r[0], r[1], c) for r, c in done if c["kind"] in ("diff", "sight")), key=lambda x: x[2]["avg"] - x[2]["pct"])
     return {"said": len(done), "t": t, "graded": len(done) - t["none"],
             "snow": (len({r[1]["model"] for r, _ in snow}), len(by_place), min(by_place.values()), max(by_place.values())) if by_place else None,
-            "diff": diff}
+            "diff": diff, "gap": gap}
 
 
 def left_out(p, q):
@@ -1278,8 +1280,10 @@ def pen_note(c):
     if c["kind"] == "same":
         return f'{c["season"]} 안에 제철 주말 {wk(c["day"])} · 좋은 날 {c["pct"]}%'
     if c["kind"] == "sight":
-        return f'{c["season"]}엔 {wk(c["in_day"])} · 좋은 날 {c["in_pct"]}% (날씨만 보면 {wk(c["day"])} {c["pct"]}%)'
-    return f'{c["season"]} 주말 평균 좋은 날 {c["avg"]}% · 기록의 제철은 {c["rec"]}, {wk(c["day"])} {c["pct"]}%'
+        return (f'{c["season"]} 주말 평균 좋은 날 {c["avg"]}%, 그중 가장 좋았던 {wk(c["in_day"])}이 {c["in_pct"]}% '
+                f'(한 해로는 {wk(c["day"])} {c["pct"]}%)')
+    return (f'{c["season"]} 주말 평균 좋은 날 {c["avg"]}%, 그중 가장 좋았던 {wk(c["in_day"])}이 {c["in_pct"]}% · '
+            f'기록의 제철은 {c["rec"]}, {wk(c["day"])} {c["pct"]}%')
 
 
 def said_page(places, sat):
@@ -1334,7 +1338,7 @@ def said_page(places, sat):
                 f'<span class="penn">{e(pen_note(c))}</span></li>')
 
     snow_rows = sorted(((r[0], r[1], c) for r, c in zip(rows, checks) if c and c["kind"] == "snow"), key=lambda x: (-x[2]["pct"], x[0]["name"]))
-    cases = "".join(case(*x) for x in pf["diff"]) + "".join(case(*x) for x in snow_rows)
+    cases = "".join(case(*x) for x in pf["gap"]) + "".join(case(*x) for x in snow_rows)
     snow_say = ""
     if pf["snow"]:
         n_ai, n_mt, lo, hi = pf["snow"]
@@ -1348,7 +1352,7 @@ def said_page(places, sat):
 <div class="tw"><table class="tally"><caption class="sr">AI마다 철을 말한 문장을 10년 기록과 맞춰 본 결과</caption>
 <thead><tr><th scope="col">AI</th><th scope="col">철을 말함</th><th scope="col">같은 철</th><th scope="col">다른 철</th><th scope="col">볼거리의 철</th><th scope="col">눈꽃</th><th scope="col">맞춰 보지 않음</th></tr></thead>
 <tbody>{pen_tally}</tbody></table></div>
-<p class="hint">맞추는 규칙: 문장이 말한 철(봄 3~5월, 여름 6~8월, 가을 9~11월, 단풍은 10~11월) 안에 그곳의 제철 주말(지난 10년에 좋은 날이 가장 많았던 주말)이 있으면 같은 철입니다. 철이 달라도 문장이 꽃·단풍·계곡·물놀이·축제 같은 볼거리를 말하면 고치지 않고 그 철 안에서 가장 좋았던 주말만 적습니다(볼거리의 철). 눈꽃·설경·상고대·겨울 산행을 말한 문장은 눈 온 뒤 사흘 안의 맑고 추운 날이 가장 잦았던 주말과 그 비율을 적습니다. 사계절이라고 했거나 두 철을 함께 말한 문장, 겨울을 말했지만 눈꽃 기록을 세지 않는 곳은 맞춰 보지 않았습니다. 규칙은 <a href="{REPO}/blob/main/scripts/redpen.py" rel="noopener">scripts/redpen.py</a>에 있고, 화면의 빨간 펜(<a href="{REPO}/blob/main/static/capture.js" rel="noopener">static/capture.js</a>)이 같은 규칙을 씁니다.</p>
+<p class="hint">맞추는 규칙: 문장이 말한 철(봄 3~5월, 여름 6~8월, 가을 9~11월, 단풍은 10~11월) 안에 그곳의 제철 주말(지난 10년에 좋은 날이 가장 많았던 주말)이 있으면 같은 철입니다. 철이 달라도 문장이 꽃·단풍·계곡·물놀이·피서·축제 같은 볼거리를 말하거나 여름 바다이면 고치지 않고 그 철 안에서 가장 좋았던 주말과 비율만 적습니다(볼거리의 철). 눈꽃·설경·상고대·겨울 산행을 말한 문장은 눈 온 뒤 사흘 안의 맑고 추운 날이 가장 잦았던 주말과 그 비율을 적습니다. 사계절이라고 했거나 두 철을 함께 말한 문장, 겨울을 말했지만 눈꽃 기록을 세지 않는 곳은 맞춰 보지 않았습니다. 규칙은 <a href="{REPO}/blob/main/scripts/redpen.py" rel="noopener">scripts/redpen.py</a>에 있고, 화면의 빨간 펜(<a href="{REPO}/blob/main/static/capture.js" rel="noopener">static/capture.js</a>)이 같은 규칙을 씁니다.</p>
 {f'<ul class="saidl pencases">{cases}</ul>' if cases else ""}
 </section>"""
 
@@ -1429,8 +1433,9 @@ def example_answer(places, sat=None):
                     key = (q["model"], q["question"], q.get("question_slug") or "")
                     if p["name"] not in by_q.setdefault(key, {}) and len(by_q[key]) < 5:
                         at = q["text"].index(p["name"])
-                        c = redpen.check(q["text"], at, at + len(p["name"]), p["o"]["pct"], (p["o"].get("snow") or {}).get("pct"), sats)
-                        marks[key] = marks.get(key, 0) + (c["kind"] in ("snow", "diff", "same"))
+                        c = redpen.check(q["text"], at, at + len(p["name"]), p["o"]["pct"], (p["o"].get("snow") or {}).get("pct"), sats,
+                                         beach="beach" in (p.get("themes") or []))
+                        marks[key] = marks.get(key, 0) + bool(c["kind"])
                     by_q[key].setdefault(p["name"], q["text"])
     if not by_q:
         return None

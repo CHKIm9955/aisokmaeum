@@ -113,7 +113,9 @@
   // ------------------------------------------------ 무엇을 적을지 (규칙)
   var WINTER_WORD = /눈꽃|설경|상고대|눈 ?산행/, WINTER_ANY = /눈꽃|설경|상고대|눈 ?산행|겨울/;
   // 볼거리가 철을 정하는 말: 날씨 기록만으로 "다른 철"이라고 고치지 않는다 (청산도 유채꽃은 봄에 핀다)
-  var SIGHT = /단풍|벚꽃|철쭉|진달래|유채|수국|억새|꽃|피서|계곡|물놀이|해수욕|래프팅|축제/;
+  // 여름 바다도 그렇다: 좋은 날이 적어도 물놀이는 여름에 한다 (장소 분야가 바다이고 말한 철이 여름이면 볼거리의 철로 본다)
+  var SIGHT = /단풍|벚꽃|철쭉|진달래|유채|수국|억새|꽃|피서|서늘|시원|더위|계곡|물놀이|해수욕|래프팅|축제/;
+  var LOW = 50;  // 볼거리의 철에 "좋은 날 n%"를 적는 문턱: 그 철의 가장 좋은 주말도 이보다 낮은 곳이 있을 때
   var SEASON_OF = { 3: "봄", 4: "봄", 5: "봄", 6: "여름", 7: "여름", 8: "여름", 9: "가을", 10: "가을", 11: "가을", 12: "겨울", 1: "겨울", 2: "겨울" };
   function bounds(cps, s, e, stop) {
     var a = s, b = e;
@@ -134,9 +136,11 @@
   function marksOf(text, at) {
     var cps = Array.from(text), hits = P.findHits(text), words = {}, rows = [];
     // 철을 말한 낱말 하나에 여러 곳이 걸릴 때: 같은 철과 다른 철이 섞이면 동그라미도 줄도 치지 않고 밑줄만 긋는다
-    function note(key, span, kind, rec) {
+    // 낱말마다 그 철 안에서 가장 좋았던 주말의 비율을 모아 둔다 (볼거리의 철이면 낱말 위에 "좋은 날 24~78%"로 적는다)
+    function note(key, span, kind, rec, pct) {
       var x = words[key];
-      if (!x) { words[key] = { kind: kind, span: span, rec: rec || "" }; return; }
+      if (!x) { words[key] = { kind: kind, span: span, rec: rec || "", in: [pct] }; return; }
+      if (x.in) x.in.push(pct);
       if (x.kind !== kind) x.kind = x.kind === "snow" || kind === "snow" ? "snow" : "sight";
       else if (kind === "diff" && x.rec !== rec) x.rec = "";
     }
@@ -154,31 +158,36 @@
         return;
       }
       if (!sn || w) return;
-      var span = wordSpan(cps, h.s, h.e, sn.re), scope = bounds(cps, h.s, h.e, /[\n.!?]/), sight = SIGHT.test(cps.slice(scope[0], scope[1]).join(""));
+      var span = wordSpan(cps, h.s, h.e, sn.re), scope = bounds(cps, h.s, h.e, /[\n.!?]/);
+      var sight = SIGHT.test(cps.slice(scope[0], scope[1]).join("")) || (sn.g === "여름" && (p.t || []).indexOf("beach") >= 0);
       var rec = SEASON_OF[+SATS[best.i].slice(5, 7)], key = span ? span.join("-") : "";
       if (best.si < 0) {  // 그 철 안에 한 해의 제철 주말이 있다
         row.kind = "same"; row.line += " · AI가 말한 " + sn.k + " ○"; row.say += ", AI가 말한 " + sn.k + "과 같은 철";
-        if (span) note(key, span, "same");
+        if (span) note(key, span, "same", "", pct);
         return;
       }
       var inDate = W.wk(SATS[best.si]), inPct = best.arr[best.si];
       if (sight) {  // 볼거리 철: 그 철 안에서 가장 좋았던 주말을 이름 위에, 한 해의 제철은 아래 근거에
         row.kind = "sight"; row.note = inDate;
-        row.line = sn.k + "엔 " + inDate + " · 좋은 날 " + inPct + "%";
-        row.say = sn.k + "엔 " + inDate + ", " + word + " " + inPct + "% (날씨만 보면 " + date + " " + pct + "%)";
-        if (span) note(key, span, "sight");
+        row.line = sn.k + "엔 " + inDate + " " + inPct + "% · 한 해로는 " + date + " " + pct + "%";
+        row.say = sn.k + "엔 " + inDate + ", " + word + " " + inPct + "% (한 해로는 " + date + " " + pct + "%)";
+        if (span) note(key, span, "sight", "", inPct);
         return;
       }
       row.kind = "diff";
       row.line = date + " · 좋은 날 " + pct + "% (" + sn.k + "엔 " + inDate + " " + inPct + "%)";
       row.say = date + ", " + word + " " + pct + "% (AI가 말한 " + sn.k + "엔 " + inDate + " " + inPct + "%)";
-      if (span) note(key, span, "diff", rec);
+      if (span) note(key, span, "diff", rec, inPct);
     });
     var ws2 = Object.keys(words).map(function (k) {
       var x = words[k];
       x.box = boxes(at, x.span[0], x.span[1]);
       if (x.kind === "snow") { var lo = Math.min.apply(null, x.pcts), hi = Math.max.apply(null, x.pcts); x.note = "볼 날 " + (lo === hi ? hi : lo + "~" + hi) + "%"; }
       if (x.kind === "diff") x.note = x.rec ? "기록은 " + x.rec : "";
+      if (x.kind === "sight" && x.in) {  // 그 철에 좋은 날이 드문 곳이 있을 때만 낱말 위에 비율을 적는다
+        var a = Math.min.apply(null, x.in), b = Math.max.apply(null, x.in);
+        x.note = a < LOW ? "좋은 날 " + (a === b ? b : a + "~" + b) + "%" : "";
+      }
       return x;
     });
     return { rows: rows, words: ws2, hits: hits };
@@ -260,10 +269,10 @@
     var head = "여행지 " + m.rows.length + "곳에 갈 날짜를 적었습니다";
     var snowPct = m.rows.filter(function (r) { return r.kind === "snow"; }).map(function (r) { return r.pct; });
     var parts = [];
-    if (same + diff) parts.push("AI가 말한 철이 기록과 같은 곳 " + same + "곳" + (diff ? ", 다른 곳 " + diff + "곳" : ""));
+    if (same + diff) parts.push("말한 철이 기록과 같은 곳 " + same + "곳" + (diff ? ", 다른 곳 " + diff + "곳" : ""));
     if (snowPct.length) {
       var slo = Math.min.apply(null, snowPct), shi = Math.max.apply(null, snowPct);
-      parts.push("눈꽃 볼 날은 가장 잦은 주말에도 " + (slo === shi ? shi : slo + "~" + shi) + "%");
+      parts.push("눈꽃 볼 날 " + (slo === shi ? shi : slo + "~" + shi) + "%");
     }
     var verdict = parts.length ? parts.join(" · ") : said ? "AI가 말한 볼거리의 철 안에서 고른 날짜입니다" : "AI는 이 답에서 언제 가라고 말하지 않았습니다";
     var ctx = canvas.getContext("2d");
@@ -310,7 +319,7 @@
     ctx.fillStyle = INK; ctx.font = "600 " + fs + "px " + SANS;
     if (verdict) { y += lh * 0.9; ctx.fillText(fit(ctx, verdict, w - x0 * 2), x0, y); y += lh * 0.1; }
     ctx.font = "700 " + fs + "px " + SANS;
-    var nameW = Math.min(w * 0.3, Math.max.apply(null, rows.map(function (r) { return ctx.measureText(r.p.n).width; })));
+    var nameW = Math.min(w * 0.24, Math.max.apply(null, rows.map(function (r) { return ctx.measureText(r.p.n).width; })));
     rows.forEach(function (r) {
       y += lh;
       ctx.font = "700 " + fs + "px " + SANS; ctx.fillStyle = INK;
@@ -318,7 +327,9 @@
       ctx.fillText(nm, x0, y);
       var nx = x0 + nameW + fs * 0.7;
       ctx.font = "500 " + fs + "px " + SANS; ctx.fillStyle = r.kind === "diff" || r.kind === "snow" ? PEN : INK;
-      ctx.fillText(fit(ctx, r.line, w - nx - x0), nx, y);
+      var room = w - nx - x0, lw2 = ctx.measureText(r.line).width;
+      if (lw2 > room) ctx.font = "500 " + Math.max(Math.round(fs * 0.8), Math.floor(fs * room / lw2)) + "px " + SANS;
+      ctx.fillText(fit(ctx, r.line, room), nx, y);
     });
     if (m.rows.length > rows.length) { y += lh; ctx.fillStyle = MUTED; ctx.fillText("그 밖에 " + (m.rows.length - rows.length) + "곳", x0, y); }
     ctx.font = "500 " + small + "px " + SANS; ctx.fillStyle = MUTED;

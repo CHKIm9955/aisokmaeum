@@ -69,6 +69,14 @@ class CheckTest(unittest.TestCase):
         self.assertEqual((c["in_day"].month, c["in_pct"]), (5, 60))
         c = self.check("여름에는 주왕산 계곡이 좋습니다.", "주왕산", year(m10=90))
         self.assertEqual(c["kind"], "sight")
+        c = self.check("덕유산은 한여름에도 서늘합니다.", "덕유산", year(m10=90))
+        self.assertEqual(c["kind"], "sight")
+
+    def test_summer_beach_is_not_corrected(self):
+        """여름 바다는 좋은 날이 적어도 고치지 않는다. 바다가 아닌 곳의 같은 문장은 다른 철이다."""
+        t = "해운대는 여름에 붐빕니다."
+        self.assertEqual(redpen.check(t, *at(t, "해운대"), year(m10=90), None, SATS, beach=True)["kind"], "sight")
+        self.assertEqual(redpen.check(t, *at(t, "해운대"), year(m10=90), None, SATS)["kind"], "diff")
 
     def test_snow_sentence_uses_snow_record(self):
         c = self.check("겨울 눈꽃 산행은 태백산이 유명합니다.", "태백산", year(m10=90), snow=year(m1=32))
