@@ -588,6 +588,7 @@
     askBtn.hidden = !askPlain;
     copyBtn.textContent = copyBtn.getAttribute("data-label");
     askBtn.textContent = askBtn.getAttribute("data-label");
+    anno.classList.remove("fromcap");   // 캡처에서 읽은 글일 때만 capture.js 가 다시 붙인다
     anno.hidden = false;
     annoText.scrollTop = 0;
   }

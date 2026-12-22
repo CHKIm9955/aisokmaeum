@@ -546,7 +546,11 @@
     var t = textOf(doc);
     if (t.text.replace(/\s/g, "").length < 4) { fig.hidden = true; say(N.empty.cap_text); return Promise.resolve(false); }
     if (textBtn) textBtn.hidden = false;
-    if (!listed) { box.value = t.text; P.look(); }  // 견본은 붙여 넣기 쪽이 이미 목록을 냈다: 다시 그리면 막 누르려던 '담기' 단추가 바뀐다
+    if (!listed) {
+      box.value = t.text; P.look();
+      // 캡처에서 읽은 글에는 상태 표시줄이나 잘못 읽은 글자가 섞인다: 글에 날짜를 끼운 보기는 접고(고친 그림이 그 일을 한다), 읽은 글은 위 칸에서 고칠 수 있다
+      var an = $("#ans-anno"); if (an) an.classList.add("fromcap");
+    }  // 견본은 붙여 넣기 쪽이 이미 목록을 냈다: 다시 그리면 막 누르려던 '담기' 단추가 바뀐다
     var m = marksOf(t.text, t.at);
     if (!m.rows.length) { fig.hidden = true; say(W.fill(N.empty.cap_place, { n: D.places.length })); return Promise.resolve(false); }
     var cut = focus(src, doc, m);

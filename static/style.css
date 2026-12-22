@@ -385,6 +385,7 @@ details.fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:2
 /* 캡처에 빨간 펜: 고친 그림은 휴대폰 캡처 폭(최대 420px)으로 보여 주고, 저장하면 원래 크기 */
 .capfig{margin:12px 0 8px;max-width:40em}
 .capfig canvas{display:block;width:100%;max-width:420px;height:auto;border:1px solid var(--ink);background:#fff}
+.anno.fromcap .annoh,.anno.fromcap blockquote,.anno.fromcap #ans-copy{display:none}
 .capfig.wide{max-width:none}
 .capfig.wide canvas{max-width:100%}
 .capfig.wide figcaption{max-width:40em}
