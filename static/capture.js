@@ -791,7 +791,9 @@
     var note = msg.previousElementSibling;  // 붙여 넣기 쪽 알림(어느 AI의 답인지)은 그대로 둔다
     penFont(x.t + x.m + (x.q || "")).then(function () {
       var s = sample(x), keep = note && note.id === "ans-msg" ? note.textContent : "";
+      W.askCtx = x.q || "";  // 견본 그림의 글에는 질문이 없다: 겨울 산행을 물은 답인지 따로 알린다 (calendar.js winterTalk)
       run(s.src, s.doc, "견본: " + x.m + "의 답(GenRank.com " + D.weekShort + ")을 캡처처럼 그린 그림", true).then(function (ok) {
+        W.askCtx = "";
         if (ok) say("견본입니다. " + x.m + "의 실제 답을 캡처처럼 그려 빨간 펜으로 적었습니다. 내 캡처는 ‘캡처 올리기’로 올리세요.", true);
         if (keep && note.textContent.indexOf("답에서 가져온 문장") < 0) note.insertBefore(document.createTextNode(x.m + " 답에서 가져온 문장입니다 (질문: “" + x.q + "”). "), note.firstChild);
       });

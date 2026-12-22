@@ -443,12 +443,23 @@
     while (b < cps.length && !stop.test(cps[b])) b++;
     return cps.slice(a, b).join("");
   }
+  // 글 전체가 겨울 산행 이야기인가: 겨울을 말한 문장 가운데 여행지 이름이 없는 것이 있다 ('겨울 눈꽃 산행하기 좋은 산 어디야?' 같은 질문이나 머리말).
+  // 겨울 말이 다른 곳을 소개한 문장에만 있으면('덕유산: 겨울철 설경으로 인기') 그 곳 이야기일 뿐이다: 철을 말하지 않은 다른 줄('지리산 (3도에 걸침)')에는 눈꽃 날짜를 붙이지 않는다.
+  // 견본 답은 질문이 글에 없으니 W.askCtx 로 받는다. build.py 는 한 곳을 소개한 문장 하나씩 보므로 이 구분이 필요 없다
+  var talkKey = null, talk = false;
+  function winterTalk(text) {
+    var key = (W.askCtx || "") + "\u0001" + text;
+    if (key === talkKey) return talk;
+    talkKey = key;
+    talk = WINTER_ASK.test(W.askCtx || "") || text.split(/[\n.!?]/).some(function (sent) { return WINTER_ASK.test(sent) && !findHits(sent).length; });
+    return talk;
+  }
   function winterAt(text, s, e) {
-    if (!WINTER_ASK.test(text)) return false;
+    if (!WINTER_ASK.test(text) && !WINTER_ASK.test(W.askCtx || "")) return false;
     var part = partAt(text, s, e, /[\n.!?,;]/), sent = partAt(text, s, e, /[\n.!?]/);
     if (WINTER_ASK.test(part)) return true;
     if (OTHER_SEASON.test(part)) return false;
-    return WINTER_ASK.test(sent) || !OTHER_SEASON.test(sent);
+    return WINTER_ASK.test(sent) || (!OTHER_SEASON.test(sent) && winterTalk(text));
   }
   // AI가 철만 말한 문장('봄에는 청산도'): 한 해의 제철 주말 앞에, 그 철 안에서 좋은 날이 가장 많았던 주말도 함께 붙인다.
   // 이름이 놓인 구절(쉼표까지)에 철이 하나면 그 철, 구절에 철이 없으면 문장에서 찾는다. 철이 둘 이상이면 붙이지 않는다
@@ -672,7 +683,7 @@
     var x = exs[exAt % exs.length];
     exAt += 1;
     box.value = x.t; W.lastEx = x;
-    look();
+    W.askCtx = x.q; look(); W.askCtx = "";  // 이 답을 받은 질문이 겨울 산행을 물었으면 그 답의 산에는 눈꽃 날짜를 붙인다
     msg.insertBefore(document.createTextNode(x.m + " 답에서 가져온 문장입니다 (질문: “" + x.q + "”). "), msg.firstChild);
     if (exs.length > 1) this.textContent = "다른 AI 답으로 해 보기";
   });
