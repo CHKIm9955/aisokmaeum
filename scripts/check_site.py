@@ -1,6 +1,7 @@
 """만든 사이트를 배포 전에 검사한다. 하나라도 어기면 배포를 멈춘다.
 
 - 모든 HTML: <title>, meta description, canonical, og:image(파일 존재), noindex 없음
+- 모든 HTML: 구조화 데이터(JSON-LD, schema.org)가 있고 JSON 으로 읽힘
 - 모든 HTML: 본문보다 앞, 화면 맨 위 줄에 "출처: GenRank.com" 이 글자 그대로 있음
 - 쪽마다 제목(<title>)과 설명(meta description)이 다름 (같은 제목·설명을 두 쪽이 쓰지 않음)
 - 장소·질문 페이지: GenRank.com 링크와 측정 주간 표시
@@ -9,6 +10,7 @@
 - 페이지마다 og:image 가 다름 (공유 그림을 같은 그림 하나로 돌려 쓰지 않음)
 - 흔한 AI 디자인을 쓰지 않음: style.css 에 그라데이션, 유리 효과(backdrop-filter), 그림자 없음, 화면 글에 이모지 없음
 """
+import json
 import re
 from urllib.parse import quote, unquote
 import sys
@@ -43,6 +45,14 @@ def main() -> int:
                 errors.append(f"{rel}: {label} 없음")
         if "noindex" in html:
             errors.append(f"{rel}: noindex가 있음")
+        if rel != "404.html":
+            ld = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+            try:
+                ld_ok = bool(ld) and bool(json.loads(ld.group(1).replace("<\\/", "</")).get("@type"))
+            except ValueError:
+                ld_ok = False
+            if not ld_ok:
+                errors.append(f"{rel}: 구조화 데이터(JSON-LD) 없음")
         top = html.split("<main", 1)[0]
         if "출처: GenRank.com" not in re.sub(r"<[^>]+>", "", top.split("</head>", 1)[-1]):
             errors.append(f"{rel}: 화면 맨 위에 '출처: GenRank.com' 이 없음")

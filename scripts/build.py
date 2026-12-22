@@ -47,9 +47,24 @@ PAGES = {
 }
 
 
+# 검색엔진에 주는 구조화 데이터(JSON-LD)의 schema.org 형. 장소 쪽은 place_page() 가 TouristAttraction 으로 따로 쓴다
+LD_TYPE = {"home": "WebSite", "month": "CollectionPage", "question": "CollectionPage", "theme": "CollectionPage",
+           "weekend": "CollectionPage", "about": "AboutPage"}
+
+
+def ld_json(obj):
+    return '<script type="application/ld+json">' + json.dumps(obj, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+
+
 def page_of(kind, desc, body, id="", data_json="", head="", **names):
     """PAGES 표대로 그 쪽만의 주소·제목·공유 그림을 만들어 page() 로 넘긴다. id 는 주소에 들어갈 이름(장소와 질문은 URL 인코딩한 값)."""
     path, title, og_path = (t.format(site=NAME, id=id, **names) for t in PAGES[kind])
+    if not head and kind in LD_TYPE:
+        ld = {"@context": "https://schema.org", "@type": LD_TYPE[kind], "name": title.rsplit(" | ", 1)[0] if kind != "home" else NAME,
+              "url": f"{SITE_URL}/{path}", "description": desc, "inLanguage": "ko"}
+        if kind != "home":
+            ld["isPartOf"] = {"@type": "WebSite", "name": NAME, "url": f"{SITE_URL}/"}
+        head = ld_json(ld)
     return page(title, desc, body, path, og_path, data_json=data_json, depth="../" if "/" in path else "", head=head)
 
 
@@ -992,8 +1007,7 @@ def place_page(p, sat, sun):
           "sameAs": [gr_entity(p["slug"])] + ([f"https://www.wikidata.org/wiki/{p['wikidata']}"] if p.get("wikidata") else [])}
     if p.get("lat") is not None:
         ld["geo"] = {"@type": "GeoCoordinates", "latitude": p["lat"], "longitude": p["lng"]}
-    head = ('<script type="application/ld+json">'
-            + json.dumps(ld, ensure_ascii=False).replace("</", "<\\/") + "</script>")
+    head = ld_json(ld)
     return page_of("place", desc, body, id=urllib.parse.quote(fname(p["slug"])), head=head, name=label,
                    what="가기 좋은 시기와 이번 주말 날씨" if o else "이번 주말 날씨와 AI 추천")
 

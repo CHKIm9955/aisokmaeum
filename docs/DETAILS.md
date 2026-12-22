@@ -55,7 +55,7 @@
 
 ## 만듦새
 
-- 정적 생성: `scripts/build.py`가 모든 화면을 HTML로 만들어 첫 응답에 내용이 다 들어 있습니다. `page()`가 페이지마다 제목, 설명, canonical, og:image(`scripts/og.py`가 그 페이지 결과로 그린 1200×630)를 따로 씁니다.
+- 정적 생성: `scripts/build.py`가 모든 화면을 HTML로 만들어 첫 응답에 내용이 다 들어 있습니다. `page()`가 페이지마다 제목, 설명, canonical, og:image(`scripts/og.py`가 그 페이지 결과로 그린 1200×630)를 따로 쓰고, 구조화 데이터(JSON-LD)는 쪽 종류에 맞는 schema.org 형으로 넣습니다(첫 화면 `WebSite`, 달·질문·테마·이번 주말 판 `CollectionPage`, 장소 `TouristAttraction`).
 - 지면 디자인: 종이색 바탕, 먹색 글자, 판정 색 세 가지(좋음 초록, 애매 황토, 피하세요 벽돌)와 눈 색 하나. 제목은 Noto Serif KR, 본문은 Pretendard. 숫자 칸은 tabular-nums.
 - 휴대폰(`static/style.css`의 `@media (max-width:600px)`): 조건 고르기를 두 줄 격자로, 테마는 한 줄 가로 스크롤, 결과 줄은 사진(72px)·이름·날씨를 위에 두고 이유·AI 답(두 줄로 자름)·할 일을 아래 전체 폭으로. 칸별 개수 요약 줄은 위에 붙어 따라오고 누르면 그 칸으로 갑니다(`scroll-padding-top: 64px`로 제목을 가리지 않음). 본문 16px/1.6, 제목은 `clamp()`로 휴대폰 1.55rem, 한글은 `word-break: keep-all`로 낱말 중간에서 끊지 않습니다.
 - **휴대폰 자동 검사** (`demo/mobile_check.js`, 배포마다): 360×740 화면으로 첫 화면, AI 답을 붙여 넣은 뒤의 첫 화면, 이번 주말 판, 그 지도, 장소·질문·달별·테마·방법 페이지 9쪽을 열어 가로 넘침 0px, 버튼·선택 상자·할 일 링크 24×24px 이상(WCAG 2.2 2.5.8), 보이는 글자 12px 이상을 재고, 스크립트가 그린 달력 열두 달이 첫 HTML과 같은지 봅니다. 결과: [mobile-check.json](https://chkim9955.github.io/aisokmaeum/screens/mobile-check.json)
