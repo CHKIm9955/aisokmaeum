@@ -142,7 +142,7 @@ python -m unittest discover tests  # 규칙 테스트 172개
 | 글자와 바탕의 명암비 | 본문 15.2:1, 가장 옅은 글자 4.9:1 |
 | 첫 HTML의 달력 | 스크립트가 그린 열두 달과 같음 |
 
-첫 화면이 위에서부터 어떻게 놓이는지도 잽니다(같은 파일의 `first_screen`, 글로 옮긴 배치도는 [docs/phone.md](docs/phone.md)). 제호부터 예시 한 줄까지 9구획이 360×740 첫 화면 안에 통째로 들어오고, 그 아래는 근거 구획과 제목 줄로 접어 둔 구획 5개라 쪽 전체가 2,631px(3.6화면)입니다(모두 펼치면 12,296px). 붙여 넣기 칸과 단추가 스크롤 없이 보이지 않으면 실측 전체가 실패(`all_ok: false`)로 기록됩니다.
+첫 화면이 위에서부터 어떻게 놓이는지도 잽니다(같은 파일의 `first_screen`, 글로 옮긴 배치도는 [docs/phone.md](docs/phone.md)). 제호부터 예시 한 줄까지 9구획이 360×740 첫 화면 안에 통째로 들어오고, 그 아래는 근거 구획과 제목 줄로 접어 둔 구획 5개라 쪽 전체가 2,631px(3.6화면)입니다(모두 펼치면 12,321px). 붙여 넣기 칸과 단추가 스크롤 없이 보이지 않으면 실측 전체가 실패(`all_ok: false`)로 기록됩니다.
 
 | 위에서부터 | 위치 | 글꼴 | 글자색 |
 |---|---|---|---|
@@ -217,8 +217,8 @@ PAGES = {
 | 쪽 종류 | 쪽 수 | 실제로 연 주소 | 그 쪽의 공유 그림 (`og:image`) |
 |---|---|---|---|
 | 장소 | 1,783 | [`/p/제주.html`](https://chkim9955.github.io/aisokmaeum/p/%EC%A0%9C%EC%A3%BC.html) | [`/og/p/제주.png`](https://chkim9955.github.io/aisokmaeum/og/p/%EC%A0%9C%EC%A3%BC.png) |
-| 질문 | 30 | [`/q/islands-visit-ko.html`](https://chkim9955.github.io/aisokmaeum/q/islands-visit-ko.html) | [`/og/q/islands-visit-ko.png`](https://chkim9955.github.io/aisokmaeum/og/q/islands-visit-ko.png) |
-| 달 | 12 | [`/m/5.html`](https://chkim9955.github.io/aisokmaeum/m/5.html) | [`/og/m/5.png`](https://chkim9955.github.io/aisokmaeum/og/m/5.png) |
+| 질문 | 30 | [`/q/beaches-world-ko.html`](https://chkim9955.github.io/aisokmaeum/q/beaches-world-ko.html) | [`/og/q/beaches-world-ko.png`](https://chkim9955.github.io/aisokmaeum/og/q/beaches-world-ko.png) |
+| 달 | 12 | [`/m/1.html`](https://chkim9955.github.io/aisokmaeum/m/1.html) | [`/og/m/1.png`](https://chkim9955.github.io/aisokmaeum/og/m/1.png) |
 | 테마 | 7 | [`/t/park.html`](https://chkim9955.github.io/aisokmaeum/t/park.html) | [`/og/t/park.png`](https://chkim9955.github.io/aisokmaeum/og/t/park.png) |
 | 근거 | 1 | [`/said.html`](https://chkim9955.github.io/aisokmaeum/said.html) | [`/og/said.png`](https://chkim9955.github.io/aisokmaeum/og/said.png) |
 
