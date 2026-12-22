@@ -1,5 +1,5 @@
 /* 주말판 지면: 이 서비스만을 위해 정한 것. 아래 첫 구획(색·글꼴·치수·휴대폰 배치)은 첫 HTML의 <style>에도 그대로 들어간다 (build.py critical_css)
-   종이 #f4f1e8 에 먹 #1c1b18, 뜻이 있는 색은 판정 셋과 눈꽃뿐. 제목은 명조, 본문은 Pretendard. 구획은 괘선으로만, 그래프는 1년 띠(.yr) 하나
+   종이 #f4f1e8 에 먹 #1c1b18, 뜻이 있는 색은 판정 셋과 눈꽃, 10년 기록표의 날씨 넷뿐. 제목은 명조, 본문은 Pretendard. 구획은 괘선으로만, 그래프는 1년 띠(.yr)와 10년 기록표(.recg) 둘
    배포마다 360px 화면으로 넘침·글자 크기·누르는 곳·명암비를 잰다 (demo/mobile_check.js → site/screens/mobile-check.json) */
 :root{
   color-scheme:light;

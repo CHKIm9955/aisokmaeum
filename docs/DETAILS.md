@@ -6,9 +6,10 @@
 
 | 출처 | 쓰는 것 | 언제 |
 |---|---|---|
-| GenRank.com API v2 | AI 6곳의 장소 추천, 답 원문, 최근 4주 언급 횟수, 측정 주간 | 빌드마다 `/runs` 한 번으로 새 측정 주인지 확인. 새 주면 전부 다시 받고, 같은 주면 저장해 둔 응답을 그대로 씀 (`scripts/fetch.py`) |
+| GenRank.com API v2 | AI 6곳의 장소 추천, 답 원문, 최근 4주 언급 횟수, 분야 순위와 지난 순위, 측정 주간 | 빌드마다 `/runs` 한 번으로 새 측정 주인지 확인. 새 주면 전부 다시 받고, 같은 주면 저장해 둔 응답을 그대로 씀 (`scripts/fetch.py`) |
 | [Open-Meteo](https://open-meteo.com/) | 장소 좌표별 8일 예보(날씨 코드, 강수확률, 최고·최저 기온, 바람, 적설)와 지난 3일 적설 | 매일 06:00, 금요일 17:00 |
 | [NOAA GSOD](https://registry.opendata.aws/noaa-gsod/) | 한국 기상관측소 48곳의 2015~2024년 일별 낮 최고기온, 강수, 평균 바람 (퍼블릭 도메인, 키 없음) | 한 번 받아 `scripts/climate.json.gz`(약 140KB)에 넣어 둠. `python scripts/climate.py`로 다시 받음 |
+| [우주항공청 2027년 월력요항](https://www.korea.kr/briefing/pressReleaseView.do?newsId=156768474) | 2027년 공휴일에서 사흘 넘게 쉬는 연휴 10번 | `scripts/yearplan.py`의 `HOLIDAYS`에 적어 둠 |
 | [Wikidata](https://www.wikidata.org/) | 장소 이름 → 좌표(P625), 대표 사진(P18) | 처음 한 번, 이후 캐시 |
 | [한국어 위키백과](https://ko.wikipedia.org/) | Wikidata에 사진이 없을 때 문서 대표 사진의 파일 이름 (문서 좌표가 15km 안일 때만) | 처음 한 번, 이후 캐시 |
 | [Wikimedia Commons](https://commons.wikimedia.org/) | 사진 480px 썸네일, 촬영자, 라이선스 (라이선스 없으면 안 씀) | 처음 한 번, 이후 캐시 |
@@ -20,7 +21,7 @@
 /runs                                최근 측정 주 (화면의 "측정 주간")
 /models                              질문한 AI 서비스 목록
 /categories/{key}/questions          분야별 질문 (places-travel-mountains, -beaches, -islands, -parks, -attractions, -unesco, places-cultural)
-/categories/{key}/rankings           분야별 주간 순위
+/categories/{key}/rankings           분야별 주간 순위와 지난 순위 ("새 측정 주에 AI 추천 순위가 오른 곳")
 /questions/results?slugs=a,b,…       질문별 AI 답 원문·언급 장소·최근 4주 모델별 언급 (50개씩)
 ```
 
@@ -55,11 +56,12 @@
 
 ## 만듦새
 
-- 정적 생성: `scripts/build.py`가 모든 화면을 HTML로 만들어 첫 응답에 내용이 다 들어 있습니다. `page()`가 페이지마다 제목, 설명, canonical, og:image(`scripts/og.py`가 그 페이지 결과로 그린 1200×630)를 따로 쓰고, 구조화 데이터(JSON-LD)는 쪽 종류에 맞는 schema.org 형으로 넣습니다(첫 화면 `WebSite`, 달·질문·테마·이번 주말 판 `CollectionPage`, 장소 `TouristAttraction`).
-- 지면 디자인: 종이색 바탕, 먹색 글자, 판정 색 세 가지(좋음 초록, 애매 황토, 피하세요 벽돌)와 눈 색 하나. 제목은 Noto Serif KR, 본문은 Pretendard. 숫자 칸은 tabular-nums.
-- 휴대폰(`static/style.css`의 `@media (max-width:600px)`): 조건 고르기를 두 줄 격자로, 테마는 한 줄 가로 스크롤, 결과 줄은 사진(72px)·이름·날씨를 위에 두고 이유·AI 답(두 줄로 자름)·할 일을 아래 전체 폭으로. 칸별 개수 요약 줄은 위에 붙어 따라오고 누르면 그 칸으로 갑니다(`scroll-padding-top: 64px`로 제목을 가리지 않음). 본문 16px/1.6, 제목은 `clamp()`로 휴대폰 1.55rem, 한글은 `word-break: keep-all`로 낱말 중간에서 끊지 않습니다.
-- **휴대폰 자동 검사** (`demo/mobile_check.js`, 배포마다): 360×740 화면으로 첫 화면, AI 답을 붙여 넣은 뒤의 첫 화면, 이번 주말 판, 그 지도, 장소·질문·달별·테마·방법 페이지 9쪽을 열어 가로 넘침 0px, 버튼·선택 상자·할 일 링크 24×24px 이상(WCAG 2.2 2.5.8), 보이는 글자 12px 이상을 재고, 스크립트가 그린 달력 열두 달이 첫 HTML과 같은지 봅니다. 결과: [mobile-check.json](https://chkim9955.github.io/aisokmaeum/screens/mobile-check.json)
-- **핵심 흐름 검사** (`demo/flow_check.js`, 배포마다): 실제 브라우저로 12단계를 눌러 봅니다. 빈 칸 안내, 모르는 글 안내, AI 답에 날짜 붙이기, 달력에 담고 새로 열어도 남는지, 다른 곳으로 바꾸고 되돌리기, 캘린더 파일의 일정과 전날 알림, 보낸 링크가 받은 달력으로 열리는지, 지난 주말의 받은 달력 안내, 출발지를 바꾸면 달력과 주말 판이 함께 바뀌는지, 이번 주말 판에서 날을 바꾸면 목록과 주소가 바뀌는지, 옛 첫 화면 링크가 이번 주말 판으로 넘어가는지, 첫 화면의 이번 주 제철 소식이 이번 주말 판으로 이어지는지. 결과: [flow-check.json](https://chkim9955.github.io/aisokmaeum/screens/flow-check.json)
+- 정적 생성: `scripts/build.py`가 모든 화면을 HTML로 만들어 첫 응답에 내용이 다 들어 있습니다. `page()`가 페이지마다 제목, 설명, canonical, og:image(`scripts/og.py`가 그 페이지 결과로 그린 1200×630)를 따로 쓰고, 구조화 데이터(JSON-LD)는 쪽 종류에 맞는 schema.org 형으로 본문 끝에 넣습니다(첫 화면 `WebSite`, 달·질문·테마·이번 주말 판 `CollectionPage`, 장소 `TouristAttraction`).
+- 지면 디자인: 종이색 바탕, 먹색 글자, 판정 색 세 가지(좋음 초록, 애매 황토, 피하세요 벽돌)와 눈 색 하나, 10년 기록표의 날씨 색 넷(비나 눈, 강풍, 추움, 더움). 제목은 Noto Serif KR, 본문은 Pretendard. 숫자 칸은 tabular-nums.
+- 휴대폰(`static/style.css`의 `@media (max-width:600px)`): 본문은 PC 16px·휴대폰 15px(줄 높이 1.6), 머리기사는 PC `clamp(1.55rem,4.6vw,2.35rem)`·휴대폰 1.42rem(22.7px). 제호와 메뉴는 두 줄, 달력 한 줄은 [달 38px | 사진 72px | 내용], 10년 기록표 높이는 84px. 이번 주말 판은 조건 고르기를 두 줄 격자로, 테마는 한 줄 가로 스크롤, 결과 줄은 사진(72px)·이름·날씨를 위에 두고 이유·AI 답(두 줄로 자름)·할 일을 아래 전체 폭으로 둡니다. 칸별 개수 요약 줄은 위에 붙어 따라오고 누르면 그 칸으로 갑니다(`scroll-padding-top: 64px`로 제목을 가리지 않음). 한글은 `word-break: keep-all`로 낱말 중간에서 끊지 않습니다. 900px 위에서는 열두 달 달력과 연휴 목록을 두 단으로 나눕니다.
+- **휴대폰 자동 검사** (`demo/mobile_check.js`, 배포마다): 360×740 화면으로 10쪽(첫 화면, AI 답을 붙여 넣은 뒤의 첫 화면, 한 주 전에 다녀간 사람의 첫 화면, 이번 주말 판, 그 지도, 장소·질문·달별·테마·방법 페이지)을 열어 가로 넘침 0px, 버튼·선택 상자·할 일 링크 24×24px 이상(WCAG 2.2 2.5.8), 보이는 글자 12px 이상, 글자와 바탕의 명암비 4.5:1 이상을 재고, 스크립트가 그린 달력 열두 달이 첫 HTML과 같은지 봅니다. 결과: 배포 전 [mobile-check.json](https://chkim9955.github.io/aisokmaeum/screens/mobile-check.json), 배포 뒤 실제 사이트 [docs/screens/mobile-check.json](screens/mobile-check.json)
+- **핵심 흐름 검사** (`demo/flow_check.js`, 배포마다): 실제 브라우저로 20단계를 눌러 봅니다. 빈 칸 안내, 모르는 글 안내, AI 답에 날짜 붙이기, 달력에 담고 새로 열어도 남는지, 다른 곳으로 바꾸고 되돌리기, 캘린더 파일의 일정과 전날 알림, 보낸 링크가 받은 달력으로 열리는지, 지난 주말의 받은 달력 안내, 출발지를 바꾸면 달력과 주말 판이 함께 바뀌는지, 이번 주말 판에서 날을 바꾸면 목록과 주소가 바뀌는지, 옛 첫 화면 링크가 이번 주말 판으로 넘어가는지, 첫 화면의 이번 주 제철 소식이 이번 주말 판으로 이어지는지, 다음 판까지 남은 날을 오늘 기준으로 세는지, 다시 온 사람에게 맨 위에서 달라진 것과 담아 둔 곳을 먼저 알리는지, `?since=last` 미리 보기가 저장된 기록을 바꾸지 않는지, 구독 파일(feed.ics)에 일정이 들어 있는지, 연휴마다 제철인 곳이 있고 장소 페이지의 10년 기록표로 이어지는지, 그리고 빈 결과·느린 응답·요청 실패를 만들어 화면에 나온 안내를 적고 찍습니다(`state-empty.png`, `state-slow.png`, `state-error.png`). 결과: [flow-check.json](https://chkim9955.github.io/aisokmaeum/screens/flow-check.json), 실제 사이트 [docs/screens/flow-check.json](screens/flow-check.json)
+- **주소 검사** (`demo/url_check.js`, 배포마다): sitemap.xml의 모든 주소를 실제로 요청해 200으로 열리는지, 쪽마다 제목·설명·"출처: GenRank.com"이 있는지 봅니다. 12/22 실제 사이트는 1,835개 모두 통과([docs/screens/url-check.json](screens/url-check.json)).
 - **흔한 AI 디자인 요소를 쓰지 않음**: 그라데이션, 유리 효과, 그림자, 이모지 아이콘, 색 띠 카드, 카드 격자가 없습니다. 아이콘은 이 사이트용으로 그린 날씨 SVG 8개(`<symbol>`), 구분은 신문처럼 선(rule)으로 합니다. `scripts/check_site.py`가 배포마다 `style.css`의 `gradient(`·`backdrop-filter`·`box-shadow`와 화면 글의 이모지를 찾아 있으면 배포를 멈춥니다.
 - 페이지마다 공유 그림이 다릅니다: 장소마다 `og/p/{장소}.png`, 질문 `og/q/…`, 테마 `og/t/…`, 첫 화면·이번 주말 판·방법 페이지 각각. 같은 그림을 두 페이지가 쓰면 `check_site.py`가 배포를 멈춥니다. 예: `/p/설악산.html` → `og/p/설악산.png`(이번 주말 토·일 판정을 그린 그림)
 - 접근성: 건너뛰기 링크, 버튼 `aria-pressed`, 결과 수 `aria-live`, 키보드 초점 표시, 이미지 크기 지정과 지연 로딩.
@@ -82,6 +84,15 @@
 - 12·1·2월은 눈꽃 산을 넣습니다 (눈꽃 비율이 15% 이상이고 그 산 최고의 75% 이상)
 - 사용자가 담은 곳은 그 달에 그대로 두고, 나머지 달만 다시 채웁니다. `다른 곳`은 같은 달의 다음 후보로 바꾸고 `되돌리기`를 남깁니다
 - 캘린더 파일(.ics): 토~일 종일 일정, 전날 금요일 20시 알림, 일정 설명에 그 장소 페이지 주소
+
+## 10년 기록표, 지난 판과 달라진 것, 2027년 연휴, 캘린더 구독
+
+- **10년 기록표** (`scripts/climate.py` `day_codes()`·`window_rows()`, `scripts/build.py` `rec_fig()`): 그 주말과 앞뒤 일주일(16일)을 2015~2024년 한 해에 한 줄씩, 날 하나를 칸 하나로 그립니다. 칸의 색은 좋은 날(초록), 비나 눈, 강풍, 추움, 더움, 관측 없음. 눈꽃 기록표는 눈꽃을 볼 수 있는 날을 눈 색으로 칠합니다. 그림 위에 "149일 중 125일"처럼 센 날 수를 적습니다. 첫 화면 머리기사 아래에는 AI가 모두 추천한 야외 장소 가운데 제철 주말 이틀이 모두 좋았던 해가 가장 많은 곳(같으면 이맘때와 차이가 큰 곳)의 이맘때와 제철 주말 두 장을 나란히 싣고, 장소 페이지마다 그곳의 두 장을 싣습니다.
+- **지난 판과 달라진 것** (`scripts/yearplan.py` `changes()`·`movers()`): 지난 주말판의 제철 소식과 이번 판을 견줘 새로 오른 곳과 제철이 지나간 곳을, GenRank.com 분야 순위의 지난 순위와 이번 순위를 견줘 많이 오른 세 곳을 적습니다.
+- **다시 온 사람** (`static/since.js`): 이 기기에 지난 방문 때의 판 날짜, 측정 주, 제철 소식에 실린 곳을 적어 둡니다(`localStorage` `weekend-seen`, 서버로 보내지 않음). 다시 열면 맨 위 한 줄(`#back`)과 "지난 방문 뒤 달라진 것"으로 바꿔 쓰고, 달력에 담아 둔 곳마다 몇 주 남았는지를 붙입니다. 같은 방문 안에서는 새로 고쳐도 그대로 보이고, 다음 방문부터 기준이 바뀝니다. `?since=last`는 한 주 전에 다녀간 사람의 화면을 미리 보여 주며 저장된 기록은 바꾸지 않습니다.
+- **다음 판 D-n** (`build.py` `folio()`, `since.js`): 모든 쪽 맨 위에 다음 주말판이 나오는 월요일과 남은 날을 적고, 화면에서 보는 날(한국 시간) 기준으로 다시 셉니다.
+- **2027년 연휴** (`yearplan.py` `HOLIDAYS`·`holiday_picks()`): 사흘 넘게 쉬는 연휴 10번(1/1–3, 2/6–9, 2/27–3/1, 5/1–3, 7/17–19, 8/14–16, 9/14–16, 10/2–4, 10/9–11, 12/25–27)마다, AI 2곳 이상이 추천한 곳 가운데 연휴 날짜와 그 앞뒤 일주일의 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 곳을 고릅니다. 지난 연휴는 목록에서 빠집니다.
+- **캘린더 구독** (`scripts/feed.py` → `feed.ics`): 이번 주말부터 8주를 보아 제철인 곳이 있는 주말마다 종일 일정 하나를 씁니다. RFC 5545대로 줄은 CRLF, 한 줄 75바이트 안으로 접고, 캘린더 앱이 반나절마다 다시 읽도록 `REFRESH-INTERVAL`을 적습니다(`tests/test_feed.py`).
 
 ## 이번 주말 판정 규칙 (`scripts/model.py`)
 

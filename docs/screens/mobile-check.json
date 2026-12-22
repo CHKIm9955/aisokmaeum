@@ -1,0 +1,330 @@
+{
+  "viewport": "360×740",
+  "checked_at": "2026-12-22T05:33:34.332Z",
+  "all_ok": true,
+  "calendar": {
+    "months": 12,
+    "filled": 12,
+    "same_as_first_html": true,
+    "differs": []
+  },
+  "pasted": {
+    "found": 7,
+    "message": "네이버 AI탭 답에서 가져온 문장입니다 (질문: “등산하기 가장 좋은 산은 어디인가?”). 여행지 7곳을 찾아 제철 주말을 붙였습니다. 7곳 모두 내 달력에 담기"
+  },
+  "results": [
+    {
+      "page": "첫 화면",
+      "path": "",
+      "overflow_px": 0,
+      "targets_under_24px": [],
+      "text_nodes": 529,
+      "text_under_12px": [],
+      "text_low_contrast": [],
+      "scroll_padding_top": "64px",
+      "measured": {
+        "body_font": "Pretendard Variable 15px / 24px",
+        "h1_font": "Noto Serif KR 700 22.7px",
+        "side_margin_px": 20,
+        "smallest_text_px": 12,
+        "smallest_target_px": "24×35",
+        "text_contrast": "15.2:1",
+        "lowest_text_contrast": "4.9:1",
+        "colors": {
+          "paper": "rgb(244, 241, 232)",
+          "ink": "rgb(28, 27, 24)"
+        },
+        "sections": [
+          "AI 6곳이 모두 추천한 31곳, 이맘때 좋",
+          "AI에게 받은 추천을 붙여 넣으면, 제철 주",
+          "지난 판과 달라진 것 12/19–20 판 →",
+          "이번 주 제철 소식 12/26–27 주말판 ",
+          "2027년 연휴 10번, 그때 제철인 곳 연",
+          "2027년 여행 달력 한 달에 한 곳, 그곳",
+          "달별로 보기",
+          "질문별로 보기"
+        ]
+      },
+      "ok": true
+    },
+    {
+      "page": "첫 화면, AI 답을 붙여 넣은 뒤",
+      "path": "",
+      "overflow_px": 0,
+      "targets_under_24px": [],
+      "text_nodes": 574,
+      "text_under_12px": [],
+      "text_low_contrast": [],
+      "scroll_padding_top": "64px",
+      "measured": {
+        "body_font": "Pretendard Variable 15px / 24px",
+        "h1_font": "Noto Serif KR 700 22.7px",
+        "side_margin_px": 20,
+        "smallest_text_px": 12,
+        "smallest_target_px": "24×35",
+        "text_contrast": "15.2:1",
+        "lowest_text_contrast": "4.9:1",
+        "colors": {
+          "paper": "rgb(244, 241, 232)",
+          "ink": "rgb(28, 27, 24)"
+        },
+        "sections": [
+          "AI 6곳이 모두 추천한 31곳, 이맘때 좋",
+          "AI에게 받은 추천을 붙여 넣으면, 제철 주",
+          "지난 판과 달라진 것 12/19–20 판 →",
+          "이번 주 제철 소식 12/26–27 주말판 ",
+          "2027년 연휴 10번, 그때 제철인 곳 연",
+          "2027년 여행 달력 한 달에 한 곳, 그곳",
+          "달별로 보기",
+          "질문별로 보기"
+        ]
+      },
+      "ok": true
+    },
+    {
+      "page": "첫 화면, 한 주 전에 다녀간 사람",
+      "path": "?since=last",
+      "overflow_px": 0,
+      "targets_under_24px": [],
+      "text_nodes": 531,
+      "text_under_12px": [],
+      "text_low_contrast": [],
+      "scroll_padding_top": "64px",
+      "measured": {
+        "body_font": "Pretendard Variable 15px / 24px",
+        "h1_font": "Noto Serif KR 700 22.7px",
+        "side_margin_px": 20,
+        "smallest_text_px": 12,
+        "smallest_target_px": "24×35",
+        "text_contrast": "15.2:1",
+        "lowest_text_contrast": "4.9:1",
+        "colors": {
+          "paper": "rgb(244, 241, 232)",
+          "ink": "rgb(28, 27, 24)"
+        },
+        "sections": [
+          "AI 6곳이 모두 추천한 31곳, 이맘때 좋",
+          "AI에게 받은 추천을 붙여 넣으면, 제철 주",
+          "지난 방문 뒤 달라진 것 12/15 방문 ·",
+          "이번 주 제철 소식 12/26–27 주말판 ",
+          "2027년 연휴 10번, 그때 제철인 곳 연",
+          "2027년 여행 달력 한 달에 한 곳, 그곳",
+          "달별로 보기",
+          "질문별로 보기"
+        ]
+      },
+      "ok": true
+    },
+    {
+      "page": "이번 주말 판",
+      "path": "weekend.html",
+      "overflow_px": 0,
+      "targets_under_24px": [],
+      "text_nodes": 369,
+      "text_under_12px": [],
+      "text_low_contrast": [],
+      "scroll_padding_top": "64px",
+      "measured": {
+        "body_font": "Pretendard Variable 15px / 24px",
+        "h1_font": "Noto Serif KR 700 22.7px",
+        "side_margin_px": 20,
+        "smallest_text_px": 12.48,
+        "smallest_target_px": "24×35",
+        "text_contrast": "15.2:1",
+        "lowest_text_contrast": "4.9:1",
+        "colors": {
+          "paper": "rgb(244, 241, 232)",
+          "ink": "rgb(28, 27, 24)"
+        },
+        "sections": [
+          "이번 주말에 떠난다면 12/26(토)–12/",
+          "이번 주 발견 12/26(토)–12/27(일",
+          "controls",
+          "mapwrap",
+          "지켜보는 곳의 이번 주말",
+          "금요일 저녁마다 이 판을 받아 보세요"
+        ]
+      },
+      "ok": true
+    },
+    {
+      "page": "이번 주말 판 지도",
+      "path": "weekend.html?view=map",
+      "overflow_px": 0,
+      "targets_under_24px": [],
+      "text_nodes": 89,
+      "text_under_12px": [],
+      "text_low_contrast": [],
+      "scroll_padding_top": "64px",
+      "measured": {
+        "body_font": "Pretendard Variable 15px / 24px",
+        "h1_font": "Noto Serif KR 700 22.7px",
+        "side_margin_px": 20,
+        "smallest_text_px": 12.48,
+        "smallest_target_px": "24×35",
+        "text_contrast": "15.2:1",
+        "lowest_text_contrast": "4.9:1",
+        "colors": {
+          "paper": "rgb(244, 241, 232)",
+          "ink": "rgb(28, 27, 24)"
+        },
+        "sections": [
+          "이번 주말에 떠난다면 12/26(토)–12/",
+          "이번 주 발견 12/26(토)–12/27(일",
+          "controls",
+          "mapwrap",
+          "지켜보는 곳의 이번 주말",
+          "금요일 저녁마다 이 판을 받아 보세요"
+        ]
+      },
+      "ok": true
+    },
+    {
+      "page": "장소 페이지",
+      "path": "p/%EC%A7%80%EB%A6%AC%EC%82%B0.html",
+      "overflow_px": 0,
+      "targets_under_24px": [],
+      "text_nodes": 234,
+      "text_under_12px": [],
+      "text_low_contrast": [],
+      "scroll_padding_top": "64px",
+      "measured": {
+        "body_font": "Pretendard Variable 15px / 24px",
+        "h1_font": "Noto Serif KR 700 22.7px",
+        "side_margin_px": 20,
+        "smallest_text_px": 12,
+        "smallest_target_px": "24×35",
+        "text_contrast": "15.2:1",
+        "lowest_text_contrast": "4.9:1",
+        "colors": {
+          "paper": "rgb(244, 241, 232)",
+          "ink": "rgb(28, 27, 24)"
+        },
+        "sections": [
+          "지리산",
+          "언제 가면 좋을까 띠는 다음 주부터 1년, ",
+          "이번 주말에 간다면 12/26(토)–12/2",
+          "그날 여기 대신 80km 안 · 그날 가기 ",
+          "앞으로 8일 예보 Open-Meteo · 장",
+          "AI가 이렇게 말했습니다",
+          "어느 AI가 몇 번 추천했나 최근 4주, 추",
+          "이 곳이 나온 질문",
+          "위치 OpenStreetMap · 좌표 출처"
+        ]
+      },
+      "ok": true
+    },
+    {
+      "page": "질문 페이지",
+      "path": "q/travel-attractions-best-general.html",
+      "overflow_px": 0,
+      "targets_under_24px": [],
+      "text_nodes": 744,
+      "text_under_12px": [],
+      "text_low_contrast": [],
+      "scroll_padding_top": "64px",
+      "measured": {
+        "body_font": "Pretendard Variable 15px / 24px",
+        "h1_font": "Noto Serif KR 700 22.7px",
+        "side_margin_px": 20,
+        "smallest_text_px": 12.48,
+        "smallest_target_px": "24×35",
+        "text_contrast": "15.2:1",
+        "lowest_text_contrast": "4.9:1",
+        "colors": {
+          "paper": "rgb(244, 241, 232)",
+          "ink": "rgb(28, 27, 24)"
+        },
+        "sections": [
+          "“국내 관광 명소 추천해 줘”",
+          ""
+        ]
+      },
+      "ok": true
+    },
+    {
+      "page": "달별 페이지",
+      "path": "m/1.html",
+      "overflow_px": 0,
+      "targets_under_24px": [],
+      "text_nodes": 101,
+      "text_under_12px": [],
+      "text_low_contrast": [],
+      "scroll_padding_top": "64px",
+      "measured": {
+        "body_font": "Pretendard Variable 15px / 24px",
+        "h1_font": "Noto Serif KR 700 22.7px",
+        "side_margin_px": 20,
+        "smallest_text_px": 12.8,
+        "smallest_target_px": "24×35",
+        "text_contrast": "15.2:1",
+        "lowest_text_contrast": "4.9:1",
+        "colors": {
+          "paper": "rgb(244, 241, 232)",
+          "ink": "rgb(28, 27, 24)"
+        },
+        "sections": [
+          "1월에 가기 좋은 AI 추천 여행지",
+          "1월이 제철인 곳 추천한 AI가 많은 순서 "
+        ]
+      },
+      "ok": true
+    },
+    {
+      "page": "테마 페이지",
+      "path": "t/mountain.html",
+      "overflow_px": 0,
+      "targets_under_24px": [],
+      "text_nodes": 833,
+      "text_under_12px": [],
+      "text_low_contrast": [],
+      "scroll_padding_top": "64px",
+      "measured": {
+        "body_font": "Pretendard Variable 15px / 24px",
+        "h1_font": "Noto Serif KR 700 22.7px",
+        "side_margin_px": 20,
+        "smallest_text_px": 12.48,
+        "smallest_target_px": "24×35",
+        "text_contrast": "15.2:1",
+        "lowest_text_contrast": "4.9:1",
+        "colors": {
+          "paper": "rgb(244, 241, 232)",
+          "ink": "rgb(28, 27, 24)"
+        },
+        "sections": [
+          "AI가 추천한 산 72곳, 제철 주말과 이번",
+          ""
+        ]
+      },
+      "ok": true
+    },
+    {
+      "page": "방법 페이지",
+      "path": "about.html",
+      "overflow_px": 0,
+      "targets_under_24px": [],
+      "text_nodes": 162,
+      "text_under_12px": [],
+      "text_low_contrast": [],
+      "scroll_padding_top": "64px",
+      "measured": {
+        "body_font": "Pretendard Variable 15px / 24px",
+        "h1_font": "Noto Serif KR 700 22.7px",
+        "side_margin_px": 20,
+        "smallest_text_px": 12.75,
+        "smallest_target_px": "24×35",
+        "text_contrast": "15.2:1",
+        "lowest_text_contrast": "4.9:1",
+        "colors": {
+          "paper": "rgb(244, 241, 232)",
+          "ink": "rgb(28, 27, 24)"
+        },
+        "sections": [
+          "만든 방법",
+          "누구를 위한 서비스인가"
+        ]
+      },
+      "ok": true
+    }
+  ]
+}

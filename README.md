@@ -1,14 +1,32 @@
 # AI 추천 여행지, 제철 주말은 따로 있습니다
 
-**https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/iBYAp-QElMY
+**https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/4eo6bjPMX54
 
-AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**인지는 말해 주지 않습니다. 이번 주 AI 답에서 야외 여행지를 소개한 216문장 가운데 몇 월인지 말한 문장은 하나도 없습니다.
-이 사이트는 [GenRank.com](https://www.genrank.com/ko-kr)이 매주 AI 6곳에 물어 모은 국내 여행지 466곳마다 **제철 주말**을 찾습니다. 제철 주말은 지난 10년의 실제 날씨(기상관측소 48곳, 2015~2024년 3,653일)에서 그곳에 좋은 날이 가장 많았던 주말입니다.
+AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**인지는 말해 주지 않습니다. [GenRank.com](https://www.genrank.com/ko-kr)이 AI 6곳에 물어 모은 이번 주 답에서 야외 여행지를 소개한 216문장 가운데 몇 월인지 말한 문장은 0개입니다.
+이 사이트는 AI가 추천한 국내 여행지 466곳마다 **제철 주말**을 찾아 날짜로 붙입니다. 제철 주말은 지난 10년의 실제 날씨(기상관측소 48곳, 2015~2024년 3,653일)에서 그곳에 좋은 날이 가장 많았던 주말입니다. AI 6곳이 모두 추천한 야외 31곳은 이맘때 좋은 날이 평균 2%이고, 저마다의 제철 주말에는 82%입니다.
 
-1. **AI 답 붙여 넣기.** 받은 답을 붙여 넣으면 글에 나온 여행지마다 제철 주말이 날짜로 붙습니다. 글은 기기 밖으로 나가지 않습니다.
-2. **1년 여행 달력.** 담은 곳은 그 달에, 나머지 달은 그 달이 제철인 AI 추천지로 채웁니다. 캘린더 파일(.ics)과 링크로 내보냅니다.
-3. **이번 주 제철 소식.** 매주 월요일 새 주말판에 이번 주말이 제철인 곳과 4주 안에 제철을 맞는 곳이 올라옵니다.
-4. **떠나기 전 확인.** 장소 페이지와 [이번 주말 판](https://chkim9955.github.io/aisokmaeum/weekend.html)에서 그 주말의 실제 예보로 다시 보고, 예보가 나쁘면 가까운 대신 갈 곳을 붙입니다.
+**누가 언제 쓰나.** 새해 연차 계획을 내는 1월 초, AI에게 "국내 여행지 추천해 줘"라고 물은 직장인이 답을 받은 직후에 씁니다. 결과는 추천 목록이 아니라 날짜이고, 붙여 넣은 글과 출발지, 담은 곳, 지난 방문 날에 따라 사람마다 다른 달력과 첫 화면이 나옵니다.
+
+1. **AI 답 붙여 넣기.** 글에 나온 여행지마다 제철 주말이 날짜로 붙습니다. 글은 기기 밖으로 나가지 않습니다.
+2. **10년 기록표.** 칸 하나가 하루, 한 줄이 한 해입니다. 불국사는 이맘때 150일 중 5일, 제철 주말(10/23–24 무렵) 149일 중 125일이 좋은 날이었습니다.
+3. **1년 여행 달력과 2027년 연휴.** 담은 곳은 그 달에, 나머지 달은 그 달이 제철인 AI 추천지로 채웁니다. 연휴 10번마다 그때 제철인 곳도 골라 두었습니다. 캘린더 파일(.ics)과 링크로 내보냅니다.
+4. **이번 주 제철 소식.** 매주 월요일 새 주말판에 이번 주말이 제철인 곳과 4주 안에 제철을 맞는 곳이 올라옵니다. 구독 주소(`feed.ics`)를 캘린더에 넣으면 제철인 곳이 있는 주말마다 일정으로 들어옵니다.
+5. **다시 열면 달라진 것부터.** 맨 위에 다음 판까지 남은 날(D-n)이 있고, 다시 오면 지난 방문 뒤 새로 제철을 맞은 곳, AI 추천 순위가 오른 곳, 담아 둔 곳까지 남은 주를 먼저 보여 줍니다.
+6. **떠나기 전 확인.** 장소 페이지와 [이번 주말 판](https://chkim9955.github.io/aisokmaeum/weekend.html)에서 그 주말의 실제 예보로 다시 보고, 나쁘면 가까운 대신 갈 곳을 붙입니다.
+
+## 실제 사이트를 찍고 잰 것 (12/22 배포, `docs/screens/`)
+
+배포한 뒤 `.github/workflows/demo.yml`이 실제 사이트를 브라우저로 열어 찍고 잽니다.
+
+| 첫 화면 | AI 답 붙여 넣기 | 여행 달력 | 한 주 뒤 다시 온 사람 | 2027년 연휴 |
+|---|---|---|---|---|
+| <img src="docs/screens/mobile-home.png" width="150" alt="휴대폰 첫 화면"> | <img src="docs/screens/mobile-paste.png" width="150" alt="붙여 넣기"> | <img src="docs/screens/mobile-calendar.png" width="150" alt="달력"> | <img src="docs/screens/return-visit.png" width="150" alt="다시 온 사람"> | <img src="docs/screens/mobile-holidays.png" width="150" alt="연휴"> |
+
+- **휴대폰 화면**: 390×844 실캡처 9장(`mobile-*.png`)과 PC 1280×900 2장(`desktop-*.png`). 360×740으로 10쪽을 잰 값([mobile-check.json](docs/screens/mobile-check.json))은 가로 넘침 0px, 가장 작은 글자 12px, 누르는 곳 24×35px 이상, 명암비 4.9:1 이상입니다. 색·글꼴·치수와 `@media (max-width:600px)`, `(min-width:900px)`은 `static/style.css` 1~24행에 있습니다.
+- **쪽마다 다른 주소**: sitemap의 1,835개를 모두 열어 200 응답, 제목, 설명, "출처: GenRank.com"을 확인했습니다([url-check.json](docs/screens/url-check.json)). 장소 1,783, 질문 30, 달 12, 테마 7, 그 밖 3.
+- **GenRank.com 링크**: 첫 화면의 첫 HTML에 자료 옆 링크가 64개 있습니다(장소 `/e/` 23, 질문 `/q/` 31, 분야 `/c/` 10). 없으면 `check_site.py`가 배포를 멈춥니다.
+- **빈 결과, 느린 응답, 오류**: 실제 화면 [state-empty.png](docs/screens/state-empty.png), [state-slow.png](docs/screens/state-slow.png), [state-error.png](docs/screens/state-error.png). 화면에 나온 문구는 [flow-check.json](docs/screens/flow-check.json)의 `states`에 있습니다.
+- **핵심 흐름 20단계**(붙여 넣기, 담기, 바꾸기, 캘린더 파일, 보낸 링크, 다시 온 사람, 구독, 연휴)를 실제 브라우저로 눌러 본 결과도 flow-check.json에 있습니다.
 
 ## 실행 방법
 
@@ -23,7 +41,7 @@ python scripts/enrich.py              # 2. 좌표와 주말 예보를 붙여 dat
 python scripts/build.py               # 3. 10년 기록으로 제철 주말을 세어 site/ 에 정적 사이트 생성
 python scripts/check_site.py          # 4. 배포 전 검사
 python -m http.server -d site 8000    # 5. http://localhost:8000 에서 확인
-python -m unittest discover tests     # 규칙 테스트 106개
+python -m unittest discover tests     # 규칙 테스트 125개
 ```
 
 키 없이 화면만 보려면 1·2번 대신 `python scripts/mock.py`(예시 데이터). 배포는 `.github/workflows/deploy.yml`이 매일 06:00와 금요일 17:00(KST)에 같은 순서로 돌려 GitHub Pages에 올립니다. 키는 저장소 Secret `GENRANK_API_KEY`에만 있고 브라우저로 가는 파일에는 없습니다.
@@ -34,41 +52,68 @@ python -m unittest discover tests     # 규칙 테스트 106개
 
 | 경로 | 쓰는 곳 |
 |---|---|
-| `/runs` | 측정 주. 새 주가 나왔을 때만 아래를 다시 받고, 아니면 저장해 둔 응답을 씀 |
+| `/runs` | 측정 주. 새 주가 나왔을 때만 아래를 다시 받고, 아니면 저장해 둔 응답을 씀. 맨 위의 "다음 측정 주"는 이 주의 7일 뒤 |
 | `/models` | 질문한 AI 6곳의 이름 |
 | `/categories/{key}/questions` | 장소 분야 7개(산, 해변, 섬, 국립공원, 관광 명소, 유네스코 유산, 문화 명소)의 질문 |
-| `/categories/{key}/rankings` | 분야별 주간 순위 |
+| `/categories/{key}/rankings` | 분야별 주간 순위와 지난 순위. "새 측정 주에 AI 추천 순위가 오른 곳"이 둘의 차이 |
 | `/questions/results?slugs=…` | AI 답 원문, 답에 나온 장소, 최근 4주 AI별 추천 횟수. "AI 5/6 추천", 인용문, 붙여 넣기 예시가 여기서 나옴 |
 
 모든 화면 맨 위에 "출처: GenRank.com"과 측정 주를 적고, 데이터가 나오는 자리마다 GenRank.com의 해당 페이지(`/ko-kr/e/…` 장소, `/ko-kr/q/…` 질문, `/ko-kr/c/…` 분야)로 링크합니다.
 
+## 다시 올 이유: 무엇이 언제 바뀌나
+
+| 언제 | 바뀌는 것 | 코드 |
+|---|---|---|
+| 매일 06:00 | 이번 주말 예보와 판정, 머리기사의 숫자 | `.github/workflows/deploy.yml` |
+| 매주 월요일 | 새 주말판. 이번 주 제철 소식, "지난 판과 달라진 것", 맨 위의 "다음 판 12/28(월) D-6" | `scripts/yearplan.py` `news()`·`changes()`, `build.py` `folio()` |
+| GenRank.com의 새 측정 주 | AI 추천 횟수와 순위, "새 측정 주에 AI 추천 순위가 오른 곳" (12/20 주: 다대포해수욕장 바다 105위 → 44위, 불국사 유산 65위 → 20위) | `yearplan.py` `movers()` |
+| 다시 열 때 | 맨 위 한 줄 "12/15 방문 뒤 AI 추천 순위가 오른 곳 3곳 · 제철 소식 7곳이 한 주씩 가까워짐 · 담아 둔 태백산 51주 뒤". 담아 둔 곳이 이번 주말이면 실제 예보 판정부터 | `static/since.js` |
+| 사이트를 열지 않아도 | 구독한 캘린더에 제철인 곳이 있는 주말마다 일정이 들어오고(`feed.ics`), 달력에 넣은 일정은 전날 금요일 저녁 8시 알림이 그 장소의 실제 예보로 이어짐 | `scripts/feed.py`, `static/app.js` |
+
+지난 방문 기록은 이 기기에만 둡니다(`localStorage`). 처음 온 사람도 주소 뒤에 [`?since=last`](https://chkim9955.github.io/aisokmaeum/?since=last#since)를 붙이면 한 주 전에 다녀간 사람의 화면을 볼 수 있습니다.
+
 ## 빈 결과, 느린 응답, API 오류를 화면에서 알리는 곳
 
-안내 문구 28개는 `scripts/notices.py` 한 파일에 `empty`·`slow`·`error`로 나뉘어 있습니다. 빌드가 이 문구를 첫 HTML에 쓰고 `static/notices.js`로도 내보내, 화면 스크립트가 같은 문구를 씁니다.
+안내 문구 28개는 `scripts/notices.py` 한 파일에 `empty`(14)·`slow`(4)·`error`(10)로 나뉘어 있습니다. 빌드가 이 문구를 첫 HTML에 쓰고 `static/notices.js`로도 내보내, 화면 스크립트가 같은 문구를 씁니다. 아래 "실제 화면"은 12/22에 배포된 사이트에서 그 상황을 만들어 찍은 것입니다(`demo/flow_check.js`).
 
-| 상황 | 화면에 나오는 것 | 코드 |
-|---|---|---|
-| **빈 결과** | 붙여 넣은 글: "아는 여행지를 찾지 못했어요. … '설악산', '경포해변'처럼 이름을 적어 보세요." 달력: "이 거리 안에는 3월이 제철인 야외 추천지가 없습니다." 제철 소식: "이번 주말이 제철인 AI 추천지는 없습니다. 아래에서 곧 제철을 맞는 곳을 보세요." 이번 주말 판: "조건에 맞는 곳이 없어요."와 `150km까지 넓히기` 버튼 | `calendar.js` `look()`·`render()`, `build.py` `news_section()`, `app.js` `render()` |
-| **느린 응답** | 지도 그림이 8초 넘게 안 오면 "지도 그림이 늦게 오고 있어요." 예보가 36시간 넘게 그대로면 "예보가 … 기준이라 오래됐어요. 실제 날씨와 다를 수 있습니다." | `app.js` `baseMap()` |
-| **API 오류** | GenRank.com이 한도 초과(HTTP 429)로 답하지 않으면 지난 측정 자료로 배포하고 "오늘 쓸 수 있는 GenRank API 요청을 다 써서, 지난번 받은 … 주 측정 자료를 보여 드립니다."를 띄웁니다. 서버 오류와 시간 초과는 5번까지 다시 묻습니다. | `fetch.py` `get()`·`QuotaExceeded`, `build.py` `stale_note()` |
-| 그 밖의 오류 | 데이터·지도·위치·저장·받은 달력: "위치 권한이 꺼져 있어요. 출발 도시를 골라 주세요."처럼 다음 할 일을 적음 | `notices.py` `error` 10개 |
+| 상황 | 화면에 나오는 것 | 실제 화면 | 코드 |
+|---|---|---|---|
+| **빈 결과** | 이번 주말 판(서울 출발, 60km 안, 실내): "조건에 맞는 곳이 없어요. 거리를 넓히거나 다른 날을 골라 보세요."와 `150km까지 넓히기` 버튼. 붙여 넣은 글: "아는 여행지를 찾지 못했어요. … '설악산', '경포해변'처럼 이름을 적어 보세요." 달력: "이 거리 안에는 3월이 제철인 야외 추천지가 없습니다." | [state-empty.png](docs/screens/state-empty.png) | `app.js` `render()`, `calendar.js` `look()`·`render()`, `build.py` `news_section()` |
+| **느린 응답** | 지도를 받는 동안 "지도를 불러오는 중…", 지도 그림이 8초 넘게 안 오면 "지도 그림이 늦게 오고 있어요." 예보가 36시간 넘게 그대로면 "예보가 … 기준이라 오래됐어요. 실제 날씨와 다를 수 있습니다." | [state-slow.png](docs/screens/state-slow.png) | `app.js` `baseMap()` |
+| **요청 실패** | "지도를 불러오지 못했어요. 새로고침해 주세요.", "지도 그림 일부를 받지 못했어요. 점과 목록은 그대로 쓸 수 있습니다.", "위치 권한이 꺼져 있어요. 출발 도시를 골라 주세요.", "데이터를 읽지 못했어요. 새로고침해 주세요." | [state-error.png](docs/screens/state-error.png) | `app.js` `baseMap()`, `notices.py` `error` |
+| **API 오류** | GenRank.com이 한도 초과(HTTP 429)로 답하지 않으면 지난 측정 자료로 배포하고 "오늘 쓸 수 있는 GenRank API 요청을 다 써서, 지난번 받은 2026-12-20 주 측정 자료를 보여 드립니다."를 띄웁니다(12/22 배포가 이 상태입니다). 서버 오류와 시간 초과는 5번까지 다시 묻습니다. | 실제 사이트의 모든 쪽 아래 | `fetch.py` `get()`·`QuotaExceeded`, `build.py` `stale_note()` |
 
-스크립트가 꺼져 있어도 첫 HTML에 서울 기준 열두 달 달력과 이번 주 제철 소식이 들어 있습니다.
+스크립트가 꺼져 있어도 첫 HTML에 서울 기준 열두 달 달력, 10년 기록표, 이번 주 제철 소식, 2027년 연휴가 들어 있습니다.
 
 ## 휴대폰 화면: 코드와 잰 값
 
-색, 글꼴, 치수는 `static/style.css` 맨 위에서 정하고 휴대폰 값은 바로 아래 `@media`에서 바꿉니다. 이 구획은 모든 쪽의 첫 HTML `<style>`에도 들어갑니다(`build.py` `critical_css()`).
+색, 글꼴, 치수는 `static/style.css` 맨 위에서 정하고 휴대폰 값은 바로 아래 `@media`에서 바꿉니다. 이 구획은 모든 쪽의 첫 HTML `<style>`에도 들어갑니다(`build.py` `critical_css()`). 아래는 그 가운데 일부입니다.
 
 ```css
 :root{ --paper:#f4f1e8; --ink:#1c1b18; --good:#2f6b4f; --meh:#84600f; --bad:#b4432d; --snow:#3d6788;
-  --body:16px; --h1:clamp(1.55rem,4.6vw,2.35rem); --mast-dir:row; --cm-cols:52px 96px minmax(0,1fr) }
-/* 휴대폰(600px 아래): 본문 15px, 머리기사 22.7px, 제호와 메뉴는 두 줄, 달력 한 줄은 [달 34px | 사진 72px | 내용] */
+  --body:16px; --h1:clamp(1.55rem,4.6vw,2.35rem); --mast-dir:row; --cm-cols:52px 96px minmax(0,1fr); --rec-h:108px; --months-cols:1fr }
+/* 휴대폰(600px 아래): 본문 15px, 머리기사 22.7px, 제호와 메뉴는 두 줄, 달력 한 줄은 [달 38px | 사진 72px | 내용], 10년 기록표 높이 84px */
 @media (max-width:600px){
-  :root{ --body:15px; --h1:1.42rem; --mast-dir:column; --cm-cols:34px 72px minmax(0,1fr) }
+  :root{ --body:15px; --h1:1.42rem; --mast-dir:column; --cm-cols:38px 72px minmax(0,1fr); --rec-h:84px }
+}
+/* 넓은 화면(900px 위): 열두 달 달력과 연휴 목록을 두 단으로 */
+@media (min-width:900px){
+  :root{ --months-cols:1fr 1fr; --cm-cols:44px 96px minmax(0,1fr) }
 }
 ```
 
-배포마다 `demo/mobile_check.js`가 360×740 화면으로 9쪽을 열어 잰 값을 공개하고([mobile-check.json](https://chkim9955.github.io/aisokmaeum/screens/mobile-check.json)), 어긋난 곳이 있으면 배포 기록에 경고를 남깁니다. 12/22 배포는 9쪽 모두 가로 넘침 0px, 가장 작은 글자 12px, 누르는 곳 24×35px 이상, 명암비 4.9:1 이상입니다.
+`demo/mobile_check.js`가 360×740 화면으로 10쪽을 열어 잽니다. 배포 전에는 만든 사이트를 재서 [사이트에 공개](https://chkim9955.github.io/aisokmaeum/screens/mobile-check.json)하고, 배포 뒤에는 실제 사이트를 재서 [docs/screens/mobile-check.json](docs/screens/mobile-check.json)에 둡니다.
+
+| 12/22 실제 사이트, 360px | 값 |
+|---|---|
+| 잰 쪽 | 첫 화면, AI 답을 붙여 넣은 뒤, 한 주 전에 다녀간 사람의 첫 화면, 이번 주말 판, 그 지도, 장소, 질문, 달, 테마, 만든 방법 |
+| 가로 넘침 | 10쪽 모두 0px |
+| 본문 | Pretendard 15px, 줄 높이 24px (PC 16px) |
+| 머리기사 | Noto Serif KR 700, 22.7px |
+| 좌우 여백 | 20px |
+| 가장 작은 글자 / 누르는 곳 | 12px / 24×35px (주요 버튼 40px 이상) |
+| 글자와 바탕의 명암비 | 본문 15.2:1, 가장 옅은 글자 4.9:1 |
+| 첫 HTML의 달력 | 스크립트가 그린 열두 달과 같음 |
 
 ## 쪽마다 다른 주소, 제목, 설명, 공유 그림
 
@@ -87,18 +132,19 @@ PAGES = {
 }
 ```
 
-제목·설명·canonical·공유 그림(그 쪽 내용으로 그린 1200×630, `scripts/og.py`)·구조화 데이터(JSON-LD) 가운데 하나라도 빠지거나 두 쪽이 같은 제목·설명·그림을 쓰면 `check_site.py`가 배포를 멈춥니다. 12/22 배포에서 나온 [`/p/설악산.html`](https://chkim9955.github.io/aisokmaeum/p/%EC%84%A4%EC%95%85%EC%82%B0.html)의 `<head>`:
+제목·설명·canonical·공유 그림(그 쪽 내용으로 그린 1200×630, `scripts/og.py`)·구조화 데이터(JSON-LD) 가운데 하나라도 빠지거나 두 쪽이 같은 제목·설명·그림을 쓰면 `check_site.py`가 배포를 멈춥니다. 배포 뒤에는 `demo/url_check.js`가 sitemap의 주소를 하나씩 실제로 열어 봅니다. 12/22 배포에서 나온 [`/p/설악산.html`](https://chkim9955.github.io/aisokmaeum/p/%EC%84%A4%EC%95%85%EC%82%B0.html):
 
 ```html
 <title>설악산 가기 좋은 시기와 이번 주말 날씨 | AI 추천 여행지, 제철 주말은 따로 있습니다</title>
 <meta name="description" content="설악산: AI 6곳 중 6곳이 추천. 제철 주말은 5/29–30 (지난 10년 산행하기 좋은 날 78%). 이번 주말 예보 토 구름 조금 / 일 흐림, 눈 조금. AI 답 원문과 8일 예보.">
 <link rel="canonical" href="https://chkim9955.github.io/aisokmaeum/p/%EC%84%A4%EC%95%85%EC%82%B0.html">
 <meta property="og:image" content="https://chkim9955.github.io/aisokmaeum/og/p/%EC%84%A4%EC%95%85%EC%82%B0.png">
+<!-- 본문 끝 -->
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TouristAttraction", "name": "설악산", "url": "…/p/%EC%84%A4%EC%95%85%EC%82%B0.html", "description": "…",
   "sameAs": ["https://www.genrank.com/ko-kr/e/%EC%84%A4%EC%95%85%EC%82%B0"], "geo": {"@type": "GeoCoordinates", "latitude": 38.11887, "longitude": 128.46722}}</script>
 ```
 
-구조화 데이터는 쪽 종류에 맞춰 씁니다(`build.py` `LD_TYPE`): 첫 화면 `WebSite`, 달·질문·테마·이번 주말 판 `CollectionPage`, 장소 `TouristAttraction`(좌표와 GenRank.com 원래 페이지 `sameAs`). 설명의 예보 문구는 배포할 때마다 그날 예보로 바뀝니다.
+구조화 데이터는 쪽 종류에 맞춰 씁니다(`build.py` `LD_TYPE`): 첫 화면 `WebSite`, 달·질문·테마·이번 주말 판 `CollectionPage`, 장소 `TouristAttraction`(좌표와 GenRank.com 원래 페이지 `sameAs`). 설명의 예보 문구는 배포할 때마다 그날 예보로 바뀝니다. `<head>`를 짧게 두려고 구조화 데이터는 본문 끝에 넣었고, 그래서 "출처: GenRank.com"이 모든 쪽의 첫 HTML 5,000자 안에 옵니다.
 
 | 주소 | 제목 (12/22 배포) |
 |---|---|
@@ -113,70 +159,69 @@ PAGES = {
 
 ## 디자인과 검사
 
-주말판 신문 지면으로 정했습니다. `demo/flow_check.js`가 배포마다 붙여 넣기·담기·바꾸기·되돌리기·캘린더 파일·보낸 링크·제철 소식 등 12단계를 실제 브라우저로 눌러 봅니다([flow-check.json](https://chkim9955.github.io/aisokmaeum/screens/flow-check.json)).
+주말판 신문 지면으로 정했습니다.
 
-| 휴대폰 360px에서 잰 것 (12/22 배포, 9쪽 모두) | 값 |
-|---|---|
-| 가로 넘침 | 0px |
-| 본문 | Pretendard 15px, 줄 높이 24px (PC 16px) |
-| 머리기사 | Noto Serif KR 700, 22.7px |
-| 좌우 여백 | 20px |
-| 가장 작은 글자 / 누르는 곳 | 12px / 24×35px (주요 버튼 40px 이상) |
-| 글자와 바탕의 명암비 | 본문 15.2:1, 가장 옅은 글자 4.9:1 |
-| 첫 HTML의 달력 | 스크립트가 그린 열두 달과 같음 |
-
-- **색**: 종이색 `#f4f1e8`, 먹색 `#1c1b18`. 뜻이 있는 색은 판정 셋(좋음, 애매, 피하세요)과 눈꽃뿐입니다.
-- **순서**: 머리기사(이맘때와 제철 주말의 차이) → AI 답 붙여 넣기 → 열두 달 달력 → 이번 주 제철 소식 → 달별 보기.
+- **색**: 종이색 `#f4f1e8`, 먹색 `#1c1b18`. 뜻이 있는 색은 판정 셋(좋음, 애매, 피하세요)과 눈꽃, 그리고 10년 기록표의 날씨 넷(비나 눈, 강풍, 추움, 더움)뿐입니다.
+- **순서**: 머리기사와 10년 기록표 → AI 답 붙여 넣기 → 지난 판과 달라진 것 → 이번 주 제철 소식 → 2027년 연휴 → 열두 달 달력 → 달별·질문별 보기.
 - **구획**: 괘선(겹줄, 먹선, 옅은 선)으로만 나눕니다. 그라데이션, 유리 효과, 그림자, 이모지, 색 띠 카드, 카드 격자가 없고, `check_site.py`가 `gradient(`·`backdrop-filter`·`box-shadow`와 이모지를 찾으면 배포를 멈춥니다.
-- **그래프는 하나**: 앞으로 1년(주말 52개)을 초록 다섯 단계로 칠한 띠. 제철 주말만 먹색 테두리.
+- **그래프는 둘**: 앞으로 1년(주말 52개)을 초록 다섯 단계로 칠한 띠, 그리고 같은 주말의 10년을 날 하나하나로 보이는 기록표. 제철 주말만 먹색 테두리.
+
+배포마다 도는 검사는 다섯입니다. 규칙 테스트 125개(`tests/`)와 만든 쪽 전부를 보는 `check_site.py`는 어기면 배포를 멈춥니다. 휴대폰 실측(`demo/mobile_check.js`), 핵심 흐름(`demo/flow_check.js`), 모든 주소 확인(`demo/url_check.js`)은 결과를 공개하고 어긋나면 배포 기록에 경고를 남깁니다. 핵심 흐름은 실제 브라우저로 20단계를 눌러 봅니다([flow-check.json](docs/screens/flow-check.json)): 빈 칸과 모르는 글 안내, AI 답에 날짜 붙이기, 달력에 담기, 다른 곳으로 바꾸고 되돌리기, 캘린더 파일, 보낸 링크, 지난 받은 달력 안내, 출발지 바꾸기, 이번 주말 판의 날 바꾸기, 옛 링크 넘기기, 제철 소식, 다음 판 D-n, 다시 온 사람의 맨 위 한 줄, `?since=last` 미리 보기, 구독 파일, 연휴와 10년 기록표, 그리고 빈 결과·느린 응답·요청 실패 화면.
 
 ## 이번 주에 나온 발견
 
 GenRank.com 2026-12-20 주 측정, 12/22 배포. 첫 화면에서 매일 다시 셉니다.
 
 - AI 6곳이 모두 추천한 야외 31곳은 지난 10년 이맘때 나들이하기 좋은 날이 평균 2%였고, 저마다의 제철 주말에는 평균 82%입니다. 제주는 0% → 10/16–17에 76%, 설악산은 0% → 5/29–30에 78%, 지리산은 0% → 10/23–24에 81%입니다.
+- 그 31곳 가운데 제철 주말이 가장 한결같았던 곳은 불국사입니다. 10/23–24 무렵 149일 중 125일이 좋은 날이었고, 그 주말 이틀이 모두 좋았던 해가 10년 중 9번입니다. 이맘때는 150일 중 5일입니다.
 - AI 답에서 이 야외 여행지들을 소개한 문장 216개 중 계절을 말한 문장은 13%(28개), 몇 월인지 말한 문장은 0개입니다.
 - AI 2곳 이상이 추천한 야외 184곳 중 75곳의 제철 주말이 10/16–17 한 주말에 겹칩니다. 달력은 그 주말에 몰리지 않게 곳마다 다른 달로 나눕니다.
-- 눈꽃을 볼 수 있는 날이 1월에 가장 많았던 산은 11곳 중 4곳뿐입니다. 설악산은 3/6–7, 지리산은 12/25–26입니다.
-- 이번 주 제철 소식(12/26–27 주말판): 이번 주말이 눈꽃 제철인 곳은 지리산, 소백산, 태백산, 함백산 4곳이고, 덕유산, 계방산, 발왕산이 4주 안에 제철을 맞습니다.
+- 눈꽃을 볼 수 있는 날이 1월에 가장 많았던 산은 11곳 중 4곳뿐입니다.
+- 2027년에 사흘 넘게 쉬는 연휴는 10번입니다. 노동절 연휴(5/1–3)에는 덕유산·태백산·소백산 등 35곳이, 한글날 연휴(10/9–11)에는 덕유산·한라산·수원화성 등 108곳이 제철입니다. 새해 첫 연휴(1/1–3)에는 지리산이 눈꽃 제철입니다.
+- 이번 주 제철 소식(12/26–27 주말판): 이번 주말이 눈꽃 제철인 곳은 지리산, 소백산, 태백산, 함백산 4곳입니다. 다만 토요일 예보는 태백산 최저 -24°라 "피하세요"로 나옵니다. 덕유산, 계방산, 발왕산은 3주 뒤부터 제철입니다.
 
 ## 누가, 언제 쓰나
 
-- **AI에게 여행지를 추천받은 직후.** 답을 붙여 넣고 `제철 주말 찾기`를 누르면 장소마다 제철 주말, 1년 띠, 이번 주말에 간다면 어떤지가 붙고 `내 달력에 담기`로 이어집니다.
+- **새해 연차 계획을 낼 때.** AI에게 "국내 여행지 추천해 줘"를 물으면 어디인지만 나옵니다. 그 답을 붙여 넣고 `제철 주말 찾기`를 누르면 장소마다 제철 주말, 1년 띠, 10년 기록이 붙고 `내 달력에 담기`로 이어집니다. "2027년 연휴 10번"에서 연휴마다 그때 제철인 곳을 바로 고를 수도 있습니다.
 - **올해 갈 곳을 정할 때.** 출발지와 범위를 고르면 달력이 바뀝니다. 달마다 `다른 곳`으로 바꾸고 `내 캘린더에 넣기`(.ics)나 `같이 갈 사람에게 보내기`(링크)로 내보냅니다.
-- **매주 월요일.** 새 주말판의 "이번 주 제철 소식"에 이번 주말이 제철인 곳과 곧 제철을 맞는 곳이 바뀌어 올라옵니다. 제철은 한 해에 한두 주뿐이라, 이 목록은 매주 달라집니다.
-- **떠나기 전날 금요일 저녁 8시.** 캘린더 알림을 누르면 그 장소 페이지에서 그 주말의 실제 예보가 열립니다. 예보가 나쁘면 80km 안의 대신 갈 AI 추천지를 보여 줍니다. 달력에 넣은 일정마다 이 사이트로 돌아올 이유가 생깁니다.
+- **매주 월요일.** 새 주말판의 "이번 주 제철 소식"에 이번 주말이 제철인 곳과 곧 제철을 맞는 곳이 바뀌어 올라옵니다. 제철은 한 해에 한두 주뿐이라 이 목록은 매주 달라지고, 다시 열면 지난 방문 뒤 달라진 것부터 보입니다.
+- **떠나기 전날 금요일 저녁 8시.** 캘린더 알림을 누르면 그 장소 페이지에서 그 주말의 실제 예보가 열립니다. 예보가 나쁘면 80km 안의 대신 갈 AI 추천지를 보여 줍니다.
 
 ## 화면
 
-| 휴대폰 첫 화면 | AI 답 붙여 넣기 | 여행 달력 | 이번 주 제철 소식 | 장소 페이지 |
-|---|---|---|---|---|
-| <img src="https://chkim9955.github.io/aisokmaeum/screens/mobile-home.png" width="160" alt="머리기사와 이맘때·제철 주말 비교 3줄"> | <img src="https://chkim9955.github.io/aisokmaeum/screens/mobile-paste.png" width="160" alt="붙여 넣은 AI 답에서 찾은 여행지와 제철 주말"> | <img src="https://chkim9955.github.io/aisokmaeum/screens/mobile-calendar.png" width="160" alt="한 달에 한 곳씩 꽂은 여행 달력"> | <img src="https://chkim9955.github.io/aisokmaeum/screens/mobile-news.png" width="160" alt="이번 주말이 제철인 곳과 곧 제철을 맞는 곳"> | <img src="https://chkim9955.github.io/aisokmaeum/screens/mobile-place.png" width="160" alt="장소 페이지의 언제 가면 좋을까"> |
+모두 12/22에 배포된 실제 사이트를 찍은 것입니다(`demo/screens.js`, `demo/flow_check.js`).
 
-화면 그림은 배포할 때마다 그날 데이터로 다시 찍습니다(`demo/screens.js`). 그 밖의 화면: [이번 주말 판](https://chkim9955.github.io/aisokmaeum/screens/mobile-avoid.png), [지도](https://chkim9955.github.io/aisokmaeum/screens/mobile-map.png), [PC 첫 화면](https://chkim9955.github.io/aisokmaeum/screens/desktop-home.png), [PC 달력](https://chkim9955.github.io/aisokmaeum/screens/desktop-calendar.png)
+| 이번 주 제철 소식 | 지난 방문 뒤 달라진 것 | 장소 페이지 | 이번 주말 판 | 지도 |
+|---|---|---|---|---|
+| <img src="docs/screens/mobile-news.png" width="150" alt="이번 주말이 제철인 곳과 곧 제철을 맞는 곳"> | <img src="docs/screens/mobile-since.png" width="150" alt="지난 방문 뒤 달라진 것"> | <img src="docs/screens/mobile-place.png" width="150" alt="장소 페이지의 언제 가면 좋을까와 10년 기록표"> | <img src="docs/screens/mobile-avoid.png" width="150" alt="예보가 나쁜 곳과 대신 갈 곳"> | <img src="docs/screens/mobile-map.png" width="150" alt="전국 AI 추천지 지도"> |
+
+PC 1280×900: [첫 화면](docs/screens/desktop-home.png), [달력](docs/screens/desktop-calendar.png). 배포할 때마다 그날 데이터로 다시 찍은 그림은 사이트의 [/screens/](https://chkim9955.github.io/aisokmaeum/screens/mobile-home.png)에도 있습니다.
 
 ## 데이터와 규칙
 
 | 출처 | 쓰는 것 |
 |---|---|
-| GenRank.com API v2 | AI 6곳의 장소 추천, 답 원문, 최근 4주 추천 횟수, 측정 주 |
+| GenRank.com API v2 | AI 6곳의 장소 추천, 답 원문, 최근 4주 추천 횟수, 분야 순위와 지난 순위, 측정 주 |
 | [NOAA GSOD](https://registry.opendata.aws/noaa-gsod/) (퍼블릭 도메인) | 한국 관측소 48곳의 2015~2024년 일별 낮 최고기온·강수·바람. `scripts/climate.json.gz`에 들어 있고 `python scripts/climate.py`로 다시 받음 |
+| [우주항공청 2027년 월력요항](https://www.korea.kr/briefing/pressReleaseView.do?newsId=156768474) | 2027년 공휴일. 사흘 넘게 쉬는 연휴 10번 (`scripts/yearplan.py` `HOLIDAYS`) |
 | [Open-Meteo](https://open-meteo.com/) | 장소 좌표의 8일 예보, 지난 3일 적설, 해발 높이 |
 | Wikidata, 한국어 위키백과, Wikimedia Commons | 좌표, 대표 사진과 촬영자·라이선스 |
 | OpenStreetMap, Leaflet | 지도 |
 
 - **좋은 날** (`scripts/climate.py`): 비·눈 1mm 미만, 평균 바람 8m/s 미만, 낮 최고기온이 해변 27~34°, 섬 17~28°, 산 10~25°, 명소 13~27°. 기온은 관측소와 장소의 높이 차이만큼 낮춥니다(100m에 0.65°).
-- **제철 주말**: 그 주말과 앞뒤 일주일을 10년치 모은 약 160일 가운데 좋은 날의 비율이 가장 높은 주말. 화면에 "155일 중 132일"처럼 센 날 수를 함께 적습니다.
+- **제철 주말**: 그 주말과 앞뒤 일주일을 10년치 모은 약 160일 가운데 좋은 날의 비율이 가장 높은 주말. 화면에 "149일 중 125일"처럼 센 날 수를 함께 적습니다.
+- **10년 기록표** (`climate.py` `window_rows()`, `build.py` `rec_fig()`): 그 주말 앞뒤 일주일의 날 하나하나를 한 해에 한 줄씩 그립니다. 좋은 날은 초록, 나머지는 까닭(비나 눈, 강풍, 추움, 더움)의 색입니다. 머리기사 아래에는 AI가 모두 추천한 곳 가운데 제철 주말 이틀이 모두 좋았던 해가 가장 많은 곳을 싣습니다.
 - **달력** (`scripts/yearplan.py`, 화면에서는 `static/calendar.js`가 같은 규칙): AI 2곳 이상이 추천했고 그 달이 제철(비율 50% 이상, 그곳 1년 최고의 85% 이상)인 곳 중 추천한 AI가 많은 순서. 같은 곳은 한 번만 넣고 옆 달과 종류가 겹치면 미룹니다. 겨울 석 달에는 눈꽃 산을 넣습니다.
-- **이번 주 제철 소식** (`yearplan.py` `news()`): 이번 주말이 제철인 곳, 그리고 앞으로 4주 안에 새로 제철을 맞는 곳. 월요일에 주말판이 바뀌면 다시 셉니다.
-- **이번 주말 판정** (`scripts/model.py`): 날씨 코드 점수에 강수확률, 바람, 혹한을 반영해 0.7 이상 가기 좋음, 0.4 미만 피하세요.
+- **이번 주 제철 소식** (`yearplan.py` `news()`): 이번 주말이 제철인 곳, 그리고 앞으로 4주 안에 새로 제철을 맞는 곳. 월요일에 주말판이 바뀌면 다시 셉니다. 같은 기준으로 앞으로 8주를 보아, 제철인 곳이 있는 주말마다 일정 하나를 캘린더 구독 파일 `feed.ics`에 씁니다(12/22 배포는 6개, `scripts/feed.py`).
+- **2027년 연휴** (`yearplan.py` `holiday_picks()`): 연휴 날짜와 그 앞뒤 일주일의 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 곳.
+- **이번 주말 판정** (`scripts/model.py`): 날씨 코드 점수에 강수확률, 바람, 혹한을 반영해 0.7 이상 가기 좋음, 0.4 미만 피하세요. "피하세요"에는 까닭(최저 -24°, 바람 50km/h 등)을 함께 적습니다.
 - **한계**: 10년 기록은 가까운 관측소의 값이라 높은 산의 비와 눈은 실제보다 적게 잡힙니다. 과거의 비율이지 예보가 아니어서, 떠나기 전에 실제 예보를 다시 보게 했습니다.
 
 판정 점수 전체, 10년 기록과 달력 규칙, 좌표 손 보정 30곳, 상태별 안내 전체는 [docs/DETAILS.md](docs/DETAILS.md)에, 화면에서는 [만든 방법](https://chkim9955.github.io/aisokmaeum/about.html)에 있습니다.
 
 ## 시연 영상을 만드는 방법
 
-`demo/record.js`가 배포된 사이트를 휴대폰 틀과 PC 틀에 띄워 실제로 누르고 내려 보며 녹화하고, `demo/mix.py`가 문장마다 내레이션을 놓고 배경음악을 깝니다. 영상에 나오는 AI 답, 여행지 수, 비율은 녹화하는 날 사이트에서 읽은 값입니다. `.github/workflows/demo.yml`을 실행하면 그날 판으로 다시 만들어 `demo-video` 브랜치에 올립니다. 내레이션은 ElevenLabs의 AI 음성이고 배경음악은 Suno로 만든 연주곡입니다.
+`demo/record.js`가 배포된 사이트를 휴대폰 틀과 PC 틀에 띄워 실제로 누르고 내려 보며 녹화하고, `demo/mix.py`가 문장마다 내레이션을 놓고 배경음악을 깝니다. 영상에 나오는 AI 답, 여행지 수, 비율은 녹화하는 날 사이트에서 읽은 값입니다. `.github/workflows/demo.yml`을 실행하면 그날 판으로 다시 만들고, 같은 실행에서 실제 사이트의 화면 캡처와 실측 결과(`docs/screens/`)도 함께 만들어 `demo-video` 브랜치에 올립니다. 내레이션은 ElevenLabs의 AI 음성이고 배경음악은 Suno로 만든 연주곡입니다.
 
 ## 포크해서 내 판 만들기
 

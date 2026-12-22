@@ -1,0 +1,45 @@
+{
+  "site": "https://chkim9955.github.io/aisokmaeum/",
+  "checked_at": "2026-12-22T05:33:58.449Z",
+  "sitemap_urls": 1835,
+  "ok_200_with_title_description_source": 1835,
+  "all_ok": true,
+  "by_kind": {
+    "첫 화면": {
+      "urls": 1,
+      "ok_200": 1,
+      "example": "/"
+    },
+    "이번 주말 판": {
+      "urls": 1,
+      "ok_200": 1,
+      "example": "weekend.html"
+    },
+    "만든 방법": {
+      "urls": 1,
+      "ok_200": 1,
+      "example": "about.html"
+    },
+    "장소": {
+      "urls": 1783,
+      "ok_200": 1783,
+      "example": "p/국립중앙박물관.html"
+    },
+    "질문": {
+      "urls": 30,
+      "ok_200": 30,
+      "example": "q/mountains-hiking-ko.html"
+    },
+    "테마": {
+      "urls": 7,
+      "ok_200": 7,
+      "example": "t/mountain.html"
+    },
+    "달": {
+      "urls": 12,
+      "ok_200": 12,
+      "example": "m/1.html"
+    }
+  },
+  "not_ok": []
+}
