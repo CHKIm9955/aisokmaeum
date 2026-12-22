@@ -94,6 +94,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f4f1e8">
 <link rel="icon" href="{depth}static/favicon.svg" type="image/svg+xml">
+<link rel="sitemap" type="application/xml" href="{depth}sitemap.xml">
 <style>{critical_css()}</style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1002,11 +1003,13 @@ def index_page(places, sat, sun):
         facts.append(f'<div><dt><b class="dn">{lo if lo == hi else f"{lo}~{hi}"}%</b></dt><dd><a class="src" href="{GR}" rel="noopener">AI {n_ai}곳이 눈꽃 산행으로 추천한 산 {n_mt}곳 (GenRank.com {week_short()})</a>에서 '
                      f'눈꽃 볼 날이 가장 잦았던 주말의 비율. 눈 온 뒤 사흘 안의 맑고 추운 날을 지난 10년 관측 기록에서 셌습니다. '
                      f'<a href="said.html#h-pen">철을 말한 {pf["said"]}문장을 맞춰 본 표</a></dd></div>')
-    if pf["gap"] and pf["gap"][0][2]["pct"] - pf["gap"][0][2]["avg"] >= 30:
-        dp, dq, dc = pf["gap"][0]
-        facts.append(f'<div><dt><b class="dn">{dc["avg"]}%</b> <span class="sr">대</span><span aria-hidden="true">→</span> <b class="up">{dc["pct"]}%</b></dt>'
+    # 빨간 펜이 캡처 맨 위에 적는 숫자와 같은 것: 말한 철의 가장 좋은 주말과 기록의 제철 주말 (그 철 주말의 평균은 said.html 에)
+    wide = max(pf["gap"], key=lambda g: g[2]["pct"] - g[2]["in_pct"]) if pf["gap"] else None
+    if wide and wide[2]["pct"] - wide[2]["in_pct"] >= 30:
+        dp, dq, dc = wide
+        facts.append(f'<div><dt><b class="dn">{dc["in_pct"]}%</b> <span class="sr">대</span><span aria-hidden="true">→</span> <b class="up">{dc["pct"]}%</b></dt>'
                      f'<dd><a class="src" href="{e(gr_question(dq["question_slug"]))}" rel="noopener">{e(dq["model"])} 답에서 {e(dc["season"])} 여행지로 꼽힌 {e(dp["name"])} (GenRank.com {week_short()})</a>의 좋은 날, '
-                     f'{e(dc["season"])} 주말 평균과 기록의 제철 주말 {yearplan.wk(dc["day"])}.</dd></div>')
+                     f'{e(dc["season"])}의 가장 좋은 주말 {yearplan.wk(dc["in_day"])}과 기록의 제철 주말 {yearplan.wk(dc["day"])}.</dd></div>')
     if len(said) >= SAID_MIN:
         n_when = sum(1 for r in said if r[3])
         facts.append(f'<div><dt><b>{n_when}개</b></dt><dd>이번 주 AI 답 {len(said)}문장 가운데 몇 월에 가라고 말한 문장. '
@@ -1044,7 +1047,7 @@ def index_page(places, sat, sun):
 <p class="pact" aria-live="polite"><button type="button" class="btn" id="ans-copy">날짜 붙인 답 복사</button><button type="button" class="btn ghost" id="ans-ask">AI에게 되물을 문장 복사</button></p>
 </div>
 <ol class="found" id="ans-list"></ol>
-<p class="hint">ChatGPT, Claude, Gemini, 네이버 AI의 답을 휴대폰이나 PC에서 찍은 캡처 모두 되고(PC에서는 복사한 캡처를 Ctrl+V로 붙이거나 끌어다 놓아도 됩니다), 캡처와 붙여 넣은 글은 이 기기 밖으로 나가지 않습니다. 받은 답이 없으면 <a href="#questions">AI에게 매주 묻는 질문 {n_questions}개의 실제 답</a>에서 골라 보세요.</p>
+<p class="hint">ChatGPT, Claude, Gemini, 네이버 AI의 답을 휴대폰이나 PC에서 찍은 캡처 모두 되고<span class="pconly">(PC에서는 복사한 캡처를 Ctrl+V로 붙이거나 끌어다 놓아도 됩니다)</span>, 캡처와 붙여 넣은 글은 이 기기 밖으로 나가지 않습니다. 받은 답이 없으면 <a href="#questions">AI에게 매주 묻는 질문 {n_questions}개의 실제 답</a>에서 골라 보세요.</p>
 <p class="status" id="status" role="status" aria-live="polite"></p>
 </section>
 <p class="backline" id="back" hidden></p>
