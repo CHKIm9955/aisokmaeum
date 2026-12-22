@@ -222,7 +222,9 @@
   // 볼거리가 철을 정하는 말: 날씨 기록만으로 "다른 철"이라고 고치지 않는다 (청산도 유채꽃은 봄에 핀다)
   // 여름 바다도 그렇다: 좋은 날이 적어도 물놀이는 여름에 한다 (장소 분야가 바다이고 말한 철이 여름이면 볼거리의 철로 본다)
   var SIGHT = /단풍|벚꽃|철쭉|진달래|유채|수국|억새|꽃|피서|서늘|시원|더위|계곡|물놀이|해수욕|래프팅|축제/;
-  var MONTH_WORD = /\d{1,2}\s*월/;
+  // 몇 월: "10월에 가라"의 10월. "2026년 7월 등재"처럼 해가 붙은 달은 언제 가라는 말이 아니라 날짜라서 세지 않는다 (build.py 의 MONTH_WORD 와 같은 규칙)
+  var MONTH_ANY = /(\d{4}년\s?)?\d{1,2}\s*월/g;
+  function saysMonth(s) { var m; MONTH_ANY.lastIndex = 0; while ((m = MONTH_ANY.exec(s))) if (!m[1]) return true; return false; }
   var NEAR = 10;  // 말한 철의 가장 좋은 주말이 한 해의 제철 주말과 이 %p 안이면 줄을 긋지 않고 같은 철로 본다 (redpen.py 의 NEAR)
   var BLUR = 60;  // 캡처의 낱말 믿음값이 이보다 낮으면 흐리게 읽힌 것으로 본다
   var LOW = 50;  // 볼거리의 철: 그 철의 가장 좋은 주말도 좋은 날이 이보다 드물면 이름 위 날짜 옆에 비율을 함께 적는다
@@ -256,7 +258,7 @@
       var p = h.p, w = P.winterAt(text, h.s, h.e), sn = P.seasonAt(text, h.s, h.e), row = { p: p, name: boxes(at, h.s, h.e) };
       var sent = bounds(cps, h.s, h.e, /[\n.!?]/);
       row.area = boxes(at, sent[0], sent[1]);  // 그 문장이 놓인 자리 (넓은 캡처에서 오려 낼 곳을 정할 때 쓴다)
-      row.month = MONTH_WORD.test(cps.slice(sent[0], sent[1]).join(""));  // 그 곳을 소개한 문장에 "10월"처럼 몇 월이 있나 (build.py 의 MONTH_WORD 와 같은 규칙)
+      row.month = saysMonth(cps.slice(sent[0], sent[1]).join(""));  // 그 곳을 소개한 문장에 "10월"처럼 몇 월이 있나
       rows.push(row);
       if (!p.Y) { row.note = "실내"; row.line = row.say = "실내라 날씨를 덜 탑니다"; return; }
       var best = P.bestOf(p, w, sn), date = W.wk(SATS[best.i]), pct = best.arr[best.i], word = D.words[best.snow ? "snow" : p.yk];

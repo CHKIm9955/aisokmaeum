@@ -121,13 +121,25 @@ class HelpersTest(unittest.TestCase):
         t = redpen.tally([{"kind": "same"}, {"kind": "snow"}, {"kind": None}, None, {"kind": "diff"}])
         self.assertEqual(t, {"same": 1, "diff": 1, "sight": 0, "snow": 1, "none": 2})
 
+    def test_month_word_skips_calendar_dates(self):
+        """몇 월을 말했나: 해가 붙은 달은 등재·개관 같은 날짜라서 언제 가라는 말로 세지 않는다."""
+        said = ["10월에 가면 좋습니다", "푸꾸옥은 12월부터 2월까지 강수량이 적습니다", "지금 시기(12월)에는", "5 월 초가 좋아요", "26년 7월에"]
+        dates = ["2021년 등재 이후 2026년 7월 확대 등재를 거쳐", "2025년 11월 정식 개관하며", "2026년7월 개장", "2026년 12월 개통", "가을 단풍이 좋습니다"]
+        for text in said:
+            self.assertTrue(redpen.MONTH_WORD.search(text), text)
+        for text in dates:
+            self.assertFalse(redpen.MONTH_WORD.search(text), text)
+        self.assertTrue(redpen.MONTH_WORD.search("2026년 7월 등재된 곳으로 10월이 좋습니다"))
+
     def test_rules_match_the_screen_script(self):
         """화면의 빨간 펜(static/capture.js, calendar.js)과 낱말 목록이 같아야 한다."""
         root = Path(__file__).resolve().parents[1] / "static"
         cap, cal = (root / "capture.js").read_text("utf-8"), (root / "calendar.js").read_text("utf-8")
         self.assertIn("var SIGHT = /" + redpen.SIGHT.pattern + "/", cap)
         self.assertIn("var NEAR = %d;" % redpen.NEAR, cap)
-        self.assertIn("var MONTH_WORD = /\\d{1,2}\\s*월/;", cap)   # build.py 의 MONTH_WORD 와 같은 규칙
+        # 몇 월: 해가 붙은 달("2026년 7월 등재")은 세지 않는다. build.py 의 MONTH_WORD 와 같은 규칙
+        self.assertIn("var MONTH_ANY = /(\\d{4}년\\s?)?\\d{1,2}\\s*월/g;", cap)
+        self.assertIn("if (!m[1]) return true;", cap)
         self.assertIn("var WINTER_ASK = /" + redpen.WINTER_ASK.pattern + "/", cal)
         self.assertIn("var OTHER_SEASON = /" + redpen.OTHER_SEASON.pattern + "/", cal)
         for name, group, word, months in redpen.SEASONS:
