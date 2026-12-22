@@ -115,6 +115,7 @@
   // 볼거리가 철을 정하는 말: 날씨 기록만으로 "다른 철"이라고 고치지 않는다 (청산도 유채꽃은 봄에 핀다)
   // 여름 바다도 그렇다: 좋은 날이 적어도 물놀이는 여름에 한다 (장소 분야가 바다이고 말한 철이 여름이면 볼거리의 철로 본다)
   var SIGHT = /단풍|벚꽃|철쭉|진달래|유채|수국|억새|꽃|피서|서늘|시원|더위|계곡|물놀이|해수욕|래프팅|축제/;
+  var MONTH_WORD = /\d{1,2}\s*월/;
   var LOW = 50;  // 볼거리의 철: 그 철의 가장 좋은 주말도 좋은 날이 이보다 드물면 이름 위 날짜 옆에 비율을 함께 적는다
   var SEASON_OF = { 3: "봄", 4: "봄", 5: "봄", 6: "여름", 7: "여름", 8: "여름", 9: "가을", 10: "가을", 11: "가을", 12: "겨울", 1: "겨울", 2: "겨울" };
   function bounds(cps, s, e, stop) {
@@ -144,9 +145,12 @@
     }
     hits.forEach(function (h) {
       var p = h.p, w = P.winterAt(text, h.s, h.e), sn = P.seasonAt(text, h.s, h.e), row = { p: p, name: boxes(at, h.s, h.e) };
+      var sent = bounds(cps, h.s, h.e, /[\n.!?]/);
+      row.month = MONTH_WORD.test(cps.slice(sent[0], sent[1]).join(""));  // 그 곳을 소개한 문장에 "10월"처럼 몇 월이 있나 (build.py 의 MONTH_WORD 와 같은 규칙)
       rows.push(row);
       if (!p.Y) { row.note = "실내"; row.line = row.say = "실내라 날씨를 덜 탑니다"; return; }
       var best = P.bestOf(p, w, sn), date = W.wk(SATS[best.i]), pct = best.arr[best.i], word = D.words[best.snow ? "snow" : p.yk];
+      row.mon = +SATS[best.i].slice(5, 7);
       row.note = date; row.line = date + " · " + (best.snow ? "눈꽃 볼 날 " : "좋은 날 ") + pct + "%"; row.say = date + ", " + word + " " + pct + "%";
       if (best.snow) {
         // 눈꽃을 말한 문장: 이름 위에 눈꽃 볼 날이 가장 잦았던 주말, 눈꽃이라는 말 위에 그 주말의 비율
@@ -165,6 +169,7 @@
         return;
       }
       var inDate = W.wk(SATS[best.si]), inPct = best.arr[best.si];
+      row.gap = { k: sn.k, a: inPct, b: pct, rec: rec, date: date };
       if (sight) {  // 볼거리 철: 그 철 안에서 가장 좋았던 주말을 이름 위에, 한 해의 제철은 아래 근거에
         row.kind = "sight"; row.note = inDate + (inPct < LOW ? " " + inPct + "%" : "");  // 그 철의 가장 좋은 주말도 좋은 날이 드물면 비율까지
         row.line = sn.k + "엔 " + inDate + " " + inPct + "% · 한 해로는 " + date + " " + pct + "%";
@@ -185,7 +190,34 @@
 
       return x;
     });
-    return { rows: rows, words: ws2, hits: hits };
+    return { rows: rows, words: ws2, hits: hits, top: topOf(rows) };
+  }
+  // 맨 위에 크게 적는 총평: 추천한 야외 여행지 가운데 몇 월을 말한 곳 n/N, 그리고 이 답에서 기록과 가장 크게 벌어진 한 줄.
+  // 한 줄은 다른 철 → 눈꽃 → 볼거리 철(30%p 넘게 벌어질 때) → 같은 철 → 제철이 몰린 달 순서로 고른다
+  var TIMES = { 2: "두", 3: "세", 4: "네", 5: "다섯", 6: "여섯", 7: "일곱", 8: "여덟", 9: "아홉", 10: "열" };
+  function topOf(rows) {
+    var seen = {}, out = rows.filter(function (r) { if (!r.p.Y || seen[r.p.s]) return false; seen[r.p.s] = 1; return true; });
+    if (!out.length) return null;
+    var said = {}; rows.forEach(function (r) { if (r.month) said[r.p.s] = 1; });
+    var n = out.filter(function (r) { return said[r.p.s]; }).length, N = out.length, line = "";
+    function of(kind) { return out.filter(function (r) { return r.kind === kind; }); }
+    function widest(a) { return a.slice().sort(function (x, y) { return (y.gap.b - y.gap.a) - (x.gap.b - x.gap.a); })[0]; }
+    var diff = of("diff"), snow = of("snow"), sight = of("sight").filter(function (r) { return r.gap.b - r.gap.a >= 30; }), same = of("same");
+    if (diff.length) { var d = widest(diff); line = d.p.n + ": " + d.gap.k + " " + d.gap.a + "% → " + d.gap.rec + " " + d.gap.b + "%"; }
+    else if (snow.length) {
+      var hi = Math.max.apply(null, snow.map(function (r) { return r.pct; })), k = Math.round(100 / Math.max(1, hi));
+      line = hi <= 40 && TIMES[k] ? "눈꽃은 " + (snow.length > 1 ? "가장 잦은 곳도 " : "") + TIMES[k] + " 번 가면 한 번 (" + hi + "%)" : "눈꽃 볼 날은 가장 잦은 주말에 " + hi + "%";
+    }
+    else if (sight.length) { var g = widest(sight); line = g.p.n + ": " + g.gap.k + " " + g.gap.a + "% → " + g.gap.date + " " + g.gap.b + "%"; }
+    else if (same.length) line = "말한 철이 기록과 같은 곳 " + same.length + "곳";
+    else {
+      var cnt = {}, top = 0;
+      out.forEach(function (r) { cnt[r.mon] = (cnt[r.mon] || 0) + 1; if (!top || cnt[r.mon] > cnt[top]) top = r.mon; });
+      line = N === 1 ? out[0].p.n + "의 제철은 " + top + "월" : "기록의 제철은 " + N + "곳 " + (cnt[top] === N ? "모두 " : "중 " + cnt[top] + "곳이 ") + top + "월";
+    }
+    return { n: n, N: N, mark: "몇 월? " + n + "/" + N, line: line,
+      cap: "야외 " + N + "곳 중 몇 월을 말한 곳 " + n + "곳",
+      why: "추천한 야외 여행지 " + N + "곳 가운데 몇 월에 가라는 말이 있는 곳 " + n + "곳" };
   }
   W.capMarks = function (text) { var d = { lines: [{ chars: Array.from(text).map(function (c) { return { ch: c }; }) }] }; return marksOf(text, textOf(d).at); };
 
@@ -279,8 +311,32 @@
     var smallLines = [];
     notes.forEach(function (t) { wrapTo(ctx, t, w - u * 8).forEach(function (l) { smallLines.push(l); }); });
     var footH = Math.round(u * 5 + fs * 2.3 + (verdict ? lh : 0) + rows.length * lh + (m.rows.length > rows.length ? lh : 0) + lh * 0.5 + smallLines.length * small * 1.6 + u * 4);
-    canvas.width = w; canvas.height = h + footH;
+    // 맨 위 총평 띠: 선생님이 답안지 위에 적듯 "몇 월? n/N"에 동그라미, 옆에 이 답에서 가장 크게 벌어진 한 줄
+    var top = m.top, topH = 0, markSz = Math.round(u * 10.5), lineSz = Math.round(u * 6.2), lineRows = [], markW = 0;
+    if (top) {
+      ctx.font = markSz + "px " + HAND; markW = ctx.measureText(top.mark).width;
+      ctx.font = lineSz + "px " + HAND;
+      var room = w - u * 4 - markW - u * 13;
+      if (room < w * 0.34) room = w - u * 8;   // 좁으면 한 줄은 점수 아래로
+      lineRows = wrapTo(ctx, top.line, room).slice(0, 2);
+      topH = Math.round(room === w - u * 8 ? u * 17 + lineRows.length * lineSz * 1.05 + small * 2.2 : Math.max(u * 19, u * 6 + lineRows.length * lineSz * 1.05 + small * 2.6));
+    }
+    canvas.width = w; canvas.height = topH + h + footH;
     ctx = canvas.getContext("2d");
+    if (top) {
+      ctx.fillStyle = PAPER; ctx.fillRect(0, 0, w, topH);
+      ctx.fillStyle = INK; ctx.fillRect(0, topH - Math.max(2, u * 0.35), w, Math.max(2, u * 0.35)); ctx.fillRect(0, topH - u * 0.9 - Math.max(1, u * 0.15), w, Math.max(1, u * 0.15));
+      ctx.strokeStyle = PEN; ctx.fillStyle = PEN; ctx.textBaseline = "alphabetic";
+      var mx = u * 7, my = u * 12.2;
+      penText(ctx, top.mark, mx, my, markSz, PAPER);
+      penRing(ctx, { x0: mx - u * 0.6, y0: my - markSz * 0.78, x1: mx + markW + u * 0.6, y1: my + markSz * 0.16 }, Math.max(2.5, u * 0.42), 211);
+      var below = room === w - u * 8, lx = below ? u * 4 : mx + markW + u * 7, ly = below ? u * 17 + lineSz * 0.75 : (lineRows.length > 1 ? u * 7.6 : u * 10.2);
+      lineRows.forEach(function (t, i) { penText(ctx, t, lx, ly + i * lineSz * 1.05, lineSz, PAPER); });
+      ctx.fillStyle = MUTED; ctx.font = "500 " + small + "px " + SANS;
+      ctx.fillText(fit(ctx, top.cap, w - lx - u * 3), lx, ly + (lineRows.length - 1) * lineSz * 1.05 + small * 1.9);
+    }
+    ctx.save();
+    ctx.translate(0, topH);
     ctx.drawImage(src, 0, 0);
     ctx.strokeStyle = pen; ctx.fillStyle = pen; ctx.textBaseline = "alphabetic";
     var notes = [];
@@ -302,8 +358,9 @@
     });
     layout(ctx, notes, w, size, lw);
     notes.forEach(function (n) { penText(ctx, n.text, n.x, n.b.y0 - lw * 1.2, n.sz, bg.css); });
+    ctx.restore();
     // 근거 띠
-    var y = h;
+    var y = topH + h;
     ctx.fillStyle = PAPER; ctx.fillRect(0, y, w, footH);
     ctx.fillStyle = INK; ctx.fillRect(0, y, w, Math.max(2, u * 0.35)); ctx.fillRect(0, y + u * 0.9, w, Math.max(1, u * 0.15));
     var x0 = u * 4;
@@ -330,7 +387,7 @@
     ctx.font = "500 " + small + "px " + SANS; ctx.fillStyle = MUTED;
     y += lh * 0.5;
     smallLines.forEach(function (t) { y += small * 1.6; ctx.fillText(t, x0, y); });
-    return { head: head, verdict: verdict };
+    return { head: head, verdict: verdict, top: top };
   }
   function wrapTo(ctx, text, max) {
     var out = [], cur = "";
@@ -358,12 +415,12 @@
     P.look();
     var m = marksOf(t.text, t.at);
     if (!m.rows.length) { fig.hidden = true; say(W.fill(N.empty.cap_place, { n: D.places.length })); return Promise.resolve(false); }
-    var sample = "0123456789/–~%·○ 볼날기록은봄여름가을겨울실내여행지곳에갈날짜를적었습니다눈꽃";
+    var sample = "0123456789/–~%·○?:→() 볼날기록은봄여름가을겨울실내여행지곳에갈날짜를적었습니다눈꽃몇월가장잦은도번면한두세네다섯여일곱덟아홉열말철이과같의제중주" + (m.top ? m.top.line : "");
     return penFont(sample).then(function () {
       var r = paint(src, doc, m, credit);
-      canvas.setAttribute("aria-label", "빨간 펜으로 고친 캡처. " + m.rows.slice(0, 12).map(function (x) { return x.p.n + " " + x.say; }).join(". ") + (m.words.length ? ". " +
+      canvas.setAttribute("aria-label", "빨간 펜으로 고친 캡처. " + (r.top ? r.top.why + ". " + r.top.line + ". " : "") + m.rows.slice(0, 12).map(function (x) { return x.p.n + " " + x.say; }).join(". ") + (m.words.length ? ". " +
         m.words.map(function (x) { return Array.from(t.text).slice(x.span[0], x.span[1]).join("") + ({ same: "에 동그라미", diff: "에 줄, " + (x.note || "기록은 다른 철"), sight: "에 밑줄", snow: " 위에 " + x.note })[x.kind]; }).join(". ") : ""));
-      cap.textContent = r.verdict + ". 빨간 날짜는 지난 10년 날씨 기록에서 좋은 날이 가장 많았던 주말이고, 동그라미는 AI가 말한 철이 기록과 같다는 표시, 줄을 그은 철은 기록과 다른 철입니다.";
+      cap.textContent = (r.top ? "맨 위의 “" + r.top.mark + "”는 " + r.top.why + "이라는 뜻입니다. " : "") + r.verdict + ". 빨간 날짜는 지난 10년 날씨 기록에서 좋은 날이 가장 많았던 주말이고, 동그라미는 AI가 말한 철이 기록과 같다는 표시, 줄을 그은 철은 기록과 다른 철입니다.";
       fig.hidden = false;
       saveBtn.textContent = saveBtn.getAttribute("data-label"); shareBtn.textContent = shareBtn.getAttribute("data-label");
       say("캡처에서 여행지 " + m.rows.length + "곳을 읽어 빨간 펜으로 적었습니다.", true);
