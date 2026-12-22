@@ -100,6 +100,15 @@ const out = process.argv[3] || 'site/screens';
     need(plain === ex.t, '끼운 날짜를 빼면 붙여 넣은 글과 달라짐');
     // 아래 목록과 같은 날짜가 글 안에 끼워져 있다
     r.rows.forEach(([name, d]) => { if (d) need(r.text.includes('제철 ' + d + ')'), name + '의 날짜 ' + d + '가 글에 없음'); });
+    // 이 답만의 한 줄: 제철이 주말 몇 번으로 갈리는지. 주말마다 센 곳 수를 더하면 날짜가 붙은 곳 수와 같다
+    const sum = await pg.textContent('#ans-sum');
+    const dated = r.rows.filter(x => x[1]).length;
+    if (dated >= 2) {
+      const parts = [...sum.matchAll(/(\d{1,2}\/\d{1,2}–[\d/]+) (\d+)곳/g)];
+      const same = /모두 같은 주말/.test(sum);
+      need(same || parts.reduce((n, m) => n + +m[2], 0) === dated, '한 줄 요약의 곳 수가 다름: ' + sum);
+      need(same || new Set(r.rows.filter(x => x[1]).map(x => x[1])).size === parts.length, '한 줄 요약의 주말 수가 다름: ' + sum);
+    }
     // 복사: 클립보드로 넘기는 글을 받아 본다
     await pg.evaluate(() => { window.__copied = []; navigator.clipboard.writeText = t => { window.__copied.push(t); return Promise.resolve(); }; });
     await pg.click('#ans-copy');
@@ -109,7 +118,7 @@ const out = process.argv[3] || 'site/screens';
     const [copied, ask] = await pg.evaluate(() => window.__copied);
     need(copied.startsWith(r.text.trim()) && /제철 = 지난 10년 날씨 기록/.test(copied), '복사한 글이 화면과 다름: ' + String(copied).slice(0, 80));
     need(/일정을 짜 줘/.test(ask) && r.rows.filter(x => x[1]).every(([n, d]) => ask.includes(n + ' ' + d)), 'AI에게 되물을 문장에 날짜가 빠짐: ' + String(ask).slice(0, 80));
-    return r.text.replace(/\s+/g, ' ').slice(0, 90) + '… / 되물을 문장: ' + ask.split('\n')[1];
+    return r.text.replace(/\s+/g, ' ').slice(0, 90) + '… / ' + sum + ' / 되물을 문장: ' + ask.split('\n')[1];
   });
   await step('달력에 담으면 그 달에 들어가고 새로 열어도 남는다', async () => {
     const btn = await pg.$('#ans-list .cact button');

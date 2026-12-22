@@ -898,16 +898,25 @@ def news_section(places, sat):
         return (f'<li>{name_cell(p)}{mid}'
                 f'<span class="go"><b>{when}</b> <small>{e(climate.SPAN_WORD[kind])} {v}%</small></span></li>')
 
-    def block(title, part, empty):
-        body = (f'<ol class="swap3">{"".join(li(r) for r in part[:4])}</ol>' if part else f'<p class="hint">{empty}</p>')
+    def block(title, part, empty, note=""):
+        body = (f'<ol class="swap3">{"".join(li(r) for r in part[:4])}</ol>{note}' if part else f'<p class="hint">{empty}</p>')
         more = f' <small>{len(part)}곳 중 AI 추천이 많은 4곳</small>' if len(part) > 4 else ""
         return f'<h3 class="yfh">{title}{more}</h3>{body}'
+
+    # 제철(지난 10년 기록)인데 이번 주말 예보가 나쁜 곳이 있으면, 둘이 서로 다른 자료라는 것과 그럴 때 할 일을 한 줄로 적는다
+    shown = now[:4]
+    n_bad = sum(1 for p, *_ in shown if min((("good", "meh", "bad").index(p["w"][d]["verdict"]) for d in ("sat", "sun") if d in p["w"]), default=0) == 2)
+    two_step = ""
+    if n_bad:
+        who = f"{len(shown)}곳 모두" if n_bad == len(shown) and n_bad > 1 else f"{n_bad}곳은"
+        two_step = (f'<p class="hint twostep">제철은 지난 10년 기록으로, 판정은 이번 주말 예보로 정합니다. 이번 주말 {who} 예보가 나빠 미루기를 권합니다. '
+                    f'제철인 주말에도 <a href="weekend.html">떠나기 전</a>에 예보를 한 번 더 보는 까닭입니다.</p>')
 
     n_all = sum(1 for p in ks_all(places) if p["w"])
     html_text = f"""<section class="block news" id="now" aria-labelledby="h-now">
 <h2 id="h-now">이번 주 제철 소식 <small>{e(yearplan.wk(sat))} 주말판 · 매주 월요일 아침 다음 주말판으로 바뀝니다</small></h2>
 <p class="hint">지난 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 주말을 제철로 봅니다. 한 주가 지나면 이 목록도 바뀝니다. AI 추천 수는 GenRank.com {week_short()}, 이번 주말 예보는 Open-Meteo.</p>
-{block("이번 주말이 제철인 곳", now, NOTICES["empty"]["news_now"])}
+{block("이번 주말이 제철인 곳", now, NOTICES["empty"]["news_now"], two_step)}
 {block("앞으로 4주 안에 제철을 맞는 곳", soon, NOTICES["empty"]["news_soon"])}
 <p class="hint more"><a href="weekend.html">떠나기 전 확인: AI 추천지 {n_all}곳의 이번 주말 예보와 대신 갈 곳</a></p>
 <div class="feed"><a class="btn ghost" id="feed-sub" href="{e(FEED_URL.replace("https://", "webcal://", 1))}">제철 소식을 내 캘린더로 구독</a>
@@ -986,18 +995,20 @@ def index_page(places, sat, sun):
     yfact_html = ('<h3 class="yfh">지난 10년 기록에서 찾은 것</h3><ul class="yfact">' + "".join(f"<li>{i}</li>" for i in yfacts) + "</ul>") if yfacts else ""
     # 머리기사 아래 한 줄의 근거: AI 답 문장 가운데 몇 월을 말한 문장 수와 그 문장 전부(said.html). 문장이 적으면 숫자를 말하지 않는다
     said = said_rows(ks)
-    said_note = (f'않아서(<a href="said.html">이번 주 답 {len(said)}문장 중 몇 월을 말한 문장 {sum(1 for r in said if r[3])}개</a>)'
-                 if len(said) >= SAID_MIN else "않아서")
-    # 머리기사: 이맘때와 제철 주말의 차이가 크면 그 숫자를, 아니면 하는 일을 적는다
+    said_note = (f'않습니다(<a href="said.html">이번 주 답 {len(said)}문장 중 몇 월을 말한 문장 {sum(1 for r in said if r[3])}개</a>)'
+                 if len(said) >= SAID_MIN else "않습니다")
+    # 머리기사: 이맘때와 제철 주말의 차이가 크면 그 숫자를, 아니면 하는 일을 적는다. 그 아래 설명은 휴대폰 첫 화면에서 붙여 넣기 칸을
+    # 밀어내지 않게 두 문장으로: AI가 말하지 않는 것, '제철 주말'의 뜻. 숫자가 무엇의 평균인지는 바로 아래 기록표 구획 맨 위에 적는다
+    lead_sub = (f'AI는 <b>어디</b>만 말하고 <b>언제</b>는 말하지 {said_note}. '
+                f'<b>제철 주말</b>은 지난 10년 날씨 기록에서 좋은 날이 가장 많았던 주말입니다.')
     if g and g[2] - g[1] >= 20:
         headline = (f'AI {total}곳이 모두 <span class="nw">추천한 {g[0]}곳,</span> <span class="nw">이맘때 좋은 날은 <em>{g[1]}%</em>,</span> '
                     f'<span class="nw">제철 주말엔 <em class="up">{g[2]}%</em></span>')
-        lead_sub = (f'야외 여행지 {g[0]}곳의 지난 10년 기상관측 기록 평균입니다. AI는 <b>어디</b>인지만 말하고 <b>어느 주말</b>인지는 말하지 {said_note}, '
-                    f'여행지마다 나들이하기 좋은 날이 가장 많았던 <b>제철 주말</b>을 찾아 날짜로 붙였습니다.')
+        basis = (f'<p class="hint basis">머리기사의 {g[1]}%와 {g[2]}%는 AI {total}곳이 모두 추천한 야외 여행지 {g[0]}곳의 지난 10년 기상관측 기록 평균입니다. '
+                 f'아래는 그 가운데 한 곳의 10년입니다.</p>')
     else:
         headline = f'AI {total}곳이 추천한 여행지 {n_out}곳, <span class="nw">제철 주말</span>을 10년 날씨로 찾았습니다'
-        lead_sub = (f'AI는 <b>어디</b>인지만 말하고 <b>어느 주말</b>인지는 말하지 {said_note}, 여행지마다 가까운 기상관측소의 지난 10년 기록에서 '
-                    f'나들이하기 좋은 날이 가장 많았던 <b>제철 주말</b>을 찾아 날짜로 붙였습니다.')
+        basis = ""
     body = f"""
 <p class="backline" id="back" hidden></p>
 <section class="lead">
@@ -1014,6 +1025,7 @@ def index_page(places, sat, sun):
 <div class="anno" id="ans-anno" hidden>
 <h3 class="annoh" id="h-anno">받은 답 그대로, 여행지 이름 뒤에 제철 주말을 끼워 넣었습니다</h3>
 <blockquote id="ans-text" tabindex="0" aria-labelledby="h-anno"></blockquote>
+<p class="annos" id="ans-sum"></p>
 <p class="pact" aria-live="polite"><button type="button" class="btn" id="ans-copy">날짜 붙인 답 복사</button><button type="button" class="btn ghost" id="ans-ask">AI에게 되물을 문장 복사</button></p>
 </div>
 <ol class="found" id="ans-list"></ol>
@@ -1021,7 +1033,7 @@ def index_page(places, sat, sun):
 {ex_src}
 </section>
 <section class="evid" aria-label="머리기사의 근거: 지난 10년 기록표">
-{swap}
+{basis}{swap}
 </section>
 {since_section(places, sat)}
 {news}

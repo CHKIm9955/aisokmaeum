@@ -423,14 +423,24 @@
   }
   // 날짜를 끼워 넣은 답: 붙여 넣은 글을 한 글자도 바꾸지 않고, 여행지 이름 바로 뒤에 (제철 10/23–24)를 끼운다.
   // 그대로 복사해 같이 갈 사람에게 보내거나, 날짜를 들고 AI에게 되물을 문장으로 복사한다. 아래 목록과 같은 규칙(bestOf)의 날짜다.
-  var anno = $("#ans-anno"), annoText = $("#ans-text"), copyBtn = $("#ans-copy"), askBtn = $("#ans-ask"), annoPlain = "", askPlain = "";
+  var anno = $("#ans-anno"), annoText = $("#ans-text"), annoSum = $("#ans-sum"), copyBtn = $("#ans-copy"), askBtn = $("#ans-ask"), annoPlain = "", askPlain = "";
   function tagOf(p, winterAsk) {
     if (!p.Y) return { t: "실내, 궂은 주말에" };
     var best = bestOf(p, winterAsk), d = W.wk(SATS[best.i]);
-    return { t: (best.snow ? "눈꽃 제철 " : "제철 ") + d, d: d, snow: best.snow };
+    return { t: (best.snow ? "눈꽃 제철 " : "제철 ") + d, d: d, i: best.i, snow: best.snow };
+  }
+  // 이 답만의 사실 한 줄: AI가 한 답에 묶어 준 곳들의 제철이 주말 몇 번으로 갈리는지 (달력 차례로)
+  function spread(tags) {
+    var by = {}, keys = [];
+    tags.forEach(function (t) { if (!by[t.d]) { by[t.d] = { d: t.d, i: t.i, n: 0 }; keys.push(t.d); } by[t.d].n++; });
+    if (tags.length < 2) return "";
+    if (keys.length === 1) return "이 답의 " + tags.length + "곳은 모두 같은 주말(" + keys[0] + ")이 제철입니다.";
+    var gs = keys.map(function (k) { return by[k]; }).sort(function (a, b) { return a.i - b.i; });
+    return "AI가 한 답에 묶어 준 " + tags.length + "곳의 제철은 주말 " + gs.length + "번으로 갈립니다: " +
+      gs.slice(0, 8).map(function (g) { return g.d + " " + g.n + "곳"; }).join(", ") + (gs.length > 8 ? " …" : "") + ".";
   }
   function annotate(text, hits, winterAsk) {
-    var cps = Array.from(text), pos = 0, plain = "", asks = [];
+    var cps = Array.from(text), pos = 0, plain = "", asks = [], tags = [];
     annoText.textContent = "";
     hits.forEach(function (h) {
       var tag = tagOf(h.p, winterAsk), seg = cps.slice(pos, h.e).join(""), ins = "(" + tag.t + ")";
@@ -438,10 +448,13 @@
       annoText.appendChild(el("b", "ins", ins));
       plain += seg + ins;
       pos = h.e;
+      if (tag.d) tags.push(tag);
       if (tag.d && asks.length < 15) asks.push(h.p.n + " " + tag.d + (tag.snow ? "(눈꽃)" : ""));
     });
     var rest = cps.slice(pos).join("");
     annoText.appendChild(document.createTextNode(rest));
+    annoSum.textContent = spread(tags);
+    annoSum.hidden = !annoSum.textContent;
     annoPlain = (plain + rest).trim() + "\n\n제철 = 지난 10년 날씨 기록에서 좋은 날이 가장 많았던 주말 · " + location.origin + location.pathname;
     askPlain = asks.length ? "네가 추천한 곳마다 지난 10년 날씨 기록에서 좋은 날이 가장 많았던 주말(제철 주말)을 찾아 봤어.\n" + asks.join(", ") +
       ".\n이 날짜에 맞춰 어디부터 갈지 순서를 정하고, 한 곳마다 1박 2일 일정을 짜 줘." : "";
