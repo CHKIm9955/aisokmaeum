@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-22T19:53:47.572Z",
+  "checked_at": "2026-12-22T20:08:43.778Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -15,12 +15,12 @@
       "message": "견본입니다. 네이버 AI탭의 실제 답을 캡처처럼 그려 빨간 펜으로 적었습니다. 내 캡처는 ‘캡처 올리기’로 올리세요.",
       "drawn_px": "780×1287",
       "shown_width_px": 320,
-      "read_aloud": "빨간 펜으로 고친 캡처. 추천한 야외 여행지 7곳 가운데 몇 월에 가라는 말이 있는 곳 0곳. 눈꽃은 가장 잦은 곳도 세 번 가면 한 번 (32%). 태백산 12/18–19, 눈꽃을 볼 수 있는 날 32%. 소백산 12/18–19, 눈꽃을 볼 수 있는 날 31%. 오대산 5/29–30, 산행하기 좋은 날 79%. 인왕산 10/23–24, 산행하기 좋은 날 "
+      "read_aloud": "빨간 펜으로 고친 캡처. 추천한 야외 여행지 7곳 가운데 몇 월에 가라는 말이 있는 곳 0곳. 눈꽃은 가장 잦은 곳도 세 번 가면 한 번 (32%). 태백산 12/18–19, 눈꽃을 볼 수 있는 날 32%. 소백산 12/18–19, 눈꽃을 볼 수 있는 날 31%. 오대산 2/27–28, 눈꽃을 볼 수 있는 날 21%. 인왕산 10/23–24, 산행하기 좋은"
     }
   },
   "design_summary": {
     "pages": 11,
-    "elements": 10443,
+    "elements": 10511,
     "gradients": 0,
     "shadows": 0,
     "filters": 0,
@@ -93,8 +93,8 @@
       ],
       "closed_by_default": 5,
       "box_height_px": 119,
-      "text_chars_folded": 1243,
-      "all_open_px": 12181
+      "text_chars_folded": 1246,
+      "all_open_px": 12304
     },
     "find_button_bottom_px": 546,
     "blocks": [
@@ -196,7 +196,7 @@
       },
       {
         "block": "예시 답에 붙는 날짜",
-        "text": "네이버 AI탭의 답에 적는 날짜 태백산 눈꽃 12/18–19 · 소백산 눈꽃 12/18–19 · 오대산 5/29–30 GenR…",
+        "text": "네이버 AI탭의 답에 적는 날짜 태백산 눈꽃 12/18–19 · 소백산 눈꽃 12/18–19 · 오대산 눈꽃 2/27–28 G…",
         "top": 554,
         "left": 20,
         "width": 320,
@@ -220,7 +220,7 @@
       },
       {
         "block": "근거: 큰 숫자와 그 뜻",
-        "text": "18~32% AI 5곳이 눈꽃 산행으로 추천한 산 6곳 (GenRank.com 12/20 주 측정)에서 눈꽃 볼 날(눈 온 뒤…",
+        "text": "18~32% AI 5곳이 눈꽃 산행으로 추천한 산 7곳 (GenRank.com 12/20 주 측정)에서 눈꽃 볼 날(눈 온 뒤…",
         "top": 804,
         "left": 20,
         "width": 320,
@@ -356,7 +356,7 @@
     {
       "what": "쪽 전체 길이(구획을 접은 채)",
       "phone_360": "2638px",
-      "pc_1280": "2099px"
+      "pc_1280": "2124px"
     },
     {
       "what": "본문 폭",
@@ -396,10 +396,10 @@
       "folds": 5,
       "closed_by_default": 5,
       "page_height_folded_px": 2638,
-      "page_height_all_open_px": 12181,
+      "page_height_all_open_px": 12304,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 698,
+      "text_nodes": 706,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -428,7 +428,7 @@
         ]
       },
       "design": {
-        "elements": 1089,
+        "elements": 1099,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -477,11 +477,11 @@
       "path": "",
       "folds": 5,
       "closed_by_default": 5,
-      "page_height_folded_px": 5505,
-      "page_height_all_open_px": 15043,
+      "page_height_folded_px": 5553,
+      "page_height_all_open_px": 15215,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 763,
+      "text_nodes": 771,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -510,7 +510,7 @@
         ]
       },
       "design": {
-        "elements": 1312,
+        "elements": 1323,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -562,10 +562,10 @@
       "folds": 5,
       "closed_by_default": 4,
       "page_height_folded_px": 3059,
-      "page_height_all_open_px": 12264,
+      "page_height_all_open_px": 12387,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 700,
+      "text_nodes": 708,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -594,7 +594,7 @@
         ]
       },
       "design": {
-        "elements": 1091,
+        "elements": 1101,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -927,11 +927,11 @@
       "path": "m/1.html",
       "folds": 0,
       "closed_by_default": 0,
-      "page_height_folded_px": 2314,
-      "page_height_all_open_px": 2314,
+      "page_height_folded_px": 2501,
+      "page_height_all_open_px": 2501,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 100,
+      "text_nodes": 106,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -953,7 +953,7 @@
         ]
       },
       "design": {
-        "elements": 233,
+        "elements": 260,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -1055,11 +1055,11 @@
       "path": "said.html",
       "folds": 0,
       "closed_by_default": 0,
-      "page_height_folded_px": 47967,
-      "page_height_all_open_px": 47967,
+      "page_height_folded_px": 48089,
+      "page_height_all_open_px": 48089,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 2313,
+      "text_nodes": 2324,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -1084,7 +1084,7 @@
         ]
       },
       "design": {
-        "elements": 2520,
+        "elements": 2530,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,

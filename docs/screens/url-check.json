@@ -1,6 +1,6 @@
 {
   "site": "http://localhost:8000/",
-  "checked_at": "2026-12-22T19:54:12.335Z",
+  "checked_at": "2026-12-22T20:09:05.665Z",
   "sitemap_urls": 1836,
   "ok_200_with_title_description_og_image_source": 1836,
   "distinct": {
@@ -91,10 +91,10 @@
       "urls": 12,
       "ok_200": 12,
       "example": {
-        "url": "https://chkim9955.github.io/aisokmaeum/m/2.html",
-        "title": "2월에 가기 좋은 AI 추천 여행지 4곳 | AI 추천 여행지, 제철 주말은 따로 있습니다",
-        "description": "2월 어디 갈까? 설악산, 지리산, 계방산 등 AI가 추천한 곳 중 지난 10년 2월 날씨가 좋았던 곳과 저마다의 제철 주말.",
-        "og_image": "https://chkim9955.github.io/aisokmaeum/og/m/2.png"
+        "url": "https://chkim9955.github.io/aisokmaeum/m/1.html",
+        "title": "1월에 가기 좋은 AI 추천 여행지 8곳 | AI 추천 여행지, 제철 주말은 따로 있습니다",
+        "description": "1월 어디 갈까? 지리산, 설악산, 태백산 등 AI가 추천한 곳 중 지난 10년 1월 날씨가 좋았던 곳과 저마다의 제철 주말.",
+        "og_image": "https://chkim9955.github.io/aisokmaeum/og/m/1.png"
       }
     }
   },
