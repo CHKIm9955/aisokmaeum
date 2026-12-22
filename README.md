@@ -45,7 +45,7 @@ AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**�
 
 ```js
 // 상태 안내 (문구 28개 notices.py, 화면 state-*.png, 25단계 flow-check.json)
-if (!box.value.trim()) { msg.textContent = N.empty.paste_blank; box.focus(); return; } // calendar.js:508 빈 칸 "AI가 해 준 추천을 먼저 붙여 넣어 주세요."
+if (!box.value.trim()) { msg.textContent = N.empty.paste_blank; box.focus(); return; } // calendar.js:526 빈 칸 "AI가 해 준 추천을 먼저 붙여 넣어 주세요."
 var n = el("p", "mapnote", N.slow.tiles + …); // app.js:176 느림 "지도 그림이 늦게 오고 있어요."
 status.textContent = N.error.data; // app.js:214 실패 "데이터를 읽지 못했어요. 새로고침해 주세요."
 // API 한도 초과(fetch.py:118)면 지난 자료로 만들고 모든 쪽에 알림: build.py:590 <p class="stale">
@@ -101,7 +101,7 @@ python -m unittest discover tests  # 규칙 테스트 149개
 
 | 상황 | 화면에 나오는 것 | 실제 화면 | 코드 |
 |---|---|---|---|
-| **빈 결과** | 이번 주말 판(서울 출발, 60km 안, 실내): "조건에 맞는 곳이 없어요. 거리를 넓히거나 다른 날을 골라 보세요."와 `150km까지 넓히기` 버튼. 붙여 넣은 글: "아는 여행지를 찾지 못했어요. … '설악산', '경포해변'처럼 이름을 적어 보세요." 달력: "이 거리 안에는 3월이 제철인 야외 추천지가 없습니다." | [state-empty.png](docs/screens/state-empty.png) | `app.js` `render()`, `calendar.js` `look()`·`render()`, `build.py` `news_section()` |
+| **빈 결과** | 이번 주말 판(서울 출발, 60km 안, 실내): "조건에 맞는 곳이 없어요. 거리를 넓히거나 다른 날을 골라 보세요."와 `150km까지 넓히기` 버튼. 붙여 넣은 글: "아는 여행지를 찾지 못했어요. … '설악산', '해운대'처럼 이름을 적어 보세요." 달력: "이 거리 안에는 3월이 제철인 야외 추천지가 없습니다." | [state-empty.png](docs/screens/state-empty.png) | `app.js` `render()`, `calendar.js` `look()`·`render()`, `build.py` `news_section()` |
 | **느린 응답** | 지도를 받는 동안 "지도를 불러오는 중…", 지도 그림이 8초 넘게 안 오면 "지도 그림이 늦게 오고 있어요." 예보가 36시간 넘게 그대로면 "예보가 … 기준이라 오래됐어요. 실제 날씨와 다를 수 있습니다." | [state-slow.png](docs/screens/state-slow.png) | `app.js` `baseMap()` |
 | **요청 실패** | "지도를 불러오지 못했어요. 새로고침해 주세요.", "지도 그림 일부를 받지 못했어요. 점과 목록은 그대로 쓸 수 있습니다.", "위치 권한이 꺼져 있어요. 출발 도시를 골라 주세요.", "데이터를 읽지 못했어요. 새로고침해 주세요." | [state-error.png](docs/screens/state-error.png) | `app.js` `baseMap()`, `notices.py` `error` |
 | **API 오류** | GenRank.com이 한도 초과(HTTP 429)로 답하지 않으면 지난 측정 자료로 배포하고 "오늘 쓸 수 있는 GenRank API 요청을 다 써서, 지난번 받은 2026-12-20 주 측정 자료를 보여 드립니다."를 띄웁니다(12/22 배포가 이 상태입니다). 서버 오류와 시간 초과는 5번까지 다시 묻습니다. | 실제 사이트의 모든 쪽 아래 | `fetch.py` `get()`·`QuotaExceeded`, `build.py` `stale_note()` |

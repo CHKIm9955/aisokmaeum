@@ -317,20 +317,36 @@
   var REGION = /^(서울|부산|인천|대구|대전|광주|울산|세종|제주도?|강원도?|경기도?|경주|전주|여수|통영|강릉|속초|안동|목포|순천|남해|거제|포항|춘천|공주|부여|단양|양양|태안|서귀포|충북|충남|전북|전남|경북|경남)\s+/;
   var AFTER = /[은는이가을를도에의와과로만랑,]/;  // 두 글자 이름 뒤에 올 수 있는 조사
   var TAIL = /\s*(해수욕장|해변|국립공원|도립공원|군립공원)$/;  // '해운대 해수욕장'은 '해운대', '설악산국립공원'은 '설악산'이라고도 부른다
+  var TAILS = ["해수욕장", "해변", "국립공원", "도립공원", "군립공원"];
+  var VAGUE = /^(해수욕장|해변|한옥마을|역사유적지구|아쿠아리움|피크닉|후원|강원도|송도)$/;  // 지역 이름이나 괄호를 떼고 남은 말이 이러면 어느 곳인지 알 수 없다 ('속초 해수욕장'의 '해수욕장')
+  var CITY = ["특별자치도", "특별자치시", "광역시", "특별시", "시", "군"];  // '강릉시', '부산광역시', '제주특별자치도'. 이름에 바로 붙어 있고 거기서 낱말이 끝날 때만
   function aliases() {
     var out = [];
     D.places.forEach(function (p) {
-      var names = [p.n];
+      var names = [p.n], own = p.n.replace(/\s+/g, "");
       [function (n) { return n.replace(/\s*\(.*?\)/g, "").trim(); }, function (n) { return n.replace(REGION, ""); },
         function (n) { return n.replace(TAIL, ""); }].forEach(function (cut) {
         names.slice().forEach(function (n) { var m = cut(n); if (names.indexOf(m) < 0) names.push(m); });
       });
+      if (p.n === "제주") names.push("제주도");  // AI 답은 대개 '제주도'라고 쓴다. '제주(제철…)도'로 끊기지 않게 한 이름으로 읽는다
       names.map(function (n) { return n.replace(/\s+/g, ""); })
-        .filter(function (n, i, a) { return n.length >= 2 && a.indexOf(n) === i; })
-        .forEach(function (n) { out.push({ n: n, p: p }); });
+        .filter(function (n, i, a) { return n.length >= 2 && a.indexOf(n) === i && (n === own || !VAGUE.test(n)); })
+        .forEach(function (n) { out.push({ n: n, p: p, own: n === own ? 1 : 0 }); });
     });
-    // 긴 이름부터 (성산일출봉을 성산으로 읽지 않게), 같은 이름이면 추천이 많은 곳
-    return out.sort(function (a, b) { return b.n.length - a.n.length || b.p.a - a.p.a; });
+    // 긴 이름부터 (성산일출봉을 성산으로 읽지 않게), 같은 이름이면 추천이 많은 곳, 그것도 같으면 그 이름이 제 이름인 곳('속초'는 속초 해수욕장이 아니라 속초)
+    return out.sort(function (a, b) { return b.n.length - a.n.length || b.p.a - a.p.a || b.own - a.own; });
+  }
+  // 이름 뒤에 이어진 꼬리의 길이: '경포 해변', '설악산 국립공원', '강릉시'도 그 이름으로 읽고 날짜는 꼬리 뒤에 끼운다 (없으면 0)
+  function tailLen(flat, at, nx) {
+    for (var t = 0; t < TAILS.length; t++) if (flat.substr(nx, TAILS[t].length) === TAILS[t]) return TAILS[t].length;
+    if (nx >= flat.length || at[nx] !== at[nx - 1] + 1) return 0;
+    for (var c = 0; c < CITY.length; c++) {
+      var end = nx + CITY[c].length;
+      if (flat.substr(nx, CITY[c].length) !== CITY[c]) continue;
+      var after = end < flat.length && at[end] === at[end - 1] + 1 ? flat[end] : "";
+      if (!/[가-힣]/.test(after) || AFTER.test(after)) return CITY[c].length;
+    }
+    return 0;
   }
   var NAMES = null;
   // 글에서 찾은 여행지와 그 이름이 놓인 자리 [{p: 장소, s: 이름 첫 글자, e: 이름 끝 다음 글자}…] (글자 번호는 Array.from 기준). 글에 나온 차례대로.
@@ -345,14 +361,16 @@
         var free = true;
         for (var j = i; j < i + x.n.length; j++) if (used[j]) free = false;
         if (!free) continue;
+        var nx = i + x.n.length, ext = tailLen(flat, at, nx);
+        for (var t = nx; t < nx + ext; t++) if (used[t]) ext = 0;
         if (x.n.length <= 3) {  // 짧은 이름은 낱말의 처음이어야 한다 ('다시 우도에'는 우도, '좌우도'는 아님)
           var glued = i > 0 && at[i] === at[i - 1] + 1 && /[가-힣A-Za-z0-9]/.test(flat[i - 1]);
-          var nx = i + x.n.length, tail = nx < flat.length && at[nx] === at[nx - 1] + 1 ? flat[nx] : "";
-          if (glued || (x.n.length === 2 && /[가-힣]/.test(tail) && !AFTER.test(tail))) continue;
+          var tail = nx < flat.length && at[nx] === at[nx - 1] + 1 ? flat[nx] : "";
+          if (glued || (x.n.length === 2 && !ext && /[가-힣]/.test(tail) && !AFTER.test(tail))) continue;
         }
-        for (var k = i; k < i + x.n.length; k++) used[k] = 1;
+        for (var k = i; k < nx + ext; k++) used[k] = 1;
         var b = W.base(x.p.n);
-        if (!hits[b] || i < hits[b].at) hits[b] = { p: hits[b] && hits[b].p.a > x.p.a ? hits[b].p : x.p, at: i, s: at[i], e: at[i + x.n.length - 1] + 1 };
+        if (!hits[b] || i < hits[b].at) hits[b] = { p: hits[b] && hits[b].p.a > x.p.a ? hits[b].p : x.p, at: i, s: at[i], e: at[nx + ext - 1] + 1 };
       }
     });
     return Object.keys(hits).map(function (b) { return hits[b]; }).sort(function (a, b) { return a.at - b.at; });

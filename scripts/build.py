@@ -1018,7 +1018,7 @@ def index_page(places, sat, sun):
 </section>
 <section class="paste" id="paste" aria-labelledby="h-paste">
 <h2 id="h-paste"><label for="ans">AI에게 받은 추천을 붙여 넣으면, 제철 주말을 붙여 드립니다</label></h2>
-<textarea id="ans" name="ans" rows="2" autocomplete="off" spellcheck="false" placeholder="예: 가을에는 내장산 단풍길, 아이와 함께라면 경포해변을 추천합니다…"></textarea>
+<textarea id="ans" name="ans" rows="2" autocomplete="off" spellcheck="false" placeholder="예: 가을에는 내장산 단풍길, 아이와 함께라면 해운대를 추천합니다…"></textarea>
 <div class="pact"><button type="button" class="btn" id="ans-go">제철 주말 찾기</button><button type="button" class="btn ghost" id="ans-ex">실제 AI 답으로 해 보기</button></div>
 {ex_line}
 <p class="status" id="ans-msg" role="status" aria-live="polite"></p>
