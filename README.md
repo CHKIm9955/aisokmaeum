@@ -83,7 +83,8 @@ AI 6곳에 "겨울에 가볼 만한 산", "주말에 갈 바다"를 물으면 �
 | 예보가 36시간 넘게 그대로 | 화면 위에 "예보가 … 기준이라 오래됐어요" | `built` 검사 |
 | 예보가 없는 날 | "예보 없음", 순위에서 뺌 | `scripts/model.py` `judge()` |
 | 좌표를 못 찾았거나, 국외이거나, 장소가 아닌 답 (예: 국립공원공단) | 목록에서 빼고, 장소 페이지에 그 이유 | `place_page()` |
-| GenRank.com 오류·한도 초과·시간 초과 | 배포를 멈추지 않고 지난 측정 자료로 만들고, 모든 화면 아래에 "GenRank.com 응답을 받지 못해 지난번 측정 자료를 씁니다" | `scripts/fetch.py`, `stale_note()` |
+| GenRank.com API 한도 초과 (429) | 배포를 멈추지 않고 지난 측정 자료로 만들고, 모든 화면 아래에 "오늘 쓸 수 있는 GenRank API 요청을 다 써서, 지난번 받은 … 주 측정 자료를 보여 드립니다" | `scripts/fetch.py` `QuotaExceeded`, `stale_note()` |
+| GenRank.com 서버 오류·시간 초과 | 다시 물어보고(최대 5번), 그래도 안 되면 지난 측정 자료로 배포. 어느 주 자료인지는 모든 화면 아래에 늘 표시, 까닭은 Actions 경고에 남김 | `scripts/fetch.py` |
 | Open-Meteo 한도 초과 | 65초 쉬고 다시 묻기(3번), 그래도 실패하면 Actions 경고 | `scripts/enrich.py` `_forecasts()` |
 
 ## 만듦새

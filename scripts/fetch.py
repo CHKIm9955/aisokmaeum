@@ -27,6 +27,10 @@ BASE = "https://www.genrank.com/api/v2"
 OUT = Path(__file__).resolve().parent.parent / "data" / "genrank"
 
 
+class QuotaExceeded(RuntimeError):
+    """API 키의 요청 한도(하루 1,000건 등)를 다 씀. 한도가 다시 찰 때까지 몇 번을 물어도 같다."""
+
+
 def get(path, **params):
     key = os.environ.get("GENRANK_API_KEY")
     if not key:
@@ -47,7 +51,8 @@ def get(path, **params):
             if e.code in (500, 502, 503, 504) and attempt < 4:
                 time.sleep(5 * (attempt + 1))
                 continue
-            raise RuntimeError(f"{path} → HTTP {e.code}: {body[:200]}") from e
+            kind = QuotaExceeded if e.code == 429 else RuntimeError
+            raise kind(f"{path} → HTTP {e.code}: {body[:200]}") from e
         except urllib.error.URLError:
             if attempt < 4:
                 time.sleep(5)
@@ -91,7 +96,8 @@ def latest_week(runs):
 
 def main():
     """새로 받은 자료가 다 모였을 때만 data/genrank/ 를 바꾼다.
-    실패하면 지난번 자료(Actions 캐시)를 그대로 쓰고, 그 사실을 status.json 에 남겨 화면에 알린다."""
+    실패하면 지난번 자료(Actions 캐시)를 그대로 쓰고, 까닭(한도 초과 quota / 그 밖 error)을 status.json 에 남긴다.
+    화면 안내는 한도를 다 썼을 때만 띄운다 (build.py stale_note)."""
     now = datetime.now(timezone(timedelta(hours=9))).isoformat(timespec="minutes")
     tmp = OUT.parent / "genrank.new"
     shutil.rmtree(tmp, ignore_errors=True)
@@ -115,7 +121,9 @@ def main():
         print(f"::warning title=GenRank 수집 실패::{msg}")  # Actions 요약에 남긴다
         shutil.rmtree(tmp, ignore_errors=True)
         if (OUT / "results.json").exists() or (OUT.parent / "prev_places.json").exists():
-            status_file.write_text(json.dumps({"genrank": "stale", "at": now, "error": msg}, ensure_ascii=False), "utf-8")
+            status_file.write_text(json.dumps({"genrank": "stale", "at": now, "error": msg,
+                                               "reason": "quota" if isinstance(e, QuotaExceeded) else "error"},
+                                              ensure_ascii=False), "utf-8")
             print("지난번에 받은 GenRank 자료로 계속합니다.")
             return
         sys.exit(1)

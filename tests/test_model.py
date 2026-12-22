@@ -257,6 +257,38 @@ class PlanBTest(unittest.TestCase):
         self.assertIsNone(self.build.plan_b(self.bad, "sat"))
 
 
+class StaleNoteTest(unittest.TestCase):
+    def note(self, status):
+        import build
+        old = dict(build.META)
+        build.META.clear()
+        build.META.update(week="2026-12-20", status=status)
+        try:
+            return build.stale_note()
+        finally:
+            build.META.clear()
+            build.META.update(old)
+
+    def test_shown_only_when_quota_is_used_up(self):
+        self.assertIn("2026-12-20 주 측정 자료", self.note({"genrank": "stale", "reason": "quota"}))
+        self.assertEqual(self.note({"genrank": "stale", "reason": "error"}), "")
+        self.assertEqual(self.note({"genrank": "fresh"}), "")
+
+    def test_only_429_counts_as_quota(self):
+        import io
+        import os
+        import urllib.error
+        from unittest import mock
+
+        import fetch
+        for code, kind in ((429, fetch.QuotaExceeded), (403, RuntimeError)):
+            err = urllib.error.HTTPError("u", code, "x", {}, io.BytesIO(b'{"code":"QUOTA_EXCEEDED"}'))
+            with mock.patch.dict(os.environ, GENRANK_API_KEY="test"), \
+                    mock.patch("urllib.request.urlopen", side_effect=err), self.assertRaises(RuntimeError) as got:
+                fetch.get("/runs")
+            self.assertIs(type(got.exception), kind)
+
+
 class LeadQuoteTest(unittest.TestCase):
     def test_name_only_answer_is_not_a_quote(self):
         from build import lead_quote

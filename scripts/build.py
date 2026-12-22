@@ -299,11 +299,12 @@ def row(p, dist, day, total, kind, depth=""):
 
 
 def stale_note():
+    """GenRank API 요청 한도를 다 쓴 날에만 나오는 안내. 측정 주는 모든 화면 아래에 늘 적혀 있다."""
     st = META.get("status") or {}
-    if st.get("genrank") != "stale":
+    if st.get("genrank") != "stale" or st.get("reason") != "quota":
         return ""
-    return (f'<p class="stale">GenRank.com 응답을 받지 못해 ({e(st.get("at", ""))}) '
-            f'지난번 받은 {e(str(META.get("week") or ""))} 주 측정 자료를 그대로 씁니다. 예보는 새로 받았습니다.</p>')
+    return (f'<p class="stale">오늘 쓸 수 있는 GenRank API 요청을 다 써서, 지난번 받은 {e(str(META.get("week") or ""))} 주 측정 자료를 '
+            f'보여 드립니다. 한도가 다시 차면 새로 확인합니다. 예보는 새로 받았습니다.</p>')
 
 
 def asset_ver():
