@@ -157,6 +157,22 @@ def saturdays(this_sat, n=52):
     return [this_sat + timedelta(days=7 * (i + 1)) for i in range(n)]
 
 
+def snow_said(place):
+    """AI가 이 산을 눈꽃 산행지로 말했는가: 눈꽃을 물은 질문의 답에 나왔거나, 답 문장이 이 산을 겨울 산행지로 불렀다
+    ("겨울철 눈꽃과 능선 산행: 태백산, 소백산, 오대산"의 오대산. 질문은 "등산하기 가장 좋은 산"이라 질문만 보면 빠진다).
+    문장 속 판단은 빨간 펜과 같은 redpen.winter_at: "겨울 눈꽃은 덕유산, 가을 단풍은 내장산"의 내장산은 아니다."""
+    if place.get("snow_question"):
+        return True
+    import redpen
+    name = place.get("name") or ""
+    for q in place.get("quotes") or []:
+        text = q.get("text") or ""
+        at = text.find(name) if name else -1
+        if at >= 0 and redpen.winter_at(text, at, at + len(name)):
+            return True
+    return False
+
+
 def outlook(place, this_sat, runs=()):
     """장소 하나의 1년: 주말마다 좋은 날 비율, 가장 좋은 주말, 이번 주말의 비율, 그 둘의 10년 기록표. 계산할 수 없으면 None.
     runs 는 연휴 [(첫날, 날 수)]: 연휴마다의 비율을 "runs" 에 같은 순서로 넣는다."""
@@ -181,7 +197,7 @@ def outlook(place, this_sat, runs=()):
 
     out = {**series(good_days(st, shift, SPAN[kind]), kind, day_codes(st, shift, SPAN[kind])), "station": st["name"], "km": round(dist),
            "st_elev": round(st["elev"]), "elev": None if elev is None else round(elev)}
-    if kind == "mountain" and place.get("snow_question") and (elev or 0) >= SNOW_MIN_ELEV:
+    if kind == "mountain" and snow_said(place) and (elev or 0) >= SNOW_MIN_ELEV:
         snow = snow_days(st, top)
         s = series(snow, "snow", "".join(NONE if v is None else SNOWY if v else PLAIN for v in snow))
         if s["pct"][s["best"]] >= 10:

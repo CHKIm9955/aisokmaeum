@@ -1170,7 +1170,7 @@ def year_fact(ks, total, gap=True):
     late = [p for p in snowy if peak[p["name"]].month != 1]
     if len(snowy) >= 5 and len(late) * 2 >= len(snowy):
         pick = late[:1] + [p for p in late[1:] if peak[p["name"]].month != peak[late[0]["name"]].month][:1]
-        out.append(f'AI가 눈꽃 산행 질문에 답한 산 {len(snowy)}곳 중 <b>눈꽃을 볼 수 있는 날이 1월에 가장 많았던 곳은 {len(snowy) - len(late)}곳</b>입니다. '
+        out.append(f'AI가 눈꽃 산행지로 꼽은 산 {len(snowy)}곳 중 <b>눈꽃을 볼 수 있는 날이 1월에 가장 많았던 곳은 {len(snowy) - len(late)}곳</b>입니다. '
                    f'가장 많았던 주말은 {", ".join(nb(p["name"] + " " + yearplan.wk(peak[p["name"]])) for p in pick)}처럼 산마다 다릅니다.')
     # 날씨를 타는 야외 장소(위의 두 줄과 같은 곳)를 소개한 문장만 센다. 문장 전부는 said.html 에 있다 (said_rows 를 함께 쓴다)
     rows = said_rows(ks)

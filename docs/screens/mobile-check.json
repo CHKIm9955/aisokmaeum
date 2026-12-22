@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-22T19:02:18.501Z",
+  "checked_at": "2026-12-22T19:53:47.572Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -20,7 +20,7 @@
   },
   "design_summary": {
     "pages": 11,
-    "elements": 10470,
+    "elements": 10443,
     "gradients": 0,
     "shadows": 0,
     "filters": 0,
@@ -82,8 +82,8 @@
     "viewport": "360×740",
     "paste_box_and_button_without_scrolling": true,
     "length": {
-      "folded_px": 2856,
-      "folded_screens": 3.9,
+      "folded_px": 2638,
+      "folded_screens": 3.6,
       "folds": [
         "since",
         "now",
@@ -93,8 +93,8 @@
       ],
       "closed_by_default": 5,
       "box_height_px": 119,
-      "text_chars_folded": 1447,
-      "all_open_px": 12397
+      "text_chars_folded": 1243,
+      "all_open_px": 12181
     },
     "find_button_bottom_px": 546,
     "blocks": [
@@ -196,11 +196,11 @@
       },
       {
         "block": "예시 답에 붙는 날짜",
-        "text": "네이버 AI탭의 답 (GenRank.com 원문)에 적는 날짜 태백산 눈꽃 12/18–19 · 소백산 눈꽃 12/18–19 ·…",
+        "text": "네이버 AI탭의 답에 적는 날짜 태백산 눈꽃 12/18–19 · 소백산 눈꽃 12/18–19 · 오대산 5/29–30 GenR…",
         "top": 554,
         "left": 20,
         "width": 320,
-        "height": 81,
+        "height": 85,
         "font": "Pretendard Variable 400 14.1px",
         "color": "#56524a",
         "in_first_view": true,
@@ -209,7 +209,7 @@
       {
         "block": "근거 구획의 제목",
         "text": "이번 주 AI 답에 빨간 펜을 대 보니",
-        "top": 810,
+        "top": 767,
         "left": 20,
         "width": 320,
         "height": 27,
@@ -220,11 +220,11 @@
       },
       {
         "block": "근거: 큰 숫자와 그 뜻",
-        "text": "18~32% AI 5곳이 눈꽃 산행으로 추천한 산 6곳 (GenRank.com 12/20 주 측정)에서 눈꽃 볼 날이 가장 잦…",
-        "top": 847,
+        "text": "18~32% AI 5곳이 눈꽃 산행으로 추천한 산 6곳 (GenRank.com 12/20 주 측정)에서 눈꽃 볼 날(눈 온 뒤…",
+        "top": 804,
         "left": 20,
         "width": 320,
-        "height": 598,
+        "height": 425,
         "font": "Pretendard Variable 400 15px",
         "color": "#1c1b18",
         "in_first_view": false,
@@ -233,7 +233,7 @@
       {
         "block": "10년 기록표 두 장",
         "text": "이맘때 12/26–27 무렵 150일 중 5일 12/19 12/26–27 1/3 제철 주말 10/23–24 무렵 149일 중 …",
-        "top": 1577,
+        "top": 1359,
         "left": 20,
         "width": 320,
         "height": 151,
@@ -245,7 +245,7 @@
       {
         "block": "접어 둔 구획: 지난 판과 달라진 것",
         "text": "지난 판과 달라진 것 12/19–20 판 → 12/26–27 판",
-        "top": 1863,
+        "top": 1645,
         "left": 20,
         "width": 320,
         "height": 80,
@@ -257,7 +257,7 @@
       {
         "block": "접어 둔 구획: 이번 주 제철 소식",
         "text": "이번 주 제철 소식 이번 주말 제철 4곳 · 매주 월요일 새 판",
-        "top": 1943,
+        "top": 1725,
         "left": 20,
         "width": 320,
         "height": 80,
@@ -269,7 +269,7 @@
       {
         "block": "접어 둔 구획: 2027년 연휴와 연차",
         "text": "2027년 연휴 10번, 그때 제철인 곳 연휴마다 제철인 AI 추천지 · 연차 계획표",
-        "top": 2023,
+        "top": 1805,
         "left": 20,
         "width": 320,
         "height": 105,
@@ -281,7 +281,7 @@
       {
         "block": "접어 둔 구획: 열두 달 여행 달력",
         "text": "2027년 여행 달력 한 달에 한 곳 · 내 캘린더에 넣기",
-        "top": 2128,
+        "top": 1910,
         "left": 20,
         "width": 320,
         "height": 82,
@@ -293,7 +293,7 @@
       {
         "block": "달별로 보기",
         "text": "1월 2월 3월 4월 5월 6월 7월 8월 9월 10월 11월 12월",
-        "top": 2265,
+        "top": 2048,
         "left": 20,
         "width": 320,
         "height": 123,
@@ -305,7 +305,7 @@
       {
         "block": "접어 둔 구획: 질문별로 보기",
         "text": "질문별로 보기 AI에게 매주 묻는 질문 30개와 실제 답",
-        "top": 2411,
+        "top": 2193,
         "left": 20,
         "width": 320,
         "height": 80,
@@ -321,7 +321,7 @@
       "머리글 글자": "22.7px",
       "머리글 줄 수": "4줄",
       "붙여 넣기 칸 높이": "119px",
-      "쪽 전체 길이(구획을 접은 채)": "2856px",
+      "쪽 전체 길이(구획을 접은 채)": "2638px",
       "좌우 여백": "20px",
       "본문 폭": "360px",
       "10년 기록표 한 장 높이": "84px",
@@ -355,8 +355,8 @@
     },
     {
       "what": "쪽 전체 길이(구획을 접은 채)",
-      "phone_360": "2856px",
-      "pc_1280": "2200px"
+      "phone_360": "2638px",
+      "pc_1280": "2099px"
     },
     {
       "what": "본문 폭",
@@ -395,11 +395,11 @@
       "path": "",
       "folds": 5,
       "closed_by_default": 5,
-      "page_height_folded_px": 2856,
-      "page_height_all_open_px": 12397,
+      "page_height_folded_px": 2638,
+      "page_height_all_open_px": 12181,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 702,
+      "text_nodes": 698,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -428,7 +428,7 @@
         ]
       },
       "design": {
-        "elements": 1094,
+        "elements": 1089,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -477,11 +477,11 @@
       "path": "",
       "folds": 5,
       "closed_by_default": 5,
-      "page_height_folded_px": 5727,
-      "page_height_all_open_px": 15265,
+      "page_height_folded_px": 5505,
+      "page_height_all_open_px": 15043,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 769,
+      "text_nodes": 763,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -510,7 +510,7 @@
         ]
       },
       "design": {
-        "elements": 1321,
+        "elements": 1312,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -561,11 +561,11 @@
       "path": "?since=last",
       "folds": 5,
       "closed_by_default": 4,
-      "page_height_folded_px": 3277,
-      "page_height_all_open_px": 12479,
+      "page_height_folded_px": 3059,
+      "page_height_all_open_px": 12264,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 704,
+      "text_nodes": 700,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -594,7 +594,7 @@
         ]
       },
       "design": {
-        "elements": 1096,
+        "elements": 1091,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -647,7 +647,7 @@
       "page_height_all_open_px": 7165,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 368,
+      "text_nodes": 367,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -673,7 +673,7 @@
         ]
       },
       "design": {
-        "elements": 666,
+        "elements": 665,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -717,7 +717,7 @@
       "page_height_all_open_px": 2241,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 89,
+      "text_nodes": 88,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -743,7 +743,7 @@
         ]
       },
       "design": {
-        "elements": 102,
+        "elements": 101,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -787,7 +787,7 @@
       "page_height_all_open_px": 4631,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 235,
+      "text_nodes": 234,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -816,7 +816,7 @@
         ]
       },
       "design": {
-        "elements": 368,
+        "elements": 367,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -873,7 +873,7 @@
       "page_height_all_open_px": 14085,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 744,
+      "text_nodes": 743,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -895,7 +895,7 @@
         ]
       },
       "design": {
-        "elements": 1140,
+        "elements": 1139,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -931,7 +931,7 @@
       "page_height_all_open_px": 2314,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 101,
+      "text_nodes": 100,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -953,7 +953,7 @@
         ]
       },
       "design": {
-        "elements": 234,
+        "elements": 233,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -996,7 +996,7 @@
       "page_height_all_open_px": 13427,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 833,
+      "text_nodes": 832,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -1018,7 +1018,7 @@
         ]
       },
       "design": {
-        "elements": 1771,
+        "elements": 1770,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -1059,7 +1059,7 @@
       "page_height_all_open_px": 47967,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 2314,
+      "text_nodes": 2313,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -1084,7 +1084,7 @@
         ]
       },
       "design": {
-        "elements": 2521,
+        "elements": 2520,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -1122,7 +1122,7 @@
       "page_height_all_open_px": 8535,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 181,
+      "text_nodes": 180,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -1144,7 +1144,7 @@
         ]
       },
       "design": {
-        "elements": 157,
+        "elements": 156,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
