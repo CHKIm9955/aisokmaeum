@@ -1214,7 +1214,7 @@ def said_page(places):
 <div class="tw"><table class="tally"><caption class="sr">AI마다 문장 수와 언제를 말한 문장 수</caption>
 <thead><tr><th scope="col">AI</th><th scope="col">소개한 문장</th><th scope="col">철을 말함</th><th scope="col">몇 월을 말함</th><th scope="col">날짜까지</th></tr></thead>
 <tbody>{tally}</tbody></table></div>
-<p class="hint">세는 규칙: 문장에 “10월”처럼 숫자와 ‘월’이 있으면 몇 월을 말한 것으로, “10월 중순”, “둘째 주”, “10월 9일”이 있으면 날짜까지 말한 것으로 셉니다. 철을 말한 문장은 봄·여름·가을·겨울·사계절이나 단풍·벚꽃·철쭉·진달래·유채·수국·억새·눈꽃·설경·상고대·피서 같은 낱말이 있는 문장입니다. 한 문장이 두 곳을 함께 소개하면 곳마다 한 번씩 세어, 서로 다른 문장은 {uniq}개입니다. 소개하는 말 없이 장소 이름만 적거나 늘어놓은 답{f" {n_bare}개는" if n_bare else "은"} 세지 않았습니다(아는 장소 이름을 지우면 3자 이하인 줄). 규칙은 <a href="{REPO}/blob/main/scripts/build.py" rel="noopener">scripts/build.py</a>의 said_rows 에 있습니다.</p>
+<p class="hint">세는 규칙: 문장에 “10월”처럼 숫자와 ‘월’이 있으면 몇 월을 말한 것으로, “10월 중순”, “둘째 주”, “10월 9일”이 있으면 날짜까지 말한 것으로 셉니다. 철을 말한 문장은 봄·여름·가을·겨울·사계절이나 단풍·벚꽃·철쭉·진달래·유채·수국·억새·눈꽃·설경·상고대·피서 같은 낱말이 있는 문장입니다. 한 문장이 두 곳을 함께 소개하면 곳마다 한 번씩 세어, 서로 다른 문장은 {uniq}개입니다. 소개하는 말 없이 장소 이름만 적거나 늘어놓은 답{f" {n_bare}개는" if n_bare else "은"} 세지 않았습니다(그 장소 이름 말고 8자 이하이거나, 아는 장소 이름을 모두 지우면 3자 이하인 줄). 규칙은 <a href="{REPO}/blob/main/scripts/build.py" rel="noopener">scripts/build.py</a>의 said_rows 에 있습니다.</p>
 </section>
 <section class="block" aria-labelledby="h-said">
 <h2 id="h-said">문장 {len(rows)}개 전부 <small>추천한 AI가 많은 곳부터 · 장소 이름을 누르면 10년 기록표</small></h2>
