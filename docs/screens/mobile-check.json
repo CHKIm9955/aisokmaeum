@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-22T20:34:32.653Z",
+  "checked_at": "2026-12-22T21:37:46.505Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -20,7 +20,7 @@
   },
   "design_summary": {
     "pages": 11,
-    "elements": 10520,
+    "elements": 10508,
     "gradients": 0,
     "shadows": 0,
     "filters": 0,
@@ -1055,11 +1055,11 @@
       "path": "said.html",
       "folds": 0,
       "closed_by_default": 0,
-      "page_height_folded_px": 48089,
-      "page_height_all_open_px": 48089,
+      "page_height_folded_px": 47730,
+      "page_height_all_open_px": 47730,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 2324,
+      "text_nodes": 2312,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -1084,7 +1084,7 @@
         ]
       },
       "design": {
-        "elements": 2530,
+        "elements": 2518,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,

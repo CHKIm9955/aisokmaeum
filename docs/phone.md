@@ -1,6 +1,6 @@
 # 휴대폰 화면 배치도 (360×740 실측)
 
-실제 배포 사이트를 휴대폰 크기(360×740, Chromium)로 열어 `demo/mobile_check.js`가 잰 값을 옮긴 글입니다. 잰 때는 2026-12-23 05:34 KST이고, 이 파일은 `scripts/phone_doc.py`가 [mobile-check.json](screens/mobile-check.json)에서 만들었습니다. 같은 화면의 그림은 [mobile-home.png](screens/mobile-home.png)(390×844), 붙여 넣은 뒤는 [mobile-paste.png](screens/mobile-paste.png)입니다.
+실제 배포 사이트를 휴대폰 크기(360×740, Chromium)로 열어 `demo/mobile_check.js`가 잰 값을 옮긴 글입니다. 잰 때는 2026-12-23 06:37 KST이고, 이 파일은 `scripts/phone_doc.py`가 [mobile-check.json](screens/mobile-check.json)에서 만들었습니다. 같은 화면의 그림은 [mobile-home.png](screens/mobile-home.png)(390×844), 붙여 넣은 뒤는 [mobile-paste.png](screens/mobile-paste.png)입니다.
 
 ## 첫 화면: 스크롤하기 전에 보이는 것
 
@@ -86,7 +86,7 @@ AI 답을 붙여 넣는 칸과 '제철 주말 찾기' 단추는 스크롤 없이
 | 근거 페이지(AI 답 문장 전부) | 0px | 0곳 | 0곳 | 0곳 | 4.9:1 |
 | 방법 페이지 | 0px | 0곳 | 0곳 | 0곳 | 6.9:1 |
 
-보이는 요소 10,520개에서 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 1, 왼쪽 색 띠 0, 이모지 0. 글꼴은 Pretendard Variable, Noto Serif KR, monospace. 글자색 8가지: `#f4f1e8` `#1c1b18` `#56524a` `#b4432d` `#3b3a35` `#2f6b4f` `#d8d2c2` `#84600f`.
+보이는 요소 10,508개에서 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 1, 왼쪽 색 띠 0, 이모지 0. 글꼴은 Pretendard Variable, Noto Serif KR, monospace. 글자색 8가지: `#f4f1e8` `#1c1b18` `#56524a` `#b4432d` `#3b3a35` `#2f6b4f` `#d8d2c2` `#84600f`.
 
 ## 이 배치를 정한 코드 (`static/style.css`)
 
