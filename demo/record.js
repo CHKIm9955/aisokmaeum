@@ -601,9 +601,7 @@ async function bestSetup(f) {
   next = await prepare('desk', wk + '&range=any&view=map', async (fr) => { await sleep(1800); await to(fr, '#mapwrap', 8, false); });
   await rest(250);
   f = await show(next, null, '지도', '전국 AI 추천지를 지도 한 장에', await voice('n15'));
-  await sleep(700);
-  await tap(f, '.leaflet-control-zoom-in');  // 한 단계 키워서 본다
-  await sleep(1300);
+  await sleep(1500);
 
   // 근거: AI가 실제로 한 말
   if (placeHref) {
