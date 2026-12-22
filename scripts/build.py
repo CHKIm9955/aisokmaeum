@@ -27,6 +27,7 @@ from model import ORIGINS, THEME_NAME, deg, fix_indoor, judge, km, ko_day, snow_
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 SITE_URL = os.environ.get("SITE_URL", "https://chkim9955.github.io/aisokmaeum").rstrip("/")
+REPO = "https://github.com/" + os.environ.get("GITHUB_REPOSITORY", "CHKIm9955/aisokmaeum")
 GR = "https://www.genrank.com/ko-kr"
 NAME = "AI 추천 여행지, 이번 주말엔 가지 마세요"
 e = html.escape
@@ -347,7 +348,8 @@ def page(title, desc, body, path, og_path, data_json="", depth="", head=""):
 {banner}<main id="top">{body}</main>
 <footer><p>AI 추천: <a href="{GR}" rel="noopener">GenRank.com</a>이 AI 서비스 {len(META.get("models", [])) or 6}곳({e(", ".join(META.get("models", [])))})에 매주 같은 질문을 해 모은 답 · {e(str(META.get("week") or ""))} 주 측정</p>
 <p>날씨: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> 예보 · {e(BUILT)} 기준 · 위치: <a href="https://www.wikidata.org" rel="noopener">Wikidata</a> · 사진: <a href="https://commons.wikimedia.org" rel="noopener">Wikimedia Commons</a>(장소 페이지에 촬영자·라이선스) · 지도: © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> 기여자</p>
-{stale_note()}<p>출처: GenRank.com · <a href="https://github.com/CHKIm9955/aisokmaeum" rel="noopener">소스 코드</a> · <a href="{depth}about.html">방법과 AI 사용 내역</a></p></footer>
+{stale_note()}<p>출처: GenRank.com · <a href="{depth}about.html">방법과 AI 사용 내역</a></p>
+<p>코드는 <a href="{REPO}" rel="noopener">GitHub</a>에 있습니다. 주말 계획에 도움이 됐다면 스타를, 출발 도시나 규칙을 바꿔 쓰고 싶다면 포크를 눌러 주세요.</p></footer>
 {data_json}
 <script>window.ASSET_BASE = "{depth}static/";</script>
 <script src="{depth}static/app.js?v={ver}" defer></script>
@@ -575,11 +577,15 @@ def place_page(p, sat, sun):
                 f'<a href="{e(ph.get("page") or "")}" rel="noopener">Wikimedia Commons</a></figcaption></figure>')
     minimap = ""
     if p.get("korea"):
+        report = f"{REPO}/issues/new?" + urllib.parse.urlencode({
+            "title": f"위치 제보: {p['name']}",
+            "body": f"장소: {p['name']}\n지금 좌표: {p['lat']}, {p['lng']}\n페이지: {SITE_URL}/{purl(p['slug'])}\n\n맞는 위치와 근거:\n"})
         minimap = (f'<section class="block"><h2>위치 <small>OpenStreetMap · 좌표 출처 '
                    f'{"손 보정" if p.get("coord_fix") else "Wikidata" if p.get("wikidata") else "Open-Meteo 지명 검색"}</small></h2>'
                    + (f'<p class="hint">{e(p["coord_fix"])}</p>' if p.get("coord_fix") else "") +
                    f'<div data-lat="{p["lat"]}" data-lng="{p["lng"]}" data-name="{e(p["name"])}" '
-                   f'role="img" aria-label="{e(p["name"])} 위치 지도" class="minimap loading"></div></section>')
+                   f'role="img" aria-label="{e(p["name"])} 위치 지도" class="minimap loading"></div>'
+                   f'<p class="hint"><a href="{e(report)}" rel="noopener">위치가 틀렸나요? GitHub에 알려 주기</a></p></section>')
     body = f"""
 <nav class="crumb"><a href="../index.html">주말판</a> › {e(themes)}</nav>
 <section class="lead{' has-photo' if hero else ''}"><div><p class="kicker">{e(themes)} · {ai_badge(p["ai_count"], total)}</p>
@@ -673,7 +679,7 @@ def about_page():
 </ul>
 <h2>지켜보는 곳</h2>
 <p>장소 옆 '지켜보기'를 누르면 이 기기(브라우저 저장소)에만 저장되고 서버로 보내지 않습니다. 첫 화면 맨 위에 그곳의 토·일 판정이 모이고, '금요일 알림'을 넣으면 알림 링크에 지켜보는 곳과 출발지가 담겨 다른 기기에서 열어도 같은 목록이 나옵니다.</p>
-<p>AI 답은 GenRank.com이 매주 측정하고, 이 사이트는 매일 오전 6시와 금요일 오후 5시(KST)에 GenRank.com 응답과 예보를 다시 읽어 새로 만듭니다. 판정 규칙은 <a href="https://github.com/CHKIm9955/aisokmaeum/blob/main/tests/test_model.py" rel="noopener">테스트</a>로 고정해 두었습니다.</p>
+<p>AI 답은 GenRank.com이 매주 측정하고, 이 사이트는 매일 오전 6시와 금요일 오후 5시(KST)에 GenRank.com 응답과 예보를 다시 읽어 새로 만듭니다. 판정 규칙은 <a href="{REPO}/blob/main/tests/test_model.py" rel="noopener">테스트</a>로 고정해 두었습니다.</p>
 <h2>AI 사용 내역</h2>
 <p>코드, 화면 문구, 디자인은 Anthropic의 Claude(Claude Code)로 작성했습니다. 기획 방향 결정과 공개·제출은 제작자가 했습니다. 사이트에 보이는 AI 추천은 GenRank.com이 각 AI 서비스에 질문해 모은 결과이며, 이 사이트가 AI에게 새로 묻지 않습니다. 글꼴은 Pretendard(SIL OFL), 공유 그림은 Noto Sans CJK(SIL OFL)를 씁니다.</p>
 <h2>한계</h2>

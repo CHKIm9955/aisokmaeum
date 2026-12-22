@@ -135,6 +135,19 @@ API 키 없이 화면만 보려면 `python scripts/mock.py && python scripts/bui
 `.github/workflows/deploy.yml`이 매일 06:00 KST와 금요일 17:00 KST에 테스트 → 수집 → 예보 결합 → 빌드 → 검사 → GitHub Pages 배포를 합니다.
 API 키는 저장소 Secret `GENRANK_API_KEY`에만 있고, 브라우저로 내려가는 파일에는 들어가지 않습니다(`check_site.py`가 매번 확인).
 
+## 고치거나 내 판 만들기
+
+- **위치가 틀린 곳을 찾았다면**: 장소 페이지의 "위치가 틀렸나요?" 링크로 알려 주거나, 포크해서 `scripts/coords_fix.json`에 `"장소 이름": [위도, 경도, "근거"]` 한 줄을 더해 PR을 보내 주세요.
+- **출발 도시 더하기**: `scripts/model.py`의 `ORIGINS`에 `"포항": (36.0190, 129.3435)`처럼 한 줄을 더하면 화면의 출발 목록과 거리 계산에 바로 들어갑니다.
+- **판정 기준 바꾸기**: 추위에 강하다면 `scripts/model.py`의 `judge()` 기준 기온을 바꾸고 `tests/test_model.py`를 함께 고칩니다.
+- **내 저장소에서 돌리기**
+  1. 이 저장소를 포크하고 Actions 탭에서 워크플로를 켭니다.
+  2. [GenRank.com](https://www.genrank.com/ko-kr)에서 **본인 API 키**를 받아 저장소 Secret `GENRANK_API_KEY`에 넣습니다. 키는 여럿이 함께 쓰지 않습니다.
+  3. Settings → Pages의 Source를 GitHub Actions로 바꾸고, 저장소 변수 `SITE_URL`에 내 주소(`https://아이디.github.io/aisokmaeum`)를 넣습니다.
+  4. Actions에서 "데이터 갱신 및 배포"를 한 번 실행하면 그 뒤로 매일 새로 만들어집니다.
+
+도움이 됐다면 스타를 눌러 주세요. 다음 주말에 다시 찾기도 쉬워집니다.
+
 ## AI 사용 내역
 
 이 저장소의 코드, 문구, 디자인은 Anthropic의 Claude(Claude Code)가 작성했고, 기획 방향과 공개·제출은 저장소 주인이 결정했습니다.
