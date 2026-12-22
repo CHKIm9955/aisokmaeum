@@ -601,11 +601,12 @@
       var nx = x0 + nameW + fs * 0.7;
       ctx.font = "500 " + fs + "px " + SANS; ctx.fillStyle = r.kind === "diff" || r.kind === "snow" ? PEN : INK;
       var tag = r.p.a ? "AI " + r.p.a + "/" + T : "", tagW = 0;
-      if (tag) { ctx.font = "500 " + small + "px " + SANS; tagW = ctx.measureText(tag).width + fs * 0.8; ctx.font = "500 " + fs + "px " + SANS; }
+      var tagFs = Math.round(fs * 0.9);   // 줄 글자보다 조금 작게: 휴대폰 화면에서도 읽히는 크기
+      if (tag) { ctx.font = "500 " + tagFs + "px " + SANS; tagW = ctx.measureText(tag).width + fs * 0.8; ctx.font = "500 " + fs + "px " + SANS; }
       var room = w - nx - x0 - tagW, lw2 = ctx.measureText(r.line).width;
       if (lw2 > room) ctx.font = "500 " + Math.max(Math.round(fs * 0.8), Math.floor(fs * room / lw2)) + "px " + SANS;
       ctx.fillText(fit(ctx, r.line, room), nx, y);
-      if (tag) { ctx.font = "500 " + small + "px " + SANS; ctx.fillStyle = MUTED; ctx.textAlign = "right"; ctx.fillText(tag, w - x0, y); ctx.textAlign = "left"; }
+      if (tag) { ctx.font = "500 " + tagFs + "px " + SANS; ctx.fillStyle = MUTED; ctx.textAlign = "right"; ctx.fillText(tag, w - x0, y); ctx.textAlign = "left"; }
     });
     if (m.rows.length > rows.length) { y += lh; ctx.fillStyle = MUTED; ctx.fillText("그 밖에 " + (m.rows.length - rows.length) + "곳", x0, y); }
     ctx.font = "500 " + small + "px " + SANS; ctx.fillStyle = MUTED;

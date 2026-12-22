@@ -49,8 +49,8 @@ AI에게 받은 여행 추천 **캡처를 올리면, 빨간 펜으로 채점한 
 
 ```js
 // 상태 안내 (문구 37개 notices.py, flow-check.json)
-say(N.slow.cap_load); // capture.js:691 느림 "글자 읽는 도구를 받는 중… 처음 한 번만 약 6MB를 받고…"
-say(N.empty.cap_text); // capture.js:636 빈 결과 "캡처에서 글자를 읽지 못했어요. … AI 답을 글로 붙여 넣어 주세요."
+say(N.slow.cap_load); // capture.js:692 느림 "글자 읽는 도구를 받는 중… 처음 한 번만 약 6MB를 받고…"
+say(N.empty.cap_text); // capture.js:637 빈 결과 "캡처에서 글자를 읽지 못했어요. … AI 답을 글로 붙여 넣어 주세요."
 status.textContent = N.error.data; // app.js:214 실패 "데이터를 읽지 못했어요. 새로고침해 주세요."
 // API 한도 초과(fetch.py:118)면 지난 자료로 만들고 모든 쪽에 알림: build.py:594 <p class="stale">
 ```
