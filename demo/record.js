@@ -29,9 +29,12 @@ const STAGE = `<!doctype html><html lang="ko"><meta charset="utf-8"><title>시�
 body{width:${W}px;height:${H}px;overflow:hidden;background:var(--desk);color:var(--ink);font-family:var(--sans);letter-spacing:-.01em;word-break:keep-all}
 em{font-style:normal;background:linear-gradient(transparent 64%,#e9b53c99 64%)}
 
-/* 기기 틀: 휴대폰과 PC. 안의 화면은 실제 사이트. 틀은 둘이라, 다음 화면을 안 보이는 틀에 미리 열어 두었다가 바꾼다 */
+/* 기기 틀: 휴대폰과 PC. 안의 화면은 실제 사이트. 다음 화면을 안 보이는 틀에 미리 열어 두었다가 바꾼다 (셋째 틀은 지도 전용) */
 .dev{position:absolute;background:var(--ink);box-shadow:0 30px 70px #1c1b182e;transition:opacity .45s ease,transform .7s var(--ease)}
 .dev.off{opacity:0;transform:translateY(46px);pointer-events:none}
+/* 같은 모양끼리 바꿀 때(휴대폰 → 휴대폰): 틀은 그대로 있고, 새 화면이 아래에 놓인 채 앞 화면이 위에서 걷힌다 */
+.dev.still,.dev.still.off{transform:none;transition:opacity .4s ease}
+.dev.still:not(.off){transition:none}
 .scr{position:relative;overflow:hidden;background:var(--paper)}
 iframe{border:0;display:block;transform-origin:0 0}
 .dev.phone{left:150px;top:25px;padding:14px;border-radius:46px}
@@ -154,7 +157,7 @@ body.desk #foot{left:80px;right:64px}
 .cred{margin-top:28px;font-size:21px;line-height:1.7;color:var(--muted)}
 </style>
 <body class="phone">
-${[0, 1].map((i) => `<div class="dev phone off" id="d${i}"><div class="bar"><i></i><i></i><i></i><span>chkim9955.github.io/aisokmaeum</span></div><div class="scr"><iframe id="v${i}" allow="clipboard-write"></iframe><div class="hl"></div></div></div>`).join('\n')}
+${[0, 1, 2].map((i) => `<div class="dev phone off" id="d${i}"><div class="bar"><i></i><i></i><i></i><span>chkim9955.github.io/aisokmaeum</span></div><div class="scr"><iframe id="v${i}" allow="clipboard-write"></iframe><div class="hl"></div></div></div>`).join('\n')}
 <iframe id="p"></iframe>
 <div id="prog" style="opacity:0">${CHAPTERS.map((c, i) => `<span>0${i + 1} ${c}</span>`).join('')}</div>
 <div id="copy"><div id="ch"></div><div id="k"></div><div id="t"></div><div id="s"></div><div id="x"></div></div>
@@ -179,8 +182,14 @@ function stageInit(chapters) {
   // 틀 i 를 올리고 다른 틀은 내린다. 옆 글도 같은 순간에 바꾼다
   S.swap = (i, m, n, k, t, s) => {
     document.querySelectorAll('.hl').forEach((h) => h.classList.remove('on'));
+    // 같은 모양끼리(휴대폰 → 휴대폰)는 틀을 움직이지 않고 화면만 바꾼다
+    const now = $('.dev:not(.off)'), inc = $('#d' + i), same = !!now && now !== inc && now.classList.contains(m);
     document.body.className = m;
-    document.querySelectorAll('.dev').forEach((d, j) => d.classList.toggle('off', j !== i));
+    document.querySelectorAll('.dev').forEach((d) => {
+      d.classList.toggle('still', same && (d === now || d === inc));
+      d.style.zIndex = same && d === inc ? 1 : same && d === now ? 2 : '';
+      d.classList.toggle('off', d !== inc);
+    });
     if (n != null) S.chapter(n);
     if (t != null) S.say(k, t, s);
   };
@@ -354,12 +363,11 @@ async function bestSetup(f) {
     await sleep(350);
     return (await page.$('#' + id)).contentFrame();
   };
-  // 틀은 둘(d0, d1). 보이는 틀(cur) 안에서 쪽을 옮길 때는 open, 틀을 바꿀 때(휴대폰 ↔ PC)는
-  // 안 보이는 틀에 다음 화면을 미리 열어 두고(prepare) 장면이 바뀌는 순간에 올린다(show). 그래서 빈 화면이 나오지 않는다
+  // 틀은 셋(d0, d1, d2). 쪽을 옮길 때는 안 보이는 틀에 다음 화면을 미리 열어 두고(prepare) 장면이 바뀌는 순간에
+  // 올린다(show). 그래서 빈 화면이 나오지 않는다. d2 는 지도 전용이다 (타일을 받는 데 오래 걸릴 수 있어 일찍 열어 둔다)
   let cur = 0, Z = PHONE.z;
   const open = (p) => load('v' + cur, p);
-  const prepare = async (mode, p, prep) => {
-    const i = 1 - cur;
+  const prepare = async (mode, p, prep, i = (cur === 0 ? 1 : 0)) => {
     await st('devMode', i, mode);
     const fr = await load('v' + i, p);
     if (prep) await prep(fr);
@@ -563,42 +571,47 @@ async function bestSetup(f) {
     await to(f, '#__n2', 190);
     await spot(f, '#__n2');
   }
-  await rest(300);
-
   // 4장. 떠나기 전 확인: 장소 페이지 → 이번 주말 판 → 지도
-  await st('chapter', 4);
-  await st('hl', null);
+  // 지도는 타일을 받는 데 오래 걸릴 수 있다. 4장이 시작될 때 셋째 틀에서 열어 두고, 차례가 오면 올린다
+  const mapNext = prepare('desk', wk + '&range=any&view=map', async (fr) => { await sleep(1800); await to(fr, '#mapwrap', 8, false); }, 2);
+  mapNext.catch(() => {});
   if (placeHref) {
-    f = await open(placeHref);
+    next = await prepare('phone', placeHref);
+    await rest(300);
+    f = await show(next, 4, '장소 페이지', '언제 가면 좋을까', await voice('n12'));
+    await sleep(350);
     await to(f, '#when', 14);
-    await st('say', '장소 페이지', '언제 가면 좋을까', await voice('n12'));
     await spot(f, '#when');
     await rest(250);
     await st('hl', null);
     await to(f, '#thisweek', 14);
     await st('say', '떠나기 전 확인', '실제 예보로 한 번 더', await voice('n13'));
     await spot(f, '#thisweek');
-    await rest(250);
-    await st('hl', null);
   }
-  f = await open(wk);
-  const avoid = await f.evaluate(() => {
-    const alt = document.querySelector('#avoid .planb');
-    const row = alt ? alt.closest('li.row') : document.querySelector('#avoid li.row');
-    if (row) row.id = '__av';
-    return !!row;
+  // 이번 주말 판: 앞 문장이 나가는 동안 안 보이는 틀에 열어 둔다 (지도 쪽이 먼저 열려 범위가 저장되므로 범위를 적어 준다)
+  let avoid = false;
+  next = await prepare('phone', wk + '&range=day', async (fr) => {
+    avoid = await fr.evaluate(() => {
+      const alt = document.querySelector('#avoid .planb');
+      const row = alt ? alt.closest('li.row') : document.querySelector('#avoid li.row');
+      if (row) row.id = '__av';
+      return !!row;
+    });
   });
+  await rest(placeHref ? 250 : 300);
   if (avoid) {
+    f = await show(next, placeHref ? null : 4, '이번 주말 판', '피할 곳엔 이유와 대신 갈 곳', await voice('n14'));
+    await sleep(350);
     await to(f, '#__av', 96);
-    await st('say', '이번 주말 판', '피할 곳엔 이유와 대신 갈 곳', await voice('n14'));
     await spot(f, '#__av');
   } else {
+    f = await show(next, placeHref ? null : 4, '이번 주말 판', '예보가 좋은 곳부터', await voice('n14b'));
+    await sleep(350);
     await to(f, '#s-good', 14);
-    await st('say', '이번 주말 판', '예보가 좋은 곳부터', await voice('n14b'));
     await spot(f, '#good li.row');
   }
-  // 지도 (PC 화면): 앞 문장이 나가는 동안 안 보이는 틀에서 지도 타일까지 받아 둔다
-  next = await prepare('desk', wk + '&range=any&view=map', async (fr) => { await sleep(1800); await to(fr, '#mapwrap', 8, false); });
+  // 지도 (PC 화면)
+  next = await mapNext;
   await rest(250);
   f = await show(next, null, '지도', '전국 AI 추천지를 지도 한 장에', await voice('n15'));
   await sleep(1500);
