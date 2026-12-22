@@ -517,15 +517,20 @@
       parts.push("눈꽃 볼 날 " + (slo === shi ? shi : slo + "~" + shi) + "%");
     }
     var verdict = parts.length ? parts.join(" · ") : said ? "AI가 말한 볼거리의 철 안에서 고른 날짜입니다" : "AI는 이 답에서 언제 가라고 말하지 않았습니다";
+    // GenRank.com 의 수: 이 답의 여행지를 다른 AI들도 추천했나. 줄마다 오른쪽 끝에 "AI n/N", 띠 머리에 모두 추천한 곳과 한 곳만 추천한 곳의 수
+    var T = D.total, seenP = {}, uniq = m.rows.filter(function (r) { if (!r.p.a || seenP[r.p.s]) return false; seenP[r.p.s] = 1; return true; });
+    var allN = uniq.filter(function (r) { return r.p.a >= T; }).length, soloN = uniq.filter(function (r) { return r.p.a === 1; }).length;
+    var agree = !uniq.length ? "" : allN || soloN ? [allN ? "AI " + T + "곳이 모두 추천한 곳 " + allN + "곳" : "", soloN ? "한 곳만 추천한 곳 " + soloN + "곳" : ""].filter(Boolean).join(" · ")
+      : "AI " + T + "곳 가운데 추천한 수는 줄 끝에";
     var ctx = canvas.getContext("2d");
     var host = (document.querySelector('link[rel="canonical"]') || {}).href || location.href;
     host = host.replace(/^https?:\/\//, "").replace(/(index\.html)?([?#].*)?$/, "").replace(/\/$/, "");
     var notes = ["빨간 글씨: 지난 10년(2015~2024) 관측 기록에서 좋은 날이 가장 많았던 주말" + (m.rows.some(function (r) { return r.kind === "snow"; }) ? ". 눈꽃 볼 날은 눈 온 뒤 사흘 안의 맑고 추운 날" : ""),
-      credit, "출처: GenRank.com " + D.weekShort + " · NOAA 관측소 기록 · " + host];
+      credit, "출처: GenRank.com " + D.weekShort + (uniq.length ? "(줄 끝 AI n/" + T + ": AI " + T + "곳 중 추천한 수)" : "") + " · NOAA 관측소 기록 · " + host];
     ctx.font = "500 " + small + "px " + SANS;
     var smallLines = [];
     notes.forEach(function (t) { wrapTo(ctx, t, w - u * 8).forEach(function (l) { smallLines.push(l); }); });
-    var footH = Math.round(u * 5 + fs * 2.3 + (verdict ? lh : 0) + rows.length * lh + (m.rows.length > rows.length ? lh : 0) + lh * 0.5 + smallLines.length * small * 1.6 + u * 4);
+    var footH = Math.round(u * 5 + fs * 2.3 + (verdict ? lh : 0) + (agree ? lh : 0) + rows.length * lh + (m.rows.length > rows.length ? lh : 0) + lh * 0.5 + smallLines.length * small * 1.6 + u * 4);
     // 맨 위 총평 띠: 선생님이 답안지 위에 적듯 "몇 월? n/N"에 동그라미, 옆에 이 답에서 가장 크게 벌어진 한 줄
     var top = m.top, topH = 0, markSz = Math.round(u * 10.5), lineSz = Math.round(u * 6.2), lineRows = [], markW = 0;
     if (top) {
@@ -585,6 +590,7 @@
     y += fs * 0.8;
     ctx.fillStyle = INK; ctx.font = "600 " + fs + "px " + SANS;
     if (verdict) { y += lh * 0.9; ctx.fillText(fit(ctx, verdict, w - x0 * 2), x0, y); y += lh * 0.1; }
+    if (agree) { y += lh * 0.9; ctx.font = "500 " + fs + "px " + SANS; ctx.fillText(fit(ctx, agree, w - x0 * 2), x0, y); y += lh * 0.1; }
     ctx.font = "700 " + fs + "px " + SANS;
     var nameW = Math.min(w * 0.24, Math.max.apply(null, rows.map(function (r) { return ctx.measureText(r.p.n).width; })));
     rows.forEach(function (r) {
@@ -594,15 +600,18 @@
       ctx.fillText(nm, x0, y);
       var nx = x0 + nameW + fs * 0.7;
       ctx.font = "500 " + fs + "px " + SANS; ctx.fillStyle = r.kind === "diff" || r.kind === "snow" ? PEN : INK;
-      var room = w - nx - x0, lw2 = ctx.measureText(r.line).width;
+      var tag = r.p.a ? "AI " + r.p.a + "/" + T : "", tagW = 0;
+      if (tag) { ctx.font = "500 " + small + "px " + SANS; tagW = ctx.measureText(tag).width + fs * 0.8; ctx.font = "500 " + fs + "px " + SANS; }
+      var room = w - nx - x0 - tagW, lw2 = ctx.measureText(r.line).width;
       if (lw2 > room) ctx.font = "500 " + Math.max(Math.round(fs * 0.8), Math.floor(fs * room / lw2)) + "px " + SANS;
       ctx.fillText(fit(ctx, r.line, room), nx, y);
+      if (tag) { ctx.font = "500 " + small + "px " + SANS; ctx.fillStyle = MUTED; ctx.textAlign = "right"; ctx.fillText(tag, w - x0, y); ctx.textAlign = "left"; }
     });
     if (m.rows.length > rows.length) { y += lh; ctx.fillStyle = MUTED; ctx.fillText("그 밖에 " + (m.rows.length - rows.length) + "곳", x0, y); }
     ctx.font = "500 " + small + "px " + SANS; ctx.fillStyle = MUTED;
     y += lh * 0.5;
     smallLines.forEach(function (t) { y += small * 1.6; ctx.fillText(t, x0, y); });
-    return { head: head, verdict: verdict, top: top, wide: w / ch > 40, show: Math.round(w * 18 / ch) };   // wide: PC 화면 캡처처럼 글자에 견주어 폭이 넓은 그림. show: 캡처 글자가 본문 글자쯤으로 보이는 폭(넓은 화면에서 손글씨가 깨알이 되지 않게)
+    return { head: head, verdict: verdict, agree: agree, top: top, wide: w / ch > 40, show: Math.round(w * 18 / ch) };   // wide: PC 화면 캡처처럼 글자에 견주어 폭이 넓은 그림. show: 캡처 글자가 본문 글자쯤으로 보이는 폭(넓은 화면에서 손글씨가 깨알이 되지 않게)
   }
   function wrapTo(ctx, text, max) {
     var out = [], cur = "";
@@ -642,9 +651,9 @@
       var r = paint(src, doc, m, credit);
       fig.classList.toggle("wide", !!r.wide);
       canvas.style.maxWidth = r.wide ? "" : Math.max(420, r.show) + "px";
-      canvas.setAttribute("aria-label", "빨간 펜으로 고친 캡처. " + (r.top ? r.top.why + ". " + r.top.line + ". " : "") + m.rows.slice(0, 12).map(function (x) { return x.p.n + " " + x.say; }).join(". ") + (m.words.length ? ". " +
+      canvas.setAttribute("aria-label", "빨간 펜으로 고친 캡처. " + (r.top ? r.top.why + ". " + r.top.line + ". " : "") + m.rows.slice(0, 12).map(function (x) { return x.p.n + " " + x.say + (x.p.a ? ", AI " + D.total + "곳 중 " + x.p.a + "곳 추천" : ""); }).join(". ") + (m.words.length ? ". " +
         m.words.map(function (x) { return Array.from(t.text).slice(x.span[0], x.span[1]).join("") + ({ same: "에 동그라미", diff: "에 줄, " + (x.note || "기록은 다른 철"), sight: "에 밑줄", snow: " 위에 " + x.note })[x.kind]; }).join(". ") : ""));
-      cap.textContent = (r.top ? "맨 위의 “" + r.top.mark + "”는 " + r.top.why + "이라는 뜻입니다. " : "") + r.verdict + ". 빨간 날짜는 지난 10년 날씨 기록에서 좋은 날이 가장 많았던 주말이고, 동그라미는 AI가 말한 철이 기록과 같다는 표시, 줄을 그은 철은 기록과 다른 철입니다.";
+      cap.textContent = (r.top ? "맨 위의 “" + r.top.mark + "”는 " + r.top.why + "이라는 뜻입니다. " : "") + r.verdict + ". " + (r.agree ? "줄 끝의 AI n/" + D.total + "은 GenRank.com이 물은 AI " + D.total + "곳 중 그곳을 추천한 수입니다. " : "") + "빨간 날짜는 지난 10년 날씨 기록에서 좋은 날이 가장 많았던 주말이고, 동그라미는 AI가 말한 철이 기록과 같다는 표시, 줄을 그은 철은 기록과 다른 철입니다.";
       fig.hidden = false;
       saveBtn.textContent = saveBtn.getAttribute("data-label"); shareBtn.textContent = shareBtn.getAttribute("data-label");
       say("캡처에서 여행지 " + m.rows.length + "곳을 읽어 빨간 펜으로 적었습니다.", true);
