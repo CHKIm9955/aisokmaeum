@@ -57,19 +57,21 @@ def ld_json(obj):
     return '<script type="application/ld+json">' + json.dumps(obj, ensure_ascii=False).replace("</", "<\\/") + "</script>"
 
 
-def page_of(kind, desc, body, id="", data_json="", head="", **names):
+def page_of(kind, desc, body, id="", data_json="", ld_tag="", **names):
     """PAGES 표대로 그 쪽만의 주소·제목·공유 그림을 만들어 page() 로 넘긴다. id 는 주소에 들어갈 이름(장소와 질문은 URL 인코딩한 값)."""
     path, title, og_path = (t.format(site=NAME, id=id, **names) for t in PAGES[kind])
-    if not head and kind in LD_TYPE:
+    if not ld_tag and kind in LD_TYPE:
         ld = {"@context": "https://schema.org", "@type": LD_TYPE[kind], "name": title.rsplit(" | ", 1)[0] if kind != "home" else NAME,
               "url": f"{SITE_URL}/{path}", "description": desc, "inLanguage": "ko"}
         if kind != "home":
             ld["isPartOf"] = {"@type": "WebSite", "name": NAME, "url": f"{SITE_URL}/"}
-        head = ld_json(ld)
-    return page(title, desc, body, path, og_path, data_json=data_json, depth="../" if "/" in path else "", head=head)
+        ld_tag = ld_json(ld)
+    return page(title, desc, body, path, og_path, data_json=data_json, depth="../" if "/" in path else "", ld_tag=ld_tag)
 
 
-def page(title, desc, body, path, og_path, data_json="", depth="", head=""):
+def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
+    # <head> 는 짧게 둔다: 화면 맨 위 줄의 "출처: GenRank.com" 이 첫 HTML 5,000자 안에 오게 (check_site.py 가 잰다).
+    # 그래서 구조화 데이터(JSON-LD, ld_tag)는 본문 끝에 넣는다 (검색 엔진은 <body> 의 JSON-LD 도 읽는다)
     ver = asset_ver()
     canon = f"{SITE_URL}/{path}"
     mock = META.get("mock")
@@ -94,7 +96,6 @@ def page(title, desc, body, path, og_path, data_json="", depth="", head=""):
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
 <link rel="stylesheet" href="{depth}static/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="{depth}static/style.css?v={ver}">
-{head}
 </head><body>
 <a class="skip" href="#top">본문으로 건너뛰기</a>
 <header class="mast"><a class="brand" href="{depth}index.html">AI 추천 여행지, <em>제철 주말</em>은 따로 있습니다</a>
@@ -106,6 +107,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", head=""):
 {stale_note()}<p>출처: GenRank.com · <a href="{depth}about.html">방법과 AI 사용 내역</a></p>
 <p>코드는 <a href="{REPO}" rel="noopener">GitHub</a>에 있습니다. 주말 계획에 도움이 됐다면 스타를, 출발 도시나 규칙을 바꿔 쓰고 싶다면 포크를 눌러 주세요.</p></footer>
 {ICONS}
+{ld_tag}
 {data_json}
 <script>window.ASSET_BASE = "{depth}static/";</script>
 <script src="{depth}static/notices.js?v={ver}" defer></script>
@@ -134,9 +136,10 @@ def folio():
     nxt, wk_next = next_edition(), next_week()
     left = max(0, (nxt - TODAY).days)
     more = f' · 다음 측정 주 {wk_next.month}/{wk_next.day}' if wk_next else ""
-    return (f'<p class="folio"><span>{e(yearplan.wk(THIS_SAT))} 주말판 · 다음 판 <b id="next-ed" data-date="{nxt.isoformat()}">{nxt.month}/{nxt.day}(월) '
-            f'<span id="dday">D-{left}</span></b></span>'
-            f'<span><a href="{GR}" rel="noopener">출처: GenRank.com</a> · {week_short()}{more}</span></p>')
+    # 출처 줄을 HTML에서는 앞에 둔다 (첫 HTML을 앞부분만 읽어도 보이게). 화면에서는 .folio .ed{order:-1} 로 판 날짜가 먼저 온다
+    return (f'<p class="folio"><span><a href="{GR}" rel="noopener">출처: GenRank.com</a> · {week_short()}{more}</span>'
+            f'<span class="ed">{e(yearplan.wk(THIS_SAT))} 주말판 · 다음 판 <b id="next-ed" data-date="{nxt.isoformat()}">{nxt.month}/{nxt.day}(월) '
+            f'<span id="dday">D-{left}</span></b></span></p>')
 
 
 def distinct(seen, text):
@@ -1233,8 +1236,7 @@ def place_page(p, sat, sun):
           "sameAs": [gr_entity(p["slug"])] + ([f"https://www.wikidata.org/wiki/{p['wikidata']}"] if p.get("wikidata") else [])}
     if p.get("lat") is not None:
         ld["geo"] = {"@type": "GeoCoordinates", "latitude": p["lat"], "longitude": p["lng"]}
-    head = ld_json(ld)
-    return page_of("place", desc, body, id=urllib.parse.quote(fname(p["slug"])), head=head, name=label,
+    return page_of("place", desc, body, id=urllib.parse.quote(fname(p["slug"])), ld_tag=ld_json(ld), name=label,
                    what="가기 좋은 시기와 이번 주말 날씨" if o else "이번 주말 날씨와 AI 추천")
 
 

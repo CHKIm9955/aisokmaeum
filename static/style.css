@@ -26,19 +26,17 @@
 html{-webkit-text-size-adjust:100%;scroll-padding-top:64px}
 body{margin:0;background:var(--paper);color:var(--ink);font:var(--body)/1.6 var(--sans);letter-spacing:-.01em;word-break:keep-all;overflow-wrap:break-word}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
-a:hover{color:var(--good)}
-:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 main,.mast,.folio,footer{max-width:880px;margin:0 auto;padding-left:20px;padding-right:20px}
 
 .mast{display:flex;flex-direction:var(--mast-dir);align-items:baseline;justify-content:space-between;gap:var(--mast-gap);padding-top:18px;padding-bottom:12px;border-bottom:3px double var(--ink)}
 .brand{font:700 1.1rem/1.2 var(--serif);text-decoration:none;letter-spacing:-.03em}
-.brand em{font-style:normal;text-decoration:underline .4em #e9b53c66;text-underline-offset:-.2em;text-decoration-skip-ink:none}
+.brand em{font-style:normal}
 .mast nav{display:flex;gap:14px;font-size:.92rem}
 .mast nav a{text-decoration:none;color:var(--muted)}
 /* 지면 머리줄: 모든 화면 맨 위에 판 날짜와 출처 */
 .folio{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px;padding-top:2px;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .folio span{white-space:nowrap}
-.folio a{display:inline-block;padding:5px 0;color:inherit}
+.folio .ed{order:-1}
 
 .lead{padding:var(--lead-pad)}
 h1{text-wrap:balance;font:700 var(--h1)/1.28 var(--serif);margin:0 0 var(--h1-gap);letter-spacing:-.04em;word-break:keep-all}
@@ -48,6 +46,11 @@ h1 em.up{color:var(--good)}
 /* 여행 달력: 한 달 한 줄 [달 | 사진 | 그곳과 제철 주말] */
 .months{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--ink);display:grid;grid-template-columns:var(--months-cols);column-gap:36px}
 .cm{display:grid;grid-template-columns:var(--cm-cols);gap:var(--cm-gap);padding:var(--cm-pad);border-bottom:1px solid var(--rule);align-items:start}
+/* ==== 여기까지 첫 HTML에도 넣는다 (scripts/build.py critical_css) ==== */
+a:hover{color:var(--good)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.brand em{text-decoration:underline .4em #e9b53c66;text-underline-offset:-.2em;text-decoration-skip-ink:none}
+.folio a{display:inline-block;padding:5px 0;color:inherit}
 /* 10년 기록표: 한 줄이 한 해, 칸 하나가 하루 (build.py rec_fig). 색은 좋은 날 초록, 비나 눈 푸른 회색, 강풍 황토, 추움 옅은 회색, 더움 옅은 주황 */
 .recpair{margin:14px 0 0;padding:12px 0 2px;border-top:1px solid var(--ink);max-width:40em}
 .rect{margin:0;font-size:.95rem;font-weight:600}
@@ -68,7 +71,6 @@ h1 em.up{color:var(--good)}
 .recg .pk{fill:none;stroke:var(--ink);stroke-width:2px;vector-effect:non-scaling-stroke}
 .recx{display:flex;justify-content:space-between;margin:4px 0 0;font-size:12px;line-height:1.3;color:var(--muted);font-variant-numeric:tabular-nums}
 .recx span:nth-child(2){color:var(--ink);font-weight:700}
-/* ==== 여기까지 첫 HTML에도 넣는다 (scripts/build.py critical_css) ==== */
 .mockbar{max-width:880px;margin:10px auto 0;padding:8px 20px;background:#fff3c4;font-weight:600;font-size:.9rem}
 .kicker{margin:0 0 8px;font-size:.85rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 h2{text-wrap:balance;font:700 1.15rem/1.35 var(--serif);margin:0 0 4px;letter-spacing:-.03em}

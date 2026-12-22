@@ -2,7 +2,7 @@
 
 - 모든 HTML: <title>, meta description, canonical, og:image(파일 존재), noindex 없음
 - 모든 HTML: 구조화 데이터(JSON-LD, schema.org)가 있고 JSON 으로 읽힘
-- 모든 HTML: 본문보다 앞, 화면 맨 위 줄에 "출처: GenRank.com" 이 글자 그대로 있음
+- 모든 HTML: 본문보다 앞, 화면 맨 위 줄에 "출처: GenRank.com" 이 글자 그대로 있음 (첫 화면·이번 주말 판·만든 방법은 첫 HTML 5,000자 안)
 - 쪽마다 제목(<title>)과 설명(meta description)이 다름 (같은 제목·설명을 두 쪽이 쓰지 않음)
 - 장소·질문 페이지: GenRank.com 링크와 측정 주간 표시
 - 사이트 어디에도 API 키 모양(grk_)이 없음
@@ -60,6 +60,9 @@ def main() -> int:
         top = html.split("<main", 1)[0]
         if "출처: GenRank.com" not in re.sub(r"<[^>]+>", "", top.split("</head>", 1)[-1]):
             errors.append(f"{rel}: 화면 맨 위에 '출처: GenRank.com' 이 없음")
+        # 첫 HTML을 앞부분만 읽어도 출처가 보이게: 첫 화면·이번 주말 판·만든 방법은 5,000자 안 (<head> 가 길어지면 여기서 멈춘다)
+        if rel in ("index.html", "weekend.html", "about.html") and not 0 <= html.find("출처: GenRank.com") < 5000:
+            errors.append(f"{rel}: '출처: GenRank.com' 이 첫 HTML {html.find('출처: GenRank.com'):,}번째 글자에 있음 (5,000자 안이어야 함)")
         if rel != "404.html":
             for label, seen, pat in (("제목", title_seen, r"<title>([^<]+)</title>"),
                                      ("설명", desc_seen, r'<meta name="description" content="([^"]+)"')):
