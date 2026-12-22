@@ -335,18 +335,25 @@
     if (["rain", "snow", "storm", "fog"].indexOf(bad.i) >= 0) return true;
     return alt.x != null && bad.x != null && alt.x - bad.x >= 4;
   }
-  // AI가 추천했지만 그날 피할 곳 → 80km 안, 같은 테마, 그날 가기 좋은 곳 하나 (build.py plan_b 와 같은 규칙)
+  // AI가 추천했지만 그날 피할 곳 → 80km 안, 그날 가기 좋은 곳 하나. 산·바다·섬은 같은 종류가 먼저 (build.py plan_b 와 같은 규칙)
   function planB(p, day) {
     if (p.la == null) return null;
     var best = null;
+    var mine = p.t.filter(function (k) { return k !== "indoor"; });
+    var nature = mine.filter(function (k) { return k === "mountain" || k === "beach" || k === "island"; });
+    var need = nature.length ? nature : mine;
     D.places.forEach(function (c) {
       if (c === p || c.a < 2 || c.la == null || c.t.indexOf("indoor") >= 0) return;
       var w = c.w[day];
       if (!w || w.v !== "good" || base(c.n) === base(p.n) || !reallyBetter(p.w[day], w)) return;
-      if (!p.t.some(function (k) { return k !== "indoor" && c.t.indexOf(k) >= 0; })) return;
+      var shared = c.t.filter(function (k) { return mine.indexOf(k) >= 0; });
+      if (!shared.length) return;
       var d = km([p.la, p.lo], [c.la, c.lo]);
       if (d > 80) return;
-      if (!best || c.a > best.c.a || (c.a === best.c.a && d < best.d)) best = { c: c, d: d };
+      var other = shared.some(function (k) { return need.indexOf(k) >= 0; }) ? 0 : 1;
+      if (!best || other < best.o || (other === best.o && (c.a > best.c.a || (c.a === best.c.a && d < best.d)))) {
+        best = { c: c, d: d, o: other, k: other ? "근처 " + D.themes[shared[0]] + " " : "" };
+      }
     });
     return best;
   }
@@ -413,7 +420,7 @@
       var pb = planB(p, S.day);
       if (pb) {
         var cw = pb.c.w[S.day];
-        var pl = el("p", "planb", "대신 ");
+        var pl = el("p", "planb", "대신 " + pb.k);
         var pa = el("a", "", pb.c.n);
         pa.href = pb.c.u;
         pl.appendChild(pa);

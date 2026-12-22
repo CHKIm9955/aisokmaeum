@@ -227,9 +227,19 @@ class PlanBTest(unittest.TestCase):
         build.PLACES[:] = [self.bad, self.near_good, self.near_more_ai, self.same_base, self.beach]
 
     def test_picks_nearby_same_theme_good_place(self):
-        c, d = self.build.plan_b(self.bad, "sat")
+        c, d, kind_word = self.build.plan_b(self.bad, "sat")
         self.assertEqual(c["name"], "오대산")
         self.assertLess(d, 80)
+        self.assertEqual(kind_word, "")
+
+    def test_mountain_beats_sight_and_sight_is_labelled(self):
+        self.bad["themes"].append("sight")
+        temple = _place("낙산사", ["heritage", "sight"], 38.12, 128.63, 6, "good")
+        self.build.PLACES.append(temple)
+        self.assertEqual(self.build.plan_b(self.bad, "sat")[0]["name"], "오대산")  # 추천한 AI가 적어도 산이 먼저
+        self.build.PLACES.remove(self.near_good)
+        c, _, kind_word = self.build.plan_b(self.bad, "sat")
+        self.assertEqual((c["name"], kind_word), ("낙산사", "근처 명소 "))
 
     def test_cold_place_needs_clearly_warmer_alternative(self):
         self.bad["w"]["sat"].update(icon="sun", tmax=-10)
@@ -245,6 +255,32 @@ class PlanBTest(unittest.TestCase):
     def test_none_when_nothing_good_nearby(self):
         self.near_good["w"]["sat"]["verdict"] = "bad"
         self.assertIsNone(self.build.plan_b(self.bad, "sat"))
+
+
+class WikiPhotoTest(unittest.TestCase):
+    def test_uses_only_pages_about_the_same_spot(self):
+        import enrich
+        pages = {"덕유산": {"title": "덕유산", "pageimage": "Deogyusan.jpg", "coordinates": [{"lat": 35.86, "lon": 127.75}]},
+                 "선유도": {"title": "선유도", "pageimage": "Seonyudo_Park.jpg", "coordinates": [{"lat": 37.54, "lon": 126.90}]},
+                 "부여": {"title": "부여", "pageimage": "Buyeo_map.svg", "coordinates": [{"lat": 36.28, "lon": 126.91}]}}
+
+        def fake(url, tries=3):
+            if "ko.wikipedia.org" in url:
+                return {"query": {"pages": pages}}
+            self.assertNotIn("Seonyudo", url)  # 서울 선유도공원 사진을 군산 선유도에 붙이지 않는다
+            return {"query": {"pages": {"1": {"title": "File:Deogyusan.jpg", "imageinfo": [{
+                "thumburl": "https://upload.wikimedia.org/d.jpg", "extmetadata": {"LicenseShortName": {"value": "CC BY 4.0"}}}]}}}}
+
+        places = [{"slug": "a", "name": "덕유산", "lat": 35.86, "lng": 127.75},
+                  {"slug": "b", "name": "선유도", "lat": 35.81, "lng": 126.41},
+                  {"slug": "c", "name": "부여", "lat": 36.28, "lng": 126.91}]
+        real, enrich.http_json = enrich.http_json, fake
+        try:
+            cache = enrich.wiki_photos(places, {})
+        finally:
+            enrich.http_json = real
+        self.assertEqual(cache["ko:a"]["license"], "CC BY 4.0")
+        self.assertEqual((cache["ko:b"], cache["ko:c"]), ({}, {}))
 
 
 class FixesTest(unittest.TestCase):

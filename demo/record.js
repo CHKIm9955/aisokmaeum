@@ -132,7 +132,7 @@ async function bestSetup(f) {
     if (await has(f, '#avoid .planb')) {
       await f.evaluate(() => { document.querySelector('#avoid .planb').closest('li').id = '__pb'; });
       await to(f, '#__pb');
-      await say(page, '대신 갈 곳', '그날 거기 말고 여기', '80km 안, 같은 테마, 그날 날씨가 확실히 나은 AI 추천지를 붙여 줍니다');
+      await say(page, '대신 갈 곳', '그날 거기 말고 여기', '80km 안에서 그날 날씨가 확실히 나은 AI 추천지를 붙여 줍니다');
       await sleep(4800);
     }
     if (await has(f, '#avoid .swap')) {

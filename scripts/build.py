@@ -183,12 +183,17 @@ def really_better(bad, alt):
     return a is not None and b is not None and a - b >= ALT_WARMER
 
 
+NATURE = {"mountain", "beach", "island"}  # 산·바다·섬은 서로 대신하지 못한다
+
+
 def plan_b(p, day):
-    """AI가 추천했지만 그날 피할 곳 → 근처(80km 안) 같은 테마, 그날 가기 좋은 곳 하나 (AI 2곳 이상 추천).
-    static/app.js 의 planB 와 같은 규칙."""
+    """AI가 추천했지만 그날 피할 곳 → 근처(80km 안) 그날 가기 좋은 곳 하나 (AI 2곳 이상 추천).
+    산·바다·섬이면 같은 산·바다·섬이 먼저, 없으면 같은 명소·유산 등으로 묶인 근처 다른 곳.
+    반환: (장소, 거리, 종류가 다를 때 붙이는 말). static/app.js 의 planB 와 같은 규칙."""
     if p.get("lat") is None or day not in p["w"]:
         return None
     mine = set(p["themes"]) - {"indoor"}
+    need = mine & NATURE or mine
     best = None
     for c in PLACES:
         if c is p or c["ai_count"] < 2 or not c.get("korea") or c.get("lat") is None or "indoor" in c["themes"]:
@@ -201,10 +206,11 @@ def plan_b(p, day):
         d = km((p["lat"], p["lng"]), (c["lat"], c["lng"]))
         if d > ALT_KM:
             continue
-        key = (-c["ai_count"], d)
+        other = not (need & set(c["themes"]))
+        key = (other, -c["ai_count"], d)
         if best is None or key < best[0]:
-            best = (key, c, d)
-    return best and (best[1], best[2])
+            best = (key, c, d, "근처 " + next(THEME_NAME[t] for t in c["themes"] if t in mine) + " " if other else "")
+    return best and best[1:]
 
 
 # ------------------------------------------------------------------ 조각
@@ -255,9 +261,9 @@ def row(p, dist, day, total, kind, depth=""):
                     f'{"가기 좋아요" if ow["verdict"] == "good" else "애매해요"}</p>')
         alt = plan_b(p, day)
         if alt:
-            c, d = alt
+            c, d, kind_word = alt
             cw = c["w"][day]
-            why += (f'<p class="planb">대신 <a href="{depth}{purl(c["slug"])}">{e(c["name"])}</a> '
+            why += (f'<p class="planb">대신 {kind_word}<a href="{depth}{purl(c["slug"])}">{e(c["name"])}</a> '
                     f'<span>여기서 {round(d)}km · {e(cw["label"])} {temp(cw.get("tmax"))}/{temp(cw.get("tmin"))} · '
                     f'AI {c["ai_count"]}/{total} 추천</span></p>')
     elif kind == "snow":
@@ -535,11 +541,11 @@ def place_page(p, sat, sun):
         if p["w"].get(k, {}).get("verdict") == "bad":
             b = plan_b(p, k)
             if b:
-                c, dist = b
+                c, dist, kind_word = b
                 cw = c["w"][k]
-                alts.append(f'<li><b>{e(ko_day(d))}</b> <a href="../{purl(c["slug"])}">{e(c["name"])}</a> '
+                alts.append(f'<li><b>{e(ko_day(d))}</b> {kind_word}<a href="../{purl(c["slug"])}">{e(c["name"])}</a> '
                             f'<span>여기서 {round(dist)}km · {e(cw["label"])} {temp(cw.get("tmax"))}/{temp(cw.get("tmin"))} · AI {c["ai_count"]}/{total} 추천</span></li>')
-    planb = (f'<section class="block"><h2>그날 여기 대신 <small>{ALT_KM}km 안 · 같은 테마 · 그날 가기 좋은 AI 추천지</small></h2>'
+    planb = (f'<section class="block"><h2>그날 여기 대신 <small>{ALT_KM}km 안 · 그날 가기 좋은 AI 추천지</small></h2>'
              f'<ul class="planb-list">{"".join(alts)}</ul></section>') if alts else ""
     ph = p.get("photo")
     hero = ""
@@ -636,7 +642,7 @@ def about_page():
 <br>쓴 경로: <code>/runs</code>, <code>/models</code>, <code>/categories/{{key}}/questions</code>, <code>/categories/{{key}}/rankings</code>, <code>/questions/results</code></li>
 <li><b>위치</b>: 장소 이름으로 Wikidata를 검색해 좌표(P625)를 얻고, 없으면 Open-Meteo 지명 검색(GeoNames)으로 한 번 더 찾습니다. 좌표가 없거나 국외면 예보를 붙이지 않습니다.</li>
 <li><b>날씨</b>: Open-Meteo 일별 예보(날씨 코드, 강수확률, 최고·최저 기온, 최대 풍속, 적설)와 지난 3일 적설.</li>
-<li><b>사진</b>: 장소의 Wikidata 대표 사진(P18)을 Wikimedia Commons에서 480px로 불러옵니다. 라이선스를 확인할 수 없는 사진은 쓰지 않고, 장소 페이지마다 촬영자·라이선스·원본 링크를 적습니다.</li>
+<li><b>사진</b>: 장소의 Wikidata 대표 사진(P18)을, 없으면 한국어 위키백과 문서의 대표 사진(문서 좌표가 그 장소에서 15km 안일 때만)을 Wikimedia Commons에서 480px로 불러옵니다. 라이선스를 확인할 수 없는 사진은 쓰지 않고, 장소 페이지마다 촬영자·라이선스·원본 링크를 적습니다.</li>
 <li><b>지도</b>: OpenStreetMap 타일과 Leaflet(BSD-2, 저장소에 포함)으로 그립니다. 키가 필요 없습니다.</li>
 </ul>
 <h2>판정 규칙</h2>
@@ -644,7 +650,7 @@ def about_page():
 <li><b>가기 좋음 / 애매 / 피하세요</b>: 날씨 코드(맑음 1.0 ~ 비 0.15 ~ 뇌우 0)에 강수확률을 곱해 깎고, 바람 45km/h 이상, 최저 −12° 이하(−15° 이하는 크게), 한낮에도 −10° 이하면 더 깎습니다. 산은 좌표가 정상 부근이라 산 아래보다 춥게 나옵니다. 0.7 이상 좋음, 0.4 미만 피하세요. 눈꽃·겨울 질문에 나온 산은 눈 예보를 감점하지 않습니다.</li>
 <li><b>눈꽃이 남아 있을 곳</b>: 지난 사흘 적설 1cm 이상이고 주말 낮 최고기온 2° 이하.</li>
 <li><b>AI n/6</b>: 최근 4주 동안 그 AI가 한 번이라도 이 장소를 답에 넣었으면 1로 셉니다.</li>
-<li><b>대신 갈 곳</b>: 피할 곳마다, 그 장소에서 80km 안에 있고 테마(산·바다·섬 등)가 같으며 그날 '가기 좋음'인 곳(AI 2곳 이상 추천) 중 추천한 AI가 가장 많은 곳(같으면 가까운 곳) 하나. 추위 때문에 피하는 곳이면 한낮이 4° 이상 따뜻한 곳만 제안합니다.</li>
+<li><b>대신 갈 곳</b>: 피할 곳마다, 그 장소에서 80km 안에 있고 그날 '가기 좋음'인 곳(AI 2곳 이상 추천) 중 추천한 AI가 가장 많은 곳(같으면 가까운 곳) 하나. 산은 산, 바다는 바다, 섬은 섬을 먼저 찾고, 없으면 '근처 명소'처럼 종류를 밝혀 다른 곳을 붙입니다. 추위 때문에 피하는 곳이면 한낮이 4° 이상 따뜻한 곳만 제안합니다.</li>
 <li><b>강수확률 30% 아래의 비·눈</b>: 일별 날씨 코드는 그날 가장 궂은 시간 기준이라, '흐림, 비 조금'으로 부르고 감점도 줄입니다.</li>
 <li><b>AI별 피할 곳 비율</b>: 첫 화면 발견의 AI별 비율은, 그 AI가 최근 4주 동안 추천한 국내 장소(10곳 이상인 AI만) 중 그날 '피하세요'인 곳의 비율입니다. 차이가 10%p보다 작으면 순위를 매기지 않고 '비슷하다'고 적습니다.</li>
 </ul>

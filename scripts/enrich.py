@@ -136,6 +136,72 @@ def _plain(html_text):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html_text or "")).strip()
 
 
+def commons_info(files):
+    """Commons 파일 이름들 → {파일 이름: 480px 썸네일·촬영자·라이선스}. 라이선스를 모르는 사진은 뺀다. 실패면 None."""
+    q = urllib.parse.urlencode({"action": "query", "prop": "imageinfo", "iiprop": "url|extmetadata",
+                                "iiurlwidth": 480, "format": "json",
+                                "iiextmetadatafilter": "Artist|LicenseShortName|LicenseUrl",
+                                "titles": "|".join("File:" + f for f in files)})
+    res = http_json(f"https://commons.wikimedia.org/w/api.php?{q}")
+    if res is None:
+        return None
+    norm = {n["to"]: n["from"] for n in res.get("query", {}).get("normalized", [])}
+    out = {}
+    for page in res.get("query", {}).get("pages", {}).values():
+        info = (page.get("imageinfo") or [None])[0]
+        if not info or not info.get("thumburl"):
+            continue
+        meta = info.get("extmetadata") or {}
+        lic = _plain((meta.get("LicenseShortName") or {}).get("value"))
+        if not lic:
+            continue
+        out[norm.get(page["title"], page["title"])[len("File:"):]] = {
+            "src": info["thumburl"].split("?")[0], "w": info.get("thumbwidth"), "h": info.get("thumbheight"),
+            "page": info.get("descriptionurl"), "license": lic,
+            "license_url": (meta.get("LicenseUrl") or {}).get("value"),
+            "artist": _plain((meta.get("Artist") or {}).get("value"))[:80] or "작자 미상"}
+    return out
+
+
+def wiki_photos(places, cache):
+    """Wikidata에 사진이 없는 곳: 같은 이름의 한국어 위키백과 문서 대표 사진(Commons에 있는 것만).
+    동명이지를 막으려고 문서 좌표가 우리 좌표에서 15km 안이거나 Wikidata 항목이 같을 때만 쓴다.
+    cache 열쇠는 "ko:" + slug."""
+    todo = [p for p in places if "ko:" + p["slug"] not in cache]
+    for i in range(0, len(todo), 15):
+        chunk = todo[i:i + 15]
+        names = {p["slug"]: name_variants(p["name"])[:3] for p in chunk}
+        titles = list(dict.fromkeys(v for vs in names.values() for v in vs))
+        q = urllib.parse.urlencode({"action": "query", "prop": "pageimages|coordinates|pageprops", "piprop": "name",
+                                    "pilicense": "free", "pilimit": 50, "colimit": 50, "ppprop": "wikibase_item",
+                                    "redirects": 1, "format": "json", "titles": "|".join(titles)})
+        res = http_json(f"https://ko.wikipedia.org/w/api.php?{q}")
+        if res is None:
+            continue  # 실패: 다음 빌드에서
+        res = res.get("query", {})
+        moved = {m["from"]: m["to"] for k in ("normalized", "redirects") for m in res.get(k, [])}
+        pages = {pg["title"]: pg for pg in res.get("pages", {}).values()}
+        files = {}
+        for p in chunk:
+            for t in names[p["slug"]]:
+                pg = pages.get(moved.get(moved.get(t, t), moved.get(t, t)), {})
+                f = pg.get("pageimage", "")
+                if not re.search(r"\.jpe?g$", f, re.I) or re.search(r"map|locat|logo|지도|위치|로고", f, re.I):
+                    continue
+                at = (pg.get("coordinates") or [None])[0]
+                same = p.get("wikidata") and pg.get("pageprops", {}).get("wikibase_item") == p["wikidata"]
+                if same or (at and km((p["lat"], p["lng"]), (at["lat"], at["lon"])) <= 15):
+                    files[p["slug"]] = f.replace("_", " ")
+                    break
+        info = commons_info(dict.fromkeys(files.values())) if files else {}
+        if info is None:
+            continue
+        for p in chunk:
+            cache["ko:" + p["slug"]] = info.get(files.get(p["slug"], ""), {})
+        time.sleep(0.5)
+    return cache
+
+
 def photos(qids, cache):
     """Wikidata 대표 사진(P18) → Wikimedia Commons 480px 썸네일과 촬영자·라이선스.
     cache: {qid: 사진 정보 또는 {}}. 새로 찾은 것만 묻는다. 50개씩 두 번 요청."""
@@ -155,30 +221,11 @@ def photos(qids, cache):
                 cache[qid] = {}
         if not files:
             continue
-        q = urllib.parse.urlencode({"action": "query", "prop": "imageinfo", "iiprop": "url|extmetadata",
-                                    "iiurlwidth": 480, "format": "json",
-                                    "iiextmetadatafilter": "Artist|LicenseShortName|LicenseUrl",
-                                    "titles": "|".join("File:" + f for f in files.values())})
-        res = http_json(f"https://commons.wikimedia.org/w/api.php?{q}")
-        if res is None:
+        info = commons_info(files.values())
+        if info is None:
             continue
-        norm = {n["to"]: n["from"] for n in res.get("query", {}).get("normalized", [])}
-        by_title = {}
-        for page in res.get("query", {}).get("pages", {}).values():
-            info = (page.get("imageinfo") or [None])[0]
-            if not info or not info.get("thumburl"):
-                continue
-            meta = info.get("extmetadata") or {}
-            lic = _plain((meta.get("LicenseShortName") or {}).get("value"))
-            if not lic:
-                continue  # 라이선스를 모르면 쓰지 않는다
-            by_title[norm.get(page["title"], page["title"])] = {
-                "src": info["thumburl"].split("?")[0], "w": info.get("thumbwidth"), "h": info.get("thumbheight"),
-                "page": info.get("descriptionurl"), "license": lic,
-                "license_url": (meta.get("LicenseUrl") or {}).get("value"),
-                "artist": _plain((meta.get("Artist") or {}).get("value"))[:80] or "작자 미상"}
         for qid, f in files.items():
-            cache[qid] = by_title.get("File:" + f, {})
+            cache[qid] = info.get(f, {})
         time.sleep(0.5)
     return cache
 
@@ -354,11 +401,19 @@ def finish(places, cache, meta):
     targets = [p for p in places.values() if p["korea"]]
     pcache = json.loads(PHOTOS.read_text("utf-8")) if PHOTOS.exists() else {}
     photos([p.get("wikidata") for p in targets], pcache)
-    PHOTOS.write_text(json.dumps(pcache, ensure_ascii=False), "utf-8")
     for p in targets:
         ph = pcache.get(p.get("wikidata") or "")
         if ph:
             p["photo"] = ph
+    # 목록에 실릴 만한 곳(AI 2곳 이상 추천)인데 사진이 없으면 위키백과 대표 사진까지 찾아본다
+    bare = [p for p in targets if not p.get("photo") and p["ai_count"] >= 2]
+    wiki_photos(bare, pcache)
+    for p in bare:
+        ph = pcache.get("ko:" + p["slug"])
+        if ph:
+            p["photo"] = ph
+            print(f"  위키백과 사진: {p['name']} ← {ph['page']}", flush=True)
+    PHOTOS.write_text(json.dumps(pcache, ensure_ascii=False), "utf-8")
     print(f"사진 {sum(1 for p in targets if p.get('photo'))}곳", flush=True)
     fcs = forecasts([(p["lat"], p["lng"]) for p in targets])
     for p, fc in zip(targets, fcs):
