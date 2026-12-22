@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-22T06:59:04.727Z",
+  "checked_at": "2026-12-22T07:54:51.590Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -14,7 +14,7 @@
   },
   "design_summary": {
     "pages": 11,
-    "elements": 10010,
+    "elements": 10021,
     "gradients": 0,
     "shadows": 0,
     "filters": 0,
@@ -257,7 +257,7 @@
       "path": "",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 618,
+      "text_nodes": 619,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -285,7 +285,7 @@
         ]
       },
       "design": {
-        "elements": 996,
+        "elements": 997,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -335,7 +335,7 @@
       "path": "",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 663,
+      "text_nodes": 664,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -363,7 +363,7 @@
         ]
       },
       "design": {
-        "elements": 1203,
+        "elements": 1204,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -413,7 +413,7 @@
       "path": "?since=last",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 620,
+      "text_nodes": 621,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -441,7 +441,7 @@
         ]
       },
       "design": {
-        "elements": 998,
+        "elements": 999,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -491,7 +491,7 @@
       "path": "weekend.html",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 380,
+      "text_nodes": 381,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -517,7 +517,7 @@
         ]
       },
       "design": {
-        "elements": 694,
+        "elements": 695,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -559,7 +559,7 @@
       "path": "weekend.html?view=map",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 89,
+      "text_nodes": 90,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -585,7 +585,7 @@
         ]
       },
       "design": {
-        "elements": 102,
+        "elements": 103,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -626,7 +626,7 @@
       "path": "p/%EC%A7%80%EB%A6%AC%EC%82%B0.html",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 234,
+      "text_nodes": 235,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -655,7 +655,7 @@
         ]
       },
       "design": {
-        "elements": 368,
+        "elements": 369,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -708,7 +708,7 @@
       "path": "q/travel-attractions-best-general.html",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 744,
+      "text_nodes": 745,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -730,7 +730,7 @@
         ]
       },
       "design": {
-        "elements": 1140,
+        "elements": 1141,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -762,7 +762,7 @@
       "path": "m/1.html",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 101,
+      "text_nodes": 102,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -784,7 +784,7 @@
         ]
       },
       "design": {
-        "elements": 234,
+        "elements": 235,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -824,7 +824,7 @@
       "path": "t/mountain.html",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 833,
+      "text_nodes": 834,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -841,12 +841,12 @@
           "ink": "rgb(28, 27, 24)"
         },
         "sections": [
-          "AI가 추천한 산 72곳, 제철 주말과 이번",
+          "AI가 추천한 산 72곳, 곳마다 다른 제철",
           ""
         ]
       },
       "design": {
-        "elements": 1771,
+        "elements": 1772,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -883,7 +883,7 @@
       "path": "said.html",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 2131,
+      "text_nodes": 2132,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -907,7 +907,7 @@
         ]
       },
       "design": {
-        "elements": 2354,
+        "elements": 2355,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -939,7 +939,7 @@
       "path": "about.html",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 172,
+      "text_nodes": 173,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -961,7 +961,7 @@
         ]
       },
       "design": {
-        "elements": 150,
+        "elements": 151,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,

@@ -1,6 +1,6 @@
 {
   "site": "https://chkim9955.github.io/aisokmaeum/",
-  "checked_at": "2026-12-22T07:00:21.083Z",
+  "checked_at": "2026-12-22T07:56:25.269Z",
   "sitemap_urls": 1836,
   "ok_200_with_title_description_og_image_source": 1836,
   "distinct": {
@@ -23,7 +23,7 @@
       "example": {
         "url": "https://chkim9955.github.io/aisokmaeum/",
         "title": "AI 추천 여행지, 제철 주말은 따로 있습니다 | AI 답에 날짜를 붙이는 2027년 여행 달력",
-        "description": "AI 6곳이 추천한 국내 여행지 466곳마다 지난 10년 날씨 기록으로 제철 주말을 찾았습니다. 받은 AI 답을 붙여 넣으면 장소마다 갈 날짜를 붙이고 2027년 여행 달력으로 만들어 드려요.",
+        "description": "AI 6곳이 추천한 국내 여행지 466곳마다 지난 10년 날씨 기록으로 제철 주말을 찾았습니다. 받은 AI 답을 붙여 넣으면 장소마다 갈 날짜를 붙여 2027년 여행 달력으로 만들고, 2027년 연휴 10번과 연차를 붙인 연휴마다 그때 제철인 곳을 알려 드려요.",
         "og_image": "https://chkim9955.github.io/aisokmaeum/og/index.png"
       }
     },
@@ -32,7 +32,7 @@
       "ok_200": 1,
       "example": {
         "url": "https://chkim9955.github.io/aisokmaeum/weekend.html",
-        "title": "이번 주말에 떠난다면: 12/26–27 예보로 다시 본 AI 추천지 | AI 추천 여행지, 제철 주말은 따로 있습니다",
+        "title": "떠나기 전 확인: 12/26–27 예보로 다시 본 AI 추천지 | AI 추천 여행지, 제철 주말은 따로 있습니다",
         "description": "AI 6곳이 추천한 국내 여행지 466곳의 12/26(토)–12/27(일) 예보. 가기 좋은 곳, AI는 추천했지만 피할 곳과 가까운 대신 갈 곳, 눈꽃이 남은 산, 비 오면 갈 실내 명소를 출발지와 거리로 골라 봅니다.",
         "og_image": "https://chkim9955.github.io/aisokmaeum/og/weekend.png"
       }
@@ -62,7 +62,7 @@
       "ok_200": 1783,
       "example": {
         "url": "https://chkim9955.github.io/aisokmaeum/p/제주.html",
-        "title": "제주 가기 좋은 시기와 이번 주말 날씨 | AI 추천 여행지, 제철 주말은 따로 있습니다",
+        "title": "제주 가기 좋은 시기: 10년 기록으로 찾은 제철 주말 | AI 추천 여행지, 제철 주말은 따로 있습니다",
         "description": "제주: AI 6곳 중 6곳이 추천. 제철 주말은 10/16–17 (지난 10년 섬 여행하기 좋은 날 76%). 이번 주말 예보 토 이슬비 / 일 비. AI 답 원문과 8일 예보.",
         "og_image": "https://chkim9955.github.io/aisokmaeum/og/p/제주.png"
       }
@@ -71,10 +71,10 @@
       "urls": 30,
       "ok_200": 30,
       "example": {
-        "url": "https://chkim9955.github.io/aisokmaeum/q/islands-visit-ko.html",
-        "title": "“여행하기 가장 좋은 섬은 어디인가?” AI 답 속 여행지의 제철 주말 | AI 추천 여행지, 제철 주말은 따로 있습니다",
-        "description": "“여행하기 가장 좋은 섬은 어디인가?” 이번 주 AI들이 이 질문에 답하며 부른 32곳입니다. 10곳에는 지난 10년 날씨 기록으로 찾은 제철 주말을 붙였고, 이번 주말에 간다면 6곳은 예보가 나쁩니다.",
-        "og_image": "https://chkim9955.github.io/aisokmaeum/og/q/islands-visit-ko.png"
+        "url": "https://chkim9955.github.io/aisokmaeum/q/beaches-world-ko.html",
+        "title": "“세계 최고의 해변은 어디인가?” AI 답 속 여행지의 제철 주말 | AI 추천 여행지, 제철 주말은 따로 있습니다",
+        "description": "“세계 최고의 해변은 어디인가?” 이번 주 AI들이 이 질문에 답하며 부른 22곳입니다. 1곳에는 지난 10년 날씨 기록으로 찾은 제철 주말을 붙였고, 이번 주말에 간다면 0곳은 예보가 나쁩니다.",
+        "og_image": "https://chkim9955.github.io/aisokmaeum/og/q/beaches-world-ko.png"
       }
     },
     "테마": {
@@ -82,8 +82,8 @@
       "ok_200": 7,
       "example": {
         "url": "https://chkim9955.github.io/aisokmaeum/t/park.html",
-        "title": "AI 추천 국립공원 29곳, 제철 주말과 이번 주말 날씨 | AI 추천 여행지, 제철 주말은 따로 있습니다",
-        "description": "AI 6곳이 추천한 국립공원 29곳. 곳마다 지난 10년 날씨 기록으로 찾은 제철 주말과 이번 주말 예보.",
+        "title": "AI 추천 국립공원 29곳, 곳마다 다른 제철 주말 | AI 추천 여행지, 제철 주말은 따로 있습니다",
+        "description": "AI 6곳이 추천한 국립공원 29곳. 곳마다 지난 10년 날씨 기록으로 찾은 제철 주말, 떠나기 전에 볼 이번 주말 예보.",
         "og_image": "https://chkim9955.github.io/aisokmaeum/og/t/park.png"
       }
     },
