@@ -996,15 +996,12 @@ def index_page(places, sat, sun):
     said = said_rows(ks)
     pf = pen_facts(said, pen_checks(said, sat))
     facts = []
-    # 숫자 하나: 철을 말한 문장을 10년 기록과 맞춰 보면 (빨간 펜 채점, 문장마다의 판정은 said.html)
-    if len(said) >= SAID_MIN and pf["graded"] >= 5:
-        facts.append(f'<div><dt><b>{pf["t"]["same"]}개</b></dt><dd>이번 주 AI 답에서 철을 말한 문장 가운데 10년 기록과 맞춰 볼 수 있던 {pf["graded"]}문장 중, '
-                     f'AI가 말한 철 안에 그곳의 제철 주말이 있던 문장. <a href="said.html#h-pen">문장마다 빨간 펜으로 맞춰 본 표</a> · '
-                     f'<a class="src" href="{GR}" rel="noopener">GenRank.com {week_short()}</a></dd></div>')
+    # 빨간 펜으로 맞춰 본 숫자 둘 (문장마다의 판정은 said.html): 눈꽃 볼 날의 범위, 말한 철과 기록이 가장 크게 어긋난 곳
     if pf["snow"]:
         n_ai, n_mt, lo, hi = pf["snow"]
         facts.append(f'<div><dt><b class="dn">{lo if lo == hi else f"{lo}~{hi}"}%</b></dt><dd><a class="src" href="{GR}" rel="noopener">AI {n_ai}곳이 눈꽃 산행으로 추천한 산 {n_mt}곳 (GenRank.com {week_short()})</a>에서 '
-                     f'눈꽃 볼 날이 가장 잦았던 주말의 비율. 눈 온 뒤 사흘 안의 맑고 추운 날을 지난 10년 관측 기록에서 셌습니다.</dd></div>')
+                     f'눈꽃 볼 날이 가장 잦았던 주말의 비율. 눈 온 뒤 사흘 안의 맑고 추운 날을 지난 10년 관측 기록에서 셌습니다. '
+                     f'<a href="said.html#h-pen">철을 말한 {pf["said"]}문장을 맞춰 본 표</a></dd></div>')
     if pf["gap"] and pf["gap"][0][2]["pct"] - pf["gap"][0][2]["avg"] >= 30:
         dp, dq, dc = pf["gap"][0]
         facts.append(f'<div><dt><b class="dn">{dc["avg"]}%</b> <span class="sr">대</span><span aria-hidden="true">→</span> <b class="up">{dc["pct"]}%</b></dt>'
@@ -1348,7 +1345,7 @@ def said_page(places, sat):
     if pf["said"]:
         pen_html = f"""<section class="block" aria-labelledby="h-pen">
 <h2 id="h-pen">철을 말한 문장 {pf["said"]}개에 빨간 펜을 대 보면 <small>10년 기록과 맞춰 본 것</small></h2>
-<p>맞춰 볼 수 있던 문장은 {pf["graded"]}개입니다. AI가 말한 철 안에 그곳의 제철 주말이 있던 문장은 <b>{t["same"]}개</b>, 기록의 제철이 다른 철이던 문장은 <b>{t["diff"]}개</b>입니다.{snow_say} 첫 화면에 AI 답 캡처를 올리면 같은 규칙으로 그 그림 위에 적어 드립니다.</p>
+<p>AI가 말한 철 안에 그곳의 제철 주말이 있던 문장은 <b>{t["same"]}개</b>, 기록의 제철이 다른 철이던 문장은 <b>{t["diff"]}개</b>, 꽃·단풍·계곡·여름 바다처럼 볼거리가 철을 정해 고치지 않은 문장은 {t["sight"]}개, 눈꽃을 말한 문장은 {t["snow"]}개입니다.{snow_say} 첫 화면에 AI 답 캡처를 올리면 같은 규칙으로 그 그림 위에 적어 드립니다.</p>
 <div class="tw"><table class="tally"><caption class="sr">AI마다 철을 말한 문장을 10년 기록과 맞춰 본 결과</caption>
 <thead><tr><th scope="col">AI</th><th scope="col">철을 말함</th><th scope="col">같은 철</th><th scope="col">다른 철</th><th scope="col">볼거리의 철</th><th scope="col">눈꽃</th><th scope="col">맞춰 보지 않음</th></tr></thead>
 <tbody>{pen_tally}</tbody></table></div>
