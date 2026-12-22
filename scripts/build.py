@@ -778,7 +778,7 @@ def since_section(places, sat):
                      if n_news else '<li id="since-same"><b>제철 소식</b> 지난 판에 이어 이번 판에도 실린 곳이 없습니다.</li>')
     prev_sat = sat - timedelta(days=7)
     return f"""<details class="since fold" id="since">
-<summary><h2 id="h-since"><span id="since-t">지난 판과 달라진 것</span> <small id="since-s">{yearplan.wk(prev_sat)} 판 → {yearplan.wk(sat)} 판 · GenRank.com {week_short()}</small></h2></summary>
+<summary><h2 id="h-since"><span id="since-t">지난 판과 달라진 것</span> <small id="since-s">{yearplan.wk(prev_sat)} 판 → {yearplan.wk(sat)} 판</small></h2></summary>
 <ul class="chg" id="since-list">{"".join(items)}</ul>
 <p class="hint" id="since-mine">다시 열면 지난 방문 뒤 달라진 것과 담아 둔 곳의 남은 주부터 보여 드립니다. <a href="?since=last#since">한 주 전에 다녀간 사람의 화면 보기</a></p>
 </details>"""
@@ -868,7 +868,7 @@ def holiday_section(places):
     n_hit = sum(1 for r in picks if r[4])
     plan = " · 연차 계획표" if yearplan.bridge_picks(ks_all(places), TODAY) else ""
     return f"""<details class="block hol fold" id="holidays">
-<summary><h2 id="h-hol">2027년 연휴 {len(picks)}번, 그때 제철인 곳 <small>사흘 넘게 쉬는 연휴 가운데 {n_hit}번에 제철인 AI 추천지{plan}</small></h2></summary>
+<summary><h2 id="h-hol">2027년 연휴 {len(picks)}번, 그때 제철인 곳 <small>연휴마다 제철인 AI 추천지{plan}</small></h2></summary>
 <p class="hint">AI 2곳 이상이 추천한 곳 가운데, 연휴 날짜와 그 앞뒤 일주일의 지난 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 곳입니다. 비율은 맨 앞 장소의 값입니다. AI 추천 수는 GenRank.com {week_short()}, 연휴 날짜는 <a href="{yearplan.HOLIDAY_SRC}" rel="noopener">우주항공청 2027년 월력요항</a>.</p>
 <ol class="swap3 hol3">{"".join(li(*r) for r in picks)}</ol>
 {bridge_block(places)}
@@ -915,7 +915,7 @@ def news_section(places, sat):
 
     n_all = sum(1 for p in ks_all(places) if p["w"])
     html_text = f"""<details class="block news fold" id="now">
-<summary><h2 id="h-now">이번 주 제철 소식 <small>{e(yearplan.wk(sat))} 주말판 · 이번 주말이 제철인 곳 {len(now)}곳, 4주 안에 제철을 맞는 곳 {len(soon)}곳 · 매주 월요일 새 주말판</small></h2></summary>
+<summary><h2 id="h-now">이번 주 제철 소식 <small>이번 주말 제철 {len(now)}곳 · 매주 월요일 새 판</small></h2></summary>
 <p class="hint">지난 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 주말을 제철로 봅니다. 한 주가 지나면 이 목록도 바뀝니다. AI 추천 수는 GenRank.com {week_short()}, 이번 주말 예보는 Open-Meteo.</p>
 {block("이번 주말이 제철인 곳", now, NOTICES["empty"]["news_now"], two_step)}
 {block("앞으로 4주 안에 제철을 맞는 곳", soon, NOTICES["empty"]["news_soon"])}
@@ -1022,7 +1022,7 @@ def index_page(places, sat, sun):
 <p class="pact" aria-live="polite"><button type="button" class="btn" id="ans-copy">날짜 붙인 답 복사</button><button type="button" class="btn ghost" id="ans-ask">AI에게 되물을 문장 복사</button></p>
 </div>
 <ol class="found" id="ans-list"></ol>
-<p class="hint">붙여 넣은 글은 이 화면 안에서만 읽고 어디로도 보내지 않습니다. ChatGPT, Claude, Gemini, 네이버 AI의 답 모두 됩니다.</p>
+<p class="hint">ChatGPT, Claude, Gemini, 네이버 AI의 답 모두 되고, 붙여 넣은 글은 이 화면 밖으로 나가지 않습니다. 받은 답이 없으면 <a href="#questions">AI에게 매주 묻는 질문 {n_questions}개의 실제 답</a>에서 골라 보세요.</p>
 <p class="status" id="status" role="status" aria-live="polite"></p>
 </section>
 <p class="backline" id="back" hidden></p>
@@ -1034,7 +1034,7 @@ def index_page(places, sat, sun):
 {news}
 {holiday_section(places)}
 <details class="block cal fold" id="cal">
-<summary><h2 id="h-cal">{e(cal_name)} <small>한 달에 한 곳, 그곳의 제철 주말 · 내 캘린더에 넣기</small></h2></summary>
+<summary><h2 id="h-cal">{e(cal_name)} <small>한 달에 한 곳 · 내 캘린더에 넣기</small></h2></summary>
 <p class="hint">AI 2곳 이상이 추천한 곳 중 그 달이 제철인 곳입니다. 띠는 다음 주부터 1년이고, 진할수록 지난 10년에 좋은 날이 많았던 때, 테두리 친 칸이 고른 주말입니다. AI 추천은 <a href="{GR}" rel="noopener">GenRank.com</a> {e(str(META.get("week")))} 주 측정.</p>
 <div class="calbar"><label>출발<select id="corigin" name="corigin">{opts}</select></label><label>범위<select id="crange" name="crange">{crange_opts}</select></label></div>
 <p class="status" id="cal-msg" role="status" aria-live="polite"></p>
@@ -1046,7 +1046,7 @@ def index_page(places, sat, sun):
 </details>
 <section class="block"><h2>달별로 보기</h2><p class="mlinks">{"".join(f'<a href="m/{m}.html">{m}월</a>' for m in range(1, 13))}</p></section>
 <details class="block fold" id="questions">
-<summary><h2 id="h-q">질문별로 보기 <small>AI {total}곳에 매주 묻는 질문 {n_questions}개 · 질문마다 답에 나온 곳과 제철 주말</small></h2></summary>
+<summary><h2 id="h-q">질문별로 보기 <small>AI에게 매주 묻는 질문 {n_questions}개와 실제 답</small></h2></summary>
 <ul class="qlist">{question_links(places)}</ul>
 </details>"""
     return page_of("home", f"AI {total}곳이 추천한 국내 여행지 {n_korea}곳마다 지난 10년 날씨 기록으로 제철 주말을 찾았습니다. "
@@ -1299,6 +1299,9 @@ def said_page(places):
     return (len(rows), n_season, n_month, len(by_place)), page_of("said", desc, body, n=len(rows), m=n_month)
 
 
+EX_MORE = 3  # 첫 예시 말고 더 싣는 실제 AI 답의 수
+
+
 def example_answer(places):
     """붙여 넣기 예시: 이번 주 실제 AI 답 문장 몇 개 (같은 질문에 나온 서로 다른 장소)."""
     by_q = {}
@@ -1310,8 +1313,24 @@ def example_answer(places):
                     by_q.setdefault((q["model"], q["question"], q.get("question_slug") or ""), {}).setdefault(p["name"], q["text"])
     if not by_q:
         return None
-    (model, question, slug), found = max(by_q.items(), key=lambda kv: (min(len(kv[1]), 5), kv[0]))
-    return {"m": model, "q": question, "qs": slug, "t": "\n".join(list(dict.fromkeys(found.values()))[:5])}
+    ranked = sorted(by_q.items(), key=lambda kv: (min(len(kv[1]), 5), kv[0]), reverse=True)
+
+    def pack(key, found):
+        model, question, slug = key
+        return {"m": model, "q": question, "qs": slug, "t": "\n".join(list(dict.fromkeys(found.values()))[:5])}
+
+    ex = pack(*ranked[0])
+    # '다른 AI 답으로 해 보기': 다른 질문의 답도 몇 개 싣는다 (장소가 셋 이상 나온 답만, 질문마다 하나)
+    more, seen_q = [], {ranked[0][0][1]}
+    for key, found in ranked[1:]:
+        if key[1] in seen_q or len(found) < 3:
+            continue
+        seen_q.add(key[1])
+        more.append(pack(key, found))
+        if len(more) == EX_MORE:
+            break
+    ex["more"] = more
+    return ex
 
 
 WINTER_ASK = re.compile(r"눈꽃|설경|상고대|눈 ?산행|겨울")

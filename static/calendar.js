@@ -614,11 +614,16 @@
     setTimeout(function () { if (!box.value.trim()) return; look(); if (!anno.hidden) box.blur(); }, 0);
   });
   box.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) look(); });
-  if (!D.ex) $("#ans-ex").hidden = true;
+  // 실제 AI 답으로 해 보기: 누를 때마다 다른 질문의 답으로 바뀐다 (GenRank.com 이 모은 답, build.py example_answer)
+  var exs = D.ex ? [D.ex].concat(D.ex.more || []) : [], exAt = 0;
+  if (!exs.length) $("#ans-ex").hidden = true;
   $("#ans-ex").addEventListener("click", function () {
-    box.value = D.ex.t;
+    var x = exs[exAt % exs.length];
+    exAt += 1;
+    box.value = x.t;
     look();
-    msg.insertBefore(document.createTextNode(D.ex.m + " 답에서 가져온 문장입니다 (질문: “" + D.ex.q + "”). "), msg.firstChild);
+    msg.insertBefore(document.createTextNode(x.m + " 답에서 가져온 문장입니다 (질문: “" + x.q + "”). "), msg.firstChild);
+    if (exs.length > 1) this.textContent = "다른 AI 답으로 해 보기";
   });
   // 받은 달력 링크로 왔으면 달력을 펼쳐 두고, 주소에 #이름이 있으면 그 구획을 펼쳐 그 자리로 간다
   if (shared) unfold($("#cal"));
