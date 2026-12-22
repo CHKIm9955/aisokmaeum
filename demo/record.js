@@ -12,7 +12,7 @@ const BASE = (process.argv[2] || 'https://chkim9955.github.io/aisokmaeum/').repl
 const W = 1920, H = 1080;
 const PHONE = { z: 1.5 }, DESK = { z: 1.2 };  // 틀 안 화면: 휴대폰 390×668 을 1.5배, PC 960×600 을 1.2배
 const TITLE = 'AI 추천 여행지, 제철 주말은 따로 있습니다';
-const CHAPTERS = ['붙여 넣기', '여행 달력', '제철 소식', '떠나기 전 확인'];
+const CHAPTERS = ['캡처에 빨간 펜', '여행 달력', '제철 소식', '떠나기 전 확인'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 내레이션 문장과 길이(초). 파일이 없으면 글자만 띄우고 3.5초씩 기다린다
@@ -424,7 +424,7 @@ async function bestSetup(f) {
     const names = D.places.map((p) => p.n).sort((a, b) => b.length - a.length);
     // 근거 구획(#why)의 큰 숫자 두 줄: "0개 / 이번 주 AI 답 216문장 가운데…", "2% → 82% / AI 6곳이 모두 추천한 31곳…"
     const facts = [...document.querySelectorAll('#why .facts > div')].map((d) => d.textContent.replace(/\s+/g, ' ').trim());
-    const vs = (facts.find((t) => /%/.test(t)) || '').match(/(\d+)%[^%]*?(\d+)%.*?모두 추천한\s*([\d,]+)곳/);
+    const vs = (facts.find((t) => /모두 추천한/.test(t)) || '').match(/(\d+)%[^%]*?(\d+)%.*?모두 추천한\s*([\d,]+)곳/);
     const li = [...document.querySelectorAll('#cal li, #cal p')].find((el) => el.textContent.includes('소개한 문장'));
     const sent = li && li.textContent.match(/소개한 문장 ([\d,]+)개/);
     const bolds = li ? li.querySelectorAll('b') : [];
@@ -438,17 +438,33 @@ async function bestSetup(f) {
     });
     const top = document.querySelector('.swap3 .pname, #months .pname');
     // 문장 수 줄: 몇 월에 가라고 말한 문장이 몇 개인가 (문장 전부는 said.html)
-    const sd = (facts.find((t) => /문장/.test(t)) || '').match(/^(\d+)개.*?AI 답 ([\d,]+)문장/);
+    const sd = (facts.find((t) => /^\d+개/.test(t)) || '').match(/^(\d+)개.*?AI 답 ([\d,]+)문장/);
     return {
       said: sd && { n: sd[2], month: +sd[1] },
       places: D.places.length, total: D.total, week: D.weekShort,
       vs: vs && { n: vs[3], now: +vs[1], best: +vs[2] },
-      ex: D.ex && { model: D.ex.m, question: D.ex.q, week: D.weekShort, lines, names: names.filter((n) => lines.some((t) => t.includes(n))),
+      ex: D.ex && { model: D.ex.m, question: D.ex.q, text: D.ex.t, week: D.weekShort, lines, names: names.filter((n) => lines.some((t) => t.includes(n))),
         fact: sent && bold ? 'AI 답 ' + sent[1] + '문장 가운데 ' + bold.textContent.replace(/\.$/, '') + (/다$/.test(bold.textContent.replace(/\.$/, '')) ? '' : '뿐입니다') : '' },
       placeHref: top ? top.getAttribute('href') : null,
     };
   });
   const pages = await page.evaluate(async (u) => { try { return (await (await fetch(u)).text()).split('<loc>').length - 1; } catch (e) { return 0; } }, BASE + 'sitemap.xml');
+  // 1장에서 올릴 캡처: 그날의 실제 AI 답(GenRank.com 이 받은 답)을 휴대폰 채팅 화면처럼 띄워 찍는다. 녹화와 다른 창에서 찍어 영상에는 안 나온다
+  const capPng = info.ex ? await (async () => {
+    const c2 = await browser.newContext({ viewport: { width: 390, height: 760 }, deviceScaleFactor: 3, locale: 'ko-KR' });
+    const p2 = await c2.newPage();
+    const esc = (t) => String(t).replace(/[&<]/g, (ch) => ({ '&': '&amp;', '<': '&lt;' })[ch]);
+    await p2.setContent('<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff;color:#111;font:16px/1.75 \'Noto Sans CJK KR\',\'Noto Sans KR\',sans-serif">' +
+      '<div style="padding:10px 18px 0;font-size:12px;display:flex;justify-content:space-between"><span>9:41</span><span>LTE</span></div>' +
+      '<div style="padding:12px 18px;border-bottom:1px solid #e6e6e6;font-weight:700;font-size:17px">' + esc(info.ex.model) + '</div>' +
+      '<div style="margin:18px 16px 4px auto;width:max-content;max-width:72%;background:#f0f0f0;border-radius:18px;padding:9px 15px">' + esc(info.ex.question) + '</div>' +
+      '<div style="padding:16px 18px 26px;white-space:pre-wrap">' + esc(info.ex.text) + '</div></body>');
+    const h = await p2.evaluate(() => Math.ceil(document.body.getBoundingClientRect().height));   // 글이 끝나는 데까지만 찍는다
+    await p2.setViewportSize({ width: 390, height: Math.min(1500, Math.max(360, h)) });
+    const buf = await p2.screenshot();
+    await c2.close();
+    return buf;
+  })().catch(() => null) : null;
   // 이번 주말 판에서 보여 줄 조건은 화면 밖 틀에서 미리 고른다 (저장된 조건은 지워 둔다)
   const best = await (async () => {
     const pf = await load('p', 'weekend.html');
@@ -461,7 +477,7 @@ async function bestSetup(f) {
   if (info.ex) await st('hook', info.ex);
   else await page.evaluate(() => { document.getElementById('card').innerHTML = '<div class="hook punch-on"><p class="punch">AI는 어디만 말하고, <em>언제</em>는 말하지 않습니다.</p></div>'; });
   await st('ready', JSON.stringify(info) + LINES.map((n) => n.text).join('') + CHAPTERS.join('') + TITLE +
-    '받은 답을 그대로 붙여 넣으면 날짜가 붙습니다 글은 이 기기 밖으로 나가지 않습니다 한 달에 한 곳, 그곳의 제철 주말 마음에 안 드는 달은 ‘다른 곳’ 내 캘린더에 넣고 링크로 보냅니다 ' +
+    'AI 답 캡처에 빨간 펜 캡처를 올리면 그 그림 위에 갈 날짜가 적힙니다 맨 위에는 총평: 몇 월을 말했나 글자는 기기 안에서만, 고친 그림은 저장·보내기 한 달에 한 곳, 그곳의 제철 주말 마음에 안 드는 달은 ‘다른 곳’ 내 캘린더에 넣고 링크로 보냅니다 ' +
     '매주 월요일, 이번 주 제철 소식 언제 가면 좋을까 떠나기 전, 실제 예보로 한 번 더 피할 곳엔 이유와 대신 갈 곳 예보가 좋은 곳부터 전국 AI 추천지를 지도 한 장에 AI가 실제로 한 말, 그대로 같은 곳, 다른 주말 ' +
     '이맘때 좋은 날 평균 지난 기록 다시 올 이유 근거 지도 장소 페이지 이번 주말 판 어디는 있는데, 언제가 없습니다 물었습니다 측정 관측소 쪽 일 곳 숫자 0123456789%' +
     '10년 기록표: 칸 하나가 하루, 한 줄이 한 해 다시 열면, 달라진 것부터 캘린더 구독, 그리고 2027년 연휴 연차를 붙이면 길어지는 연휴 문장 중 몇 월을 말한 문장 개 전부 공개');
@@ -515,30 +531,44 @@ async function bestSetup(f) {
     await rest(400);
   }
 
-  // 1장. AI 답 붙여 넣기
+  // 1장. AI 답 캡처에 빨간 펜: 그날의 실제 AI 답을 찍은 캡처를 올리면, 그 그림 위에 총평과 갈 날짜가 적혀 돌아온다
   await st('hl', null);
   await st('extra', '');
   await st('chapter', 1);
-  await st('say', 'AI 답 붙여 넣기', '받은 답을 그대로 붙여 넣으면 날짜가 붙습니다', await voice('n06'));
+  await st('say', 'AI 답 캡처에 빨간 펜', '캡처를 올리면 그 그림 위에 갈 날짜가 적힙니다', await voice('n06p'));
   await to(f, '#paste');
-  await sleep(1100);
-  await tap(f, '#ans-ex');
-  await sleep(800);
-  await to(f, '#ans-msg', 70);
-  if (await has(f, '#ans-anno:not([hidden])')) {  // 붙여 넣은 글이 날짜가 끼워진 채 돌아온 것을 먼저 짚는다
-    await spot(f, '#ans-anno');
-    await sleep(2200);
+  await sleep(900);
+  const penDone = (ms) => f.waitForFunction(() => document.querySelector('#cap-msg').classList.contains('ok'), null, { timeout: ms }).then(() => true, () => false);
+  let graded = false;
+  if (capPng) {
+    await spot(f, '#cap-go');
+    await sleep(700);
     await st('hl', null);
-    await to(f, '#ans-list', 70);
+    await f.setInputFiles('#cap-file', { name: 'capture.png', mimeType: 'image/png', buffer: capPng });   // 글자 읽는 도구를 받는 안내가 잠깐 뜬다
+    graded = await penDone(60000);
   }
-  await spot(f, '#ans-list li');
+  if (!graded) { await tap(f, '#ans-ex'); graded = await penDone(8000); }   // 캡처를 못 읽으면 견본(실제 AI 답으로 해 보기)으로
+  await sleep(700);
+  await to(f, '#cap-out', 6);
+  await rest(200);
+  // 맨 위의 총평("몇 월? n/N"과 가장 크게 벌어진 한 줄)과 이름 위의 날짜
+  await st('say', null, '맨 위에는 총평: 몇 월을 말했나', await voice('n06q'));
+  await rest(300);
+  // 아래의 근거 띠와 저장·보내기
+  await to(f, '#cap-cap', 520);
+  await st('say', null, '글자는 기기 안에서만, 고친 그림은 저장·보내기', await voice('n07p'));
+  await sleep(900);
+  await to(f, '#cap-save', 420);
+  await spot(f, '#cap-out .pact');
   const pasted = await f.$eval('#ans-list li a[href]', (a) => a.getAttribute('href')).catch(() => null);
   const placeHref = pasted || info.placeHref;
-  await st('say', null, '글은 이 기기 밖으로 나가지 않습니다', await voice('n07'));
-  if (await has(f, '#ans-list li') > 1) { await st('hl', null); await to(f, '#ans-list li:nth-child(2)', 150); await spot(f, '#ans-list li:nth-child(2)'); }
   await rest(150);
   await st('hl', null);
-  await to(f, '#ans-msg', 70);
+  // 읽은 여행지는 아래 목록에 그대로 나온다: 한 곳을 달력에 담는다
+  await to(f, '#ans-list', 70);
+  await spot(f, '#ans-list li');
+  await sleep(900);
+  await st('hl', null);
   (await tap(f, '#ans-msg button')) || (await tap(f, '#ans-list .cact button'));
   await sleep(500);
 

@@ -69,7 +69,11 @@
           var syms = [];
           (ln.words || []).forEach(function (wd) { (wd.symbols || []).forEach(function (s) { syms.push(s.bbox); }); });
           var cps = Array.from((ln.text || "").replace(/\s+$/, "")), n = cps.filter(function (c) { return !/\s/.test(c); }).length, k = 0;
-          if (!n || ln.confidence < 50) return;  // 상태 표시줄의 시계나 아이콘처럼 글자로 읽히지 않은 줄
+          // 상태 표시줄의 시계나 아이콘처럼 글자로 읽히지 않은 줄은 버린다. 한 글자만 흐려도 줄 전체의 믿음값이 떨어지므로,
+          // 줄의 믿음값이 낮아도 또렷이 읽힌 낱말이 글자 수로 절반을 넘으면 둔다 (여행지 이름이 든 줄을 통째로 잃지 않게)
+          var all = 0, good = 0;
+          (ln.words || []).forEach(function (wd) { var len = Array.from(wd.text || "").length; all += len; if (wd.confidence >= 60) good += len; });
+          if (!n || (ln.confidence < 50 && good * 2 <= all)) return;
           var even = n !== syms.length, bw = (ln.bbox.x1 - ln.bbox.x0) / cps.length;  // 글자 수가 안 맞는 줄은 줄 상자를 고르게 나눈다
           var chars = cps.map(function (ch, i) {
             if (/\s/.test(ch)) return { ch: " " };
@@ -116,6 +120,7 @@
   // 여름 바다도 그렇다: 좋은 날이 적어도 물놀이는 여름에 한다 (장소 분야가 바다이고 말한 철이 여름이면 볼거리의 철로 본다)
   var SIGHT = /단풍|벚꽃|철쭉|진달래|유채|수국|억새|꽃|피서|서늘|시원|더위|계곡|물놀이|해수욕|래프팅|축제/;
   var MONTH_WORD = /\d{1,2}\s*월/;
+  var NEAR = 10;  // 말한 철의 가장 좋은 주말이 한 해의 제철 주말과 이 %p 안이면 줄을 긋지 않고 같은 철로 본다 (redpen.py 의 NEAR)
   var LOW = 50;  // 볼거리의 철: 그 철의 가장 좋은 주말도 좋은 날이 이보다 드물면 이름 위 날짜 옆에 비율을 함께 적는다
   var SEASON_OF = { 3: "봄", 4: "봄", 5: "봄", 6: "여름", 7: "여름", 8: "여름", 9: "가을", 10: "가을", 11: "가을", 12: "겨울", 1: "겨울", 2: "겨울" };
   function bounds(cps, s, e, stop) {
@@ -177,6 +182,13 @@
         if (span) note(key, span, "sight");
         return;
       }
+      if (pct - inPct < NEAR) {  // 그 철도 제철 못지않다: 동그라미를 치고 그 철 안의 가장 좋은 주말을 적는다
+        row.kind = "same"; row.note = inDate;
+        row.line = sn.k + "엔 " + inDate + " " + inPct + "% ○ · 한 해로는 " + date + " " + pct + "%";
+        row.say = sn.k + "엔 " + inDate + ", " + word + " " + inPct + "%, 한 해의 제철 " + date + " " + pct + "%와 비슷해 AI가 말한 " + sn.k + "과 같은 철로 봄";
+        if (span) note(key, span, "same");
+        return;
+      }
       row.kind = "diff";
       row.line = date + " · 좋은 날 " + pct + "% (" + sn.k + "엔 " + inDate + " " + inPct + "%)";
       row.say = date + ", " + word + " " + pct + "% (AI가 말한 " + sn.k + "엔 " + inDate + " " + inPct + "%)";
@@ -202,7 +214,7 @@
     var n = out.filter(function (r) { return said[r.p.s]; }).length, N = out.length, line = "";
     function of(kind) { return out.filter(function (r) { return r.kind === kind; }); }
     function widest(a) { return a.slice().sort(function (x, y) { return (y.gap.b - y.gap.a) - (x.gap.b - x.gap.a); })[0]; }
-    var diff = of("diff"), snow = of("snow"), sight = of("sight").filter(function (r) { return r.gap.b - r.gap.a >= 30; }), same = of("same");
+    var diff = of("diff").filter(function (r) { return r.gap.b - r.gap.a >= 20; }), snow = of("snow"), sight = of("sight").filter(function (r) { return r.gap.b - r.gap.a >= 30; }), same = of("same");
     if (diff.length) { var d = widest(diff); line = d.p.n + ": " + d.gap.k + " " + d.gap.a + "% → " + d.gap.rec + " " + d.gap.b + "%"; }
     else if (snow.length) {
       var hi = Math.max.apply(null, snow.map(function (r) { return r.pct; })), k = Math.round(100 / Math.max(1, hi));
@@ -407,12 +419,11 @@
 
   // ------------------------------------------------ 한 번 돌리기
   // 글을 붙여 넣기 칸에 넣어 목록과 '내 달력에 담기'는 붙여 넣기와 똑같이 나오게 하고, 그림에는 빨간 펜을 댄다
-  function run(src, doc, credit) {
+  function run(src, doc, credit, listed) {
     var t = textOf(doc);
     if (t.text.replace(/\s/g, "").length < 4) { fig.hidden = true; say(N.empty.cap_text); return Promise.resolve(false); }
-    box.value = t.text;
     if (textBtn) textBtn.hidden = false;
-    P.look();
+    if (!listed) { box.value = t.text; P.look(); }  // 견본은 붙여 넣기 쪽이 이미 목록을 냈다: 다시 그리면 막 누르려던 '담기' 단추가 바뀐다
     var m = marksOf(t.text, t.at);
     if (!m.rows.length) { fig.hidden = true; say(W.fill(N.empty.cap_place, { n: D.places.length })); return Promise.resolve(false); }
     var sample = "0123456789/–~%·○?:→() 볼날기록은봄여름가을겨울실내여행지곳에갈날짜를적었습니다눈꽃몇월가장잦은도번면한두세네다섯여일곱덟아홉열말철이과같의제중주" + (m.top ? m.top.line : "");
@@ -546,7 +557,7 @@
     var note = msg.previousElementSibling;  // 붙여 넣기 쪽 알림(어느 AI의 답인지)은 그대로 둔다
     penFont(x.t + x.m + (x.q || "")).then(function () {
       var s = sample(x), keep = note && note.id === "ans-msg" ? note.textContent : "";
-      run(s.src, s.doc, "견본: " + x.m + "의 답(GenRank.com " + D.weekShort + ")을 캡처처럼 그린 그림").then(function (ok) {
+      run(s.src, s.doc, "견본: " + x.m + "의 답(GenRank.com " + D.weekShort + ")을 캡처처럼 그린 그림", true).then(function (ok) {
         if (ok) say("견본입니다. " + x.m + "의 실제 답을 캡처처럼 그려 빨간 펜으로 적었습니다. 내 캡처는 ‘캡처 올리기’로 올리세요.", true);
         if (keep && note.textContent.indexOf("답에서 가져온 문장") < 0) note.insertBefore(document.createTextNode(x.m + " 답에서 가져온 문장입니다 (질문: “" + x.q + "”). "), note.firstChild);
       });

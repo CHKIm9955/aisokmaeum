@@ -31,6 +31,7 @@ const scale = +process.env.SHOT_SCALE || 2;
     { name: 'mobile-home', w: 390, h: 844, path: '' },
     { name: 'mobile-home-whole', w: 390, h: 844, path: '', full: true },  // 처음 열었을 때의 쪽 전체 (구획을 접은 채)
     { name: 'mobile-paste', w: 390, h: 844, path: '', click: '#ans-ex', go: '#paste' },
+    { name: 'mobile-sample', w: 390, h: 844, path: '', click: '#ans-ex', go: '#cap-out' },  // 견본 답을 캡처로 그려 빨간 펜으로 채점한 그림
     { name: 'mobile-calendar', w: 390, h: 844, path: '', go: '#cal' },
     { name: 'mobile-since', w: 390, h: 844, path: '?since=last', go: '#since' },
     { name: 'mobile-news', w: 390, h: 844, path: '', go: '#now' },
@@ -51,7 +52,10 @@ const scale = +process.env.SHOT_SCALE || 2;
     const ctx = await b.newContext({ viewport: { width: s.w, height: s.h }, deviceScaleFactor: scale, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
     const pg = await ctx.newPage();
     await pg.goto(base + s.path, { waitUntil: 'networkidle' });
-    if (s.click && await pg.$(s.click + ':not([hidden])')) await pg.click(s.click);
+    if (s.click && await pg.$(s.click + ':not([hidden])')) {
+      await pg.click(s.click);
+      await pg.waitForFunction(() => { const m = document.querySelector('#cap-msg'); return m && m.classList.contains('ok'); }, null, { timeout: 8000 }).catch(() => {});
+    }
     // 접어 둔 구획(<details class="fold">) 안을 찍을 때는 그 구획을 펼친 다음 그 자리로 간다
     if (s.go) await pg.evaluate(sel => {
       const el = document.querySelector(sel);

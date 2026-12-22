@@ -37,7 +37,7 @@ const out = process.argv[3] || 'site/screens';
     return { months: now.length, filled: now.filter(x => x.length > 8).length, same_as_first_html: JSON.stringify(first) === JSON.stringify(now),
       differs: first.map((x, i) => x === now[i] ? null : x + ' → ' + now[i]).filter(Boolean) };
   });
-  const pages = [['첫 화면', ''], ['첫 화면, AI 답을 붙여 넣은 뒤', '', '#ans-ex'], ['첫 화면, 한 주 전에 다녀간 사람', '?since=last'],
+  const pages = [['첫 화면', ''], ['첫 화면, 견본 답을 빨간 펜으로 채점한 뒤', '', '#ans-ex'], ['첫 화면, 한 주 전에 다녀간 사람', '?since=last'],
     ['이번 주말 판', 'weekend.html'], ['이번 주말 판 지도', 'weekend.html?view=map']];
   if (place) pages.push(['장소 페이지', place]);
   if (q) pages.push(['질문 페이지', q]);
@@ -49,8 +49,13 @@ const out = process.argv[3] || 'site/screens';
     await pg.waitForTimeout(300);
     if (click && await pg.$(click + ':not([hidden])')) {
       await pg.click(click);
+      // 견본 답을 캡처로 그려 빨간 펜으로 채점한 그림이 나올 때까지 기다린 다음 잰다
+      await pg.waitForFunction(() => { const m = document.querySelector('#cap-msg'); return m && m.classList.contains('ok'); }, null, { timeout: 8000 }).catch(() => {});
       await pg.waitForTimeout(200);
-      pasted = await pg.evaluate(() => ({ found: document.querySelectorAll('#ans-list li').length, message: document.querySelector('#ans-msg').textContent.slice(0, 120) }));
+      pasted = await pg.evaluate(() => { const c = document.querySelector('#cap-canvas'), f = document.querySelector('#cap-out');
+        return { found: document.querySelectorAll('#ans-list li').length, message: document.querySelector('#ans-msg').textContent.slice(0, 120),
+          capture: f && !f.hidden ? { message: document.querySelector('#cap-msg').textContent.slice(0, 120), drawn_px: c.width + '×' + c.height, shown_width_px: Math.round(c.getBoundingClientRect().width),
+            read_aloud: (c.getAttribute('aria-label') || '').slice(0, 200) } : null }; });
     }
     // 접어 둔 구획(<details>)은 모두 펼쳐서 잰다: 접힌 채로는 그 안의 글과 누르는 곳이 검사에서 빠진다. 접힌 채의 길이는 따로 적는다
     const folded = await pg.evaluate(() => {
@@ -146,8 +151,8 @@ const out = process.argv[3] || 'site/screens';
       const cols = sel => { const el = document.querySelector(sel); return el ? getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length : null; };
       const px = (sel, prop) => { const el = document.querySelector(sel); return el ? Math.round(parseFloat(getComputedStyle(el)[prop]) * 10) / 10 : null; };
       const lines = sel => { const el = document.querySelector(sel); if (!el) return null; const st = getComputedStyle(el); return Math.round(el.getBoundingClientRect().height / parseFloat(st.lineHeight)); };
-      const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['판 날짜와 출처 줄', '.folio'], ['하는 일 한 줄(머리글, 칸의 이름표)', 'main h1'], ["'제철 주말'의 뜻 한 줄", '.lead .sub'],
-        ['AI 답 붙여 넣기 칸', '#ans'], ["'제철 주말 찾기' 단추", '#ans-go'], ["'실제 AI 답으로 해 보기' 단추", '#ans-ex'], ['예시 답에 붙는 날짜', '#ex-demo'],
+      const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['판 날짜와 출처 줄', '.folio'], ['하는 일 한 줄(머리글, 칸의 이름표)', 'main h1'], ['빨간 펜이 적는 것 한 줄', '.lead .sub'],
+        ['AI 답 붙여 넣기 칸', '#ans'], ["'캡처 올리기' 단추", '#cap-go'], ["'실제 AI 답으로 해 보기' 단추", '#ans-ex'], ['예시 답에 붙는 날짜', '#ex-demo'],
         ['근거 구획의 제목', '#h-why'], ['근거: 큰 숫자와 그 뜻', '#why .facts'], ['10년 기록표 두 장', '#rec .rec2'],
         ['접어 둔 구획: 지난 판과 달라진 것', '#since'], ['접어 둔 구획: 이번 주 제철 소식', '#now'],
         ['접어 둔 구획: 2027년 연휴와 연차', '#holidays'], ['접어 둔 구획: 열두 달 여행 달력', '#cal'], ['달별로 보기', '.mlinks'], ['접어 둔 구획: 질문별로 보기', '#questions']].map(([name, sel]) => {
@@ -161,8 +166,8 @@ const out = process.argv[3] || 'site/screens';
       }).filter(Boolean);
       const mast = document.querySelector('.mast');
       const rec = document.querySelector('#rec .recg') || document.querySelector('#rec .rec');
-      // 설명을 읽지 않고 바로 쓸 수 있는가: 붙여 넣기 칸과 찾기 단추가 스크롤 없이 통째로 보여야 한다
-      const go = document.querySelector('#ans-go'), box = document.querySelector('#ans');
+      // 설명을 읽지 않고 바로 쓸 수 있는가: 붙여 넣기 칸과 '캡처 올리기' 단추가 스크롤 없이 통째로 보여야 한다
+      const go = document.querySelector('#cap-go'), box = document.querySelector('#ans');
       const use_now = !!(go && box) && go.getBoundingClientRect().bottom + scrollY <= innerHeight && box.getBoundingClientRect().top + scrollY > 0;
       // 쪽 길이: 처음 열었을 때(구획을 접은 채)와 모두 펼쳤을 때. 그 아래 치수는 펼친 채로 잰다
       const folds = [...document.querySelectorAll('main > details.fold')], pageH = document.documentElement.scrollHeight;

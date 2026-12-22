@@ -62,6 +62,13 @@ class CheckTest(unittest.TestCase):
         summer = [20 if d.month == 7 else 10 for d in SATS if d.month in (6, 7, 8)]
         self.assertEqual(c["avg"], round(sum(summer) / len(summer)))
 
+    def test_near_season_is_not_struck_out(self):
+        """말한 철의 가장 좋은 주말이 한 해의 제철과 NEAR %p 안이면 '다른 철'이 아니라 같은 철로 본다."""
+        c = self.check("가을에는 설악산을 추천합니다.", "설악산", year(m5=78, m10=78 - redpen.NEAR + 1))
+        self.assertEqual((c["kind"], c["near"], c["rec"]), ("same", True, "봄"))
+        c = self.check("가을에는 설악산을 추천합니다.", "설악산", year(m5=78, m10=78 - redpen.NEAR))
+        self.assertEqual((c["kind"], c["near"]), ("diff", False))
+
     def test_sight_is_not_corrected(self):
         """볼거리가 철을 정하는 문장은 다른 철이어도 고치지 않는다 (유채꽃은 봄에 핀다)."""
         c = self.check("봄에는 청산도에서 유채꽃을 볼 수 있어요.", "청산도", year(m10=90, m5=60))
@@ -102,7 +109,7 @@ class CheckTest(unittest.TestCase):
 
     def test_tie_takes_the_earlier_weekend(self):
         c = self.check("가을에는 내장산.", "내장산", year(m5=80, m10=80))
-        self.assertEqual((c["day"].month, c["kind"]), (5, "diff"))
+        self.assertEqual((c["day"].month, c["kind"], c["near"]), (5, "same", True))   # 비율이 같으면 말한 철도 제철로 본다
 
 
 class HelpersTest(unittest.TestCase):
@@ -119,6 +126,8 @@ class HelpersTest(unittest.TestCase):
         root = Path(__file__).resolve().parents[1] / "static"
         cap, cal = (root / "capture.js").read_text("utf-8"), (root / "calendar.js").read_text("utf-8")
         self.assertIn("var SIGHT = /" + redpen.SIGHT.pattern + "/", cap)
+        self.assertIn("var NEAR = %d;" % redpen.NEAR, cap)
+        self.assertIn("var MONTH_WORD = /\\d{1,2}\\s*월/;", cap)   # build.py 의 MONTH_WORD 와 같은 규칙
         self.assertIn("var WINTER_ASK = /" + redpen.WINTER_ASK.pattern + "/", cal)
         self.assertIn("var OTHER_SEASON = /" + redpen.OTHER_SEASON.pattern + "/", cal)
         for name, group, word, months in redpen.SEASONS:

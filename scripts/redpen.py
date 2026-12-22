@@ -8,6 +8,7 @@ import re
 WINTER_ASK = re.compile(r"눈꽃|설경|상고대|눈 ?산행|겨울")
 OTHER_SEASON = re.compile(r"봄|여름|가을|단풍|벚꽃|철쭉|진달래|유채|수국|억새|피서")
 SNOW_MIN = 15  # 눈꽃 주말을 붙이는 문턱: 눈꽃 볼 날이 가장 잦은 주말이 이 비율 이상
+NEAR = 10      # 말한 철의 가장 좋은 주말이 한 해의 제철 주말과 이 %p 안이면 "다른 철"이라 하지 않고 같은 철로 본다
 # (적는 이름, 큰 철, 이 철을 말한 낱말, 그 철의 달). 단풍을 말하면 가을 석 달이 아니라 10~11월에서 고른다
 SEASONS = (
     ("단풍철", "가을", re.compile(r"단풍"), (10, 11)),
@@ -82,7 +83,7 @@ def check(text, s, e, pct, snow_pct, sats, beach=False):
     beach 는 장소 분야가 바다인가(여름을 말했으면 볼거리의 철로 본다).
     돌려주는 값의 kind:
       "snow"  겨울 산행을 말한 문장이고 눈꽃 기록이 있는 곳. 눈꽃 볼 날이 가장 잦았던 주말(i)과 그 비율(pct)
-      "same"  말한 철 안에 한 해의 제철 주말이 있다
+      "same"  말한 철 안에 한 해의 제철 주말이 있다. 또는 볼거리를 말하지 않았어도 그 철의 가장 좋은 주말이 제철 주말과 NEAR %p 안이다(near)
       "sight" 철은 다르지만 문장이 볼거리(단풍·꽃·계곡·피서…)를 말하거나 여름 바다다. 고치지 않고 그 철 안의 가장 좋은 주말(si)과 비율만 적는다
       "diff"  말한 철과 기록의 제철이 다르다. avg 는 말한 철 주말들의 평균
       None    철을 말하지 않았거나, 서로 다른 철을 함께 말했거나, 겨울을 말했는데 눈꽃 기록이 없는 곳"""
@@ -101,7 +102,9 @@ def check(text, s, e, pct, snow_pct, sats, beach=False):
     out.update(season=season[0], si=si, in_pct=arr[si], in_day=sats[si], rec=SEASON_OF[sats[i].month],
                avg=round(sum(arr[k] for k in idx) / len(idx)))
     sight = SIGHT.search(part_at(text, s, e, SENTENCE)) or (beach and season[1] == "여름")
-    out["kind"] = "same" if si == i else "sight" if sight else "diff"
+    near = not sight and si != i and arr[i] - arr[si] < NEAR
+    out["kind"] = "same" if si == i or near else "sight" if sight else "diff"
+    out["near"] = near
     return out
 
 
