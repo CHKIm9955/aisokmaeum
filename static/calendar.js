@@ -367,6 +367,12 @@
       if (area) names.push(area[1]);
       // '강원 속초해수욕장'에서 꼬리를 떼면 '강원 속초'인데, 그 말은 해수욕장이 아니라 속초다: 지역 이름만 남은 별명은 버린다
       names = names.filter(function (n) { var rest = n.replace(REGION, ""); return n === p.n || rest === n || !REGION.test(rest + " "); });
+      // '인천 (소야도)', '제주 (우도)': 앞이 시·도 이름이고 괄호 안이 그곳의 이름이면 '인천'이 아니라 '소야도'로 읽는다 ('남해 (섬)'의 괄호는 설명이라 그대로)
+      var par = p.n.match(/^(\S+)\s*\(([^()]+)\)$/);
+      if (par && (par[1] + " ").replace(REGION, "") === "" && !/^(섬|지역|장소)$/.test(par[2])) {
+        names = names.filter(function (n) { return n === p.n || n.replace(/\s+/g, "") !== par[1]; });
+        names.push(par[2]);
+      }
       names.map(function (n) { return n.replace(/\s+/g, ""); })
         .filter(function (n, i, a) { return n.length >= 2 && a.indexOf(n) === i && (n === own || !VAGUE.test(n)); })
         .forEach(function (n) { out.push({ n: n, p: p, own: n === own ? 1 : 0 }); });
