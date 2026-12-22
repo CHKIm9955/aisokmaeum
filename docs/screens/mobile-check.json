@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-22T20:08:43.778Z",
+  "checked_at": "2026-12-22T20:34:32.653Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -13,14 +13,14 @@
     "message": "네이버 AI탭 답에서 가져온 문장입니다 (질문: “등산하기 가장 좋은 산은 어디인가?”). 여행지 7곳을 찾아 제철 주말을 붙였습니다. 7곳 모두 내 달력에 담기",
     "capture": {
       "message": "견본입니다. 네이버 AI탭의 실제 답을 캡처처럼 그려 빨간 펜으로 적었습니다. 내 캡처는 ‘캡처 올리기’로 올리세요.",
-      "drawn_px": "780×1287",
+      "drawn_px": "780×1327",
       "shown_width_px": 320,
-      "read_aloud": "빨간 펜으로 고친 캡처. 추천한 야외 여행지 7곳 가운데 몇 월에 가라는 말이 있는 곳 0곳. 눈꽃은 가장 잦은 곳도 세 번 가면 한 번 (32%). 태백산 12/18–19, 눈꽃을 볼 수 있는 날 32%. 소백산 12/18–19, 눈꽃을 볼 수 있는 날 31%. 오대산 2/27–28, 눈꽃을 볼 수 있는 날 21%. 인왕산 10/23–24, 산행하기 좋은"
+      "read_aloud": "빨간 펜으로 고친 캡처. 추천한 야외 여행지 7곳 가운데 몇 월에 가라는 말이 있는 곳 0곳. 눈꽃은 가장 잦은 곳도 세 번 가면 한 번 (32%). 태백산 12/18–19, 눈꽃을 볼 수 있는 날 32%, AI 6곳 중 6곳 추천. 소백산 12/18–19, 눈꽃을 볼 수 있는 날 31%, AI 6곳 중 6곳 추천. 오대산 2/27–28, 눈꽃을 볼 수 있"
     }
   },
   "design_summary": {
     "pages": 11,
-    "elements": 10511,
+    "elements": 10520,
     "gradients": 0,
     "shadows": 0,
     "filters": 0,
@@ -82,7 +82,7 @@
     "viewport": "360×740",
     "paste_box_and_button_without_scrolling": true,
     "length": {
-      "folded_px": 2638,
+      "folded_px": 2631,
       "folded_screens": 3.6,
       "folds": [
         "since",
@@ -93,8 +93,8 @@
       ],
       "closed_by_default": 5,
       "box_height_px": 119,
-      "text_chars_folded": 1246,
-      "all_open_px": 12304
+      "text_chars_folded": 1243,
+      "all_open_px": 12296
     },
     "find_button_bottom_px": 546,
     "blocks": [
@@ -220,11 +220,11 @@
       },
       {
         "block": "근거: 큰 숫자와 그 뜻",
-        "text": "18~32% AI 5곳이 눈꽃 산행으로 추천한 산 7곳 (GenRank.com 12/20 주 측정)에서 눈꽃 볼 날(눈 온 뒤…",
+        "text": "18~32% AI 5곳이 눈꽃 산행으로 추천한 산 7곳, 눈꽃 볼 날이 가장 잦던 주말에도 이만큼입니다. 눈꽃 볼 날: 눈 온…",
         "top": 804,
         "left": 20,
         "width": 320,
-        "height": 425,
+        "height": 417,
         "font": "Pretendard Variable 400 15px",
         "color": "#1c1b18",
         "in_first_view": false,
@@ -233,7 +233,7 @@
       {
         "block": "10년 기록표 두 장",
         "text": "이맘때 12/26–27 무렵 150일 중 5일 12/19 12/26–27 1/3 제철 주말 10/23–24 무렵 149일 중 …",
-        "top": 1359,
+        "top": 1352,
         "left": 20,
         "width": 320,
         "height": 151,
@@ -245,7 +245,7 @@
       {
         "block": "접어 둔 구획: 지난 판과 달라진 것",
         "text": "지난 판과 달라진 것 12/19–20 판 → 12/26–27 판",
-        "top": 1645,
+        "top": 1637,
         "left": 20,
         "width": 320,
         "height": 80,
@@ -257,7 +257,7 @@
       {
         "block": "접어 둔 구획: 이번 주 제철 소식",
         "text": "이번 주 제철 소식 이번 주말 제철 4곳 · 매주 월요일 새 판",
-        "top": 1725,
+        "top": 1717,
         "left": 20,
         "width": 320,
         "height": 80,
@@ -269,7 +269,7 @@
       {
         "block": "접어 둔 구획: 2027년 연휴와 연차",
         "text": "2027년 연휴 10번, 그때 제철인 곳 연휴마다 제철인 AI 추천지 · 연차 계획표",
-        "top": 1805,
+        "top": 1797,
         "left": 20,
         "width": 320,
         "height": 105,
@@ -281,7 +281,7 @@
       {
         "block": "접어 둔 구획: 열두 달 여행 달력",
         "text": "2027년 여행 달력 한 달에 한 곳 · 내 캘린더에 넣기",
-        "top": 1910,
+        "top": 1902,
         "left": 20,
         "width": 320,
         "height": 82,
@@ -293,7 +293,7 @@
       {
         "block": "달별로 보기",
         "text": "1월 2월 3월 4월 5월 6월 7월 8월 9월 10월 11월 12월",
-        "top": 2048,
+        "top": 2040,
         "left": 20,
         "width": 320,
         "height": 123,
@@ -305,7 +305,7 @@
       {
         "block": "접어 둔 구획: 질문별로 보기",
         "text": "질문별로 보기 AI에게 매주 묻는 질문 30개와 실제 답",
-        "top": 2193,
+        "top": 2185,
         "left": 20,
         "width": 320,
         "height": 80,
@@ -321,7 +321,7 @@
       "머리글 글자": "22.7px",
       "머리글 줄 수": "4줄",
       "붙여 넣기 칸 높이": "119px",
-      "쪽 전체 길이(구획을 접은 채)": "2638px",
+      "쪽 전체 길이(구획을 접은 채)": "2631px",
       "좌우 여백": "20px",
       "본문 폭": "360px",
       "10년 기록표 한 장 높이": "84px",
@@ -355,8 +355,8 @@
     },
     {
       "what": "쪽 전체 길이(구획을 접은 채)",
-      "phone_360": "2638px",
-      "pc_1280": "2124px"
+      "phone_360": "2631px",
+      "pc_1280": "2116px"
     },
     {
       "what": "본문 폭",
@@ -395,11 +395,11 @@
       "path": "",
       "folds": 5,
       "closed_by_default": 5,
-      "page_height_folded_px": 2638,
-      "page_height_all_open_px": 12304,
+      "page_height_folded_px": 2631,
+      "page_height_all_open_px": 12296,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 706,
+      "text_nodes": 709,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -428,7 +428,7 @@
         ]
       },
       "design": {
-        "elements": 1099,
+        "elements": 1102,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -477,11 +477,11 @@
       "path": "",
       "folds": 5,
       "closed_by_default": 5,
-      "page_height_folded_px": 5553,
-      "page_height_all_open_px": 15215,
+      "page_height_folded_px": 5607,
+      "page_height_all_open_px": 15269,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 771,
+      "text_nodes": 774,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -510,7 +510,7 @@
         ]
       },
       "design": {
-        "elements": 1323,
+        "elements": 1326,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -561,11 +561,11 @@
       "path": "?since=last",
       "folds": 5,
       "closed_by_default": 4,
-      "page_height_folded_px": 3059,
-      "page_height_all_open_px": 12387,
+      "page_height_folded_px": 3052,
+      "page_height_all_open_px": 12379,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 708,
+      "text_nodes": 711,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -594,7 +594,7 @@
         ]
       },
       "design": {
-        "elements": 1101,
+        "elements": 1104,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,

@@ -1,6 +1,6 @@
 # 휴대폰 화면 배치도 (360×740 실측)
 
-실제 배포 사이트를 휴대폰 크기(360×740, Chromium)로 열어 `demo/mobile_check.js`가 잰 값을 옮긴 글입니다. 잰 때는 2026-12-23 05:08 KST이고, 이 파일은 `scripts/phone_doc.py`가 [mobile-check.json](screens/mobile-check.json)에서 만들었습니다. 같은 화면의 그림은 [mobile-home.png](screens/mobile-home.png)(390×844), 붙여 넣은 뒤는 [mobile-paste.png](screens/mobile-paste.png)입니다.
+실제 배포 사이트를 휴대폰 크기(360×740, Chromium)로 열어 `demo/mobile_check.js`가 잰 값을 옮긴 글입니다. 잰 때는 2026-12-23 05:34 KST이고, 이 파일은 `scripts/phone_doc.py`가 [mobile-check.json](screens/mobile-check.json)에서 만들었습니다. 같은 화면의 그림은 [mobile-home.png](screens/mobile-home.png)(390×844), 붙여 넣은 뒤는 [mobile-paste.png](screens/mobile-paste.png)입니다.
 
 ## 첫 화면: 스크롤하기 전에 보이는 것
 
@@ -17,19 +17,19 @@
    554px │ 예시 답에 붙는 날짜 (높이 85px, 아래 끝 639px)
    740px ┴ 여기까지가 스크롤 없이 보이는 첫 화면
    767px ┆ 근거 구획의 제목 (높이 27px, 아래 끝 794px)
-   804px ┆ 근거: 큰 숫자와 그 뜻 (높이 425px, 아래 끝 1229px)
-  1359px ┆ 10년 기록표 두 장 (높이 151px, 아래 끝 1510px)
-  1645px ┆ 접어 둔 구획: 지난 판과 달라진 것 (높이 80px, 아래 끝 1725px)
-  1725px ┆ 접어 둔 구획: 이번 주 제철 소식 (높이 80px, 아래 끝 1805px)
-  1805px ┆ 접어 둔 구획: 2027년 연휴와 연차 (높이 105px, 아래 끝 1910px)
-  1910px ┆ 접어 둔 구획: 열두 달 여행 달력 (높이 82px, 아래 끝 1992px)
-  2048px ┆ 달별로 보기 (높이 123px, 아래 끝 2171px)
-  2193px ┆ 접어 둔 구획: 질문별로 보기 (높이 80px, 아래 끝 2273px)
+   804px ┆ 근거: 큰 숫자와 그 뜻 (높이 417px, 아래 끝 1221px)
+  1352px ┆ 10년 기록표 두 장 (높이 151px, 아래 끝 1503px)
+  1637px ┆ 접어 둔 구획: 지난 판과 달라진 것 (높이 80px, 아래 끝 1717px)
+  1717px ┆ 접어 둔 구획: 이번 주 제철 소식 (높이 80px, 아래 끝 1797px)
+  1797px ┆ 접어 둔 구획: 2027년 연휴와 연차 (높이 105px, 아래 끝 1902px)
+  1902px ┆ 접어 둔 구획: 열두 달 여행 달력 (높이 82px, 아래 끝 1984px)
+  2040px ┆ 달별로 보기 (높이 123px, 아래 끝 2163px)
+  2185px ┆ 접어 둔 구획: 질문별로 보기 (높이 80px, 아래 끝 2265px)
 ```
 
 AI 답을 붙여 넣는 칸과 '제철 주말 찾기' 단추는 스크롤 없이 보입니다. 단추의 아래 끝이 위에서 546px이고 화면 높이는 740px입니다. 이 조건이 깨지면 실측 전체가 실패로 기록됩니다(`all_ok`).
 
-쪽 전체 길이는 처음 열었을 때 2,638px로 화면 3.6장입니다. 구획 5개(#since, #now, #holidays, #cal, #questions)를 제목과 한 줄 요약만 보이게 접어 두었기 때문이고, 모두 펼치면 12,304px입니다. 처음부터 펼쳐 둔 것은 붙여 넣기 칸(높이 119px)과 근거(큰 숫자와 10년 기록표)뿐입니다. 접은 채로 본문에 보이는 글은 1,246자입니다.
+쪽 전체 길이는 처음 열었을 때 2,631px로 화면 3.6장입니다. 구획 5개(#since, #now, #holidays, #cal, #questions)를 제목과 한 줄 요약만 보이게 접어 두었기 때문이고, 모두 펼치면 12,296px입니다. 처음부터 펼쳐 둔 것은 붙여 넣기 칸(높이 119px)과 근거(큰 숫자와 10년 기록표)뿐입니다. 접은 채로 본문에 보이는 글은 1,243자입니다.
 
 | 구획 | 화면에 적힌 글 | 위에서 | 높이 | 위 구획과의 간격 | 왼쪽 여백 · 폭 | 글꼴 | 글자색 | 첫 화면 안 |
 |---|---|---|---|---|---|---|---|---|
@@ -43,14 +43,14 @@ AI 답을 붙여 넣는 칸과 '제철 주말 찾기' 단추는 스크롤 없이
 | '실제 AI 답으로 해 보기' 단추 | 실제 AI 답으로 해 보기 | 502px | 44px | -44px | 152px · 188px | Pretendard Variable 600 14.7px | `#1c1b18` | 통째로 |
 | 예시 답에 붙는 날짜 | 네이버 AI탭의 답에 적는 날짜 태백산 눈꽃 12/18–19 · 소백산 눈꽃 12/18–19 · 오대산 눈꽃 2/27–28 G… | 554px | 85px | 8px | 20px · 320px | Pretendard Variable 400 14.1px | `#56524a` | 통째로 |
 | 근거 구획의 제목 | 이번 주 AI 답에 빨간 펜을 대 보니 | 767px | 27px | 128px | 20px · 320px | Noto Serif KR 700 20px | `#1c1b18` | 아래(스크롤) |
-| 근거: 큰 숫자와 그 뜻 | 18~32% AI 5곳이 눈꽃 산행으로 추천한 산 7곳 (GenRank.com 12/20 주 측정)에서 눈꽃 볼 날(눈 온 뒤… | 804px | 425px | 10px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
-| 10년 기록표 두 장 | 이맘때 12/26–27 무렵 150일 중 5일 12/19 12/26–27 1/3 제철 주말 10/23–24 무렵 149일 중 … | 1359px | 151px | 130px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
-| 접어 둔 구획: 지난 판과 달라진 것 | 지난 판과 달라진 것 12/19–20 판 → 12/26–27 판 | 1645px | 80px | 135px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
-| 접어 둔 구획: 이번 주 제철 소식 | 이번 주 제철 소식 이번 주말 제철 4곳 · 매주 월요일 새 판 | 1725px | 80px | 0px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
-| 접어 둔 구획: 2027년 연휴와 연차 | 2027년 연휴 10번, 그때 제철인 곳 연휴마다 제철인 AI 추천지 · 연차 계획표 | 1805px | 105px | 0px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
-| 접어 둔 구획: 열두 달 여행 달력 | 2027년 여행 달력 한 달에 한 곳 · 내 캘린더에 넣기 | 1910px | 82px | 0px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
-| 달별로 보기 | 1월 2월 3월 4월 5월 6월 7월 8월 9월 10월 11월 12월 | 2048px | 123px | 56px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
-| 접어 둔 구획: 질문별로 보기 | 질문별로 보기 AI에게 매주 묻는 질문 30개와 실제 답 | 2193px | 80px | 22px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
+| 근거: 큰 숫자와 그 뜻 | 18~32% AI 5곳이 눈꽃 산행으로 추천한 산 7곳, 눈꽃 볼 날이 가장 잦던 주말에도 이만큼입니다. 눈꽃 볼 날: 눈 온… | 804px | 417px | 10px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
+| 10년 기록표 두 장 | 이맘때 12/26–27 무렵 150일 중 5일 12/19 12/26–27 1/3 제철 주말 10/23–24 무렵 149일 중 … | 1352px | 151px | 131px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
+| 접어 둔 구획: 지난 판과 달라진 것 | 지난 판과 달라진 것 12/19–20 판 → 12/26–27 판 | 1637px | 80px | 134px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
+| 접어 둔 구획: 이번 주 제철 소식 | 이번 주 제철 소식 이번 주말 제철 4곳 · 매주 월요일 새 판 | 1717px | 80px | 0px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
+| 접어 둔 구획: 2027년 연휴와 연차 | 2027년 연휴 10번, 그때 제철인 곳 연휴마다 제철인 AI 추천지 · 연차 계획표 | 1797px | 105px | 0px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
+| 접어 둔 구획: 열두 달 여행 달력 | 2027년 여행 달력 한 달에 한 곳 · 내 캘린더에 넣기 | 1902px | 82px | 0px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
+| 달별로 보기 | 1월 2월 3월 4월 5월 6월 7월 8월 9월 10월 11월 12월 | 2040px | 123px | 56px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
+| 접어 둔 구획: 질문별로 보기 | 질문별로 보기 AI에게 매주 묻는 질문 30개와 실제 답 | 2185px | 80px | 22px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 아래(스크롤) |
 
 화면 폭 360px에서 좌우 여백은 20px씩이고 글이 놓이는 폭은 320px입니다. 받은 웹 글꼴: Pretendard Variable, Noto Serif KR.
 
@@ -62,7 +62,7 @@ AI 답을 붙여 넣는 칸과 '제철 주말 찾기' 단추는 스크롤 없이
 | 본문 글자 | 15px | 16px |
 | 머리글 글자 | 22.7px | 37.6px |
 | 머리글 줄 수 | 4줄 | 2줄 |
-| 쪽 전체 길이(구획을 접은 채) | 2638px | 2124px |
+| 쪽 전체 길이(구획을 접은 채) | 2631px | 2116px |
 | 본문 폭 | 360px | 880px |
 | 10년 기록표 한 장 높이 | 84px | 108px |
 | 열두 달 달력 | 1단 | 2단 |
@@ -86,7 +86,7 @@ AI 답을 붙여 넣는 칸과 '제철 주말 찾기' 단추는 스크롤 없이
 | 근거 페이지(AI 답 문장 전부) | 0px | 0곳 | 0곳 | 0곳 | 4.9:1 |
 | 방법 페이지 | 0px | 0곳 | 0곳 | 0곳 | 6.9:1 |
 
-보이는 요소 10,511개에서 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 1, 왼쪽 색 띠 0, 이모지 0. 글꼴은 Pretendard Variable, Noto Serif KR, monospace. 글자색 8가지: `#f4f1e8` `#1c1b18` `#56524a` `#b4432d` `#3b3a35` `#2f6b4f` `#d8d2c2` `#84600f`.
+보이는 요소 10,520개에서 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 1, 왼쪽 색 띠 0, 이모지 0. 글꼴은 Pretendard Variable, Noto Serif KR, monospace. 글자색 8가지: `#f4f1e8` `#1c1b18` `#56524a` `#b4432d` `#3b3a35` `#2f6b4f` `#d8d2c2` `#84600f`.
 
 ## 이 배치를 정한 코드 (`static/style.css`)
 
@@ -102,7 +102,7 @@ AI 답을 붙여 넣는 칸과 '제철 주말 찾기' 단추는 스크롤 없이
 | 붙여 넣기 구획(머리글 바로 아래) | `static/style.css:338` | `.paste{padding:6px 0 16px}` |
 | 붙여 넣기 칸 | `static/style.css:340` | `.paste textarea{display:block;width:100%;max-width:40em;min-height:118px;font:16px/1.55 var(--sans);color:var(--ink);background:#fbf9f3;border:1.5px solid var(--ink);border-radius:0;padding:9px 12px;resize:vertical}` |
 | 근거의 큰 숫자 | `static/style.css:359` | `.facts dt{font:700 1.55rem/1.2 var(--serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}` |
-| 접어 둔 구획의 제목 줄 | `static/style.css:369` | `details.fold>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:16px 0;cursor:pointer;list-style:none}` |
-| 펼치기 표시 | `static/style.css:373` | `details.fold>summary::after{content:"펼치기";font-size:.86rem;font-weight:600;color:var(--ink);border:1px solid var(--ink);padding:7px 10px;white-space:nowrap}` |
+| 접어 둔 구획의 제목 줄 | `static/style.css:370` | `details.fold>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:16px 0;cursor:pointer;list-style:none}` |
+| 펼치기 표시 | `static/style.css:374` | `details.fold>summary::after{content:"펼치기";font-size:.86rem;font-weight:600;color:var(--ink);border:1px solid var(--ink);padding:7px 10px;white-space:nowrap}` |
 
 첫 화면의 구획 순서는 `scripts/build.py`의 `index_page()`가 정합니다: 하는 일 한 줄(`section.lead`의 h1) → AI 답 붙여 넣기(`section.paste`) → 근거(`section.evid`: 큰 숫자와 10년 기록표) → 접어 둔 구획(`details.fold`: 지난 판과 달라진 것, 이번 주 제철 소식, 2027년 연휴와 연차, 열두 달 여행 달력, 질문별로 보기). `scripts/check_site.py`는 이 순서가 바뀌거나 접어 둘 구획이 펼쳐진 채 나가면 배포를 멈춥니다.
