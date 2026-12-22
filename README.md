@@ -2,20 +2,20 @@
 
 **https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/cYJv_taQM90
 
-AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**인지는 말해 주지 않습니다. [GenRank.com](https://www.genrank.com/ko-kr)이 AI 6곳에 물어 모은 이번 주 답에서 국내 야외 여행지를 소개한 205문장 가운데 몇 월에 가라는 문장은 0개입니다(905문장으로 넓혀도 8개, [문장 전부와 세는 규칙](https://chkim9955.github.io/aisokmaeum/said.html)).
+AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**인지는 말해 주지 않습니다. [GenRank.com](https://www.genrank.com/ko-kr)이 AI 6곳에 물어 모은 이번 주 답에서 국내 야외 여행지를 소개한 205문장 가운데 몇 월에 가라는 문장은 0개입니다(905문장으로 넓혀도 8개, [문장 전부](https://chkim9955.github.io/aisokmaeum/said.html)).
 받은 AI 답을 붙여 넣으면 여행지 466곳마다 지난 10년의 실제 날씨(기상관측소 48곳, 2015~2024년)에서 좋은 날이 가장 많았던 **제철 주말**이 날짜로 붙고, 2027년 연차를 어느 날 낼지 정해 줍니다. 이번 주말 예보가 아니라 예보가 닿지 않는 1년 52번의 주말을 고릅니다. AI 6곳이 모두 추천한 야외 31곳은 이맘때 좋은 날이 평균 2%, 제철 주말에는 82%입니다.
 
 **누가 언제 쓰나.** 연차 계획을 내는 1월 초, AI에게 "국내 여행지 추천해 줘"라고 물은 직장인이 답을 받은 직후에 씁니다. 결과는 목록이 아니라 날짜와 연차 낼 날이고, 붙여 넣은 글·출발지·담은 곳·지난 방문 날마다 다릅니다.
 
-1. **AI 답 붙여 넣기.** 첫 화면 머리기사 바로 아래 칸에 붙여 넣으면 글 속 여행지마다 제철 주말이 날짜로 붙습니다. 글은 기기 밖으로 나가지 않습니다.
-2. **10년 기록표.** 칸 하나가 하루, 한 줄이 한 해. 불국사는 이맘때 150일 중 5일, 제철 주말(10/23–24) 149일 중 125일이 좋은 날.
+1. **AI 답 붙여 넣기.** 첫 화면 머리기사 바로 아래 칸에 붙여 넣으면 글 속 여행지마다 제철 주말이 날짜로 붙습니다.
+2. **10년 기록표.** 불국사는 이맘때 150일 중 5일, 제철 주말 149일 중 125일이 좋은 날.
 3. **2027년 연차 계획표.** 연차 1~5일마다 "가장 길게 쉬려면"과 "제철인 곳이 가장 많으려면". 연차 하루로 가장 길게 쉬는 9/13(월) 추석 6일엔 제철인 AI 추천지가 2곳, 5/14(금)에 내면 4일을 쉬고 46곳.
-4. **1년 여행 달력, 떠나기 전 확인.** 달마다 제철인 곳을 담아 .ics·링크로 보내고, 떠날 주말엔 예보와 대신 갈 곳.
-5. **다시 열면 달라진 것부터.** 월요일마다 새 주말판(`feed.ics` 구독). 맨 위에 다음 판 D-n, 지난 방문 뒤 AI 추천 순위가 오른 곳.
+4. **1년 여행 달력, 떠나기 전 확인.** 달마다 제철인 곳을 .ics·링크로 보내고, 떠날 주말엔 예보와 대신 갈 곳.
+5. **다시 열면 달라진 것부터.** 월요일마다 새 주말판(`feed.ics`), 맨 위에 다음 판 D-n과 지난 방문 뒤 순위가 오른 곳.
 
 ## 화면과 코드에서 그대로 옮긴 것 (12/22 실측)
 
-휴대폰 360×740 첫 화면: 위에서 몇 px에 무엇이 있나 (전체 [docs/phone.md](docs/phone.md), 그림 [mobile-home.png](docs/screens/mobile-home.png))
+휴대폰 360×740 첫 화면: 위에서 몇 px에 무엇이 있나 (전체 [docs/phone.md](docs/phone.md), 그림 `docs/screens/mobile-home.png`)
 
 ```
  18 제호 "AI 추천 여행지, 제철 주말은 따로 있습니다" Noto Serif KR 700 17.6px, 아래 겹줄
@@ -40,27 +40,34 @@ AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**�
 <meta property="og:image" content="https://chkim9955.github.io/aisokmaeum/og/p/%EC%A0%9C%EC%A3%BC.png">
 ```
 
-- **따로 열리는 주소**: 장소 `/p/` 1,783 · 질문 `/q/` 30 · 분야 `/t/` 7 · 달 `/m/` 12. sitemap 1,836개 모두 200, 제목·설명·`og:image` 각 1,836가지([url-check.json](docs/screens/url-check.json)).
-- **11쪽 전수 검사**: 요소 10,080개에 그라데이션·그림자·둥근 상자·색 띠·이모지 0, 가로 넘침 0px, 글자 12px·명암비 4.9:1 이상([mobile-check.json](docs/screens/mobile-check.json)).
-- **상태 안내**(`static/calendar.js:425`, 문구 28개 `scripts/notices.py`): 빈 칸 "AI가 해 준 추천을 먼저 붙여 넣어 주세요", 느림 "지도 그림이 늦게 오고 있어요", 실패 "지도를 불러오지 못했어요. 새로고침해 주세요". 화면 `state-*.png`, 24단계 [flow-check.json](docs/screens/flow-check.json).
+- **따로 열리는 주소**: 장소 `/p/` 1,783 · 질문 `/q/` 30 · 분야 `/t/` 7 · 달 `/m/` 12. sitemap 1,836개 모두 200, 제목·설명·`og:image` 각 1,836가지(`docs/screens/url-check.json`).
+- **11쪽 전수 검사**: 요소 10,080개에 그라데이션·그림자·둥근 상자·색 띠·이모지 0, 가로 넘침 0px(`docs/screens/mobile-check.json`).
+
+```js
+// 상태 안내 (문구 28개 scripts/notices.py, 화면 state-*.png, 24단계 flow-check.json)
+if (!box.value.trim()) { msg.textContent = N.empty.paste_blank; box.focus(); return; } // calendar.js:425 빈 칸 "AI가 해 준 추천을 먼저 붙여 넣어 주세요."
+var n = el("p", "mapnote", N.slow.tiles + …); // app.js:176 느림 "지도 그림이 늦게 오고 있어요."
+status.textContent = N.error.data; // app.js:214 실패 "데이터를 읽지 못했어요. 새로고침해 주세요."
+// API 한도 초과(fetch.py:118)면 지난 자료로 만들고 모든 쪽에 알림: build.py:590 <p class="stale">
+```
 
 ## 실행 방법
 
-Python 3.12 이상. 외부 패키지는 공유 그림을 그리는 Pillow 하나입니다.
+Python 3.12 이상, 외부 패키지는 Pillow 하나.
 
 ```bash
 git clone https://github.com/CHKIm9955/aisokmaeum && cd aisokmaeum
 pip install pillow
-export GENRANK_API_KEY=발급받은_키  # GenRank.com 계정에서 발급
+export GENRANK_API_KEY=발급받은_키  # GenRank.com에서 발급
 python scripts/fetch.py  # 1. GenRank.com API 응답을 data/genrank/ 에 저장
 python scripts/enrich.py  # 2. 좌표와 주말 예보를 붙여 data/places.json
-python scripts/build.py  # 3. 10년 기록으로 제철 주말을 세어 site/ 에 정적 사이트 생성
+python scripts/build.py  # 3. 제철 주말을 세어 site/ 에 정적 사이트
 python scripts/check_site.py  # 4. 배포 전 검사
-python -m http.server -d site 8000  # 5. http://localhost:8000 에서 확인
+python -m http.server -d site 8000  # 5. localhost:8000
 python -m unittest discover tests  # 규칙 테스트 149개
 ```
 
-키 없이 화면만 보려면 1·2번 대신 `python scripts/mock.py`(예시 데이터). 배포는 `.github/workflows/deploy.yml`이 매일 06:00와 금요일 17:00(KST)에 같은 순서로 돌려 GitHub Pages에 올립니다. 키는 저장소 Secret `GENRANK_API_KEY`에만 있고 브라우저로 가는 파일에는 없습니다.
+키 없이 화면만 보려면 1·2번 대신 `python scripts/mock.py`(예시 데이터). 배포는 `deploy.yml`이 매일 06:00와 금 17:00(KST)에 같은 순서로 GitHub Pages에 올립니다. 키는 저장소 Secret `GENRANK_API_KEY`에만 있고 브라우저로 가는 파일에는 없습니다.
 
 ## 쓴 GenRank.com API 경로
 
@@ -68,13 +75,13 @@ python -m unittest discover tests  # 규칙 테스트 149개
 
 | 경로 | 쓰는 곳 |
 |---|---|
-| `/runs` | 측정 주. 새 주가 나왔을 때만 아래를 다시 받고, 아니면 저장해 둔 응답을 씀. 맨 위의 "다음 측정 주"는 이 주의 7일 뒤 |
+| `/runs` | 측정 주. 새 주가 나왔을 때만 아래를 다시 받고, 아니면 저장해 둔 응답을 씀 |
 | `/models` | 질문한 AI 6곳의 이름 |
-| `/categories/{key}/questions` | 장소 분야 7개(산, 해변, 섬, 국립공원, 관광 명소, 유네스코 유산, 문화 명소)의 질문 |
+| `/categories/{key}/questions` | 장소 분야 7개(산·해변·섬·국립공원·관광 명소·유네스코 유산·문화 명소)의 질문 |
 | `/categories/{key}/rankings` | 분야별 주간 순위와 지난 순위. "새 측정 주에 AI 추천 순위가 오른 곳"이 둘의 차이 |
 | `/questions/results?slugs=…` | AI 답 원문, 답에 나온 장소, 최근 4주 AI별 추천 횟수. "AI 5/6 추천", 인용문, 붙여 넣기 예시가 여기서 나옴 |
 
-모든 화면 맨 위에 "출처: GenRank.com"과 측정 주를 적고, 데이터가 나오는 자리마다 GenRank.com의 해당 페이지로 링크합니다. 첫 화면의 첫 HTML에 64개입니다(장소 `/ko-kr/e/…` 23, 질문 `/ko-kr/q/…` 31, 분야 `/ko-kr/c/…` 10).
+모든 화면 맨 위에 "출처: GenRank.com"과 측정 주를 적고, 데이터가 나오는 자리마다(연휴 목록·연차 계획표의 줄마다도) GenRank.com의 해당 페이지로 링크합니다. 첫 화면 첫 HTML에 89개(장소 `/e/` 48, 질문 `/q/` 31, 분야 `/c/` 10).
 
 ## 다시 올 이유: 무엇이 언제 바뀌나
 

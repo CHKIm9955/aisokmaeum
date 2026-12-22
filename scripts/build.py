@@ -722,6 +722,8 @@ def data_script(places, sat, sun):
 
 
 FORECAST_SAY = {"good": "가기 좋아요", "meh": "애매해요", "bad": "피하세요"}
+# 제철 소식 목록에서: 10년 기록으로는 제철인데 이번 주말 예보가 나쁠 때. '제철'과 '피하세요'가 나란히 놓여 어긋나 보이지 않게 풀어 쓴다
+NEWS_SAY = {**FORECAST_SAY, "meh": "제철이지만 이번엔 애매해요", "bad": "제철이지만 이번엔 피하세요"}
 FEED_URL = f"{SITE_URL}/feed.ics"
 
 
@@ -888,7 +890,7 @@ def news_section(places, sat):
             if w and w["verdict"] == "bad":  # 예보 이름(맑음·안개)만으로는 왜 피하라는지 알 수 없다: 판정의 까닭을 두 개까지
                 parts = [x for x in (w.get("reason") or "").split(" · ") if x and x != w["label"]]
                 why = "".join(", " + e(x) for x in parts[-2:])
-            mid = (f'<span class="now {w["verdict"]}"><b class="fsay">{FORECAST_SAY[w["verdict"]]}</b> <span class="fdet">· {"토" if day == "sat" else "일"}요일 예보 {e(w["label"])}{why}</span></span>'
+            mid = (f'<span class="now {w["verdict"]}"><b class="fsay">{NEWS_SAY[w["verdict"]]}</b> <span class="fdet">· {"토" if day == "sat" else "일"}요일 예보 {e(w["label"])}{why}</span></span>'
                    if w else f'<span class="soon">{NOTICES["empty"]["forecast"]}</span>')
         else:
             mid = f'<span class="soon">{"다음 주말" if k == 0 else f"{k + 1}주 뒤"}부터 제철</span>'
@@ -904,7 +906,7 @@ def news_section(places, sat):
     n_all = sum(1 for p in ks_all(places) if p["w"])
     html_text = f"""<section class="block news" id="now" aria-labelledby="h-now">
 <h2 id="h-now">이번 주 제철 소식 <small>{e(yearplan.wk(sat))} 주말판 · 매주 월요일 아침 다음 주말판으로 바뀝니다</small></h2>
-<p class="hint">지난 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 주말을 제철로 봅니다. 한 주가 지나면 이 목록도 바뀝니다.</p>
+<p class="hint">지난 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 주말을 제철로 봅니다. 한 주가 지나면 이 목록도 바뀝니다. AI 추천 수는 GenRank.com {week_short()}, 이번 주말 예보는 Open-Meteo.</p>
 {block("이번 주말이 제철인 곳", now, NOTICES["empty"]["news_now"])}
 {block("앞으로 4주 안에 제철을 맞는 곳", soon, NOTICES["empty"]["news_soon"])}
 <p class="hint more"><a href="weekend.html">떠나기 전 확인: AI 추천지 {n_all}곳의 이번 주말 예보와 대신 갈 곳</a></p>
