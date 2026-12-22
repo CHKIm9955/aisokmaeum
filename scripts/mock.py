@@ -10,18 +10,26 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 random.seed(3)
 MODELS = ["ChatGPT", "네이버 AI 브리핑", "네이버 AI탭", "Claude", "Gemini", "구글 AI 개요"]
+# (이름, 테마, 위도, 경도, 높이 m)
 PLACES = [
-    ("설악산", "mountain", 38.1194, 128.4656), ("한라산", "mountain", 33.3617, 126.5292),
-    ("북한산", "mountain", 37.6586, 126.9779), ("덕유산", "mountain", 35.8600, 127.7461),
-    ("아차산", "mountain", 37.5703, 127.1036), ("지리산", "mountain", 35.3369, 127.7306),
-    ("태백산", "mountain", 37.0956, 128.9150), ("소백산", "mountain", 36.9572, 128.4847),
-    ("해운대 해수욕장", "beach", 35.1587, 129.1604), ("경포해변", "beach", 37.8055, 128.9083),
-    ("협재 해수욕장", "beach", 33.3940, 126.2397), ("을왕리 해수욕장", "beach", 37.4471, 126.3726),
-    ("울릉도", "island", 37.4844, 130.9057), ("남이섬", "island", 37.7913, 127.5256),
-    ("거제도", "island", 34.8806, 128.6211), ("N서울타워", "sight", 37.5512, 126.9883),
-    ("경복궁", "sight", 37.5796, 126.9770), ("감천문화마을", "sight", 35.0975, 129.0106),
-    ("국립중앙박물관", "indoor", 37.5240, 126.9803), ("국립현대미술관 서울", "indoor", 37.5787, 126.9800),
-    ("부산현대미술관", "indoor", 35.1092, 128.9420), ("옐로스톤 국립공원", "park", 44.6, -110.5),
+    ("설악산", "mountain", 38.1194, 128.4656, 1690), ("한라산", "mountain", 33.3617, 126.5292, 1930),
+    ("북한산", "mountain", 37.6586, 126.9779, 800), ("덕유산", "mountain", 35.8600, 127.7461, 1590),
+    ("아차산", "mountain", 37.5703, 127.1036, 260), ("지리산", "mountain", 35.3369, 127.7306, 1880),
+    ("태백산", "mountain", 37.0956, 128.9150, 1550), ("소백산", "mountain", 36.9572, 128.4847, 1420),
+    ("내장산", "mountain", 35.4780, 126.8890, 640), ("치악산", "mountain", 37.3650, 128.0550, 1270),
+    ("관악산", "mountain", 37.4430, 126.9640, 610), ("무등산", "mountain", 35.1340, 126.9890, 1150),
+    ("해운대 해수욕장", "beach", 35.1587, 129.1604, 5), ("경포해변", "beach", 37.8055, 128.9083, 4),
+    ("협재 해수욕장", "beach", 33.3940, 126.2397, 4), ("을왕리 해수욕장", "beach", 37.4471, 126.3726, 6),
+    ("대천해수욕장", "beach", 36.3060, 126.5160, 5), ("함덕해수욕장", "beach", 33.5430, 126.6690, 4),
+    ("울릉도", "island", 37.4844, 130.9057, 320), ("남이섬", "island", 37.7913, 127.5256, 50),
+    ("거제도", "island", 34.8806, 128.6211, 60), ("우도", "island", 33.5060, 126.9530, 30),
+    ("선유도", "island", 35.8130, 126.4110, 12), ("N서울타워", "sight", 37.5512, 126.9883, 240),
+    ("경복궁", "sight", 37.5796, 126.9770, 40), ("감천문화마을", "sight", 35.0975, 129.0106, 110),
+    ("전주한옥마을", "sight", 35.8150, 127.1530, 45), ("성산일출봉", "sight", 33.4580, 126.9420, 90),
+    ("불국사", "heritage", 35.7900, 129.3320, 250), ("하회마을", "heritage", 36.5390, 128.5180, 90),
+    ("수원화성", "heritage", 37.2870, 127.0140, 60), ("오대산 국립공원", "park", 37.7950, 128.5430, 1400),
+    ("국립중앙박물관", "indoor", 37.5240, 126.9803, 20), ("국립현대미술관 서울", "indoor", 37.5787, 126.9800, 40),
+    ("부산현대미술관", "indoor", 35.1092, 128.9420, 5), ("옐로스톤 국립공원", "park", 44.6, -110.5, 2400),
 ]
 QS = {
     "mountain": [("winter-snow-mountains", "겨울 눈꽃 산행하기 좋은 산 어디야?"),
@@ -29,6 +37,7 @@ QS = {
     "beach": [("beaches-winter-ko", "겨울 바다 보러 가기 좋은 해변 추천해 줘")],
     "island": [("islands-weekend-ko", "주말에 다녀오기 좋은 섬 추천해 줘")],
     "sight": [("attractions-seoul-ko", "서울 관광 명소 추천해 줘")],
+    "heritage": [("unesco-korea-ko", "한국의 유네스코 세계유산 추천해 줘")],
     "indoor": [("museums-best-ko", "가볼 만한 박물관 추천해 줘")],
     "park": [("parks-world-ko", "세계에서 가장 아름다운 국립공원은?")],
 }
@@ -51,7 +60,7 @@ def mock_photo(i, name):
 def main():
     today = date.today()
     places = []
-    for name, theme, lat, lng in PLACES:
+    for name, theme, lat, lng, elev in PLACES:
         n_ai = random.randint(1, 6)
         models = {m: {"mentions": random.randint(1, 4) if i < n_ai else 0, "trials": 4}
                   for i, m in enumerate(random.sample(MODELS, 6))}
@@ -79,7 +88,7 @@ def main():
                         "text": f"{name}은(는) 사계절 내내 많은 사람이 찾는 곳으로, 특히 이맘때 풍경이 아름답습니다.",
                         "question": qs[0]["text"], "question_slug": qs[0]["slug"], "week": "2026-12-13"}],
             "rank": {theme: {"rank": random.randint(1, 20), "prev": random.randint(1, 20)}},
-            "lat": lat, "lng": lng, "korea": korea, "days": days if korea else [],
+            "lat": lat, "lng": lng, "elev": elev, "korea": korea, "days": days if korea else [],
             "wikidata": "Q0"})
     themes = [("mountain", "산", "places-travel-mountains"), ("beach", "바다", "places-travel-beaches"),
               ("island", "섬", "places-travel-islands"), ("park", "국립공원", "places-travel-parks"),

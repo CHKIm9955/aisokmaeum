@@ -1,0 +1,424 @@
+// 여행 달력과 'AI 답 붙여 넣기'.
+//  1. 붙여 넣은 AI 답에서 여행지 이름을 찾아, 저마다 가장 좋은 주말(지난 10년 기록)을 붙인다. 글은 이 화면 밖으로 나가지 않는다.
+//  2. 열두 달에 한 곳씩 꽂은 달력을 만들고, 바꾸고, 캘린더 파일(.ics)로 내려받고, 링크로 보낸다.
+// 고르는 규칙은 scripts/yearplan.py 와 같다. 계산에 쓰는 비율은 빌드할 때 HTML(#data)에 들어 있어 서버를 부르지 않는다.
+// 화면에서 알리는 것: 빈 칸으로 누름 · 아는 여행지가 없음 · 그 달에 제철인 곳이 없음 · 받은 달력을 못 읽음 · 이 기기에 저장할 수 없음
+(function () {
+  "use strict";
+  var W = window.WD;
+  if (!W) return;
+  var $ = W.$, $$ = W.$$, el = W.el, N = W.N;
+  var KEY = "weekend-cal";
+  var store = read();
+
+  function read() {
+    try {
+      var o = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
+      return { pin: Array.isArray(o.pin) ? o.pin : [], skip: o.skip && typeof o.skip === "object" ? o.skip : {}, range: o.range };
+    } catch (err) { return { pin: [], skip: {} }; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(store)); return true; } catch (err) { return false; }
+  }
+  // 내 달력에 담기: 같은 곳·같은 주말은 한 번만
+  function pin(slug, iso, kind) {
+    store = read();
+    if (!store.pin.some(function (x) { return x.s === slug && x.d === iso; })) store.pin.push({ s: slug, d: iso, k: kind });
+    store.pin = store.pin.slice(-40);
+    return save();
+  }
+
+  // 장소 페이지의 담기 버튼
+  $$('button[data-act="pin"]').forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (b.classList.contains("on")) { location.href = "../index.html#cal"; return; }
+      var ok = pin(b.dataset.slug, b.dataset.date, b.dataset.kind);
+      b.textContent = ok ? "담았어요. 내 달력 보기" : N.error.storage;
+      b.classList.toggle("on", ok);
+      b.disabled = !ok;
+    });
+  });
+
+  var D = W.D;
+  if (!D || !$("#months")) return;
+  var BY = W.BY, WINTER = [12, 1, 2];
+  var SATS = [];
+  for (var w0 = 1; w0 <= 52; w0++) SATS.push(W.addDays(D.satISO, 7 * w0));
+
+  // ------------------------------------------------ 규칙 (yearplan.py)
+  D.places.forEach(function (p) {
+    if (!p.y) return;
+    p.Y = W.pcts(p.y); p.top = Math.max.apply(null, p.Y);
+    if (p.ys) { p.YS = W.pcts(p.ys); p.stop = Math.max.apply(null, p.YS); }
+  });
+  function months() {
+    var out = [], by = {};
+    SATS.forEach(function (iso, i) {
+      var k = iso.slice(0, 7);
+      if (!by[k]) { by[k] = { key: k, m: +iso.slice(5, 7), idx: [] }; out.push(by[k]); }
+      by[k].idx.push(i);
+    });
+    return out.slice(0, 12);
+  }
+  var MONTHS = months();
+  function bestIn(arr, idx) {
+    var b = idx[0];
+    idx.forEach(function (i) { if (arr[i] > arr[b]) b = i; });
+    return b;
+  }
+  function option(p, mo) {
+    if (!p.Y || p.a < 2) return null;
+    var i = bestIn(p.Y, mo.idx), v = p.Y[i];
+    if (v >= 50 && v >= 0.85 * p.top) return { p: p, k: p.yk, i: i, v: v };
+    if (p.YS && WINTER.indexOf(mo.m) >= 0) {
+      i = bestIn(p.YS, mo.idx); v = p.YS[i];
+      if (v >= 15 && v >= 0.75 * p.stop) return { p: p, k: "snow", i: i, v: v };
+    }
+    return null;
+  }
+  // mine: 내가 담은 곳. 담은 달은 비워 두고, 담은 곳은 다른 달에 또 넣지 않는다
+  function autoPlan(range, mine) {
+    var o = W.originCoord(), lim = D.ranges[range];
+    var rows = [];
+    D.places.forEach(function (p) {
+      var d = p.la == null ? 1e9 : W.km(o, [p.la, p.lo]);
+      if (d <= lim) rows.push({ p: p, d: d });
+    });
+    var cands = MONTHS.map(function (mo) {
+      return rows.map(function (r) { var c = option(r.p, mo); if (c) c.d = r.d; return c; }).filter(Boolean)
+        .sort(function (a, b) { return b.p.a - a.p.a || b.v - a.v || Math.round(a.d) - Math.round(b.d); });
+    });
+    var chosen = MONTHS.map(function () { return null; }), used = {}, taken = {};
+    (mine || []).forEach(function (c) {
+      used[W.base(c.p.n)] = 1;
+      MONTHS.forEach(function (mo, k) { if (mo.idx.indexOf(c.i) >= 0) taken[k] = 1; });
+    });
+    MONTHS.map(function (_, k) { return k; })
+      .sort(function (a, b) { return cands[a].length - cands[b].length || a - b; })
+      .forEach(function (k) {
+        if (taken[k]) return;
+        var near = [chosen[k - 1], chosen[k + 1]].filter(Boolean).map(function (c) { return c.k; });
+        var same = function (c) { return near.indexOf(c.k) >= 0 ? 1 : 0; };  // 옆 달과 같은 종류인가
+        var score = function (c) { return c.p.a - same(c); };
+        var free = cands[k].filter(function (c) { return !used[W.base(c.p.n)]; });
+        if (!free.length) return;
+        var best = free.reduce(function (a, b) {
+          var s = score(b) - score(a) || same(a) - same(b) || b.v - a.v || Math.round(a.d) - Math.round(b.d);
+          return s > 0 ? b : a;
+        });
+        chosen[k] = best;
+        used[W.base(best.p.n)] = 1;
+      });
+    // '다른 곳'을 누른 만큼 그 달의 다음 후보로 (다른 달에 이미 있는 곳은 건너뛴다)
+    MONTHS.forEach(function (mo, k) {
+      var n = store.skip[mo.key] || 0;
+      if (!n || !chosen[k]) return;
+      var others = {};
+      (mine || []).forEach(function (c) { others[W.base(c.p.n)] = 1; });
+      chosen.forEach(function (c, j) { if (c && j !== k) others[W.base(c.p.n)] = 1; });
+      var first = chosen[k];
+      var list = [first].concat(cands[k].filter(function (c) { return c.p !== first.p && !others[W.base(c.p.n)]; }));
+      chosen[k] = list[n % list.length];
+    });
+    // 달마다 바꿀 수 있는 후보 수 ('다른 곳' 버튼은 둘 이상일 때만)
+    var count = cands.map(function (list, k) {
+      var others = {};
+      (mine || []).forEach(function (c) { others[W.base(c.p.n)] = 1; });
+      chosen.forEach(function (c, j) { if (c && j !== k) others[W.base(c.p.n)] = 1; });
+      return list.filter(function (c) { return !others[W.base(c.p.n)]; }).length;
+    });
+    return { chosen: chosen, count: count };
+  }
+
+  // ------------------------------------------------ 그리기 (build.py cal_row, year_strip 과 같은 모양)
+  function level(v) { return v < 10 ? 0 : v < 30 ? 1 : v < 50 ? 2 : v < 70 ? 3 : 4; }
+  function stripEl(arr, pick, snow) {
+    var top = Math.max.apply(null, arr) || 1, s = el("span", "yr" + (snow ? " snow" : "")), last = null, cell;
+    s.setAttribute("aria-hidden", "true");
+    arr.forEach(function (v) {  // 같은 단계가 이어지면 한 칸으로 넓힌다
+      var lv = level(snow ? v * 85 / top : v);
+      if (lv === last) { cell.style.flex = String(+cell.style.flexGrow + 1); return; }
+      cell = el("i", "l" + lv); cell.style.flex = "1"; last = lv;
+      s.appendChild(cell);
+    });
+    var mark = el("b");
+    mark.style.left = (pick * 100 / arr.length).toFixed(1) + "%";
+    s.appendChild(mark);
+    return s;
+  }
+  function why(k, v) { return "지난 10년 이 무렵, " + D.words[k] + " " + v + "%"; }
+  function thumbEl(p) {
+    var th = el("a", "thumb" + (p.ph ? "" : " none"));
+    th.href = p.u; th.tabIndex = -1; th.setAttribute("aria-hidden", "true");
+    if (!p.ph) { th.appendChild(el("span", "", p.n.slice(0, 1))); return th; }
+    th.title = p.ph.c;
+    var img = el("img");
+    img.src = p.ph.s; img.width = 96; img.height = 72; img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+    th.appendChild(img);
+    return th;
+  }
+  function smallBtn(text, fn) {
+    var b = el("button", "", text);
+    b.type = "button";
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function entryEl(c, o, tools) {
+    var frag = document.createDocumentFragment(), p = c.p;
+    frag.appendChild(thumbEl(p));
+    var cb = el("div", "cb"), ct = el("p", "ct"), a = el("a", "pname", p.n);
+    a.href = p.u;
+    ct.appendChild(a); ct.appendChild(document.createTextNode(" ")); ct.appendChild(el("span", "cd", W.wk(SATS[c.i] || c.iso)));
+    cb.appendChild(ct);
+    cb.appendChild(el("p", "cwhy", why(c.k, c.v)));
+    cb.appendChild(stripEl(c.k === "snow" ? p.YS : p.Y, c.i, c.k === "snow"));
+    var cm = el("p", "cmeta", "AI " + p.a + "/" + D.total + " 추천 · " + Math.round(W.km(o, [p.la, p.lo])) + "km · ");
+    var src = el("a", "src", "GenRank.com " + D.weekShort);
+    src.href = "https://www.genrank.com/ko-kr/e/" + encodeURIComponent(p.s); src.rel = "noopener";
+    cm.appendChild(src);
+    cb.appendChild(cm);
+    if (tools) cb.appendChild(tools);
+    frag.appendChild(cb);
+    return frag;
+  }
+  // 담아 둔 것 → 그릴 수 있는 모양. 지난 주말이거나 이번 주 자료에 없는 곳은 뺀다
+  function fromPin(x) {
+    var p = BY[x.s], i = SATS.indexOf(x.d);
+    if (!p || !p.Y || i < 0) return null;
+    var snow = x.k === "snow" && p.YS;
+    return { p: p, i: i, k: snow ? "snow" : p.yk, v: (snow ? p.YS : p.Y)[i], pin: x };
+  }
+
+  var shown = [], shared = null;
+  if (W.sharedCal) {
+    shared = W.sharedCal.split(",").map(function (s) {
+      var a = s.split("~"), slug = a[0];
+      try { slug = decodeURIComponent(a[0]); } catch (err) { /* 잘린 주소 */ }
+      return fromPin({ s: slug, d: a[1], k: a[2] });
+    }).filter(Boolean);
+    if (!shared.length) {
+      shared = null; W.sharedCal = null;
+      note(N.error.shared_cal);
+    }
+  }
+  function note(text, btn) {
+    var n = $("#cal-msg");
+    n.textContent = text || "";
+    if (btn) { n.appendChild(document.createTextNode(" ")); n.appendChild(btn); }
+  }
+
+  var rangeSel = $("#crange"), originSel = $("#corigin");
+  if (store.range && D.ranges[store.range]) rangeSel.value = store.range;
+  function syncOrigin() {
+    if (W.S.origin === "내 위치" && !$("option[value='내 위치']", originSel)) {
+      var o = el("option", "", "내 위치"); o.value = "내 위치"; originSel.insertBefore(o, originSel.firstChild);
+    }
+    originSel.value = W.S.origin;
+  }
+
+  function render() {
+    var o = W.originCoord(), ol = $("#months");
+    var mine = shared || store.pin.map(fromPin).filter(Boolean);
+    var auto = shared ? null : autoPlan(rangeSel.value, mine);
+    shown = [];
+    ol.textContent = "";
+    MONTHS.forEach(function (mo, k) {
+      var li = el("li", "cm"), num = el("b", "mo", String(mo.m));
+      li.setAttribute("data-m", mo.key);
+      num.appendChild(el("small", "", "월"));
+      li.appendChild(num);
+      var here = mine.filter(function (c) { return mo.idx.indexOf(c.i) >= 0; }).sort(function (a, b) { return a.i - b.i; });
+      if (!here.length && auto && auto.chosen[k]) here = [auto.chosen[k]];
+      here.forEach(function (c, j) {
+        shown.push(c);
+        var tools = el("p", "cact");
+        if (shared) tools = null;
+        else if (c.pin) {
+          tools.appendChild(el("span", "mine", "내가 담은 곳"));
+          tools.appendChild(smallBtn("빼기", function () {
+            store.pin = store.pin.filter(function (x) { return x !== c.pin; });
+            save(); render();
+          }));
+        } else {
+          if (auto.count[k] > 1) tools.appendChild(smallBtn("다른 곳", function () {
+            store.skip[mo.key] = (store.skip[mo.key] || 0) + 1;
+            save(); render();
+            var b = $('#months [data-m="' + mo.key + '"] button');
+            if (b) b.focus({ preventScroll: true });
+          }));
+          var all = el("a", "", mo.m + "월에 좋은 곳 전체");
+          all.href = "m/" + mo.m + ".html";
+          tools.appendChild(all);
+        }
+        if (j) li.appendChild(el("span", "mo", ""));
+        li.appendChild(entryEl(c, o, tools));
+      });
+      if (!here.length) {
+        var cb = el("div", "cb"), pp = el("p", "cwhy", shared ? N.empty.shared_month : W.fill(N.empty.month, { m: mo.m }) + " ");
+        if (!shared) {
+          var more = el("a", "", mo.m + "월에 좋은 곳 전체 보기");
+          more.href = "m/" + mo.m + ".html";
+          pp.appendChild(more);
+        }
+        cb.appendChild(pp);
+        li.appendChild(cb);
+      }
+      ol.appendChild(li);
+    });
+    $("#cal-ics").textContent = shown.length + "곳을 내 캘린더에 넣기";
+    $("#cal-ics").disabled = $("#cal-share").disabled = !shown.length;
+    $("#cal-reset").hidden = !shared && !store.pin.length && !Object.keys(store.skip).length;
+    $("#cal-reset").textContent = shared ? "내 달력 만들기" : "처음 달력으로 되돌리기";
+  }
+
+  function events() {
+    var stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z", out = [];
+    shown.forEach(function (c) {
+      var sat = SATS[c.i], url = W.absUrl(c.p.u);
+      out.push("BEGIN:VEVENT", "UID:" + sat + "-" + encodeURIComponent(c.p.s) + "@ai-weekend", "DTSTAMP:" + stamp,
+        "DTSTART;VALUE=DATE:" + sat.replace(/-/g, ""), "DTEND;VALUE=DATE:" + W.addDays(sat, 2).replace(/-/g, ""),
+        "SUMMARY:" + W.esc(c.p.n + (c.k === "snow" ? " 눈꽃" : "") + " (제철 주말)"),
+        "DESCRIPTION:" + W.esc(why(c.k, c.v) + "\n떠나기 전에 실제 예보 보기: " + url), "URL:" + url,
+        "BEGIN:VALARM", "TRIGGER:-PT4H", "ACTION:DISPLAY", "DESCRIPTION:" + W.esc(c.p.n + ": 이번 주말 예보 확인"), "END:VALARM", "END:VEVENT");
+    });
+    return out;
+  }
+  $("#cal-ics").addEventListener("click", function () { W.download("my-year.ics", W.icsText(events())); });
+  $("#cal-share").addEventListener("click", function () {
+    var u = new URL(location.href.split(/[?#]/)[0]);
+    u.searchParams.set("cal", shown.map(function (c) {  // 이름에 쉼표나 물결표가 있어도 깨지지 않게 이름만 한 번 더 감싼다
+      return encodeURIComponent(c.p.s).replace(/~/g, "%7E") + "~" + SATS[c.i] + (c.k === "snow" ? "~snow" : "");
+    }).join(","));
+    if (W.S.origin !== "내 위치") u.searchParams.set("from", W.S.origin);
+    W.share(D.calName + "\n" + shown.map(function (c) { return W.wk(SATS[c.i]) + " " + c.p.n; }).join("\n"), u.href + "#cal", $("#cal-share"));
+  });
+  $("#cal-reset").addEventListener("click", function () {
+    var before = JSON.stringify(store), wasShared = shared;
+    if (shared) { shared = null; W.sharedCal = null; note(""); W.setOrigin(W.S.origin); return; }
+    store.pin = []; store.skip = {};
+    save(); render();
+    note("처음 달력으로 되돌렸어요.", smallBtn("되돌리기 취소", function () { store = JSON.parse(before); shared = wasShared; save(); render(); note(""); }));
+  });
+  originSel.addEventListener("change", function () { W.setOrigin(originSel.value); });
+  document.addEventListener("originchange", function () { syncOrigin(); render(); });
+  rangeSel.addEventListener("change", function () { store.range = rangeSel.value; save(); render(); });
+  if (shared) note("받은 달력을 보고 있습니다. 내가 만든 달력은 그대로 있습니다.");
+  syncOrigin();
+  render();
+
+  // ------------------------------------------------ AI 답 붙여 넣기
+  var REGION = /^(서울|부산|인천|대구|대전|광주|울산|세종|제주도?|강원도?|경기도?|경주|전주|여수|통영|강릉|속초|안동|목포|순천|남해|거제|포항|춘천|공주|부여|단양|양양|태안|서귀포|충북|충남|전북|전남|경북|경남)\s+/;
+  var AFTER = /[은는이가을를도에의와과로만랑,]/;  // 두 글자 이름 뒤에 올 수 있는 조사
+  var TAIL = /\s*(해수욕장|해변|국립공원|도립공원|군립공원)$/;  // '해운대 해수욕장'은 '해운대', '설악산국립공원'은 '설악산'이라고도 부른다
+  function aliases() {
+    var out = [];
+    D.places.forEach(function (p) {
+      var names = [p.n];
+      [function (n) { return n.replace(/\s*\(.*?\)/g, "").trim(); }, function (n) { return n.replace(REGION, ""); },
+        function (n) { return n.replace(TAIL, ""); }].forEach(function (cut) {
+        names.slice().forEach(function (n) { var m = cut(n); if (names.indexOf(m) < 0) names.push(m); });
+      });
+      names.map(function (n) { return n.replace(/\s+/g, ""); })
+        .filter(function (n, i, a) { return n.length >= 2 && a.indexOf(n) === i; })
+        .forEach(function (n) { out.push({ n: n, p: p }); });
+    });
+    // 긴 이름부터 (성산일출봉을 성산으로 읽지 않게), 같은 이름이면 추천이 많은 곳
+    return out.sort(function (a, b) { return b.n.length - a.n.length || b.p.a - a.p.a; });
+  }
+  var NAMES = null;
+  function findPlaces(text) {
+    NAMES = NAMES || aliases();
+    var chars = [], at = [];
+    Array.from(text).forEach(function (ch, i) { if (!/\s/.test(ch)) { chars.push(ch); at.push(i); } });
+    var flat = chars.join(""), used = [], hits = {};
+    if (flat.length !== chars.length) flat = chars.map(function (c) { return c.length > 1 ? "■" : c; }).join("");
+    NAMES.forEach(function (x) {
+      for (var i = flat.indexOf(x.n); i >= 0; i = flat.indexOf(x.n, i + 1)) {
+        var free = true;
+        for (var j = i; j < i + x.n.length; j++) if (used[j]) free = false;
+        if (!free) continue;
+        if (x.n.length <= 3) {  // 짧은 이름은 낱말의 처음이어야 한다 ('다시 우도에'는 우도, '좌우도'는 아님)
+          var glued = i > 0 && at[i] === at[i - 1] + 1 && /[가-힣A-Za-z0-9]/.test(flat[i - 1]);
+          var nx = i + x.n.length, tail = nx < flat.length && at[nx] === at[nx - 1] + 1 ? flat[nx] : "";
+          if (glued || (x.n.length === 2 && /[가-힣]/.test(tail) && !AFTER.test(tail))) continue;
+        }
+        for (var k = i; k < i + x.n.length; k++) used[k] = 1;
+        var b = W.base(x.p.n);
+        if (!hits[b] || i < hits[b].at) hits[b] = { p: hits[b] && hits[b].p.a > x.p.a ? hits[b].p : x.p, at: i };
+      }
+    });
+    return Object.keys(hits).map(function (b) { return hits[b]; }).sort(function (a, b) { return a.at - b.at; }).map(function (h) { return h.p; });
+  }
+  W.findPlaces = findPlaces;
+
+  function foundEl(p, winterAsk) {
+    var li = el("li", "fd"), cb = el("div", "cb"), ct = el("p", "ct"), a = el("a", "pname", p.n);
+    li.appendChild(thumbEl(p));
+    a.href = p.u;
+    ct.appendChild(a);
+    cb.appendChild(ct);
+    var w = p.w.sat, dn = D.sat;
+    if (w) {
+      var say = { good: "이번 토요일도 괜찮아요", meh: "이번 토요일은 애매해요", bad: "이번 토요일엔 가지 마세요" }[w.v];
+      cb.appendChild(el("p", "fnow " + w.v, say + " · " + dn + " " + (w.v === "good" ? (W.WORD[w.i] || "") + " " + W.t(w.x) + "/" + W.t(w.m) : w.r)));
+    }
+    if (!p.Y) {
+      cb.appendChild(el("p", "cwhy", "실내라 날씨를 덜 탑니다. 비나 눈 오는 주말에 남겨 두세요."));
+      li.appendChild(cb);
+      return { li: li };
+    }
+    var snow = winterAsk && p.YS, arr = snow ? p.YS : p.Y, i = bestIn(arr, arr.map(function (_, k) { return k; })), k = snow ? "snow" : p.yk;
+    var b = el("p", "when", snow ? "눈꽃을 보기 가장 좋은 주말은 " : "가장 좋은 주말은 ");
+    b.appendChild(el("b", "", W.wk(SATS[i])));
+    cb.appendChild(b);
+    cb.appendChild(el("p", "cwhy", why(k, arr[i])));
+    cb.appendChild(stripEl(arr, i, !!snow));
+    var tools = el("p", "cact"), btn = smallBtn("내 달력에 담기", add);
+    function add() {
+      if (btn.disabled) return;
+      var ok = pin(p.s, SATS[i], k);
+      btn.textContent = ok ? "담았어요" : N.error.storage;
+      btn.disabled = true;
+      shared = null; W.sharedCal = null;
+      render();
+    }
+    tools.appendChild(btn);
+    cb.appendChild(tools);
+    li.appendChild(cb);
+    return { li: li, add: add };
+  }
+  var box = $("#ans"), msg = $("#ans-msg"), list = $("#ans-list");
+  function look() {
+    list.textContent = "";
+    msg.classList.remove("ok");
+    if (!box.value.trim()) { msg.textContent = N.empty.paste_blank; box.focus(); return; }
+    var ps = findPlaces(box.value);
+    if (!ps.length) {
+      msg.textContent = W.fill(N.empty.paste_none, { n: D.places.length });
+      return;
+    }
+    var winterAsk = /눈꽃|설경|상고대|눈 ?산행|겨울/.test(box.value);
+    var rows = ps.slice(0, 15).map(function (p) { return foundEl(p, winterAsk); });
+    var adds = rows.filter(function (r) { return r.add; });
+    msg.classList.add("ok");
+    msg.textContent = "여행지 " + ps.length + "곳을 찾아 날짜를 붙였습니다.";
+    if (adds.length > 1) {
+      msg.appendChild(document.createTextNode(" "));
+      var all = smallBtn(adds.length + "곳 모두 내 달력에 담기", function () {
+        adds.forEach(function (r) { r.add(); });
+        all.disabled = true; all.textContent = "모두 담았어요";
+        $("#cal").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      msg.appendChild(all);
+    }
+    rows.forEach(function (r) { list.appendChild(r.li); });
+  }
+  $("#ans-go").addEventListener("click", look);
+  box.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) look(); });
+  if (!D.ex) $("#ans-ex").hidden = true;
+  $("#ans-ex").addEventListener("click", function () {
+    box.value = D.ex.t;
+    look();
+    msg.insertBefore(document.createTextNode(D.ex.m + " 답에서 가져온 문장입니다 (질문: “" + D.ex.q + "”). "), msg.firstChild);
+  });
+})();

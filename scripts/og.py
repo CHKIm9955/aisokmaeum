@@ -9,8 +9,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1200, 630
 PAPER, INK, MUTED, RULE = "#f4f1e8", "#1c1b18", "#6a665c", "#d8d2c2"
-COLOR = {"good": "#2f6b4f", "meh": "#a2761a", "bad": "#b4432d"}
-WORD = {"good": "가기 좋음", "meh": "애매", "bad": "피하세요"}
+COLOR = {"good": "#2f6b4f", "meh": "#a2761a", "bad": "#b4432d", "best": "#2f6b4f", "snow": "#3d6788"}
+WORD = {"good": "가기 좋음", "meh": "애매", "bad": "피하세요", "snow": "눈꽃"}   # best: 가장 좋은 주말 (날짜만 적는다)
 
 
 @lru_cache(maxsize=1)
@@ -50,17 +50,19 @@ def render(path: Path, title: str, subtitle: str, rows: list[tuple[str, str, str
     d.line((72, 104, W - 72, 104), fill=RULE, width=2)
     t, f = _fit(d, title, 84, W - 144)
     d.text((72, 140), t, font=f, fill=INK)
-    d.text((72, 258), subtitle, font=font(34), fill=MUTED)
-    y = 330
+    sub, sf = _fit(d, subtitle, 34, W - 144)
+    d.text((72, 258), sub, font=sf, fill=MUTED)
+    y = 320
     for label, weather, verdict in rows[:4]:
         c = COLOR.get(verdict, MUTED)
         d.ellipse((72, y + 12, 96, y + 36), fill=c)
         lab, lf = _fit(d, label, 40, 560)
         d.text((116, y), lab, font=lf, fill=INK)
-        d.text((700, y), weather, font=font(40), fill=INK)
+        wt, wf = _fit(d, weather, 40, 205 if WORD.get(verdict) else 420)
+        d.text((700, y), wt, font=wf, fill=INK)
         d.text((920, y + 4), WORD.get(verdict, ""), font=font(34), fill=c)
-        y += 62
+        y += 56
     d.line((72, H - 76, W - 72, H - 76), fill=RULE, width=2)
-    d.text((72, H - 60), "AI 추천: GenRank.com · 날씨: Open-Meteo", font=font(26), fill=MUTED)
+    d.text((72, H - 60), "AI 추천: GenRank.com · 예보: Open-Meteo · 10년 기록: NOAA", font=font(26), fill=MUTED)
     path.parent.mkdir(parents=True, exist_ok=True)
     im.save(path, "PNG")

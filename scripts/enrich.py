@@ -429,6 +429,8 @@ def finish(places, cache, meta):
     fcs = forecasts([(p["lat"], p["lng"]) for p in targets])
     for p, fc in zip(targets, fcs):
         p["days"] = to_days(fc)
+        if fc and fc.get("elevation") is not None:
+            p["elev"] = fc["elevation"]  # 예보 지점의 높이(m): 관측소와의 높이 차이로 10년 기록의 기온을 고친다
 
     meta = {"built_at": datetime.now(KST).isoformat(timespec="minutes"), **meta}
     # 최근 4주 동안 한 번도 추천되지 않은 곳(답 본문의 곁가지 언급)은 뺀다

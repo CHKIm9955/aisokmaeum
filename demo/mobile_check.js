@@ -5,6 +5,8 @@
 //  - 누르는 곳 크기: 버튼·선택 상자·할 일 링크가 24×24px 이상인가 (WCAG 2.2, 2.5.8). 문장 속 링크는 제외
 //  - 글자 크기: 보이는 글자가 12px 이상인가
 //  - 겹침: 위에 붙는 요약 줄이 제목을 가리지 않도록 scroll-padding 이 있는가
+//  - 달력: 스크립트 없이 온 첫 HTML의 열두 달과, 스크립트가 다시 그린 열두 달이 같은 곳·같은 주말인가
+//  - 붙여 넣기: '실제 AI 답으로 해 보기'를 누르면 여행지를 찾아 날짜를 붙이는가
 const { chromium } = require('playwright');
 const fs = require('fs');
 const base = process.argv[2] || 'http://localhost:8000/';
@@ -18,19 +20,35 @@ const out = process.argv[3] || 'site/screens';
   await pg.goto(base, { waitUntil: 'domcontentloaded' });
   const place = await pg.$eval('#good li.row .pname, #avoid li.row .pname', a => a.getAttribute('href')).catch(() => null);
   const q = await pg.$eval('.qlist a', a => a.getAttribute('href')).catch(() => null);
-  const pages = [['첫 화면', ''], ['첫 화면 지도', '?view=map']];
+  const month = await pg.$eval('#months .cact a[href^="m/"]', a => a.getAttribute('href')).catch(() => 'm/10.html');
+  // 첫 HTML(스크립트 실행 전)의 달력과 지금 화면의 달력을 견준다
+  const calendar = await pg.evaluate(async () => {
+    const pick = doc => [...doc.querySelectorAll('#months li.cm')].map(li => [li.getAttribute('data-m'),
+      (li.querySelector('.pname') || {}).textContent || '', (li.querySelector('.cd') || {}).textContent || ''].join(' ').trim());
+    const first = pick(new DOMParser().parseFromString(await (await fetch(location.pathname)).text(), 'text/html'));
+    const now = pick(document);
+    return { months: now.length, filled: now.filter(x => x.length > 8).length, same_as_first_html: JSON.stringify(first) === JSON.stringify(now),
+      differs: first.map((x, i) => x === now[i] ? null : x + ' → ' + now[i]).filter(Boolean) };
+  });
+  const pages = [['첫 화면', ''], ['첫 화면, AI 답을 붙여 넣은 뒤', '', '#ans-ex'], ['첫 화면 지도', '?view=map']];
   if (place) pages.push(['장소 페이지', place]);
   if (q) pages.push(['질문 페이지', q]);
-  pages.push(['방법 페이지', 'about.html']);
+  pages.push(['달별 페이지', month], ['방법 페이지', 'about.html']);
   const results = [];
-  for (const [name, path] of pages) {
+  let pasted = null;
+  for (const [name, path, click] of pages) {
     await pg.goto(new URL(path, base).href, { waitUntil: 'load' });
     await pg.waitForTimeout(300);
+    if (click && await pg.$(click + ':not([hidden])')) {
+      await pg.click(click);
+      await pg.waitForTimeout(200);
+      pasted = await pg.evaluate(() => ({ found: document.querySelectorAll('#ans-list li').length, message: document.querySelector('#ans-msg').textContent.slice(0, 120) }));
+    }
     const r = await pg.evaluate(() => {
       const vis = el => { const s = getComputedStyle(el), r = el.getBoundingClientRect(); return s.visibility !== 'hidden' && s.display !== 'none' && r.width > 0 && r.height > 0; };
       const overflow = document.documentElement.scrollWidth - window.innerWidth;
       const small = [];
-      document.querySelectorAll('button, select, .ract a, .acts a, .jl a, .chip, .seg button, .cond, .crumb a').forEach(el => {
+      document.querySelectorAll('button, select, .ract a, .acts a, .jl a, .chip, .seg button, .cond, .crumb a, .cact a, .mlinks a, .more a, .mast nav a').forEach(el => {
         if (!vis(el) || el.closest('.leaflet-container')) return;
         const r = el.getBoundingClientRect();
         if (r.width < 24 || r.height < 24) small.push((el.textContent || el.tagName).trim().slice(0, 20) + ` ${Math.round(r.width)}×${Math.round(r.height)}`);
@@ -51,8 +69,11 @@ const out = process.argv[3] || 'site/screens';
     results.push({ page: name, path, ...r, ok: r.overflow_px === 0 && !r.targets_under_24px.length && !r.text_under_12px.length });
   }
   await b.close();
-  const report = { viewport: '360×740', checked_at: new Date().toISOString(), all_ok: results.every(r => r.ok), results };
+  const report = { viewport: '360×740', checked_at: new Date().toISOString(),
+    all_ok: results.every(r => r.ok) && calendar.same_as_first_html && (!pasted || pasted.found > 0), calendar, pasted, results };
   fs.writeFileSync(out + '/mobile-check.json', JSON.stringify(report, null, 2));
+  console.log((calendar.same_as_first_html ? '✓' : '✗') + ` 달력 ${calendar.filled}/${calendar.months}달, 첫 HTML과 ` + (calendar.same_as_first_html ? '같음' : '다름 ' + JSON.stringify(calendar.differs)));
+  if (pasted) console.log((pasted.found ? '✓' : '✗') + ` 붙여 넣기: 여행지 ${pasted.found}곳`);
   for (const r of results) console.log((r.ok ? '✓' : '✗') + ' ' + r.page + (r.ok ? '' : ' ' + JSON.stringify({ o: r.overflow_px, t: r.targets_under_24px, f: r.text_under_12px })));
   if (!report.all_ok) console.log('::warning::휴대폰 화면 검사에서 고칠 곳이 나왔습니다 (site/screens/mobile-check.json)');
 })();

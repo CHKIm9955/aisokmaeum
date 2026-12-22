@@ -1,5 +1,7 @@
-// 주말판 화면 스크립트.
+// 공용 도구와 '이번 주말 판' 화면 스크립트. (여행 달력과 AI 답 붙여 넣기는 calendar.js)
 // 데이터는 빌드할 때 HTML에 넣어 둔 JSON(#data)만 쓴다. 서버 호출이 없어 API 키가 화면에 나갈 일이 없다.
+// 화면에서 알리는 것: 결과 없음(EMPTY + 넓히기 버튼) · 지도 그림이 8초 넘게 느림/실패(baseMap) · 데이터를 못 읽음(#status)
+//                    · 36시간 넘은 예보(built) · 위치 권한 거부/실패(#geo) · 사진 실패(noPhoto)
 (function () {
   "use strict";
 
@@ -30,6 +32,8 @@
   }
   // .5는 0에서 먼 쪽으로 (model.py deg 와 같은 반올림): -21.5 → -22
   function t(v) { return v == null ? "–" : (v < 0 && v > -0.5 ? 0 : Math.sign(v) * Math.round(Math.abs(v))) + "°"; }
+  var N = window.NOTICES || { empty: {}, slow: {}, error: {} };  // scripts/notices.py 의 안내 문구
+  function fill(text, vals) { return String(text || "").replace(/\{(\w+)\}/g, function (_, k) { return vals[k]; }); }
   var WORD = { sun: "맑음", partly: "구름 조금", cloud: "흐림", fog: "안개", rain: "비", snow: "눈", storm: "뇌우", na: "예보 없음" };
 
   // ---------------------------------------------------------- 공용 동작: 일정(.ics), 공유
@@ -74,10 +78,22 @@
       navigator.share({ title: document.title, text: text, url: url }).catch(function () {});
     } else if (navigator.clipboard) {
       navigator.clipboard.writeText(text + "\n" + url).then(function () { btn.textContent = "링크를 복사했어요"; },
-        function () { btn.textContent = "복사하지 못했어요"; });
+        function () { btn.textContent = N.error.copy; });
     }
   }
   function absUrl(rel) { return new URL(rel, location.href).href; }
+
+  // 토요일 → '10/16–17' (yearplan.py wk 와 같다)
+  function wk(iso) {
+    var d = new Date(iso + "T00:00:00Z"), n = new Date(d.getTime() + 864e5);
+    return (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + "–" +
+      (n.getUTCMonth() === d.getUTCMonth() ? "" : (n.getUTCMonth() + 1) + "/") + n.getUTCDate();
+  }
+  function addDays(iso, n) { return new Date(Date.parse(iso + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10); }
+  // 주말 52개의 비율: "0012…" → [0, 12, …]
+  function pcts(code) { return (code || "").match(/\d\d/g).map(Number); }
+  var WD = window.WD = { $: $, $$: $$, el: el, km: km, pad: pad, esc: esc, icsText: icsText, download: download, share: share,
+    absUrl: absUrl, N: N, fill: fill, wk: wk, addDays: addDays, pcts: pcts, t: t, WORD: WORD, noPhoto: noPhoto };
 
   // 지켜보는 곳: 이 기기에만 저장 (localStorage). 금요일 알림 링크의 ?watch= 로 다른 기기에서도 같은 목록을 연다
   function getWatch() {
@@ -143,7 +159,7 @@
     sc.src = (window.ASSET_BASE || "static/") + "vendor/leaflet/leaflet.js";
     sc.onload = function () { leafletCbs.forEach(function (f) { f(window.L); }); };
     sc.onerror = function () {
-      $$(".minimap, #map").forEach(function (m) { m.textContent = "지도를 불러오지 못했어요. 새로고침해 주세요."; m.classList.add("maperr"); });
+      $$(".minimap, #map").forEach(function (m) { m.textContent = N.error.map; m.classList.add("maperr"); });
     };
     document.head.appendChild(sc);
   }
@@ -156,7 +172,7 @@
     }).addTo(m);
     // 지도 그림이 8초 넘게 안 오면 (느린 망) 그 위에 알린다. 점과 팝업은 그림 없이도 쓸 수 있다
     var slow = setTimeout(function () {
-      var n = el("p", "mapnote", "지도 그림이 늦게 오고 있어요." + (node.id === "map" ? " 점은 눌러 볼 수 있고, 목록 보기가 더 빠릅니다." : " 길찾기 버튼은 바로 쓸 수 있습니다."));
+      var n = el("p", "mapnote", N.slow.tiles + (node.id === "map" ? " 점은 눌러 볼 수 있고, 목록 보기가 더 빠릅니다." : " 길찾기 버튼은 바로 쓸 수 있습니다."));
       n.setAttribute("role", "status");
       node.parentNode.insertBefore(n, node.nextSibling);
       tiles.once("load", function () { n.remove(); });
@@ -165,7 +181,7 @@
     tiles.on("tileerror", function () {
       if (node.getAttribute("data-tileerr")) return;
       node.setAttribute("data-tileerr", "1");
-      var n = el("p", "mapnote", "지도 그림 일부를 받지 못했어요." + (node.id === "map" ? " 점과 목록은 그대로 쓸 수 있습니다." : " 길찾기 버튼은 그대로 쓸 수 있습니다."));
+      var n = el("p", "mapnote", N.error.tiles + (node.id === "map" ? " 점과 목록은 그대로 쓸 수 있습니다." : " 길찾기 버튼은 그대로 쓸 수 있습니다."));
       n.setAttribute("role", "status");
       node.parentNode.insertBefore(n, node.nextSibling);
     });
@@ -193,9 +209,10 @@
   if (!dataEl) return;
   var D;
   try { D = JSON.parse(dataEl.textContent); } catch (err) {
-    $("#status").textContent = "데이터를 읽지 못했어요. 새로고침해 주세요.";
+    $("#status").textContent = N.error.data;
     return;
   }
+  WD.D = D;
   var status = $("#status");
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem("weekend-prefs") || "{}"); } catch (err) { saved = {}; }
@@ -218,14 +235,19 @@
   if (Q.get("watch") && !hasWatch()) setWatch(Q.get("watch").split(",").filter(Boolean));
   var BY = {};
   D.places.forEach(function (p) { BY[p.s] = p; });
+  WD.S = S; WD.BY = BY; WD.base = base; WD.sharedCal = Q.get("cal");
 
   // 오래된 데이터 안내 (매일 새로 만드는데 36시간 넘게 그대로면)
   var built = new Date((D.built || "").replace(" ", "T") + ":00+09:00");
   if (!isNaN(built) && Date.now() - built.getTime() > 36 * 3600 * 1000) {
-    status.textContent = "예보가 " + D.built + " 기준이라 오래됐어요. 실제 날씨와 다를 수 있습니다.";
+    status.textContent = fill(N.slow.forecast, { built: D.built });
   }
 
   function originCoord() { return S.origin === "내 위치" ? S.coord : D.origins[S.origin]; }
+  WD.originCoord = originCoord;
+  // 출발지는 여행 달력과 이번 주말 판이 함께 쓴다
+  WD.setOrigin = function (v) { S.origin = v; sel.value = v; render(); originChanged(); };
+  function originChanged() { document.dispatchEvent(new CustomEvent("originchange")); }
 
   // 지도용: 거리·테마 조건에 맞는 모든 곳 (판정 무관)
   function inRange() {
@@ -417,10 +439,18 @@
         alt.appendChild(sw);
         main.appendChild(alt);
       }
+      if (p.y) {  // 그럼 언제 가면 좋은가 (build.py best_line 과 같다)
+        var ys = pcts(p.y), top = Math.max.apply(null, ys);
+        var wp = el("p", "when", "가장 좋은 주말은 ");
+        wp.appendChild(el("b", "", wk(addDays(D.satISO, 7 * (ys.indexOf(top) + 1)))));
+        wp.appendChild(document.createTextNode(" "));
+        wp.appendChild(el("span", "", "지난 10년 이 무렵, " + D.words[p.yk] + " " + top + "%"));
+        main.appendChild(wp);
+      }
       var pb = planB(p, S.day);
       if (pb) {
         var cw = pb.c.w[S.day];
-        var pl = el("p", "planb", "대신 " + pb.k);
+        var pl = el("p", "planb", "이번엔 대신 " + pb.k);
         var pa = el("a", "", pb.c.n);
         pa.href = pb.c.u;
         pl.appendChild(pa);
@@ -484,12 +514,7 @@
     return side;
   }
 
-  var EMPTY = {
-    good: "조건에 맞는 곳이 없어요. 거리를 넓히거나 다른 날을 골라 보세요.",
-    avoid: "이 거리 안에는 피할 곳이 없어요.",
-    snow: "이 거리 안에는 눈이 남아 있을 만한 곳이 없어요.",
-    indoor: "가까운 실내 명소가 없어요."
-  };
+  var EMPTY = N.empty;  // 칸마다 결과가 없을 때의 문구 (good, avoid, snow, indoor)
 
   // 지켜보는 곳: 출발지·거리와 상관없이 토·일 판정을 함께 보여 준다 (다시 와서 제일 먼저 볼 것)
   function renderWatch() {
@@ -582,8 +607,9 @@
     if (S.theme !== "all") u.set("theme", S.theme);
     if (S.range !== "day") u.set("range", S.range);
     if (S.view === "map") u.set("view", "map");
+    if (WD.sharedCal) u.set("cal", WD.sharedCal);
     var qs = u.toString();
-    try { history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "")); } catch (err) { /* file:// 등 */ }
+    try { history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } catch (err) { /* file:// 등 */ }
     renderMap();
     try { localStorage.setItem("weekend-prefs", JSON.stringify({ origin: S.origin, coord: S.coord, theme: S.theme, range: S.range })); } catch (err) { /* 저장 불가 브라우저 */ }
   }
@@ -596,7 +622,7 @@
     sel.insertBefore(opt, sel.firstChild);
   }
   sel.value = S.origin;
-  sel.addEventListener("change", function () { S.origin = sel.value; render(); });
+  sel.addEventListener("change", function () { WD.setOrigin(sel.value); });
   $("#range").value = S.range;
   $("#range").addEventListener("change", function () { S.range = $("#range").value; render(); });
   function setDay(d) {
@@ -624,8 +650,8 @@
     });
   });
   $("#geo").addEventListener("click", function () {
-    if (!navigator.geolocation) { status.textContent = "이 브라우저는 위치를 알려 주지 않아요. 출발 도시를 골라 주세요."; return; }
-    status.textContent = "위치를 찾는 중…";
+    if (!navigator.geolocation) { status.textContent = N.error.geo_unsupported; return; }
+    status.textContent = N.slow.geo;
     status.style.color = "var(--muted)";
     navigator.geolocation.getCurrentPosition(function (pos) {
       S.coord = [pos.coords.latitude, pos.coords.longitude];
@@ -639,9 +665,10 @@
       status.textContent = "";
       status.style.color = "";
       render();
+      originChanged();
     }, function (err) {
       status.style.color = "";
-      status.textContent = err.code === 1 ? "위치 권한이 꺼져 있어요. 출발 도시를 골라 주세요." : "위치를 찾지 못했어요. 출발 도시를 골라 주세요.";
+      status.textContent = err.code === 1 ? N.error.geo_denied : N.error.geo_fail;
     }, { timeout: 10000, maximumAge: 600000 });
   });
   $("#remind").addEventListener("click", function () {
@@ -656,7 +683,7 @@
     download("weekend-friday.ics", icsText([
       "BEGIN:VEVENT", "UID:friday-weekend@ai-weekend", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
       "DTSTART;TZID=Asia/Seoul:" + d + "T200000", "DURATION:PT10M", "RRULE:FREQ=WEEKLY;BYDAY=FR",
-      "SUMMARY:이번 주말 어디 갈까 (AI 추천 × 주말 예보)", "DESCRIPTION:" + esc(url), "URL:" + url,
+      "SUMMARY:이번 주말 가도 될까 (AI 추천 × 주말 예보)", "DESCRIPTION:" + esc(url), "URL:" + url,
       "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:주말판 확인", "END:VALARM", "END:VEVENT"]));
   });
 

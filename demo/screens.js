@@ -27,15 +27,19 @@ const out = process.argv[3] || 'site/screens';
   console.log('고른 조건:', decodeURIComponent(best));
   const shots = [
     { name: 'mobile-home', w: 390, h: 844, path: best },
+    { name: 'mobile-paste', w: 390, h: 844, path: best, click: '#ans-ex', go: '#paste' },
+    { name: 'mobile-calendar', w: 390, h: 844, path: best, go: '#cal' },
     { name: 'mobile-avoid', w: 390, h: 844, path: best, go: '#s-avoid' },
-    { name: 'mobile-map', w: 390, h: 844, path: '?view=map' },
+    { name: 'mobile-map', w: 390, h: 844, path: '?view=map', go: '#mapwrap' },
     { name: 'desktop-home', w: 1280, h: 900, path: best },
+    { name: 'desktop-calendar', w: 1280, h: 900, path: best, go: '#cal' },
   ];
   for (const s of shots) {
     const ctx = await b.newContext({ viewport: { width: s.w, height: s.h }, deviceScaleFactor: 2, locale: 'ko-KR' });
     const pg = await ctx.newPage();
     await pg.goto(base + s.path, { waitUntil: 'networkidle' });
-    if (s.go) await pg.evaluate(sel => { const el = document.querySelector(sel); if (el) window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 56); }, s.go);
+    if (s.click && await pg.$(s.click + ':not([hidden])')) await pg.click(s.click);
+    if (s.go) await pg.evaluate(sel => { const el = document.querySelector(sel); if (el) window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 12); }, s.go);
     await pg.waitForTimeout(1500);
     await pg.screenshot({ path: `${out}/${s.name}.png` });
     await ctx.close();
@@ -47,6 +51,7 @@ const out = process.argv[3] || 'site/screens';
   const href = await pg.evaluate(() => (document.querySelector('#avoid .pname') || document.querySelector('#good .pname') || {}).href);
   if (href) {
     await pg.goto(href, { waitUntil: 'networkidle' });
+    await pg.evaluate(() => { const el = document.querySelector('#when'); if (el) window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 200); });
     await pg.waitForTimeout(800);
     await pg.screenshot({ path: `${out}/mobile-place.png` });
   }

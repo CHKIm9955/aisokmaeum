@@ -1,0 +1,194 @@
+"""장소마다 '언제 가면 좋은가'를 지난 10년의 실제 관측으로 계산한다.
+
+자료: NOAA GSOD (전 세계 기상관측소의 일별 관측, 퍼블릭 도메인, 키 없음). 한국 기상청 관측소 값도 여기에 들어 있다.
+  python scripts/climate.py   → 2015~2024년 한국 관측소 자료를 받아 scripts/climate.json 을 다시 만든다 (한 번이면 된다)
+나머지 함수는 build.py 가 쓴다. 외부 호출이 없다.
+
+규칙 (tests/test_climate.py 로 고정)
+  좋은 날   비·눈 1mm 미만, 하루 평균 바람 8m/s 미만, 낮 최고기온이 그곳에 맞는 범위 (SPAN)
+            기온은 관측소와 장소의 높이 차이만큼 고친다 (100m에 0.65°). 산은 정상이 아니라 산 아래와 정상의 가운데 높이로
+  눈꽃 날   지난 사흘 안에 영하권에서 눈이 왔고, 그날은 맑고 낮에도 2° 이하
+  확률      그 주말의 앞뒤 일주일, 10년치 날 가운데 '좋은 날'의 비율
+"""
+from __future__ import annotations
+
+import csv
+import io
+import json
+import math
+import re
+from datetime import date, timedelta
+from functools import lru_cache
+from pathlib import Path
+
+FILE = Path(__file__).with_name("climate.json")
+YEARS = (2015, 2024)
+START = date(YEARS[0], 1, 1)
+DAYS = (date(YEARS[1], 12, 31) - START).days + 1
+DRY, WET, UNKNOWN, WINDY = "0", "1", "2", "3"
+LAPSE = 0.0065   # 1m 높아질 때 내려가는 기온
+AROUND = 7       # 주말 앞뒤로 며칠까지 보나
+
+# 낮 최고기온이 이 범위면 그곳에 가기 좋은 날로 본다
+SPAN = {"beach": (27, 34), "island": (17, 28), "mountain": (10, 25), "town": (13, 27)}
+SPAN_WORD = {"beach": "물놀이하기 좋은 날", "island": "섬 여행하기 좋은 날",
+             "mountain": "산행하기 좋은 날", "town": "걷기 좋은 날", "snow": "눈꽃을 볼 수 있는 날"}
+BEACH_NAME = re.compile(r"해수욕장|해변|비치|해안")
+SNOW_MIN_ELEV = 500
+
+
+# ------------------------------------------------------------------ 관측소
+@lru_cache(maxsize=1)
+def stations():
+    return json.loads(FILE.read_text("utf-8"))["stations"]
+
+
+def _km(a, b, c, d):
+    r = math.radians
+    h = math.sin(r(c - a) / 2) ** 2 + math.cos(r(a)) * math.cos(r(c)) * math.sin(r(d - b) / 2) ** 2
+    return 12742 * math.asin(math.sqrt(h))
+
+
+def nearest(lat, lng, elev, pool=None):
+    """가까운 관측소. 높이가 비슷할수록 유리하게 (높이 차 50m를 1km로 친다)."""
+    best = min(pool or stations(), key=lambda s: _km(lat, lng, s["lat"], s["lng"]) + abs(s["elev"] - elev) / 50)
+    return best, _km(lat, lng, best["lat"], best["lng"])
+
+
+def tmax_of(ch):
+    """climate.json 의 글자 하나 → 낮 최고기온(°C). 없으면 None."""
+    return None if ch == "~" else ord(ch) - 70
+
+
+# ------------------------------------------------------------------ 장소별 계산
+def kind_of(place):
+    """기온 범위를 고르는 종류. 실내는 날씨를 타지 않아 계산하지 않는다."""
+    t = set(place.get("themes") or [])
+    if "indoor" in t:
+        return None
+    if BEACH_NAME.search(place.get("name", "")) or t == {"beach"}:
+        return "beach"
+    if t & {"mountain", "park"}:
+        return "mountain"
+    return "island" if "island" in t else "town"
+
+
+def good_days(st, shift, span):
+    """날마다 1(좋음)·0(아님)·None(관측 없음)."""
+    lo, hi = span
+    out = []
+    for ch, state in zip(st["tmax"], st["state"]):
+        t = tmax_of(ch)
+        out.append(None if t is None or state == UNKNOWN else int(state == DRY and lo <= t + shift <= hi))
+    return out
+
+
+def snow_days(st, shift):
+    ts = [tmax_of(c) for c in st["tmax"]]
+    out = []
+    for i, state in enumerate(st["state"]):
+        t = ts[i]
+        if t is None or state == UNKNOWN:
+            out.append(None)
+            continue
+        fell = any(st["state"][j] == WET and ts[j] is not None and ts[j] + shift <= 1 for j in range(max(0, i - 3), i))
+        out.append(int(fell and state == DRY and t + shift <= 2))
+    return out
+
+
+def share(flags, saturday):
+    """그 주말(토·일)과 앞뒤 일주일을 10년치 모아 '좋은 날'의 비율(%)과 (좋은 날 수, 본 날 수)."""
+    good = seen = 0
+    for y in range(YEARS[0], YEARS[1] + 1):
+        try:
+            mid = saturday.replace(year=y)
+        except ValueError:  # 2월 29일
+            mid = date(y, 2, 28)
+        k = (mid - START).days
+        for v in flags[max(0, k - AROUND):min(DAYS, k + 2 + AROUND)]:
+            if v is not None:
+                good += v
+                seen += 1
+    return (round(100 * good / seen) if seen else 0), good, seen
+
+
+def saturdays(this_sat, n=52):
+    """다음 주말부터 1년 치 토요일."""
+    return [this_sat + timedelta(days=7 * (i + 1)) for i in range(n)]
+
+
+def outlook(place, this_sat):
+    """장소 하나의 1년: 주말마다 좋은 날 비율, 가장 좋은 주말, 이번 주말의 비율. 계산할 수 없으면 None."""
+    kind = kind_of(place)
+    if not kind or place.get("lat") is None:
+        return None
+    elev = place.get("elev")
+    st, dist = nearest(place["lat"], place["lng"], elev if elev is not None else 0)
+    top = -(elev - st["elev"]) * LAPSE if elev is not None else 0  # 장소(산이면 정상) 높이의 기온 차이
+    shift = top / 2 if kind == "mountain" and top < 0 else top
+    sats = saturdays(this_sat)
+
+    def series(flags, kd):
+        rows = [share(flags, s) for s in sats]
+        best = max(range(len(rows)), key=lambda i: rows[i][0])
+        now = share(flags, this_sat)
+        return {"kind": kd, "pct": [r[0] for r in rows], "best": best, "day": sats[best].isoformat(),
+                "good": rows[best][1], "seen": rows[best][2], "now": now[0]}
+
+    out = {**series(good_days(st, shift, SPAN[kind]), kind), "station": st["name"], "km": round(dist),
+           "st_elev": round(st["elev"]), "elev": None if elev is None else round(elev)}
+    if kind == "mountain" and place.get("snow_question") and (elev or 0) >= SNOW_MIN_ELEV:
+        s = series(snow_days(st, top), "snow")
+        if s["pct"][s["best"]] >= 10:
+            out["snow"] = s
+    return out
+
+
+# ------------------------------------------------------------------ 자료 만들기 (한 번)
+BUCKET = "https://noaa-gsod-pds.s3.amazonaws.com"
+KO = {"47090": "속초", "47095": "철원", "47097": "이천", "47098": "동두천", "47099": "파주", "47100": "대관령",
+      "47101": "춘천", "47102": "백령도", "47105": "강릉", "47106": "동해", "47108": "서울", "47112": "인천",
+      "47114": "원주", "47115": "울릉도", "47119": "수원", "47121": "영월", "47129": "서산", "47130": "울진",
+      "47131": "청주", "47133": "대전", "47135": "추풍령", "47136": "안동", "47137": "상주", "47138": "포항",
+      "47140": "군산", "47143": "대구", "47145": "천안", "47146": "전주", "47150": "보령", "47152": "울산",
+      "47154": "구미", "47155": "창원", "47156": "광주", "47157": "거창", "47159": "부산", "47162": "통영",
+      "47165": "목포", "47168": "여수", "47169": "흑산도", "47170": "완도", "47171": "정읍", "47172": "고창",
+      "47173": "남원", "47174": "순천", "47184": "제주", "47188": "성산", "47189": "서귀포",
+      "47192": "진주"}
+
+
+def _parse(text, tmax, state):
+    """GSOD CSV 한 해 → tmax, state 배열의 그날 자리. 단위: 화씨, 인치, 노트."""
+    ll = None
+    for r in csv.DictReader(io.StringIO(text)):
+        k = (date.fromisoformat(r["DATE"]) - START).days
+        ll = (float(r["LATITUDE"]), float(r["LONGITUDE"]), float(r["ELEVATION"]))
+        f, rain, wind = float(r["MAX"]), float(r["PRCP"]), float(r["WDSP"])
+        if f < 900:
+            tmax[k] = chr(max(33, min(125, round((f - 32) / 1.8) + 70)))
+        # 강수량이 비어 있는 날(99.99)은 '모름'으로 두고 셈에서 뺀다
+        state[k] = UNKNOWN if rain > 90 else WET if rain >= 0.04 else WINDY if 15.5 <= wind < 900 else DRY
+    return ll
+
+
+def fetch():
+    import urllib.request
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(sid):
+        tmax, state, ll = ["~"] * DAYS, [UNKNOWN] * DAYS, None
+        for y in range(YEARS[0], YEARS[1] + 1):
+            with urllib.request.urlopen(f"{BUCKET}/{y}/{sid}099999.csv", timeout=60) as r:
+                ll = _parse(r.read().decode("utf-8"), tmax, state) or ll
+        return {"id": sid, "name": KO[sid], "lat": round(ll[0], 3), "lng": round(ll[1], 3), "elev": ll[2],
+                "tmax": "".join(tmax), "state": "".join(state)}
+
+    with ThreadPoolExecutor(8) as pool:
+        sts = list(pool.map(one, sorted(KO)))
+    FILE.write_text(json.dumps({"source": "NOAA Global Surface Summary of the Day (public domain)", "years": YEARS,
+                                "start": START.isoformat(), "stations": sts}, ensure_ascii=False, indent=0), "utf-8")
+    print(f"관측소 {len(sts)}곳, {DAYS}일, {FILE.stat().st_size // 1024}KB")
+
+
+if __name__ == "__main__":
+    fetch()
