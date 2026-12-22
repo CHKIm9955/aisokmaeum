@@ -348,6 +348,7 @@
   var REGION = /^(서울|부산|인천|대구|대전|광주|울산|세종|제주도?|강원도?|경기도?|경주|전주|여수|통영|강릉|속초|안동|목포|순천|남해|거제|포항|춘천|공주|부여|단양|양양|태안|서귀포|충북|충남|전북|전남|경북|경남)\s+/;
   var AFTER = /[은는이가을를도에의와과로만랑,]/;  // 두 글자 이름 뒤에 올 수 있는 조사
   var AFTER2 = /^(까지|부터|처럼|보다|하고|으로|라면)/;  // 두 글자 조사 ('우도까지', '부산으로')
+  var REGION_HEAD = new RegExp(REGION.source.replace(/\\s\+$/, ""));  // 띄어쓰기 없이 시작만 본다: '(서울/경기)', '(제주도)'
   var TAIL = /\s*(해수욕장|해변|국립공원|도립공원|군립공원)$/;  // '해운대 해수욕장'은 '해운대', '설악산국립공원'은 '설악산'이라고도 부른다
   var TAILS = ["해수욕장", "해변", "국립공원", "도립공원", "군립공원"];
   var VAGUE = /^(해수욕장|해변|한옥마을|역사유적지구|아쿠아리움|피크닉|후원|강원도|송도)$/;  // 지역 이름이나 괄호를 떼고 남은 말이 이러면 어느 곳인지 알 수 없다 ('속초 해수욕장'의 '해수욕장')
@@ -419,6 +420,15 @@
       if (!nx || nx.at !== o.end || nx.p === o.p || !region(o) || region(nx)) return;
       var gap = cps.slice(at[o.end - 1] + 1, at[nx.at]).join("");
       if (gap === "" || gap === " ") o.lead = true;
+    });
+    // 장소 뒤 괄호에 적은 소재지('소백산(충북 단양·경북 영주)', '북한산 (서울/경기)', '국립중앙박물관 (서울 용산구)')도 가 보라는 곳이 아니다:
+    // 괄호가 장소 이름 바로 뒤에서 시·도 이름으로 시작하면 그 안의 이름에는 날짜를 붙이지 않는다 ('설악산 (공룡능선 & 대청봉)'은 그대로 둔다)
+    inOrder.forEach(function (o) {
+      var k = at[o.at] - 1;
+      while (k >= 0 && cps[k] !== "(" && cps[k] !== ")" && cps[k] !== "\n") k--;
+      if (k < 0 || cps[k] !== "(" || !REGION_HEAD.test(cps.slice(k + 1, k + 6).join(""))) return;
+      var before = cps[k - 1] === " " ? k - 1 : k;  // 괄호 앞의 띄어쓰기 한 칸까지
+      if (inOrder.some(function (x) { return x !== o && !x.lead && at[x.end - 1] + 1 === before; })) o.lead = true;
     });
     occ.forEach(function (o) {
       if (o.lead) return;
