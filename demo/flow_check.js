@@ -1,5 +1,6 @@
 // 핵심 흐름 검사: 배포 전에 실제 브라우저로 눌러 본다. 결과는 site/screens/flow-check.json 에 남는다.
 // 사용: node demo/flow_check.js <로컬 주소> <저장 폴더>
+//  0. 첫 화면: 붙여 넣기 칸이 스크롤 없이 보이고, 나머지 구획은 접혀 있다가 제목 줄·메뉴·주소의 #이름으로 펼쳐진다
 //  1. AI 답 붙여 넣기 → 여행지를 찾아 날짜를 붙인다 / 빈 칸과 모르는 글에는 안내가 나온다 / 붙여 넣은 글이 날짜가 끼워진 채 돌아오고 복사된다
 //  2. 찾은 곳을 달력에 담으면 그 달에 '내가 담은 곳'으로 들어가고, 새로 열어도 남는다
 //  3. '다른 곳'을 누르면 그 달의 다음 후보로 바뀌고, '처음 달력으로 되돌리기'와 '되돌리기 취소'가 된다
@@ -13,7 +14,7 @@
 //     한 주 전에 다녀간 사람의 화면 미리 보기(?since=last), 제철 소식 캘린더 구독 파일(feed.ics)
 // 11. 2027년 연휴마다 제철인 곳과 10년 기록표
 // 11-2. 연차를 붙이면 길어지는 연휴: 줄마다 연차 낼 날과 쉬는 날 수가 있고, 연차 하루에 2.5일 이상 쉰다
-// 11-3. 근거 쪽(said.html): 머리기사 아래 링크로 들어가면 AI 답 문장 전부와 AI마다 센 표가 있고, 숫자가 첫 화면과 같다
+// 11-3. 근거 쪽(said.html): 첫 화면의 숫자 옆 링크로 들어가면 AI 답 문장 전부와 AI마다 센 표가 있고, 숫자가 첫 화면과 같다
 // 12. 상태 안내: 빈 결과·느린 응답·요청 실패를 실제로 일으켜 화면에 뜬 문구를 적고(states), 화면을 state-*.png 로 남긴다
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -35,6 +36,8 @@ const out = process.argv[3] || 'site/screens';
   };
   const need = (cond, msg) => { if (!cond) throw new Error(msg); };
   const names = page => page.$$eval('#months li.cm', ls => ls.map(li => (li.querySelector('.pname') || {}).textContent || ''));
+  // 첫 화면의 접어 둔 구획(<details class="fold">)은 사람이 하듯 제목 줄을 눌러 펼친 다음에 그 안을 누른다
+  const openFold = async (page, sel) => { if (!(await page.$eval(sel, d => d.open))) await page.click(sel + ' > summary'); };
   await pg.goto(base, { waitUntil: 'load' });
   await pg.evaluate(() => localStorage.clear());
   await pg.reload({ waitUntil: 'load' });
@@ -52,13 +55,36 @@ const out = process.argv[3] || 'site/screens';
       const raw = new DOMParser().parseFromString(await res.text(), 'text/html');
       return { y: scrollY, vh: innerHeight, boxTop: Math.round(q('#ans').top), go: Math.round(q('#ans-go').bottom), ex: Math.round(q('#ans-ex').bottom),
         order: [...document.querySelectorAll('main > section')].slice(0, 3).map(x => x.className.split(' ')[0]).join(' → '),
+        folds: [...document.querySelectorAll('main > details.fold')].map(d => d.id + (d.open ? '(펼쳐짐)' : '')), pageH: document.documentElement.scrollHeight,
         shown: norm(document.querySelector('#ex-out')), first: norm(raw.querySelector('#ex-out')), lead: norm(document.querySelector('#ex-demo')).slice(0, 60) };
     });
     need(r.y === 0 && r.boxTop > 0 && r.go <= r.vh && r.ex <= r.vh, '붙여 넣기 칸이나 단추가 첫 화면 밖: ' + JSON.stringify(r));
     need(r.order === 'lead → paste → evid', '첫 화면 순서: ' + r.order);
+    need(r.folds.length >= 3 && !r.folds.some(x => /펼쳐짐/.test(x)), '접어 두어야 할 구획이 처음부터 펼쳐져 있음: ' + r.folds.join(', '));
     need(r.shown && r.shown.split(' · ').length >= 2 && r.shown === r.first, '예시 줄이 첫 HTML과 다름: ' + r.first + ' / ' + r.shown);
     demoLine = r.shown;
-    return `위에서 ${r.boxTop}px에 칸, 단추 아래 끝 ${r.go}px (화면 ${r.vh}px) · 순서 ${r.order} · 예시: ${r.shown}`;
+    return `위에서 ${r.boxTop}px에 칸, 단추 아래 끝 ${r.go}px (화면 ${r.vh}px) · 순서 ${r.order} · 접어 둔 구획 ${r.folds.length}개(${r.folds.join(', ')}) · 쪽 전체 ${r.pageH}px(화면 ${(r.pageH / r.vh).toFixed(1)}장) · 예시: ${r.shown}`;
+  });
+  await step('접어 둔 구획은 제목 줄을 누르면 펼쳐지고, 메뉴나 주소의 #이름으로 오면 스스로 펼쳐져 그 자리가 보인다', async () => {
+    const state = sel => pg.$eval(sel, d => d.open);
+    await pg.click('#now > summary');
+    need(await state('#now') && await pg.isVisible('#now .feed'), '제목 줄을 눌러도 안 펼쳐짐');
+    await pg.click('#now > summary');
+    need(!(await state('#now')), '다시 눌러도 안 접힘');
+    await Promise.all([pg.waitForFunction(() => document.getElementById('cal').open, null, { timeout: 8000 }), pg.click('.mast nav a[href$="#cal"]')]);
+    const calTop = await pg.$eval('#cal', d => Math.round(d.getBoundingClientRect().top));
+    need(await pg.isVisible('#months') && calTop >= 0 && calTop < 300, "메뉴의 '여행 달력'을 눌렀는데 달력이 화면에 없음 (위에서 " + calTop + 'px)');
+    let leaveTop = null;
+    if (await pg.$('#leave')) {
+      await pg.goto('about:blank');
+      await pg.goto(new URL('#leave', base).href, { waitUntil: 'load' });
+      await pg.waitForTimeout(300);
+      leaveTop = await pg.$eval('#leave', h => Math.round(h.getBoundingClientRect().top));
+      need(await state('#holidays') && await pg.isVisible('#leave') && leaveTop >= 0 && leaveTop < 300, '주소에 #leave 를 달고 열었는데 연차 계획표가 화면에 없음 (위에서 ' + leaveTop + 'px)');
+      need(!(await state('#cal')), '가리키지 않은 구획까지 펼쳐짐');
+    }
+    await pg.goto(base, { waitUntil: 'load' });
+    return "제목 줄로 펼치고 접기 · 메뉴 '여행 달력' → 달력이 위에서 " + calTop + 'px' + (leaveTop === null ? '' : ' · #leave 로 열면 연차 계획표가 위에서 ' + leaveTop + 'px');
   });
   await step('빈 칸으로 누르면 안내', async () => {
     await pg.click('#ans-go');
@@ -148,7 +174,11 @@ const out = process.argv[3] || 'site/screens';
     const pinned = await pg.$eval('#ans-list li:has(.cact button) .pname', a => a.textContent);
     await btn.click();
     need((await pg.$$eval('#months .mine', x => x.length)) === 1, '달력에 안 들어감');
+    // 달력은 접혀 있다: 담은 자리 옆 '내 달력 보기'를 누르면 펼쳐져 담은 달이 보인다
+    await pg.click('#ans-list .cact a[href="#cal"]');
+    need(await pg.$eval('#cal', d => d.open) && await pg.isVisible('#months .mine'), "'내 달력 보기'를 눌러도 담은 달이 안 보임");
     await pg.reload({ waitUntil: 'load' });
+    await openFold(pg, '#cal');
     const mine = await pg.$$eval('#months li.cm:has(.mine) .pname', a => a.map(x => x.textContent));
     need(mine.includes(pinned), '새로 열자 사라짐: ' + mine);
     await pg.click('#months li.cm:has(.mine) .cact button');
@@ -156,6 +186,7 @@ const out = process.argv[3] || 'site/screens';
     return pinned;
   });
   await step('다른 곳으로 바꾸고 되돌린다', async () => {
+    await openFold(pg, '#cal');
     const btn = await pg.$('#months .cact button');
     need(btn, '다른 곳 버튼이 있는 달이 없음');
     const key = await btn.evaluate(x => x.closest('li').getAttribute('data-m'));
@@ -174,6 +205,7 @@ const out = process.argv[3] || 'site/screens';
     return key + ': ' + before + ' → ' + after + ' → ' + before;
   });
   await step('캘린더 파일에 일정과 전날 저녁 알림이 들어간다', async () => {
+    await openFold(pg, '#cal');
     const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#cal-ics')]);
     const text = fs.readFileSync(await dl.path(), 'utf8');
     const n = (text.match(/BEGIN:VEVENT/g) || []).length;
@@ -198,6 +230,7 @@ const out = process.argv[3] || 'site/screens';
     const theirs = await names(other);
     need(JSON.stringify(theirs) === JSON.stringify(first), '달력이 다름');
     need(/받은 달력/.test(await other.textContent('#cal-msg')), '받은 달력 안내가 없음');
+    need(await other.$eval('#cal', d => d.open) && await other.isVisible('#cal-msg'), '받은 달력이 접힌 채로 열림');
     need(new URL(other.url()).searchParams.get('cal'), '주소에서 달력이 사라짐');
     await other.click('#cal-reset');
     need(!/받은 달력/.test(await other.textContent('#cal-msg')), '내 달력으로 안 바뀜');
@@ -213,6 +246,7 @@ const out = process.argv[3] || 'site/screens';
   });
   await step('출발지를 바꾸면 달력이 바뀌고, 이번 주말 판도 같은 출발지로 열린다', async () => {
     await pg.goto(base, { waitUntil: 'load' });
+    await openFold(pg, '#cal');
     await pg.selectOption('#corigin', '부산');
     await pg.selectOption('#crange', 'near');
     const near = (await names(pg)).filter(Boolean).length;
@@ -247,6 +281,7 @@ const out = process.argv[3] || 'site/screens';
     const n = (await pg.$$('#now .swap3 li')).length, empty = (await pg.$$('#now p.hint')).length;
     need(/제철 소식/.test(title) && (n > 0 || empty > 1), '제철 소식이 비어 있음');
     need(!(await pg.$('#results')), '첫 화면에 이번 주말 판이 남아 있음');
+    await openFold(pg, '#now');
     await pg.click('#now .more a');
     await pg.waitForURL(/weekend\.html/, { timeout: 5000 });
     need((await pg.$$('#good li')).length > 0, '이번 주말 판이 비어 있음');
@@ -287,10 +322,11 @@ const out = process.argv[3] || 'site/screens';
     await p2.evaluate(() => window.scrollTo(0, 0));
     const r = await p2.evaluate(() => {
       const line = document.getElementById('back');
-      return { line: line.hidden ? '' : line.textContent.replace(/\s+/g, ' ').trim(), top: Math.round(line.getBoundingClientRect().top + scrollY),
+      return { line: line.hidden ? '' : line.textContent.replace(/\s+/g, ' ').trim(), top: Math.round(line.getBoundingClientRect().top + scrollY), open: document.getElementById('since').open,
         title: document.getElementById('since-t').textContent, mine: document.getElementById('since-mine').textContent.replace(/\s+/g, ' ').trim() };
     });
     need(r.title === '지난 방문 뒤 달라진 것', '제목이 안 바뀜: ' + r.title);
+    need(r.open, "다시 온 사람인데 '달라진 것' 구획이 접혀 있음");
     need(r.line && r.top < 400, '맨 위 한 줄이 없음 (위에서 ' + r.top + 'px)');
     need(!pins || /담아 둔 곳 \d+곳/.test(r.mine), '담아 둔 곳이 안 보임: ' + r.mine);
     await p2.screenshot({ path: out + '/return-visit.png' });
@@ -377,17 +413,19 @@ const out = process.argv[3] || 'site/screens';
       const t = await r.text(); return { ok: r.ok, ev: (t.match(/BEGIN:VEVENT/g) || []).length, leave: (t.match(/SUMMARY:연차 내기/g) || []).length }; }, rows[0].cells[rows[0].cells.length - 1].ics);
     need(ics.ok && ics.ev >= 2 && ics.leave >= 1, '캘린더 파일에 연차 낼 날이나 쉬는 기간이 없음: ' + JSON.stringify(ics));
     const pick = rows.length > 1 ? String(rows[1].n) : String(rows[0].n);
+    await openFold(pg, '#holidays');
     await pg.click('#lv-pick button[data-n="' + pick + '"]');
     await pg.reload({ waitUntil: 'load' });
+    await openFold(pg, '#holidays');
     const kept = await pg.evaluate(() => ({ on: [...document.querySelectorAll('.lvp tbody tr')].filter(tr => tr.offsetHeight > 0).map(tr => tr.dataset.n), pressed: (document.querySelector('#lv-pick button[aria-pressed="true"]') || {}).textContent }));
     need(kept.on.length === 1 && kept.on[0] === pick, '고른 줄만 보이지 않거나 다시 열었을 때 남지 않음: ' + JSON.stringify(kept));
     const lead = (await pg.$eval('#leave + .hint', el => el.textContent)).replace(/\s+/g, ' ').trim();
     return rows.length + '줄 · 가장 길게 ' + longs.join('/') + '일 · 제철인 곳 ' + seas.join('/') + '곳 · 다시 열어도 ' + kept.pressed + ' · ' + lead.slice(0, 110);
   });
-  await step('근거 쪽: 머리기사 아래 링크로 들어가면 AI 답 문장 전부와 AI마다 센 표가 있고, 숫자가 첫 화면과 같다', async () => {
+  await step("근거 쪽: 첫 화면의 숫자 옆 '문장 전부 보기'로 들어가면 AI 답 문장 전부와 AI마다 센 표가 있고, 숫자가 첫 화면과 같다", async () => {
     await pg.goto(base, { waitUntil: 'load' });
-    const link = await pg.$('.lead .sub a[href="said.html"]');
-    const said = link ? (await link.textContent()).replace(/\s+/g, ' ').trim() : null;
+    const link = await pg.$('#why .facts a[href="said.html"]');
+    const said = link ? (await link.evaluate(a => a.closest('div').textContent)).replace(/\s+/g, ' ').trim() : null;
     if (link) await Promise.all([pg.waitForNavigation({ waitUntil: 'load' }), link.click()]);
     else await pg.goto(new URL('said.html', base).href, { waitUntil: 'load' });
     const r = await pg.evaluate(() => {
@@ -401,8 +439,8 @@ const out = process.argv[3] || 'site/screens';
     need(r.rows === r.sum[0] && r.src === r.rows && r.best === r.places, '문장 수가 표와 다르거나 원문 링크·제철 주말이 빠짐: ' + JSON.stringify(r).slice(0, 200));
     need(!r.rows || (r.ais >= 2 && r.marked >= r.sum[1]), 'AI마다 센 표나 표시가 없음: ' + JSON.stringify(r).slice(0, 200));
     if (said) {
-      const m = said.match(/(\d+)문장 중 몇 월을 말한 문장 (\d+)개/);
-      need(m && +m[1] === r.sum[0] && +m[2] === r.sum[2], '첫 화면 "' + said + '"과 근거 쪽 합계 ' + r.sum.join('/') + '가 다름');
+      const m = said.match(/^(\d+)개.*?AI 답 (\d+)문장/);
+      need(m && +m[2] === r.sum[0] && +m[1] === r.sum[2], '첫 화면 "' + said + '"과 근거 쪽 합계 ' + r.sum.join('/') + '가 다름');
     }
     return r.h1 + ' · 장소 ' + r.places + '곳, AI ' + r.ais + '곳, 철을 말한 문장 ' + r.sum[1] + '개' + (said ? ' · 첫 화면: ' + said : ' · 첫 화면에는 문장이 적어 숫자를 싣지 않음');
   });

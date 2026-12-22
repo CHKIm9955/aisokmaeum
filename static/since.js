@@ -90,6 +90,7 @@
     seenOn = md(new Date((prev.at || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10));
     var newEd = prev.ed !== cur.ed, newWk = !!cur.wk && prev.wk !== cur.wk;
     box.classList.add("back");
+    box.open = true;  // 다시 온 사람에게는 접어 둔 이 구획을 펼쳐서 보여 준다
     if (newEd || newWk) {
       var list = $("#since-list"), up = $("#since-up");
       $("#since-t").textContent = "지난 방문 뒤 달라진 것";
@@ -145,6 +146,9 @@
   // 다시 온 사람에게는 첫 화면 맨 위 한 줄로 먼저 알린다 (누르면 '달라진 것'으로 내려간다)
   var line = $("#back");
   if (line && told.length) {
+    // 첫 HTML 에서는 붙여 넣기 칸 아래에 숨겨 두고(칸이 첫 HTML 앞쪽에 오게), 보여 줄 때 본문 맨 위로 올린다
+    var main = $("main");
+    if (main && main.firstElementChild !== line) main.insertBefore(line, main.firstElementChild);
     line.appendChild(el("b", "", seenOn ? seenOn + " 방문 뒤" : "담아 둔 곳"));
     line.appendChild(document.createTextNode(" " + told.join(" · ") + " "));
     var see = el("a", "", "달라진 것 보기");

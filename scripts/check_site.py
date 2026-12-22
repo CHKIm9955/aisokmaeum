@@ -67,18 +67,28 @@ def main() -> int:
         # 첫 HTML을 앞부분만 읽어도 출처가 보이게: 첫 화면·이번 주말 판·만든 방법은 5,000자 안 (<head> 가 길어지면 여기서 멈춘다)
         if rel in ("index.html", "weekend.html", "about.html") and not 0 <= html.find("출처: GenRank.com") < 5000:
             errors.append(f"{rel}: '출처: GenRank.com' 이 첫 HTML {html.find('출처: GenRank.com'):,}번째 글자에 있음 (5,000자 안이어야 함)")
-        # 첫 화면은 머리기사(h1)도 5,000자 안에서 시작한다: 앞부분만 읽어도 무엇을 하는 화면인지 보이게
+        # 첫 화면은 머리글(h1, 하는 일 한 줄)도 5,000자 안에서 시작한다: 앞부분만 읽어도 무엇을 하는 화면인지 보이게
         if rel == "index.html" and not 0 <= html.find("<h1") < 5000:
-            errors.append(f"index.html: 머리기사가 첫 HTML {html.find('<h1'):,}번째 글자에서 시작함 (5,000자 안이어야 함)")
-        # 첫 화면에서 바로 쓸 수 있게: 붙여 넣기 칸은 머리기사 바로 다음이고 10년 기록표보다 앞이다
+            errors.append(f"index.html: 머리글(h1)이 첫 HTML {html.find('<h1'):,}번째 글자에서 시작함 (5,000자 안이어야 함)")
+        # 첫 화면에서 바로 쓸 수 있게: 붙여 넣기 칸은 머리글 바로 다음이고 10년 기록표보다 앞이다
         if rel == "index.html":
             at = {k: html.find(v) for k, v in (("h1", "<h1"), ("box", 'id="ans"'), ("go", 'id="ans-go"'), ("rec", 'id="rec"'), ("since", 'id="since"'))}
             if not 0 <= at["h1"] < at["box"] < at["go"]:
-                errors.append("index.html: 붙여 넣기 칸과 '제철 주말 찾기' 단추가 머리기사 아래에 없음")
+                errors.append("index.html: 붙여 넣기 칸과 '제철 주말 찾기' 단추가 머리글 아래에 없음")
             elif any(0 <= at[k] < at["box"] for k in ("rec", "since")):
                 errors.append("index.html: 붙여 넣기 칸이 10년 기록표나 '지난 판과 달라진 것'보다 아래에 있음")
+            # 붙여 넣기 칸과 단추 둘은 첫 HTML 5,000자 안에서 끝난다: 앞부분만 읽어도 바로 쓰는 자리가 보이게
+            box_end = html.find("</button></div>", at["go"]) + len("</button></div>")
+            if 'id="ans-ex"' not in html or not at["go"] < box_end <= 5000:
+                errors.append(f"index.html: 붙여 넣기 칸과 단추가 첫 HTML {box_end:,}번째 글자에서 끝남 (5,000자 안이어야 함)")
             if not all(k in html for k in ('id="ans-text"', 'id="ans-copy"', 'id="ans-ask"', 'id="ans-ai"')):
                 errors.append("index.html: 날짜를 끼워 넣은 답을 보여 줄 자리나 복사 단추가 없음")
+            # 첫 화면을 짧게: 긴 구획은 접힌 채(<details class="... fold">, open 없이)로 나가고, 붙여 넣기 칸은 네 줄 이상이다
+            folds = re.findall(r'<details class="[^"]*\bfold\b[^"]*" id="(\w+)"( open)?', html)
+            if len(folds) < 3 or any(o for _, o in folds):
+                errors.append(f"index.html: 접어 둘 구획이 {len(folds)}개뿐이거나 펼쳐진 채 나감 ({', '.join(i + o for i, o in folds)})")
+            if not re.search(r'<textarea id="ans"[^>]* rows="[4-9]"', html):
+                errors.append("index.html: 붙여 넣기 칸이 네 줄보다 낮음")
             demo = re.search(r'id="ex-out">(.*?)</p>', html, re.S)
             if demo and len(re.findall(r"<b>\d{1,2}/\d{1,2}–", demo.group(1))) < 2:
                 errors.append("index.html: 붙여 넣기 칸 아래 예시 줄에 날짜가 붙은 곳이 두 곳 미만")
@@ -133,9 +143,12 @@ def main() -> int:
         if n_li and body.count('rel="noopener">GenRank.com 원문</a>') < n_li:
             errors.append("said.html: GenRank.com 원문 링크가 없는 문장이 있음")
         home = (SITE / "index.html").read_text("utf-8")
-        for said_n, said_m in re.findall(r'<a href="said\.html">이번 주 답 (\d+)문장 중 몇 월을 말한 문장 (\d+)개</a>', home):
+        # 근거 구획(#why)의 큰 숫자 "N개 / 이번 주 AI 답 M문장 가운데 몇 월에 가라고 말한 문장"은 said.html 의 합계와 같다
+        for said_m, said_n in re.findall(r'<dt><b>(\d+)개</b></dt><dd>이번 주 AI 답 (\d+)문장 가운데 몇 월에 가라고 말한 문장', home):
             if total and (int(said_n), int(said_m)) != (int(total.group(1)), int(total.group(3))):
-                errors.append(f"index.html: 머리기사 아래 문장 수({said_n}, {said_m})가 said.html({total.group(1)}, {total.group(3)})과 다름")
+                errors.append(f"index.html: 근거 구획의 문장 수({said_n}, {said_m})가 said.html({total.group(1)}, {total.group(3)})과 다름")
+        if total and int(total.group(1)) >= 50 and 'href="said.html">문장' not in home:  # 50 = build.SAID_MIN
+            errors.append("index.html: 근거 구획에 문장 수 줄(said.html 링크)이 없음")
         brg = re.search(r'<ol class="swap3 hol3 brg">(.*?)</ol>', home, re.S)
         if brg and brg.group(1).count("<li>") != brg.group(1).count('class="lv"'):
             errors.append("index.html: 연차 목록에 연차 낼 날이 없는 줄이 있음")

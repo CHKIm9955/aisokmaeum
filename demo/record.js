@@ -325,6 +325,17 @@ async function tap(f, sel) {
   return true;
 }
 const has = (f, sel) => f.$$eval(sel, (x) => x.length).catch(() => 0);
+// 접어 둔 구획(details.fold): 화면 밖에서 준비할 때는 바로 펼치고(unfold), 보여 줄 때는 제목 줄을 눌러 펼친다(tapFold)
+const unfold = (f, sel) => f.evaluate((q) => {
+  for (let el = document.querySelector(q); el; el = el.parentElement) if (el.tagName === 'DETAILS') el.open = true;
+}, sel).catch(() => {});
+async function tapFold(f, sel) {
+  const closed = await f.$eval(sel, (d) => d.tagName === 'DETAILS' && !d.open).catch(() => false);
+  if (!closed) return false;
+  await tap(f, sel + ' > summary');
+  await sleep(350);
+  return true;
+}
 const setQuiet = (f, o, d) => f.evaluate(([a, b]) => {
   const s = document.querySelector('#origin');
   s.value = a; s.dispatchEvent(new Event('change'));
@@ -411,8 +422,9 @@ async function bestSetup(f) {
   const info = await f.evaluate(() => {
     const D = JSON.parse(document.getElementById('data').textContent);
     const names = D.places.map((p) => p.n).sort((a, b) => b.length - a.length);
-    const h1 = (document.querySelector('h1') || {}).innerText || '';
-    const vs = h1.match(/추천한\s*([\d,]+)곳[^%]*?(\d+)%[^%]*?(\d+)%/);
+    // 근거 구획(#why)의 큰 숫자 두 줄: "0개 / 이번 주 AI 답 216문장 가운데…", "2% → 82% / AI 6곳이 모두 추천한 31곳…"
+    const facts = [...document.querySelectorAll('#why .facts > div')].map((d) => d.textContent.replace(/\s+/g, ' ').trim());
+    const vs = (facts.find((t) => /%/.test(t)) || '').match(/(\d+)%[^%]*?(\d+)%.*?모두 추천한\s*([\d,]+)곳/);
     const li = [...document.querySelectorAll('#cal li, #cal p')].find((el) => el.textContent.includes('소개한 문장'));
     const sent = li && li.textContent.match(/소개한 문장 ([\d,]+)개/);
     const bolds = li ? li.querySelectorAll('b') : [];
@@ -425,12 +437,12 @@ async function bestSetup(f) {
       if (!lines.length || rows + need <= 4) { lines.push(cut); rows += need; }
     });
     const top = document.querySelector('.swap3 .pname, #months .pname');
-    // 머리기사 아래의 근거 링크: "이번 주 답 216문장 중 몇 월을 말한 문장 0개" (문장 전부는 said.html)
-    const sd = ((document.querySelector('.lead .sub a[href="said.html"]') || {}).textContent || '').match(/([\d,]+)문장 중 몇 월을 말한 문장 (\d+)개/);
+    // 문장 수 줄: 몇 월에 가라고 말한 문장이 몇 개인가 (문장 전부는 said.html)
+    const sd = (facts.find((t) => /문장/.test(t)) || '').match(/^(\d+)개.*?AI 답 ([\d,]+)문장/);
     return {
-      said: sd && { n: sd[1], month: +sd[2] },
+      said: sd && { n: sd[2], month: +sd[1] },
       places: D.places.length, total: D.total, week: D.weekShort,
-      vs: vs && { n: vs[1], now: +vs[2], best: +vs[3] },
+      vs: vs && { n: vs[3], now: +vs[1], best: +vs[2] },
       ex: D.ex && { model: D.ex.m, question: D.ex.q, week: D.weekShort, lines, names: names.filter((n) => lines.some((t) => t.includes(n))),
         fact: sent && bold ? 'AI 답 ' + sent[1] + '문장 가운데 ' + bold.textContent.replace(/\.$/, '') + (/다$/.test(bold.textContent.replace(/\.$/, '')) ? '' : '뿐입니다') : '' },
       placeHref: top ? top.getAttribute('href') : null,
@@ -478,10 +490,11 @@ async function bestSetup(f) {
   await st('brandEq');
   await rest(300);
 
-  // 머리기사: 같은 곳, 다른 주말
+  // 근거: 같은 곳, 다른 주말 (첫 화면의 붙여 넣기 칸 바로 아래 구획)
   await wipe(async () => {
     await st('cc', '');
     await st('cardOn', false);
+    await to(f, '#why', 10, false);
     await st('swap', 0, 'phone', null, '지난 10년 날씨 기록', '같은 곳, 다른 주말', '');
   });
   await st('say', null, null, await voice('n05'));
@@ -530,7 +543,7 @@ async function bestSetup(f) {
   await sleep(500);
 
   // 2장. 1년 여행 달력 (PC 화면). 담은 곳이 달력에 들어가야 하므로, 담은 뒤에 연다
-  let next = await prepare('desk', '', (fr) => to(fr, '#cal', 12, false));
+  let next = await prepare('desk', '', async (fr) => { await unfold(fr, '#cal'); await to(fr, '#cal', 12, false); });
   await sleep(300);
   f = await show(next, 2, '1년 여행 달력', '한 달에 한 곳, 그곳의 제철 주말', await voice('n08'));
   await sleep(300);
@@ -579,7 +592,9 @@ async function bestSetup(f) {
   });
   await rest(400);
   f = await show(next, 3, '다시 올 이유', '매주 월요일, 이번 주 제철 소식', await voice('n11'));
-  await sleep(300);
+  await sleep(500);
+  await tapFold(f, '#now');  // 접어 둔 구획은 제목 줄을 누르면 펼쳐진다
+  await to(f, '#now', 12);
   await spot(f, '#__n1');
   await sleep(2700);
   if (await has(f, '#__n2')) {
@@ -603,6 +618,7 @@ async function bestSetup(f) {
   // 제철 소식 캘린더 구독과 2027년 연휴마다 제철인 곳
   if (LINE.n11c && await has(f, '.feed')) {
     await st('hl', null);
+    await unfold(f, '.feed');
     await to(f, '.feed', 150);
     await st('say', null, '캘린더 구독, 그리고 2027년 연휴', await voice('n11c'));
     await spot(f, '.feed');
@@ -610,6 +626,7 @@ async function bestSetup(f) {
     if (await has(f, '#holidays')) {
       await st('hl', null);
       await to(f, '#holidays', 10);
+      await tapFold(f, '#holidays');
       await sleep(300);
       await spot(f, '#holidays .hol3');
     }
@@ -620,6 +637,7 @@ async function bestSetup(f) {
   if (LINE.n11d && await has(f, '#bridge')) {
     const plan = await has(f, '#leave');
     await st('hl', null);
+    await unfold(f, '#bridge');
     await to(f, plan ? '#leave' : '#bridge', 10);
     await st('say', null, plan ? '연차 계획표: 연차 며칠로 언제 쉴까' : '연차를 붙이면 길어지는 연휴', await voice('n11d'));
     await sleep(300);

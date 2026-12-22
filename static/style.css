@@ -9,18 +9,12 @@
   --serif:"Noto Serif KR","AppleMyungjo","Batang",serif;
   /* 지면 치수 (PC 값). 휴대폰 값은 바로 아래 @media 에서 바꾼다 */
   --body:16px; --h1:clamp(1.55rem,4.6vw,2.35rem); --h1-gap:12px; --sub:1em; --lead-pad:28px 0 10px;
-  --mast-dir:row; --mast-gap:12px; --cm-cols:52px 96px minmax(0,1fr); --cm-gap:10px 16px; --cm-pad:14px 0;
-  --rec-h:108px; --rec-gap:24px; --months-cols:1fr;
+  --mast-dir:row; --mast-gap:12px;
 }
-/* 휴대폰(600px 아래): 본문 15px, 머리기사 22.7px, 제호와 메뉴는 두 줄, 달력 한 줄은 [달 38px | 사진 72px | 내용], 10년 기록표 높이 84px. 좌우 여백 20px 는 그대로 */
+/* 휴대폰(600px 아래): 본문 15px, 머리글 22.7px, 제호와 메뉴는 두 줄 (달력 한 줄 [달 38px | 사진 72px | 내용]과 10년 기록표 높이 84px는 아래 둘째 구획). 좌우 여백 20px 는 그대로 */
 @media (max-width:600px){
   :root{--body:15px; --h1:1.42rem; --h1-gap:8px; --sub:.93rem; --lead-pad:18px 0 6px;
-    --mast-dir:column; --mast-gap:6px; --cm-cols:38px 72px minmax(0,1fr); --cm-gap:8px 10px; --cm-pad:12px 0;
-    --rec-h:84px; --rec-gap:12px}
-}
-/* 넓은 화면(900px 위): 열두 달 달력과 연휴 목록을 두 단으로 나눠 한눈에 보이게 한다 */
-@media (min-width:900px){
-  :root{--months-cols:1fr 1fr; --cm-cols:44px 96px minmax(0,1fr)}
+    --mast-dir:column; --mast-gap:6px}
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:64px}
@@ -39,11 +33,20 @@ main,.mast,.folio,footer{max-width:880px;margin:0 auto;padding-left:20px;padding
 .folio .ed{order:-1}
 
 .lead{padding:var(--lead-pad)}
-h1{text-wrap:balance;font:700 var(--h1)/1.28 var(--serif);margin:0 0 var(--h1-gap);letter-spacing:-.04em;word-break:keep-all}
-.sub{margin:0;font-size:var(--sub);color:#3b3a35;max-width:40em;word-break:keep-all}
+h1{text-wrap:balance;font:700 var(--h1)/1.28 var(--serif);margin:0 0 var(--h1-gap);letter-spacing:-.04em}
+.sub{margin:0;font-size:var(--sub);color:#3b3a35;max-width:40em}
 h1 em{font-style:normal;color:var(--bad)}
 h1 em.up{color:var(--good)}
 /* ==== 여기까지 첫 HTML에도 넣는다 (scripts/build.py critical_css) ==== */
+/* 달력 한 줄과 10년 기록표의 치수 (PC 값 → 휴대폰 600px 아래 → 넓은 화면 900px 위). 첫 화면 위쪽에는 쓰이지 않아 첫 HTML의 <style>에는 넣지 않는다 */
+:root{--cm-cols:52px 96px minmax(0,1fr); --cm-gap:10px 16px; --cm-pad:14px 0; --rec-h:108px; --rec-gap:24px; --months-cols:1fr}
+@media (max-width:600px){
+  :root{--cm-cols:38px 72px minmax(0,1fr); --cm-gap:8px 10px; --cm-pad:12px 0; --rec-h:84px; --rec-gap:12px}
+}
+/* 넓은 화면(900px 위): 열두 달 달력과 연휴 목록을 두 단으로 나눠 한눈에 보이게 한다 */
+@media (min-width:900px){
+  :root{--months-cols:1fr 1fr; --cm-cols:44px 96px minmax(0,1fr)}
+}
 /* 여행 달력: 한 달 한 줄 [달 | 사진 | 그곳과 제철 주말] */
 .months{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--ink);display:grid;grid-template-columns:var(--months-cols);column-gap:36px}
 .cm{display:grid;grid-template-columns:var(--cm-cols);gap:var(--cm-gap);padding:var(--cm-pad);border-bottom:1px solid var(--rule);align-items:start}
@@ -332,13 +335,11 @@ footer p{margin:4px 0}
 
 /* 붙여 넣기 */
 /* 붙여 넣기 칸: 머리기사 바로 아래, 휴대폰에서도 스크롤 없이 칸과 단추가 보이는 자리 (mobile_check.js 가 첫 화면 안인지 잰다) */
-.paste{padding:12px 0 16px;border-top:1px solid var(--ink);margin-top:8px}
-.paste h2{margin-bottom:8px}
-.paste h2 label{cursor:pointer}
-.paste textarea{display:block;width:100%;max-width:40em;min-height:70px;font:16px/1.55 var(--sans);color:var(--ink);background:#fbf9f3;border:1.5px solid var(--ink);border-radius:0;padding:9px 12px;resize:vertical}
+.paste{padding:6px 0 16px}
+h1 label{cursor:pointer}
+.paste textarea{display:block;width:100%;max-width:40em;min-height:118px;font:16px/1.55 var(--sans);color:var(--ink);background:#fbf9f3;border:1.5px solid var(--ink);border-radius:0;padding:9px 12px;resize:vertical}
 .exdemo{margin:0 0 6px;max-width:40em;font-size:.88rem;color:var(--muted)}
-.exdemo q{color:#3b3a35}
-.exr{display:block;color:var(--ink);font-variant-numeric:tabular-nums}
+.exr{display:block;color:var(--ink);font-size:.95rem;font-variant-numeric:tabular-nums}
 .exr span{white-space:nowrap}
 .exr b{color:var(--good)}
 /* 날짜를 끼워 넣은 답: 붙여 넣은 글 그대로, 이름 뒤에 끼운 날짜만 굵은 초록. 길면 이 상자 안에서 넘겨 본다 */
@@ -347,7 +348,30 @@ footer p{margin:4px 0}
 .anno blockquote{margin:0 0 8px;padding:9px 12px;max-height:11.5em;overflow:auto;background:#fbf9f3;border:1px solid var(--ink);font-size:.95rem;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
 .anno .ins{color:var(--good);font-variant-numeric:tabular-nums}
 .annos{margin:0 0 8px;font-size:.92rem;font-variant-numeric:tabular-nums}
-.evid .basis{margin:0 0 10px}
+/* 근거: 붙여 넣기 칸 아래. 큰 숫자 두 개(AI가 '언제'를 말한 문장 수, 이맘때와 제철 주말의 좋은 날)와 10년 기록표 */
+.evid{padding:20px 0 22px;border-top:1px solid var(--ink)}
+.evid h2{font-size:1.25rem;margin-bottom:10px}
+.facts{margin:0 0 14px;max-width:40em}
+.facts div{display:grid;grid-template-columns:minmax(5.2em,auto) 1fr;gap:0 14px;align-items:baseline;padding:10px 0;border-top:1px solid var(--rule)}
+.facts dt{font:700 1.55rem/1.2 var(--serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.facts dt .dn{color:var(--bad)}
+.facts dt .up{color:var(--good)}
+.facts dt span[aria-hidden]{font:400 1rem var(--sans);color:var(--muted)}
+.facts dd{margin:0;font-size:.94rem;color:#3b3a35}
+.facts dd a{display:inline-block;padding:4px 0}
+@media (max-width:600px){.facts div{grid-template-columns:1fr;gap:2px}}
+.exdemo .src{display:inline-block;padding:5px 0;font-size:inherit}
+/* 접는 구획: 첫 화면을 짧게. 제목과 한 줄 요약만 보이고, 누르면 펼쳐진다. 주소의 #이름이 안쪽을 가리키면 calendar.js 가 펼친다 */
+details.fold{padding:0}
+details.fold>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:16px 0;cursor:pointer;list-style:none}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h2{margin:0}
+details.fold>summary h2 small{display:block;margin-top:3px;line-height:1.5}
+details.fold>summary::after{content:"펼치기";font-size:.86rem;font-weight:600;color:var(--ink);border:1px solid var(--ink);padding:7px 10px;white-space:nowrap}
+details.fold[open]>summary::after{content:"접기";background:var(--ink);color:var(--paper)}
+details.fold[open]{padding-bottom:22px}
+details.fold>summary:hover h2{text-decoration:underline;text-underline-offset:4px}
+details.fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .news .twostep{margin-top:8px}
 .paste .found+.hint{margin-top:8px}
 .evid .recpair{margin-top:0}
@@ -476,8 +500,6 @@ h2{word-break:keep-all}
 .pn{min-width:0}
 .pn .src,.ct .src,.srcs a,.chg .src,.hp .src,.lvt .src{display:inline-block;padding:5px 2px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .srcs{margin:8px 0 0;font-size:.82rem;color:var(--muted);max-width:40em}
-.exsrc{margin-top:-4px}
-.exsrc .src{font-size:inherit}
 /* 지난 판(다시 온 사람에게는 지난 방문) 뒤 달라진 것 */
 .since{padding:18px 0 20px;border-top:1px solid var(--ink)}
 .since h2 small{display:block;margin-top:2px}

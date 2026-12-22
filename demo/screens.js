@@ -29,6 +29,7 @@ const scale = +process.env.SHOT_SCALE || 2;
   console.log('고른 조건:', decodeURIComponent(best));
   const shots = [
     { name: 'mobile-home', w: 390, h: 844, path: '' },
+    { name: 'mobile-home-whole', w: 390, h: 844, path: '', full: true },  // 처음 열었을 때의 쪽 전체 (구획을 접은 채)
     { name: 'mobile-paste', w: 390, h: 844, path: '', click: '#ans-ex', go: '#paste' },
     { name: 'mobile-calendar', w: 390, h: 844, path: '', go: '#cal' },
     { name: 'mobile-since', w: 390, h: 844, path: '?since=last', go: '#since' },
@@ -51,9 +52,15 @@ const scale = +process.env.SHOT_SCALE || 2;
     const pg = await ctx.newPage();
     await pg.goto(base + s.path, { waitUntil: 'networkidle' });
     if (s.click && await pg.$(s.click + ':not([hidden])')) await pg.click(s.click);
-    if (s.go) await pg.evaluate(sel => { const el = document.querySelector(sel); if (el) window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 12); }, s.go);
+    // 접어 둔 구획(<details class="fold">) 안을 찍을 때는 그 구획을 펼친 다음 그 자리로 간다
+    if (s.go) await pg.evaluate(sel => {
+      const el = document.querySelector(sel);
+      if (!el) return;
+      for (let d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+      window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 12);
+    }, s.go);
     await pg.waitForTimeout(1500);
-    await pg.screenshot({ path: `${out}/${s.name}.png` });
+    await pg.screenshot({ path: `${out}/${s.name}.png`, fullPage: !!s.full });
     await ctx.close();
   }
   // 장소 페이지: 이번 주말 판의 '피하세요' 첫 곳, 없으면 '가기 좋은 곳' 첫 곳

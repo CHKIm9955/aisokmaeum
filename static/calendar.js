@@ -41,6 +41,37 @@
 
   var D = W.D;
   if (!D || !$("#months")) return;
+
+  // ------------------------------------------------ 접어 둔 구획
+  // 첫 화면은 붙여 넣기 칸과 근거만 펼쳐 두고, 나머지 구획은 제목과 한 줄 요약만 보이게 접어 둔다 (<details class="fold">).
+  // 주소의 #이름이나 화면 안 링크가 접힌 구획(이나 그 안)을 가리키면 펼친 다음 그 자리로 간다. 받은 달력(?cal=)도 펼쳐서 보여 준다
+  function unfold(node) {
+    for (var d = node && node.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true;
+  }
+  function targetOf(hash) {
+    try { return hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch (err) { return null; }
+  }
+  function goHash() {
+    var t = targetOf(location.hash);
+    if (!t) return;
+    unfold(t);
+    t.scrollIntoView({ block: "start" });
+  }
+  window.addEventListener("hashchange", goHash);
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href*="#"]');
+    if (!a || a.origin !== location.origin || home(a.pathname) !== home(location.pathname)) return;
+    var t = targetOf(a.hash);
+    if (!t) return;
+    unfold(t);
+    if (a.pathname !== location.pathname) {  // 메뉴의 index.html#cal: 같은 쪽이니 새로 받지 않고 그 자리로 간다
+      ev.preventDefault();
+      try { history.pushState(null, "", a.hash); } catch (err) { /* file:// 등 */ }
+      t.scrollIntoView({ block: "start" });
+    }
+  });
+  function home(path) { return path.replace(/index\.html$/, ""); }
+  W.unfold = unfold;
   var BY = W.BY, WINTER = [12, 1, 2];
   var SATS = [];
   for (var w0 = 1; w0 <= 52; w0++) SATS.push(W.addDays(D.satISO, 7 * w0));
@@ -441,6 +472,11 @@
       btn.disabled = true;
       shared = null; W.sharedCal = null;
       render();
+      if (ok && !tools.querySelector("a")) {  // 담은 곳이 어디에 들어갔는지 바로 가 볼 수 있게 (달력은 접혀 있다)
+        var see = el("a", "", "내 달력 보기");
+        see.href = "#cal";
+        tools.appendChild(see);
+      }
     }
     tools.appendChild(btn);
     cb.appendChild(tools);
@@ -487,7 +523,7 @@
     var one = solo.length ? "AI 한 곳만 추천한 곳은 " + solo.length + "곳(" + solo.slice(0, 2).map(function (p) { return p.n; }).join(", ") +
       (solo.length > 2 ? " 외" : "") + ")입니다" : "";
     return "이 " + ps.length + "곳 가운데 AI " + D.total + "곳이 모두 추천한 곳은 " +
-      (all ? all + "곳" + (one ? ", " + one : "입니다") : one ? "없고, " + one : "없습니다") + " (GenRank.com " + D.weekShort + ").";
+      (all ? all + "곳" + (one ? ", " + one : "입니다") : one ? "없고, " + one : "없습니다");
   }
   function annotate(text, hits) {
     var cps = Array.from(text), pos = 0, plain = "", asks = [], tags = [];
@@ -505,8 +541,16 @@
     annoText.appendChild(document.createTextNode(rest));
     annoSum.textContent = spread(tags);
     annoSum.hidden = !annoSum.textContent;
-    annoAi.textContent = agree(hits.map(function (h) { return h.p; }));
-    annoAi.hidden = !annoAi.textContent;
+    // 몇 곳을 AI가 모두 추천했는지 세는 줄: 센 값의 출처(GenRank.com 측정 주)를 링크로 붙인다
+    var agreed = agree(hits.map(function (h) { return h.p; }));
+    annoAi.textContent = agreed ? agreed + " (" : "";
+    if (agreed) {
+      var gr = el("a", "src", "GenRank.com " + D.weekShort);
+      gr.href = "https://www.genrank.com/ko-kr"; gr.rel = "noopener";
+      annoAi.appendChild(gr);
+      annoAi.appendChild(document.createTextNode(")."));
+    }
+    annoAi.hidden = !agreed;
     annoPlain = (plain + rest).trim() + "\n\n제철 = 지난 10년 날씨 기록에서 좋은 날이 가장 많았던 주말 · " + location.origin + location.pathname;
     askPlain = asks.length ? "네가 추천한 곳마다 지난 10년 날씨 기록에서 좋은 날이 가장 많았던 주말(제철 주말)을 찾아 봤어.\n" + asks.join(", ") +
       ".\n이 날짜에 맞춰 어디부터 갈지 순서를 정하고, 한 곳마다 1박 2일 일정을 짜 줘." : "";
@@ -556,6 +600,7 @@
       var all = smallBtn(adds.length + "곳 모두 내 달력에 담기", function () {
         adds.forEach(function (r) { r.add(); });
         all.disabled = true; all.textContent = "모두 담았어요";
+        unfold($("#cal"));
         $("#cal").scrollIntoView({ behavior: "smooth", block: "start" });
       });
       msg.appendChild(all);
@@ -575,6 +620,11 @@
     look();
     msg.insertBefore(document.createTextNode(D.ex.m + " 답에서 가져온 문장입니다 (질문: “" + D.ex.q + "”). "), msg.firstChild);
   });
+  // 받은 달력 링크로 왔으면 달력을 펼쳐 두고, 주소에 #이름이 있으면 그 구획을 펼쳐 그 자리로 간다
+  if (shared) unfold($("#cal"));
+  goHash();
+  // 그림이 늦게 들어와 자리가 밀려도 가리킨 구획이 화면에 남게, 다 받은 뒤 한 번 더 맞춘다
+  if (location.hash && document.readyState !== "complete") window.addEventListener("load", goHash);
 })();
 
 // 연차 계획표(#leave): 휴대폰에서는 고른 연차의 줄만 보인다. 고른 값은 이 기기에만 남겨('weekend-leave') 다시 열면 그 줄부터 보인다.

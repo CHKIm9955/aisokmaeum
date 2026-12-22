@@ -23,8 +23,11 @@ CSS_RULES = [
     ("넓은 화면(900px 위) 2단", "@media (min-width:900px){"),
     ("좌우 여백 20px", "main,.mast,.folio,footer{"),
     ("제호 아래 겹줄", ".mast{display:flex"),
-    ("붙여 넣기 구획(머리기사 바로 아래)", ".paste{padding"),
+    ("붙여 넣기 구획(머리글 바로 아래)", ".paste{padding"),
     ("붙여 넣기 칸", ".paste textarea{display:block"),
+    ("근거의 큰 숫자", ".facts dt{font"),
+    ("접어 둔 구획의 제목 줄", "details.fold>summary{display:grid"),
+    ("펼치기 표시", 'details.fold>summary::after{content:"펼치기"'),
 ]
 
 
@@ -98,6 +101,15 @@ def render(report, css_text, screens="screens"):
             "이 조건이 깨지면 실측 전체가 실패로 기록됩니다(`all_ok`).",
             "",
         ]
+    ln = fs.get("length")
+    if ln:
+        out += [
+            f"쪽 전체 길이는 처음 열었을 때 {ln['folded_px']:,}px로 화면 {ln['folded_screens']}장입니다. "
+            f"구획 {len(ln['folds'])}개({', '.join('#' + x for x in ln['folds'])})를 제목과 한 줄 요약만 보이게 접어 두었기 때문이고, "
+            f"모두 펼치면 {ln['all_open_px']:,}px입니다. 처음부터 펼쳐 둔 것은 붙여 넣기 칸(높이 {ln['box_height_px']}px)과 근거(큰 숫자와 10년 기록표)뿐입니다. "
+            f"접은 채로 본문에 보이는 글은 {ln['text_chars_folded']:,}자입니다.",
+            "",
+        ]
     out += [
         "| 구획 | 화면에 적힌 글 | 위에서 | 높이 | 위 구획과의 간격 | 왼쪽 여백 · 폭 | 글꼴 | 글자색 | 첫 화면 안 |",
         "|---|---|---|---|---|---|---|---|---|",
@@ -142,8 +154,9 @@ def render(report, css_text, screens="screens"):
     out += [f"| {label} | `static/style.css:{no}` | `{cell(line)}` |" for label, no, line in css_lines(css_text)]
     out += [
         "",
-        "첫 화면의 구획 순서는 `scripts/build.py`의 `index_page()`가 정합니다: 머리기사(`section.lead`) → AI 답 붙여 넣기(`section.paste`) → "
-        "10년 기록표(`section.evid`). `scripts/check_site.py`는 이 순서가 바뀌면 배포를 멈춥니다.",
+        "첫 화면의 구획 순서는 `scripts/build.py`의 `index_page()`가 정합니다: 하는 일 한 줄(`section.lead`의 h1) → AI 답 붙여 넣기(`section.paste`) → "
+        "근거(`section.evid`: 큰 숫자와 10년 기록표) → 접어 둔 구획(`details.fold`: 지난 판과 달라진 것, 이번 주 제철 소식, 2027년 연휴와 연차, 열두 달 여행 달력, 질문별로 보기). "
+        "`scripts/check_site.py`는 이 순서가 바뀌거나 접어 둘 구획이 펼쳐진 채 나가면 배포를 멈춥니다.",
         "",
     ]
     return "\n".join(out)
