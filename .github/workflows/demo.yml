@@ -48,7 +48,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan demo-video
-          git rm -rq --cached .
+          git read-tree --empty   # 색인을 비움. main에 이미 있는 docs/screens가 새로 찍혀 바뀌어 있어도 멈추지 않음
           git add -f demo/demo.mp4 demo/voice.mp3 demo/demo.ko.srt demo/cues.json demo/frames docs/screens
           git commit -qm "데모 영상 ($(date -u +%F))"
           git push -f origin demo-video
