@@ -68,7 +68,7 @@ python -m unittest discover tests     # 규칙 테스트 106개
 }
 ```
 
-배포마다 `demo/mobile_check.js`가 360×740 화면으로 9쪽을 열어 재고([mobile-check.json](https://chkim9955.github.io/aisokmaeum/screens/mobile-check.json)), 어긋나면 배포가 멈춥니다. 12/22 배포는 9쪽 모두 가로 넘침 0px, 가장 작은 글자 12px, 누르는 곳 24×35px 이상, 명암비 4.9:1 이상입니다.
+배포마다 `demo/mobile_check.js`가 360×740 화면으로 9쪽을 열어 잰 값을 공개하고([mobile-check.json](https://chkim9955.github.io/aisokmaeum/screens/mobile-check.json)), 어긋난 곳이 있으면 배포 기록에 경고를 남깁니다. 12/22 배포는 9쪽 모두 가로 넘침 0px, 가장 작은 글자 12px, 누르는 곳 24×35px 이상, 명암비 4.9:1 이상입니다.
 
 ## 쪽마다 다른 주소, 제목, 설명, 공유 그림
 
