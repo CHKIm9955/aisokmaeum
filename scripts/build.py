@@ -725,11 +725,15 @@ FORECAST_SAY = {"good": "가기 좋아요", "meh": "애매해요", "bad": "피�
 FEED_URL = f"{SITE_URL}/feed.ics"
 
 
-def name_cell(p, depth=""):
-    """목록 줄의 첫 칸: 장소 이름과, 그 옆에 AI 추천 수(누르면 GenRank.com 의 그 장소 쪽)."""
+def src_badge(p):
+    """장소 이름 옆의 AI 추천 수. 누르면 GenRank.com 의 그 장소 쪽으로 간다."""
     total = len(META.get("models", [])) or 6
-    return (f'<span class="pn"><a class="pname" href="{depth}{purl(p["slug"])}">{e(p["name"])}</a> '
-            f'<a class="src" href="{e(gr_entity(p["slug"]))}" rel="noopener" title="GenRank.com {week_short()}">AI {p["ai_count"]}/{total}</a></span>')
+    return f'<a class="src" href="{e(gr_entity(p["slug"]))}" rel="noopener" title="GenRank.com {week_short()}">AI {p["ai_count"]}/{total}</a>'
+
+
+def name_cell(p, depth=""):
+    """목록 줄의 첫 칸: 장소 이름과, 그 옆에 AI 추천 수(src_badge)."""
+    return f'<span class="pn"><a class="pname" href="{depth}{purl(p["slug"])}">{e(p["name"])}</a> {src_badge(p)}</span>'
 
 
 def since_section(places, sat):
@@ -779,22 +783,23 @@ def since_section(places, sat):
 
 
 def holiday_cells(rows):
-    """연휴 한 줄의 장소 칸과 비율 칸: 맨 앞 장소와 두 곳 더, 나머지는 몇 곳인지. 제철인 곳이 없으면 실내 명소를 권한다."""
+    """연휴 한 줄의 장소 칸과 비율 칸: 맨 앞 장소(옆에 GenRank.com 원문 링크)와 두 곳 더, 나머지는 몇 곳인지. 제철인 곳이 없으면 실내 명소를 권한다."""
     if not rows:
         return ('<span class="soon">제철인 야외 추천지가 없습니다. <a href="t/indoor.html">실내 명소</a>를 권합니다.</span>'
                 '<span class="go"></span>')
     p, kind, v = rows[0]
     also = "".join(f', <a href="{purl(q["slug"])}">{e(q["name"])}</a>' for q, _, _ in rows[1:3])
     more = f' <small>외 {len(rows) - 3}곳</small>' if len(rows) > 3 else ""
-    return (f'<span class="hp"><a class="pname" href="{purl(p["slug"])}">{e(p["name"])}</a>{also}{more}</span>'
+    return (f'<span class="hp"><a class="pname" href="{purl(p["slug"])}">{e(p["name"])}</a> {src_badge(p)}{also}{more}</span>'
             f'<span class="go"><small>{e(climate.SPAN_WORD[kind])}</small> <b>{v}%</b></span>')
 
 
 def leave_cell(plan, n, kind, label, span2=False):
-    """연차 계획표의 칸 하나: 연휴마다 연차 낼 날과 쉬는 기간, 아래에 쉬는 날 합과 제철인 곳(맨 앞 두 곳은 링크), 캘린더 파일."""
+    """연차 계획표의 칸 하나: 연휴마다 연차 낼 날과 쉬는 기간, 아래에 쉬는 날 합과 제철인 곳(맨 앞 두 곳은 링크, 첫 곳 옆에 GenRank.com 원문 링크), 캘린더 파일."""
     combo, days, rows, used = plan
     lines = "".join(f'<span class="lvb"><b class="lv">{e(yearplan.leave_text(b[2]))}</b> {e(b[3])} {yearplan.span(b[0], b[1])}</span>' for b in combo)
-    names = "".join(f'{", " if i else ": "}<a href="{purl(p["slug"])}">{e(p["name"])}</a>' for i, (p, _, _) in enumerate(rows[:2]))
+    names = "".join(f'{", " if i else ": "}<a href="{purl(p["slug"])}">{e(p["name"])}</a>{"" if i else " " + src_badge(p)}'
+                    for i, (p, _, _) in enumerate(rows[:2]))
     more = f" 외 {len(rows) - 2}곳" if len(rows) > 2 else ""
     spare = f" · 연차 {used}일만 씀" if used < n else ""
     return (f'<td data-th="{e(label)}"{" colspan=2" if span2 else ""}>{lines}'
@@ -861,7 +866,7 @@ def holiday_section(places):
     n_hit = sum(1 for r in picks if r[4])
     return f"""<section class="block hol" id="holidays" aria-labelledby="h-hol">
 <h2 id="h-hol">2027년 연휴 {len(picks)}번, 그때 제철인 곳 <small>연차 계획을 낼 때 · 사흘 넘게 쉬는 연휴 가운데 {n_hit}번에 제철인 AI 추천지가 있습니다</small></h2>
-<p class="hint">AI 2곳 이상이 추천한 곳 가운데, 연휴 날짜와 그 앞뒤 일주일의 지난 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 곳입니다. 비율은 맨 앞 장소의 값입니다. 연휴 날짜는 <a href="{yearplan.HOLIDAY_SRC}" rel="noopener">우주항공청 2027년 월력요항</a>.</p>
+<p class="hint">AI 2곳 이상이 추천한 곳 가운데, 연휴 날짜와 그 앞뒤 일주일의 지난 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 곳입니다. 비율은 맨 앞 장소의 값입니다. AI 추천 수는 GenRank.com {week_short()}, 연휴 날짜는 <a href="{yearplan.HOLIDAY_SRC}" rel="noopener">우주항공청 2027년 월력요항</a>.</p>
 <ol class="swap3 hol3">{"".join(li(*r) for r in picks)}</ol>
 {bridge_block(places)}
 </section>"""

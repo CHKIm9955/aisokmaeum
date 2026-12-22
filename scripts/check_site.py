@@ -15,6 +15,7 @@
 - feed.ics (제철 소식 캘린더 구독): 달력 형식이고, 일정마다 날짜·고유 번호가 있고, 한 줄이 75바이트를 넘지 않음
 - 근거 쪽(said.html): 첫 화면이 말한 문장 수와 이 쪽에 옮긴 문장 수, 표의 합계가 같고, 문장마다 GenRank.com 원문 링크가 있음
 - 첫 화면의 연차 목록: 줄마다 연차 낼 날이 있고, 연휴 목록과 따로 셈
+- 첫 화면의 연휴 목록·연차 계획표: 장소가 나오는 줄과 칸마다 그 장소의 GenRank.com 쪽(/e/)으로 가는 링크가 있음
 """
 import json
 import re
@@ -23,6 +24,7 @@ import sys
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "site"
+GR_PLACE = 'href="https://www.genrank.com/ko-kr/e/'   # 장소 이름 옆 AI 추천 수 링크 (build.src_badge)
 
 
 def main() -> int:
@@ -145,6 +147,13 @@ def main() -> int:
                 errors.append("index.html: 연차 계획표에 연차 낼 날이나 캘린더 파일이 없는 칸이 있음")
             elif "SUMMARY:연차 내기" not in (SITE / ics.group(1)).read_text("utf-8"):
                 errors.append(f"{ics.group(1)}: 연차 낼 날이 없는 캘린더 파일")
+            if "제철인 곳 <b>0곳</b>" not in td and GR_PLACE not in td:
+                errors.append("index.html: 연차 계획표에 GenRank.com 장소 링크가 없는 칸이 있음")
+        # 연휴 목록과 연차를 붙인 연휴: 장소가 나오는 줄마다 그 장소의 GenRank.com 쪽으로 가는 링크가 있다
+        for ol in re.findall(r'<ol class="swap3 hol3(?: brg)?">(.*?)</ol>', home, re.S):
+            for li in re.findall(r"<li>(.*?)</li>", ol, re.S):
+                if 'class="hp"' in li and GR_PLACE not in li:
+                    errors.append("index.html: 연휴 목록에 GenRank.com 장소 링크가 없는 줄이 있음")
     feed = SITE / "feed.ics"
     if not feed.exists():
         errors.append("feed.ics: 없음")

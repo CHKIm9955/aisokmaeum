@@ -57,7 +57,7 @@ python scripts/enrich.py  # 2. 좌표와 주말 예보를 붙여 data/places.jso
 python scripts/build.py  # 3. 10년 기록으로 제철 주말을 세어 site/ 에 정적 사이트 생성
 python scripts/check_site.py  # 4. 배포 전 검사
 python -m http.server -d site 8000  # 5. http://localhost:8000 에서 확인
-python -m unittest discover tests  # 규칙 테스트 145개
+python -m unittest discover tests  # 규칙 테스트 149개
 ```
 
 키 없이 화면만 보려면 1·2번 대신 `python scripts/mock.py`(예시 데이터). 배포는 `.github/workflows/deploy.yml`이 매일 06:00와 금요일 17:00(KST)에 같은 순서로 돌려 GitHub Pages에 올립니다. 키는 저장소 Secret `GENRANK_API_KEY`에만 있고 브라우저로 가는 파일에는 없습니다.
@@ -218,7 +218,7 @@ PAGES = {
 - **전수 검사**: `demo/mobile_check.js`가 11쪽의 보이는 요소 10,080개를 하나씩 보아 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 0, 왼쪽 색 띠 0, 이모지 0을 확인했습니다. 쓰인 글꼴은 Noto Serif KR과 Pretendard(코드 글자만 고정폭), 글자색 9가지, 면 색 9가지입니다([mobile-check.json](docs/screens/mobile-check.json)의 `design_summary`).
 - **그래프는 둘**: 앞으로 1년(주말 52개)을 초록 다섯 단계로 칠한 띠, 그리고 같은 주말의 10년을 날 하나하나로 보이는 기록표. 제철 주말만 먹색 테두리.
 
-배포마다 도는 검사는 다섯입니다. 규칙 테스트 145개(`tests/`)와 만든 쪽 전부를 보는 `check_site.py`는 어기면 배포를 멈춥니다. 휴대폰 실측(`demo/mobile_check.js`), 핵심 흐름(`demo/flow_check.js`), 모든 주소 확인(`demo/url_check.js`)은 결과를 공개하고 어긋나면 배포 기록에 경고를 남깁니다. 핵심 흐름은 실제 브라우저로 24단계를 눌러 봅니다([flow-check.json](docs/screens/flow-check.json)): 첫 화면에서 스크롤 없이 붙여 넣기 칸과 단추가 보이는지, 빈 칸과 모르는 글 안내, AI 답에 날짜 붙이기, 달력에 담기, 다른 곳으로 바꾸고 되돌리기, 캘린더 파일, 보낸 링크, 지난 받은 달력 안내, 출발지 바꾸기, 이번 주말 판의 날 바꾸기, 옛 링크 넘기기, 제철 소식, 다음 판 D-n, 다시 온 사람의 맨 위 한 줄, `?since=last` 미리 보기, 구독 파일, 연휴와 10년 기록표, 연차를 붙인 연휴의 규칙, 연차 계획표(줄마다 두 계획과 캘린더 파일, 고른 줄이 다시 열어도 남는지), 근거 쪽의 문장 수가 첫 화면과 같은지, 그리고 빈 결과·느린 응답·요청 실패 화면.
+배포마다 도는 검사는 다섯입니다. 규칙 테스트 149개(`tests/`)와 만든 쪽 전부를 보는 `check_site.py`는 어기면 배포를 멈춥니다. 휴대폰 실측(`demo/mobile_check.js`), 핵심 흐름(`demo/flow_check.js`), 모든 주소 확인(`demo/url_check.js`)은 결과를 공개하고 어긋나면 배포 기록에 경고를 남깁니다. 핵심 흐름은 실제 브라우저로 24단계를 눌러 봅니다([flow-check.json](docs/screens/flow-check.json)): 첫 화면에서 스크롤 없이 붙여 넣기 칸과 단추가 보이는지, 빈 칸과 모르는 글 안내, AI 답에 날짜 붙이기, 달력에 담기, 다른 곳으로 바꾸고 되돌리기, 캘린더 파일, 보낸 링크, 지난 받은 달력 안내, 출발지 바꾸기, 이번 주말 판의 날 바꾸기, 옛 링크 넘기기, 제철 소식, 다음 판 D-n, 다시 온 사람의 맨 위 한 줄, `?since=last` 미리 보기, 구독 파일, 연휴와 10년 기록표, 연차를 붙인 연휴의 규칙, 연차 계획표(줄마다 두 계획과 캘린더 파일, 고른 줄이 다시 열어도 남는지), 근거 쪽의 문장 수가 첫 화면과 같은지, 그리고 빈 결과·느린 응답·요청 실패 화면.
 
 ## 이번 주에 나온 발견
 

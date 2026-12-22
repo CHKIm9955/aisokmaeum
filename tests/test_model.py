@@ -424,3 +424,47 @@ class ExampleDemoTest(unittest.TestCase):
         ex = {"t": "한라산", "m": "AI"}
         self.assertEqual(self.build.example_line(ex, self.build.example_demo(ex, ks, self.SAT)), "")
         self.assertEqual(self.build.example_demo(None, ks, self.SAT), [])
+
+
+class SourceBadgeTest(unittest.TestCase):
+    """연휴 목록과 연차 계획표: 장소가 나오는 줄마다 그 장소의 GenRank.com 쪽으로 가는 링크(build.src_badge)가 붙는지."""
+
+    KIND = "beach"   # climate.SPAN_WORD 의 열쇠
+
+    def setUp(self):
+        import build
+        self.build, self.old = build, dict(build.META)
+        build.META.clear()
+        build.META.update(week="2026-12-20", models=["a", "b", "c", "d", "e", "f"])
+
+    def tearDown(self):
+        self.build.META.clear()
+        self.build.META.update(self.old)
+
+    def place(self, name, n):
+        return {"slug": name, "name": name, "ai_count": n}
+
+    def test_badge_links_to_the_place_on_genrank_with_count_and_week(self):
+        a = self.build.src_badge(self.place("태백산", 5))
+        self.assertIn('href="https://www.genrank.com/ko-kr/e/%ED%83%9C%EB%B0%B1%EC%82%B0"', a)
+        self.assertIn(">AI 5/6</a>", a)
+        self.assertIn("12/20 주 측정", a)
+
+    def test_holiday_row_has_one_badge_on_the_first_place(self):
+        rows = [(self.place("태백산", 6), self.KIND, 80), (self.place("덕유산", 4), self.KIND, 70)]
+        cell = self.build.holiday_cells(rows)
+        self.assertEqual(cell.count("genrank.com/ko-kr/e/"), 1)
+        self.assertLess(cell.index("태백산</a>"), cell.index("AI 6/6"))
+        self.assertLess(cell.index("AI 6/6"), cell.index("덕유산"))
+
+    def test_holiday_row_without_places_has_no_badge(self):
+        self.assertNotIn("genrank.com", self.build.holiday_cells([]))
+
+    def test_leave_cell_has_badge_on_the_first_place(self):
+        from datetime import date as d
+        rows = [(self.place("태백산", 6), self.KIND, 80), (self.place("덕유산", 4), self.KIND, 70), (self.place("소백산", 3), self.KIND, 60)]
+        plan = ([(d(2027, 9, 11), 6, [d(2027, 9, 13)], "추석")], 6, rows, 1)
+        cell = self.build.leave_cell(plan, 1, "long", "가장 길게 쉬려면")
+        self.assertEqual(cell.count("genrank.com/ko-kr/e/"), 1)
+        self.assertIn("제철인 곳 <b>3곳</b>", cell)
+        self.assertIn("외 1곳", cell)
