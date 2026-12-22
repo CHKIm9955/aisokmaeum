@@ -510,7 +510,9 @@
     var u = Math.min(w / 100, Math.max(w / 240, ch / 3.9 * 1.6)), rows = m.rows.filter(function (r) { return r.line; }).slice(0, 8), fs = Math.round(u * 3.15), lh = fs * 1.62, small = Math.round(fs * 0.76);
     var same = m.rows.filter(function (r) { return r.kind === "same"; }).length, diff = m.rows.filter(function (r) { return r.kind === "diff"; }).length;
     var said = m.rows.filter(function (r) { return r.kind; }).length;
-    var head = "여행지 " + m.rows.length + "곳에 갈 날짜를 적었습니다";
+    // 실내(미술관·박물관)만 나온 답에는 날짜를 적지 않는다: 띠의 머리말도 그렇게 말한다
+    var outN = m.rows.filter(function (r) { return r.p.Y; }).length, monthN = m.rows.filter(function (r) { return r.p.Y && r.month; }).length;
+    var head = !outN ? "여행지 " + m.rows.length + "곳은 실내라 날짜를 적지 않았습니다" : outN < m.rows.length ? "여행지 " + m.rows.length + "곳 중 야외 " + outN + "곳에 갈 날짜를 적었습니다" : "여행지 " + m.rows.length + "곳에 갈 날짜를 적었습니다";
     var snowPct = m.rows.filter(function (r) { return r.kind === "snow"; }).map(function (r) { return r.pct; });
     var parts = [];
     if (same + diff) parts.push("말한 철이 기록과 같은 곳 " + same + "곳" + (diff ? ", 다른 곳 " + diff + "곳" : ""));
@@ -518,7 +520,8 @@
       var slo = Math.min.apply(null, snowPct), shi = Math.max.apply(null, snowPct);
       parts.push("눈꽃 볼 날 " + (slo === shi ? shi : slo + "~" + shi) + "%");
     }
-    var verdict = parts.length ? parts.join(" · ") : said ? "AI가 말한 볼거리의 철 안에서 고른 날짜입니다" : "AI는 이 답에서 언제 가라고 말하지 않았습니다";
+    var verdict = parts.length ? parts.join(" · ") : said ? "AI가 말한 볼거리의 철 안에서 고른 날짜입니다" : !outN ? "실내는 날씨를 덜 타서 제철 주말을 고르지 않습니다"
+      : monthN ? "AI가 몇 월을 말한 곳은 " + monthN + "곳입니다" : "AI는 이 답에서 언제 가라고 말하지 않았습니다";
     // GenRank.com 의 수: 이 답의 여행지를 다른 AI들도 추천했나. 줄마다 오른쪽 끝에 "AI n/N", 띠 머리에 모두 추천한 곳과 한 곳만 추천한 곳의 수
     var T = D.total, seenP = {}, uniq = m.rows.filter(function (r) { if (!r.p.a || seenP[r.p.s]) return false; seenP[r.p.s] = 1; return true; });
     var allN = uniq.filter(function (r) { return r.p.a >= T; }).length, soloN = uniq.filter(function (r) { return r.p.a === 1; }).length;
