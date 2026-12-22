@@ -1,0 +1,517 @@
+// AI 답 캡처에 빨간 펜: 캡처(스크린샷)를 올리면 그 그림 위에 갈 날짜를 손글씨로 적어 돌려준다.
+//  1. 글자 읽기는 이 기기 안에서만 한다 (static/vendor/tesseract, 처음 한 번 약 6MB). 그림은 어디로도 보내지 않는다.
+//  2. 읽은 글에서 여행지 이름과 AI가 말한 철을 찾는 규칙은 붙여 넣기와 같다 (calendar.js 의 findHits · seasonAt · winterAt · bestOf).
+//  3. 이름 위에 제철 주말을 적고, AI가 말한 철이 10년 기록과 같으면 동그라미, 다르면 줄을 긋고 기록의 철을 적는다.
+//     꽃·단풍·물놀이처럼 볼거리가 철을 정하는 문장은 줄을 긋지 않고 그 철 안에서 가장 좋았던 주말만 적는다.
+//  4. 고친 그림 아래에 근거(곳마다 날짜와 비율, 출처)를 붙여 한 장으로 저장하거나 보낸다.
+// 화면에서 알리는 것: 도구를 받는 중 · 글자를 읽는 중 · 오래 걸림 · 도구를 못 받음 · 그림을 못 엶 · 글자가 없음 · 아는 여행지가 없음
+(function () {
+  "use strict";
+  var W = window.WD, P = W && W.paste;
+  if (!P) return;
+  var $ = W.$, el = W.el, N = W.N, D = W.D, SATS = P.SATS;
+  var fileIn = $("#cap-file"), goBtn = $("#cap-go"), fig = $("#cap-out"), canvas = $("#cap-canvas"), cap = $("#cap-cap"), msg = $("#cap-msg");
+  var saveBtn = $("#cap-save"), shareBtn = $("#cap-share"), box = $("#ans"), textBtn = $("#ans-go"), zone = $("#paste");
+  if (!fileIn || !canvas || !box) return;
+  var BASE = new URL((window.ASSET_BASE || "static/") + "vendor/", location.href).href;
+  var PEN = "#c8281c", PEN_DARK = "#ff6f61", PAPER = "#f4f1e8", INK = "#1c1b18", MUTED = "#56524a";
+  var HAND = '"Nanum Pen Script", "Nanum Brush Script", cursive', SANS = '"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+  var MAX_W = 1400, MIN_W = 700;
+
+  // ------------------------------------------------ 알림
+  var slowTimer = null;
+  function say(text, ok) {
+    clearTimeout(slowTimer);
+    msg.textContent = text || "";
+    msg.classList.toggle("ok", !!ok);
+  }
+  function busy(on) { goBtn.disabled = on; zone.classList.toggle("busy", on); }
+
+  // ------------------------------------------------ 글자 읽기 (기기 안)
+  var workerP = null, penCss = null;
+  function loadScript(src) {
+    return new Promise(function (ok, fail) {
+      var s = document.createElement("script");
+      s.src = src; s.onload = ok; s.onerror = function () { fail(new Error("script")); };
+      document.head.appendChild(s);
+    });
+  }
+  function reader() {
+    if (workerP) return workerP;
+    workerP = loadScript(BASE + "tesseract/tesseract.min.js").then(function () {
+      return window.Tesseract.createWorker("kor", 1, { workerPath: BASE + "tesseract/worker.min.js", corePath: BASE + "tesseract/core/", langPath: BASE + "tesseract/lang/", gzip: true });
+    });
+    workerP.catch(function () { workerP = null; });  // 다음에 다시 받아 볼 수 있게
+    return workerP;
+  }
+  // 손글씨 글꼴: 쓸 글자만 골라 받는다 (unicode-range 로 나뉜 조각). 못 받으면 기기의 흘림 글꼴로 그린다
+  function penFont(sample) {
+    if (!penCss) {
+      penCss = document.createElement("link");
+      penCss.rel = "stylesheet"; penCss.href = BASE + "pen/pen.css";
+      document.head.appendChild(penCss);
+    }
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    var wait = new Promise(function (ok) { setTimeout(ok, 2500); });
+    var css = new Promise(function (ok) { if (penCss.sheet) ok(); else { penCss.addEventListener("load", ok); penCss.addEventListener("error", ok); } });
+    return Promise.race([wait, css.then(function () {
+      return Promise.all([document.fonts.load('40px "Nanum Pen Script"', sample), document.fonts.load('600 20px "Pretendard Variable"', sample)]);
+    }).catch(function () { /* 기기 글꼴로 */ })]);
+  }
+
+  // ------------------------------------------------ 읽은 글자 → 글 한 덩어리와 글자마다의 자리
+  // doc.lines[i] = {chars: [{ch, x0, y0, x1, y1}…], full: 줄이 오른쪽 끝까지 차서 다음 줄로 이어짐}
+  function docFromOcr(data) {
+    var lines = [], right = 0;
+    (data.blocks || []).forEach(function (b) {
+      (b.paragraphs || []).forEach(function (pg) {
+        (pg.lines || []).forEach(function (ln) {
+          var syms = [];
+          (ln.words || []).forEach(function (wd) { (wd.symbols || []).forEach(function (s) { syms.push(s.bbox); }); });
+          var cps = Array.from((ln.text || "").replace(/\s+$/, "")), n = cps.filter(function (c) { return !/\s/.test(c); }).length, k = 0;
+          if (!n || ln.confidence < 50) return;  // 상태 표시줄의 시계나 아이콘처럼 글자로 읽히지 않은 줄
+          var even = n !== syms.length, bw = (ln.bbox.x1 - ln.bbox.x0) / cps.length;  // 글자 수가 안 맞는 줄은 줄 상자를 고르게 나눈다
+          var chars = cps.map(function (ch, i) {
+            if (/\s/.test(ch)) return { ch: " " };
+            var s = even ? { x0: ln.bbox.x0 + bw * i, x1: ln.bbox.x0 + bw * (i + 1), y0: ln.bbox.y0, y1: ln.bbox.y1 } : syms[k];
+            k++;
+            return { ch: ch, x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1 };
+          });
+          lines.push({ chars: chars, x0: ln.bbox.x0, x1: ln.bbox.x1, y0: ln.bbox.y0, y1: ln.bbox.y1, block: b });
+          right = Math.max(right, ln.bbox.x1);
+        });
+      });
+    });
+    lines.forEach(function (ln, i) {
+      var h = ln.y1 - ln.y0, nx = lines[i + 1];
+      ln.full = !!nx && nx.block === ln.block && ln.x1 >= right - h * 1.6 && nx.y0 - ln.y1 < h * 1.2;
+      delete ln.block;
+    });
+    return { lines: lines };
+  }
+  function textOf(doc) {
+    var text = "", at = [];  // at[글자 번호] = 그 글자의 자리 (띄어쓰기와 줄바꿈은 null)
+    doc.lines.forEach(function (ln, li) {
+      ln.chars.forEach(function (c) { text += c.ch; at.push(c.x1 ? { l: li, x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1 } : null); });
+      if (li < doc.lines.length - 1) { text += ln.full ? " " : "\n"; at.push(null); }
+    });
+    return { text: text, at: at };
+  }
+  // 글자 번호 [s, e) 가 놓인 자리: 줄마다 상자 하나
+  function boxes(at, s, e) {
+    var by = {}, out = [];
+    for (var i = s; i < e; i++) {
+      var c = at[i];
+      if (!c) continue;
+      if (!by[c.l]) { by[c.l] = { l: c.l, x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1 }; out.push(by[c.l]); }
+      var b = by[c.l];
+      b.x0 = Math.min(b.x0, c.x0); b.y0 = Math.min(b.y0, c.y0); b.x1 = Math.max(b.x1, c.x1); b.y1 = Math.max(b.y1, c.y1);
+    }
+    return out;
+  }
+
+  // ------------------------------------------------ 무엇을 적을지 (규칙)
+  var WINTER_WORD = /눈꽃|설경|상고대|눈 ?산행/, WINTER_ANY = /눈꽃|설경|상고대|눈 ?산행|겨울/;
+  // 볼거리가 철을 정하는 말: 날씨 기록만으로 "다른 철"이라고 고치지 않는다 (청산도 유채꽃은 봄에 핀다)
+  var SIGHT = /단풍|벚꽃|철쭉|진달래|유채|수국|억새|꽃|피서|계곡|물놀이|해수욕|래프팅|축제/;
+  var SEASON_OF = { 3: "봄", 4: "봄", 5: "봄", 6: "여름", 7: "여름", 8: "여름", 9: "가을", 10: "가을", 11: "가을", 12: "겨울", 1: "겨울", 2: "겨울" };
+  function bounds(cps, s, e, stop) {
+    var a = s, b = e;
+    while (a > 0 && !stop.test(cps[a - 1])) a--;
+    while (b < cps.length && !stop.test(cps[b])) b++;
+    return [a, b];
+  }
+  // 이름이 놓인 구절(없으면 문장)에서 re 에 맞는 말의 글자 번호 [s, e). calendar.js 의 seasonAt · winterAt 이 보는 범위와 같다
+  function wordSpan(cps, s, e, re, sentence) {
+    var scopes = [bounds(cps, s, e, /[\n.!?,;]/), bounds(cps, s, e, /[\n.!?]/)];
+    if (sentence) scopes.shift();
+    for (var i = 0; i < scopes.length; i++) {
+      var part = cps.slice(scopes[i][0], scopes[i][1]).join(""), m = re.exec(part);
+      if (m) { var a = scopes[i][0] + Array.from(part.slice(0, m.index)).length; return [a, a + Array.from(m[0]).length]; }
+    }
+    return null;
+  }
+  function marksOf(text, at) {
+    var cps = Array.from(text), hits = P.findHits(text), words = {}, rows = [];
+    // 철을 말한 낱말 하나에 여러 곳이 걸릴 때: 같은 철과 다른 철이 섞이면 동그라미도 줄도 치지 않고 밑줄만 긋는다
+    function note(key, span, kind, rec) {
+      var x = words[key];
+      if (!x) { words[key] = { kind: kind, span: span, rec: rec || "" }; return; }
+      if (x.kind !== kind) x.kind = x.kind === "snow" || kind === "snow" ? "snow" : "sight";
+      else if (kind === "diff" && x.rec !== rec) x.rec = "";
+    }
+    hits.forEach(function (h) {
+      var p = h.p, w = P.winterAt(text, h.s, h.e), sn = P.seasonAt(text, h.s, h.e), row = { p: p, name: boxes(at, h.s, h.e) };
+      rows.push(row);
+      if (!p.Y) { row.note = "실내"; row.line = row.say = "실내라 날씨를 덜 탑니다"; return; }
+      var best = P.bestOf(p, w, sn), date = W.wk(SATS[best.i]), pct = best.arr[best.i], word = D.words[best.snow ? "snow" : p.yk];
+      row.note = date; row.line = date + " · " + (best.snow ? "눈꽃 볼 날 " : "좋은 날 ") + pct + "%"; row.say = date + ", " + word + " " + pct + "%";
+      if (best.snow) {
+        // 눈꽃을 말한 문장: 이름 위에 눈꽃 볼 날이 가장 잦았던 주말, 눈꽃이라는 말 위에 그 주말의 비율
+        var ws = wordSpan(cps, h.s, h.e, WINTER_WORD, 1) || wordSpan(cps, h.s, h.e, WINTER_ANY, 1);
+        row.kind = "snow"; row.pct = pct;
+        if (ws) { var k = ws.join("-"); if (!words[k] || !words[k].pcts) words[k] = { kind: "snow", span: ws, pcts: [] }; words[k].pcts.push(pct); }
+        return;
+      }
+      if (!sn || w) return;
+      var span = wordSpan(cps, h.s, h.e, sn.re), scope = bounds(cps, h.s, h.e, /[\n.!?]/), sight = SIGHT.test(cps.slice(scope[0], scope[1]).join(""));
+      var rec = SEASON_OF[+SATS[best.i].slice(5, 7)], key = span ? span.join("-") : "";
+      if (best.si < 0) {  // 그 철 안에 한 해의 제철 주말이 있다
+        row.kind = "same"; row.line += " · AI가 말한 " + sn.k + " ○"; row.say += ", AI가 말한 " + sn.k + "과 같은 철";
+        if (span) note(key, span, "same");
+        return;
+      }
+      var inDate = W.wk(SATS[best.si]), inPct = best.arr[best.si];
+      if (sight) {  // 볼거리 철: 그 철 안에서 가장 좋았던 주말을 이름 위에, 한 해의 제철은 아래 근거에
+        row.kind = "sight"; row.note = inDate;
+        row.line = sn.k + "엔 " + inDate + " · 좋은 날 " + inPct + "%";
+        row.say = sn.k + "엔 " + inDate + ", " + word + " " + inPct + "% (날씨만 보면 " + date + " " + pct + "%)";
+        if (span) note(key, span, "sight");
+        return;
+      }
+      row.kind = "diff";
+      row.line = date + " · 좋은 날 " + pct + "% (" + sn.k + "엔 " + inDate + " " + inPct + "%)";
+      row.say = date + ", " + word + " " + pct + "% (AI가 말한 " + sn.k + "엔 " + inDate + " " + inPct + "%)";
+      if (span) note(key, span, "diff", rec);
+    });
+    var ws2 = Object.keys(words).map(function (k) {
+      var x = words[k];
+      x.box = boxes(at, x.span[0], x.span[1]);
+      if (x.kind === "snow") { var lo = Math.min.apply(null, x.pcts), hi = Math.max.apply(null, x.pcts); x.note = "볼 날 " + (lo === hi ? hi : lo + "~" + hi) + "%"; }
+      if (x.kind === "diff") x.note = x.rec ? "기록은 " + x.rec : "";
+      return x;
+    });
+    return { rows: rows, words: ws2, hits: hits };
+  }
+  W.capMarks = function (text) { var d = { lines: [{ chars: Array.from(text).map(function (c) { return { ch: c }; }) }] }; return marksOf(text, textOf(d).at); };
+
+  // ------------------------------------------------ 빨간 펜 (그리기)
+  function rng(seed) { var x = seed % 2147483647 || 7; return function () { x = x * 16807 % 2147483647; return x / 2147483647 - 0.5; }; }
+  function penLine(ctx, x0, y0, x1, y1, lw, seed) {
+    var r = rng(seed), n = Math.max(2, Math.round(Math.abs(x1 - x0) / (lw * 9))), j = lw * 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x0 - lw, y0 + r() * j);
+    for (var i = 1; i <= n; i++) {
+      var t = i / n, px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t;
+      ctx.quadraticCurveTo(px - (x1 - x0) / n / 2, py + r() * j * 2, px + (i === n ? lw : 0), py + r() * j);
+    }
+    ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.stroke();
+  }
+  function penRing(ctx, b, lw, seed) {
+    var r = rng(seed), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, rx = (b.x1 - b.x0) / 2 + lw * 3.2, ry = (b.y1 - b.y0) / 2 + lw * 2.6;
+    ctx.beginPath();
+    for (var i = 0; i <= 26; i++) {  // 한 바퀴를 조금 넘겨 끝이 겹치게: 손으로 친 동그라미
+      var a = -2.2 + i / 24 * Math.PI * 2, k = 1 + r() * 0.07 + i * 0.004;
+      var px = cx + Math.cos(a) * rx * k, py = cy + Math.sin(a) * ry * k;
+      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
+    ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.stroke();
+  }
+  // 손글씨 한 마디: 글자 뒤에 바탕색 테두리를 둘러 캡처의 글자 위에서도 읽히게 한다
+  function penText(ctx, text, x, y, size, bg) {
+    ctx.save();
+    ctx.font = size + "px " + HAND;
+    ctx.translate(x, y); ctx.rotate(-0.035);
+    ctx.lineJoin = "round"; ctx.lineWidth = size * 0.22; ctx.strokeStyle = bg; ctx.strokeText(text, 0, 0);
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+  // 적을 자리 고르기: 낱말 바로 위에 쓴다. 한 줄에 적을 것이 여럿이면 왼쪽으로 조금 밀고, 그래도 겹치면 그 줄의 글씨를 함께 줄인다
+  function layout(ctx, notes, w, size, lw) {
+    var rows = {};
+    notes.forEach(function (n) { (rows[n.b.l] = rows[n.b.l] || []).push(n); });
+    Object.keys(rows).forEach(function (k) {
+      var row = rows[k].sort(function (a, b) { return a.b.x0 - b.b.x0; }), scales = [1, 0.92, 0.84, 0.76, 0.7];
+      for (var t = 0; t < scales.length; t++) {
+        var sz = Math.round(size * scales[t]), gap = sz * 0.2, ok = true;
+        ctx.font = sz + "px " + HAND;
+        row.forEach(function (n) { n.sz = sz; n.tw = ctx.measureText(n.text).width; n.x = n.b.x0 - lw; });
+        for (var i = row.length - 1; i >= 0; i--) {
+          var lim = i === row.length - 1 ? w - 6 : row[i + 1].x - gap;
+          if (row[i].x + row[i].tw > lim) row[i].x = lim - row[i].tw;
+        }
+        for (var j = 0; j < row.length; j++) {
+          var min = j ? row[j - 1].x + row[j - 1].tw + gap : 4, moved = row[j].b.x0 - lw - row[j].x;
+          if (row[j].x < min - 0.5 || moved > row[j].tw * (row[j].word ? 0.9 : 0.3)) ok = false;
+        }
+        if (ok || t === scales.length - 1) break;
+      }
+      row.forEach(function (n) { n.x = Math.max(4, n.x); });
+    });
+  }
+  function median(a) { var s = a.slice().sort(function (x, y) { return x - y; }); return s.length ? s[s.length >> 1] : 0; }
+  function bgOf(ctx, w, h) {
+    var d = ctx.getImageData(0, 0, w, h).data, r = 0, g = 0, b = 0, n = 0, step = Math.max(1, Math.floor(w * h / 4000)) * 4;
+    for (var i = 0; i < d.length; i += step) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+    r = Math.round(r / n); g = Math.round(g / n); b = Math.round(b / n);
+    return { css: "rgb(" + r + "," + g + "," + b + ")", dark: r * 0.3 + g * 0.59 + b * 0.11 < 110 };
+  }
+  // src: 캡처를 그려 둔 캔버스. 그 위에 표시를 하고 아래에 근거 띠를 붙여 canvas 에 낸다
+  function paint(src, doc, m, credit) {
+    var w = src.width, h = src.height, sctx = src.getContext("2d"), bg = bgOf(sctx, w, h);
+    var hs = [];
+    doc.lines.forEach(function (ln) { ln.chars.forEach(function (c) { if (c.x1 && /[가-힣]/.test(c.ch)) hs.push(c.y1 - c.y0); }); });
+    var ch = median(hs) || w / 24, lw = Math.max(2, ch * 0.075), size = Math.round(ch * 1.32), pen = bg.dark ? PEN_DARK : PEN;
+    var u = w / 100, rows = m.rows.filter(function (r) { return r.line; }).slice(0, 8), fs = Math.round(u * 3.15), lh = fs * 1.62, small = Math.round(fs * 0.76);
+    var same = m.rows.filter(function (r) { return r.kind === "same"; }).length, diff = m.rows.filter(function (r) { return r.kind === "diff"; }).length;
+    var said = m.rows.filter(function (r) { return r.kind; }).length;
+    var head = "여행지 " + m.rows.length + "곳에 갈 날짜를 적었습니다";
+    var snowPct = m.rows.filter(function (r) { return r.kind === "snow"; }).map(function (r) { return r.pct; });
+    var parts = [];
+    if (same + diff) parts.push("AI가 말한 철이 기록과 같은 곳 " + same + "곳" + (diff ? ", 다른 곳 " + diff + "곳" : ""));
+    if (snowPct.length) {
+      var slo = Math.min.apply(null, snowPct), shi = Math.max.apply(null, snowPct);
+      parts.push("눈꽃 볼 날은 가장 잦은 주말에도 " + (slo === shi ? shi : slo + "~" + shi) + "%");
+    }
+    var verdict = parts.length ? parts.join(" · ") : said ? "AI가 말한 볼거리의 철 안에서 고른 날짜입니다" : "AI는 이 답에서 언제 가라고 말하지 않았습니다";
+    var ctx = canvas.getContext("2d");
+    var host = (document.querySelector('link[rel="canonical"]') || {}).href || location.href;
+    host = host.replace(/^https?:\/\//, "").replace(/(index\.html)?([?#].*)?$/, "").replace(/\/$/, "");
+    var notes = ["빨간 글씨: 지난 10년(2015~2024) 관측 기록에서 좋은 날이 가장 많았던 주말" + (m.rows.some(function (r) { return r.kind === "snow"; }) ? ". 눈꽃 볼 날은 눈 온 뒤 사흘 안의 맑고 추운 날" : ""),
+      credit, "출처: GenRank.com " + D.weekShort + " · NOAA 관측소 기록 · " + host];
+    ctx.font = "500 " + small + "px " + SANS;
+    var smallLines = [];
+    notes.forEach(function (t) { wrapTo(ctx, t, w - u * 8).forEach(function (l) { smallLines.push(l); }); });
+    var footH = Math.round(u * 5 + fs * 2.3 + (verdict ? lh : 0) + rows.length * lh + (m.rows.length > rows.length ? lh : 0) + lh * 0.5 + smallLines.length * small * 1.6 + u * 4);
+    canvas.width = w; canvas.height = h + footH;
+    ctx = canvas.getContext("2d");
+    ctx.drawImage(src, 0, 0);
+    ctx.strokeStyle = pen; ctx.fillStyle = pen; ctx.textBaseline = "alphabetic";
+    var notes = [];
+    // 이름: 밑줄과 그 위의 날짜
+    m.rows.forEach(function (r, i) {
+      r.name.forEach(function (b, k) {
+        penLine(ctx, b.x0, b.y1 + lw * 1.6, b.x1, b.y1 + lw * 1.6, lw, 31 + i * 7 + k);
+        if (k === 0 && r.note) notes.push({ text: r.note, b: b });
+      });
+    });
+    // AI가 말한 철: 같으면 동그라미, 다르면 줄을 긋고 기록의 철, 볼거리 철은 물결 밑줄, 눈꽃은 볼 날의 비율
+    m.words.forEach(function (x, i) {
+      x.box.forEach(function (b, k) {
+        if (x.kind === "same") penRing(ctx, b, lw, 97 + i * 13 + k);
+        else if (x.kind === "diff") { penLine(ctx, b.x0, (b.y0 + b.y1) / 2 + lw, b.x1, (b.y0 + b.y1) / 2 - lw, lw * 1.15, 53 + i * 11 + k); }
+        else penLine(ctx, b.x0, b.y1 + lw * 1.6, b.x1, b.y1 + lw * 1.6, lw, 71 + i * 5 + k);
+        if (k === 0 && x.note) notes.push({ text: x.note, b: b, word: 1 });
+      });
+    });
+    layout(ctx, notes, w, size, lw);
+    notes.forEach(function (n) { penText(ctx, n.text, n.x, n.b.y0 - lw * 1.2, n.sz, bg.css); });
+    // 근거 띠
+    var y = h;
+    ctx.fillStyle = PAPER; ctx.fillRect(0, y, w, footH);
+    ctx.fillStyle = INK; ctx.fillRect(0, y, w, Math.max(2, u * 0.35)); ctx.fillRect(0, y + u * 0.9, w, Math.max(1, u * 0.15));
+    var x0 = u * 4;
+    y += u * 5 + fs * 1.5;
+    ctx.fillStyle = PEN; ctx.font = Math.round(fs * 1.75) + "px " + HAND;
+    ctx.fillText(head, x0, y);
+    y += fs * 0.8;
+    ctx.fillStyle = INK; ctx.font = "600 " + fs + "px " + SANS;
+    if (verdict) { y += lh * 0.9; ctx.fillText(fit(ctx, verdict, w - x0 * 2), x0, y); y += lh * 0.1; }
+    ctx.font = "700 " + fs + "px " + SANS;
+    var nameW = Math.min(w * 0.3, Math.max.apply(null, rows.map(function (r) { return ctx.measureText(r.p.n).width; })));
+    rows.forEach(function (r) {
+      y += lh;
+      ctx.font = "700 " + fs + "px " + SANS; ctx.fillStyle = INK;
+      var nm = fit(ctx, r.p.n, nameW);
+      ctx.fillText(nm, x0, y);
+      var nx = x0 + nameW + fs * 0.7;
+      ctx.font = "500 " + fs + "px " + SANS; ctx.fillStyle = r.kind === "diff" || r.kind === "snow" ? PEN : INK;
+      ctx.fillText(fit(ctx, r.line, w - nx - x0), nx, y);
+    });
+    if (m.rows.length > rows.length) { y += lh; ctx.fillStyle = MUTED; ctx.fillText("그 밖에 " + (m.rows.length - rows.length) + "곳", x0, y); }
+    ctx.font = "500 " + small + "px " + SANS; ctx.fillStyle = MUTED;
+    y += lh * 0.5;
+    smallLines.forEach(function (t) { y += small * 1.6; ctx.fillText(t, x0, y); });
+    return { head: head, verdict: verdict };
+  }
+  function wrapTo(ctx, text, max) {
+    var out = [], cur = "";
+    text.split(" ").forEach(function (wd) {
+      var nx = cur ? cur + " " + wd : wd;
+      if (cur && ctx.measureText(nx).width > max) { out.push(cur); cur = wd; } else cur = nx;
+    });
+    if (cur) out.push(cur);
+    return out;
+  }
+  function fit(ctx, text, max) {
+    if (ctx.measureText(text).width <= max) return text;
+    var cps = Array.from(text);
+    while (cps.length > 2 && ctx.measureText(cps.join("") + "…").width > max) cps.pop();
+    return cps.join("") + "…";
+  }
+
+  // ------------------------------------------------ 한 번 돌리기
+  // 글을 붙여 넣기 칸에 넣어 목록과 '내 달력에 담기'는 붙여 넣기와 똑같이 나오게 하고, 그림에는 빨간 펜을 댄다
+  function run(src, doc, credit) {
+    var t = textOf(doc);
+    if (t.text.replace(/\s/g, "").length < 4) { fig.hidden = true; say(N.empty.cap_text); return Promise.resolve(false); }
+    box.value = t.text;
+    if (textBtn) textBtn.hidden = false;
+    P.look();
+    var m = marksOf(t.text, t.at);
+    if (!m.rows.length) { fig.hidden = true; say(W.fill(N.empty.cap_place, { n: D.places.length })); return Promise.resolve(false); }
+    var sample = "0123456789/–~%·○ 볼날기록은봄여름가을겨울실내여행지곳에갈날짜를적었습니다눈꽃";
+    return penFont(sample).then(function () {
+      var r = paint(src, doc, m, credit);
+      canvas.setAttribute("aria-label", "빨간 펜으로 고친 캡처. " + m.rows.slice(0, 12).map(function (x) { return x.p.n + " " + x.say; }).join(". ") + (m.words.length ? ". " +
+        m.words.map(function (x) { return Array.from(t.text).slice(x.span[0], x.span[1]).join("") + ({ same: "에 동그라미", diff: "에 줄, " + (x.note || "기록은 다른 철"), sight: "에 밑줄", snow: " 위에 " + x.note })[x.kind]; }).join(". ") : ""));
+      cap.textContent = r.verdict + ". 빨간 날짜는 지난 10년 날씨 기록에서 좋은 날이 가장 많았던 주말이고, 동그라미는 AI가 말한 철이 기록과 같다는 표시, 줄을 그은 철은 기록과 다른 철입니다.";
+      fig.hidden = false;
+      saveBtn.textContent = saveBtn.getAttribute("data-label"); shareBtn.textContent = shareBtn.getAttribute("data-label");
+      say("캡처에서 여행지 " + m.rows.length + "곳을 읽어 빨간 펜으로 적었습니다.", true);
+      fig.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return true;
+    });
+  }
+
+  // ------------------------------------------------ 내 캡처
+  function draw(img) {
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = w > MAX_W ? MAX_W / w : w < MIN_W ? Math.min(2, MIN_W / w) : 1;
+    var c = document.createElement("canvas");
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    var ctx = c.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
+  function open(file) {
+    return new Promise(function (ok, fail) {
+      if (!file || !/^image\//.test(file.type || "image/png")) { fail(new Error("type")); return; }
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); ok(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); fail(new Error("image")); };
+      img.src = url;
+    });
+  }
+  function read(file) {
+    var src = null;
+    busy(true);
+    fig.hidden = true;
+    say(N.slow.cap_open);
+    return open(file).then(function (img) {
+      src = draw(img);
+      say(workerP ? N.slow.cap_read : N.slow.cap_load);
+      slowTimer = setTimeout(function () { msg.textContent = N.slow.cap_long; }, 20000);
+      return reader();
+    }, function () { throw new Error("image"); }).then(function (wk) {
+      if (msg.textContent === N.slow.cap_load) msg.textContent = N.slow.cap_read;
+      return wk.recognize(src, {}, { blocks: true });
+    }).then(function (r) {
+      clearTimeout(slowTimer);
+      return run(src, docFromOcr(r.data), "글자는 이 기기 안에서만 읽었습니다");
+    }).catch(function (err) {
+      say(err && err.message === "image" ? N.error.cap_image : err && err.message === "type" ? N.error.cap_image : N.error.cap_load);
+    }).then(function () { busy(false); fileIn.value = ""; });
+  }
+  W.capRead = read;
+  goBtn.addEventListener("click", function () { fileIn.click(); });
+  fileIn.addEventListener("change", function () { if (fileIn.files && fileIn.files[0]) read(fileIn.files[0]); });
+  // 캡처를 복사해 두었다면 붙여 넣어도 된다 (칸 안에서든 밖에서든). 글을 붙이면 붙여 넣기 쪽이 받는다
+  document.addEventListener("paste", function (ev) {
+    var items = (ev.clipboardData && ev.clipboardData.items) || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].kind === "file" && /^image\//.test(items[i].type)) { ev.preventDefault(); read(items[i].getAsFile()); return; }
+    }
+  });
+  zone.addEventListener("dragover", function (ev) { ev.preventDefault(); zone.classList.add("over"); });
+  zone.addEventListener("dragleave", function () { zone.classList.remove("over"); });
+  zone.addEventListener("drop", function (ev) {
+    ev.preventDefault(); zone.classList.remove("over");
+    var f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+    if (f) read(f);
+  });
+  // 글로 쓰면 '제철 주말 찾기' 단추가 나온다 (붙여 넣으면 단추 없이 바로 찾는다)
+  // 글로 붙여 넣는 사람에게만 '제철 주말 찾기' 단추를 보인다 (한 번 보이면 칸을 비워도 남아, 빈 칸으로 누르면 안내가 나온다)
+  if (textBtn) box.addEventListener("input", function () { if (box.value.trim()) textBtn.hidden = false; });
+
+  // ------------------------------------------------ 견본: GenRank.com 이 받은 실제 AI 답을 캡처처럼 그려 같은 펜으로 고친다 (글자 자리를 알고 그리므로 바로 나온다)
+  function sample(x) {
+    var w = 780, pad = 36, fs = 31, lh = 66, c = document.createElement("canvas"), ctx = c.getContext("2d"), lines = [], y = 0;
+    function wrap(text, font, max) {
+      ctx.font = font;
+      var out = [];
+      text.split("\n").forEach(function (para) {
+        var cur = "", words = para.split(/(\s+)/);
+        words.forEach(function (wd) {
+          if (ctx.measureText(cur + wd).width <= max) { cur += wd; return; }
+          if (cur.trim()) { out.push({ t: cur.replace(/\s+$/, ""), full: true }); cur = ""; }
+          wd = wd.replace(/^\s+/, "");
+          Array.from(wd).forEach(function (ch) {
+            if (ctx.measureText(cur + ch).width > max) { out.push({ t: cur, full: true }); cur = ""; }
+            cur += ch;
+          });
+        });
+        out.push({ t: cur.replace(/\s+$/, ""), full: false });
+      });
+      return out.filter(function (l, i, a) { return l.t || (i && a[i - 1].t); });
+    }
+    var bodyFont = "400 " + fs + "px " + SANS, body = wrap(x.t, bodyFont, w - pad * 2), q = wrap(x.q || "국내 여행지 추천해 줘", "400 27px " + SANS, w * 0.62);
+    var qh = q.length * 40 + 30, h = 96 + 28 + qh + 34 + body.length * lh + 40;
+    c.width = w; c.height = h;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#111111"; ctx.font = "700 30px " + SANS; ctx.textBaseline = "alphabetic";
+    ctx.fillText(x.m, pad, 60);
+    ctx.fillStyle = "#e6e6e6"; ctx.fillRect(0, 95, w, 1);
+    var qw = 0;
+    ctx.font = "400 27px " + SANS;
+    q.forEach(function (l) { qw = Math.max(qw, ctx.measureText(l.t).width); });
+    ctx.fillStyle = "#f0f0f0";
+    var bx = w - pad - qw - 44, by = 96 + 28;
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(bx, by, qw + 44, qh, 26); ctx.fill(); } else ctx.fillRect(bx, by, qw + 44, qh);
+    ctx.fillStyle = "#111111";
+    q.forEach(function (l, i) { ctx.fillText(l.t, bx + 22, by + 44 + i * 40); });
+    y = by + qh + 34;
+    ctx.font = bodyFont;
+    body.forEach(function (l, i) {
+      var base = y + i * lh + fs, x = pad, chars = [];
+      Array.from(l.t).forEach(function (ch) {
+        var cw = ctx.measureText(ch).width;
+        if (/\s/.test(ch)) chars.push({ ch: " " }); else { ctx.fillText(ch, x, base); chars.push({ ch: ch, x0: x, y0: base - fs * 0.86, x1: x + cw, y1: base + fs * 0.1 }); }
+        x += cw;
+      });
+      if (chars.length) lines.push({ chars: chars, full: l.full });
+      else if (lines.length) lines[lines.length - 1].full = false;
+    });
+    return { src: c, doc: { lines: lines } };
+  }
+  var exBtn = $("#ans-ex");
+  if (exBtn) exBtn.addEventListener("click", function () {
+    var x = W.lastEx;
+    if (!x) return;
+    var note = msg.previousElementSibling;  // 붙여 넣기 쪽 알림(어느 AI의 답인지)은 그대로 둔다
+    penFont(x.t + x.m + (x.q || "")).then(function () {
+      var s = sample(x), keep = note && note.id === "ans-msg" ? note.textContent : "";
+      run(s.src, s.doc, "견본: " + x.m + "의 답(GenRank.com " + D.weekShort + ")을 캡처처럼 그린 그림").then(function (ok) {
+        if (ok) say("견본입니다. " + x.m + "의 실제 답을 캡처처럼 그려 빨간 펜으로 적었습니다. 내 캡처는 ‘캡처 올리기’로 올리세요.", true);
+        if (keep && note.textContent.indexOf("답에서 가져온 문장") < 0) note.insertBefore(document.createTextNode(x.m + " 답에서 가져온 문장입니다 (질문: “" + x.q + "”). "), note.firstChild);
+      });
+    });
+  });
+
+  // ------------------------------------------------ 저장 · 보내기
+  function blob() { return new Promise(function (ok) { canvas.toBlob(ok, "image/png"); }); }
+  [saveBtn, shareBtn].forEach(function (b) { b.setAttribute("data-label", b.textContent); });
+  saveBtn.addEventListener("click", function () {
+    blob().then(function (b) {
+      if (!b) { saveBtn.textContent = N.error.cap_save; return; }
+      var a = document.createElement("a"), url = URL.createObjectURL(b);
+      a.href = url; a.download = "ai-answer-red-pen.png";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      saveBtn.textContent = "저장했어요";
+    });
+  });
+  var canShare = false;
+  try { canShare = !!(navigator.canShare && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] })); } catch (err) { canShare = false; }
+  shareBtn.hidden = !canShare;
+  shareBtn.addEventListener("click", function () {
+    blob().then(function (b) {
+      if (!b) { shareBtn.textContent = N.error.cap_save; return; }
+      var f = new File([b], "ai-answer-red-pen.png", { type: "image/png" });
+      return navigator.share({ files: [f], text: "AI가 추천한 여행지에 갈 날짜를 적었어요 (지난 10년 날씨 기록) " + location.origin + location.pathname })
+        .then(function () { shareBtn.textContent = "보냈어요"; }, function (err) { if (!err || err.name !== "AbortError") shareBtn.textContent = N.error.cap_save; });
+    });
+  });
+})();

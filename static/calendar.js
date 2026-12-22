@@ -651,11 +651,13 @@
   $("#ans-ex").addEventListener("click", function () {
     var x = exs[exAt % exs.length];
     exAt += 1;
-    box.value = x.t;
+    box.value = x.t; W.lastEx = x;
     look();
     msg.insertBefore(document.createTextNode(x.m + " 답에서 가져온 문장입니다 (질문: “" + x.q + "”). "), msg.firstChild);
     if (exs.length > 1) this.textContent = "다른 AI 답으로 해 보기";
   });
+  // 캡처에 빨간 펜(capture.js)이 같은 규칙으로 읽는다
+  W.paste = { findHits: findHits, winterAt: winterAt, seasonAt: seasonAt, bestOf: bestOf, look: look, SATS: SATS };
   // 받은 달력 링크로 왔으면 달력을 펼쳐 두고, 주소에 #이름이 있으면 그 구획을 펼쳐 그 자리로 간다
   if (shared) unfold($("#cal"));
   goHash();

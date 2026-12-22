@@ -378,9 +378,16 @@ details.fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:2
 .paste textarea::placeholder{color:var(--muted);opacity:1}
 .pact{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 8px}
 .btn{cursor:pointer;min-height:40px}
+.btn[hidden]{display:none}
 .btn:disabled{opacity:.45;cursor:default}
 .paste .status{color:var(--bad);font-size:.92rem;font-weight:600;margin:10px 0 0}
 .paste .status.ok{color:var(--ink)}
+/* 캡처에 빨간 펜: 고친 그림은 휴대폰 캡처 폭(최대 420px)으로 보여 주고, 저장하면 원래 크기 */
+.capfig{margin:12px 0 8px;max-width:40em}
+.capfig canvas{display:block;width:100%;max-width:420px;height:auto;border:1px solid var(--ink);background:#fff}
+.capfig figcaption{margin:8px 0 0;font-size:.88rem;color:var(--muted)}
+.capfig .pact{margin-bottom:0}
+.paste.over textarea{outline:2px dashed var(--bad);outline-offset:2px}
 .status button,.cact button,.cact a{font:inherit;font-size:.86rem;font-weight:600;color:var(--ink);background:none;border:0;padding:6px 0;min-height:36px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .status button{border:1px solid var(--ink);padding:5px 10px;text-decoration:none;margin-left:2px}
 .status button:hover,.cact button:hover{background:var(--paper2)}
@@ -584,6 +591,10 @@ h2{word-break:keep-all}
 .said mark,.saidl mark{background:none;color:inherit;font-weight:600;text-decoration:underline .4em #e9b53c66;text-underline-offset:-.2em;text-decoration-skip-ink:none}
 .tag{display:inline-block;margin-top:2px;padding:0 6px;border:1px solid var(--rule);font-size:.76rem;color:var(--muted);white-space:nowrap}
 .tag.on{border-color:var(--ink);color:var(--ink);font-weight:600}
+.tag.pen{border-color:var(--bad);color:var(--bad);font-weight:600}
+.tag.pen.same{border-radius:1em}
+.penn{display:block;margin-top:3px;font-size:.86rem;color:var(--bad)}
+.pencases{margin-top:12px}
 /* 제철 소식 구독 */
 .feed{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--rule)}
 .feed .hint{flex-basis:100%;margin:0}

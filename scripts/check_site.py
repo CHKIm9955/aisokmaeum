@@ -134,12 +134,21 @@ def main() -> int:
         errors.append("said.html: 없음")
     else:
         sh = said.read_text("utf-8")
-        body = sh.split('id="h-wide"', 1)[0]
+        body = sh.split('id="h-wide"', 1)[0].split('id="h-said"', 1)[-1]  # 문장 전부를 옮긴 구획만 (위의 빨간 펜 사례는 같은 문장을 다시 실은 것)
         n_li = len(re.findall(r"<li><q>", body))
         total = re.search(r'<tr class="sum"><th scope="row">모두</th><td>(\d+)</td><td>(\d+)</td><td>(\d+)</td>', sh)
         head = re.search(r"문장 (\d+)개 전부", sh)
         if not total or not head or not (n_li == int(total.group(1)) == int(head.group(1))):
             errors.append(f"said.html: 옮긴 문장 {n_li}개가 표의 합계·제목과 다름")
+        # 빨간 펜 채점표: 갈래별 수의 합이 철을 말한 문장 수와 같고, 문장에 적은 판정 수가 표와 같다
+        pen = re.search(r'id="h-pen".*?<tr class="sum"><th scope="row">모두</th>((?:<td>\d+</td>){6})', sh, re.S)
+        if pen:
+            said_n, *kinds = (int(x) for x in re.findall(r"\d+", pen.group(1)))
+            n_tag = len(re.findall(r'class="tag pen ', body))
+            if said_n != sum(kinds) or n_tag != sum(kinds[:4]):
+                errors.append(f"said.html: 빨간 펜 채점표의 합({kinds})이 철을 말한 문장 {said_n}개, 문장에 적은 판정 {n_tag}개와 다름")
+        elif 'class="tag on"' in body:
+            errors.append("said.html: 철을 말한 문장이 있는데 빨간 펜 채점표가 없음")
         if n_li and body.count('rel="noopener">GenRank.com 원문</a>') < n_li:
             errors.append("said.html: GenRank.com 원문 링크가 없는 문장이 있음")
         home = (SITE / "index.html").read_text("utf-8")
