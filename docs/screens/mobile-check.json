@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-22T10:59:38.887Z",
+  "checked_at": "2026-12-22T13:00:08.776Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -14,7 +14,7 @@
   },
   "design_summary": {
     "pages": 11,
-    "elements": 10137,
+    "elements": 10168,
     "gradients": 0,
     "shadows": 0,
     "filters": 0,
@@ -73,7 +73,7 @@
   "first_screen": {
     "viewport": "360×740",
     "paste_box_and_button_without_scrolling": true,
-    "find_button_bottom_px": 588,
+    "find_button_bottom_px": 540,
     "blocks": [
       {
         "block": "제호",
@@ -125,11 +125,11 @@
       },
       {
         "block": "머리기사 아래 설명",
-        "text": "야외 여행지 31곳의 지난 10년 기상관측 기록 평균입니다. AI는 어디인지만 말하고 어느 주말인지는 말하지 않아서(이번 주 …",
+        "text": "AI는 어디만 말하고 언제는 말하지 않습니다(이번 주 답 205문장 중 몇 월을 말한 문장 0개). 제철 주말은 지난 10년 …",
         "top": 261,
         "left": 20,
         "width": 320,
-        "height": 119,
+        "height": 71,
         "font": "Pretendard Variable 400 14.9px",
         "color": "#3b3a35",
         "in_first_view": true,
@@ -138,7 +138,7 @@
       {
         "block": "붙여 넣기 칸의 이름표",
         "text": "AI에게 받은 추천을 붙여 넣으면, 제철 주말을 붙여 드립니다",
-        "top": 407,
+        "top": 359,
         "left": 20,
         "width": 320,
         "height": 50,
@@ -150,7 +150,7 @@
       {
         "block": "AI 답 붙여 넣기 칸",
         "text": "(빈 칸) 예: 가을에는 내장산 단풍길, 아이와 함께라면 경포해변을 추천합니다…",
-        "top": 464,
+        "top": 417,
         "left": 20,
         "width": 320,
         "height": 70,
@@ -162,7 +162,7 @@
       {
         "block": "'제철 주말 찾기' 단추",
         "text": "제철 주말 찾기",
-        "top": 544,
+        "top": 497,
         "left": 20,
         "width": 133,
         "height": 44,
@@ -174,7 +174,7 @@
       {
         "block": "예시 답에 붙는 날짜",
         "text": "예: 네이버 AI탭의 답 겨울철 눈꽃과 능선 산행: 태백산, 소백산, 오대산에 붙는 날짜 태백산 눈꽃 12/18–19 · 소백…",
-        "top": 596,
+        "top": 548,
         "left": 20,
         "width": 320,
         "height": 90,
@@ -186,7 +186,7 @@
       {
         "block": "10년 기록표 두 장",
         "text": "이맘때 12/26–27 무렵 150일 중 5일 12/19 12/26–27 1/3 제철 주말 10/23–24 무렵 149일 중 …",
-        "top": 978,
+        "top": 1008,
         "left": 20,
         "width": 320,
         "height": 151,
@@ -198,7 +198,7 @@
       {
         "block": "지난 판과 달라진 것",
         "text": "지난 판과 달라진 것 12/19–20 판 → 12/26–27 판 · GenRank.com 12/20 주 측정 새 측정 주에 A…",
-        "top": 1319,
+        "top": 1349,
         "left": 20,
         "width": 320,
         "height": 370,
@@ -210,10 +210,10 @@
       {
         "block": "이번 주 제철 소식",
         "text": "이번 주 제철 소식 12/26–27 주말판 · 매주 월요일 아침 다음 주말판으로 바뀝니다 지난 10년 기록에서 좋은 날이 그곳…",
-        "top": 1689,
+        "top": 1719,
         "left": 20,
         "width": 320,
-        "height": 1250,
+        "height": 1348,
         "font": "Pretendard Variable 400 15px",
         "color": "#1c1b18",
         "in_first_view": false,
@@ -222,7 +222,7 @@
       {
         "block": "2027년 연휴와 연차",
         "text": "2027년 연휴 10번, 그때 제철인 곳 연차 계획을 낼 때 · 사흘 넘게 쉬는 연휴 가운데 10번에 제철인 AI 추천지가 있…",
-        "top": 2939,
+        "top": 3067,
         "left": 20,
         "width": 320,
         "height": 2713,
@@ -234,7 +234,7 @@
       {
         "block": "열두 달 여행 달력",
         "text": "2027년 여행 달력 한 달에 한 곳, 그곳의 제철 주말 AI 2곳 이상이 추천한 곳 중 그 달이 제철인 곳입니다. 띠는 다음…",
-        "top": 5652,
+        "top": 5780,
         "left": 20,
         "width": 320,
         "height": 3645,
@@ -317,7 +317,7 @@
       "path": "",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 692,
+      "text_nodes": 696,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -346,7 +346,7 @@
         ]
       },
       "design": {
-        "elements": 1067,
+        "elements": 1070,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -395,7 +395,7 @@
       "path": "",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 726,
+      "text_nodes": 757,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -424,7 +424,7 @@
         ]
       },
       "design": {
-        "elements": 1265,
+        "elements": 1290,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -474,7 +474,7 @@
       "path": "?since=last",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 694,
+      "text_nodes": 698,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -503,7 +503,7 @@
         ]
       },
       "design": {
-        "elements": 1069,
+        "elements": 1072,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
