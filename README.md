@@ -2,6 +2,8 @@
 
 **https://chkim9955.github.io/aisokmaeum/**
 
+시연 영상 (90초): https://youtu.be/q1DjMf1CJr8
+
 AI 6곳에 "겨울에 가볼 만한 산", "주말에 갈 바다"를 물으면 늘 같은 곳을 추천합니다.
 그런데 AI는 이번 주말 그곳에 비가 오는지, 영하 15도인지 모릅니다.
 이 사이트는 [GenRank.com](https://www.genrank.com/ko-kr)이 매주 AI들에게 물어 모은 장소 추천에
