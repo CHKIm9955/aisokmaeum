@@ -952,7 +952,8 @@ def index_page(places, sat, sun):
     news, n_now = news_section(places, sat)
     now_link = f'이번 주말이 제철인 곳 {n_now}곳' if n_now else "이번 주 제철 소식"
     # 연차를 낼 수 있는 연휴가 남아 있으면 연차 계획표로, 모두 지났으면 연휴 목록으로 잇는다
-    plan_link = ('<a href="#leave">2027년 연차 계획표</a> · <a href="#holidays">연휴</a>' if yearplan.bridge_picks(ks_all(places), TODAY)
+    n_hol = len(yearplan.holiday_picks(ks_all(places), TODAY))
+    plan_link = (f'<a href="#leave">2027년 연차 계획표</a> · <a href="#holidays">연휴 {n_hol}번</a>' if yearplan.bridge_picks(ks_all(places), TODAY)
                  else '<a href="#holidays">2027년 연휴</a>')
     swap = (f'{figure}{srcs}'
             f'<p class="hint more"><a href="#now">{now_link}</a> · {plan_link} · <a href="#cal">열두 달 달력</a> '

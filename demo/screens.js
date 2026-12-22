@@ -34,6 +34,7 @@ const scale = +process.env.SHOT_SCALE || 2;
     { name: 'mobile-since', w: 390, h: 844, path: '?since=last', go: '#since' },
     { name: 'mobile-news', w: 390, h: 844, path: '', go: '#now' },
     { name: 'mobile-holidays', w: 390, h: 844, path: '', go: '#holidays' },
+    { name: 'mobile-leave', w: 390, h: 844, path: '', go: '#leave' },
     { name: 'mobile-bridge', w: 390, h: 844, path: '', go: '#bridge' },
     { name: 'mobile-said', w: 390, h: 844, path: 'said.html' },
     { name: 'mobile-said-list', w: 390, h: 844, path: 'said.html', go: '#h-said' },
@@ -42,6 +43,7 @@ const scale = +process.env.SHOT_SCALE || 2;
     { name: 'desktop-home', w: 1280, h: 900, path: '' },
     { name: 'desktop-calendar', w: 1280, h: 900, path: '', go: '#cal' },
     { name: 'desktop-holidays', w: 1280, h: 900, path: '', go: '#holidays' },
+    { name: 'desktop-leave', w: 1280, h: 900, path: '', go: '#leave' },
     { name: 'desktop-said', w: 1280, h: 900, path: 'said.html' },
   ];
   for (const s of shots) {
