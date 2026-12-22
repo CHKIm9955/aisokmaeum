@@ -81,7 +81,8 @@ const out = process.argv[3] || 'site/screens';
       }
       const sp = getComputedStyle(document.documentElement).scrollPaddingTop;
       const body = getComputedStyle(document.body), h1 = document.querySelector('h1'), hs = h1 && getComputedStyle(h1);
-      const first = document.querySelector('main h1, main p, main h2');
+      // 좌우 여백은 본문에서 처음 보이는 글의 왼쪽 끝으로 잰다 (숨겨 둔 줄, 바탕색 띠 안의 줄은 건너뛴다)
+      const first = [...document.querySelectorAll('main h1, main p, main h2')].find(el => el.getClientRects().length && !el.closest('.backline'));
       const fam = st => st.fontFamily.split(',')[0].replace(/["']/g, '').trim();
       const measured = {
         body_font: fam(body) + ' ' + parseFloat(body.fontSize) + 'px / ' + Math.round(parseFloat(body.lineHeight) * 10) / 10 + 'px',
