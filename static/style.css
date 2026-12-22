@@ -336,7 +336,8 @@ h1 em{font-style:normal;color:var(--bad)}
 .cact{margin:2px 0 0;display:flex;flex-wrap:wrap;gap:0 16px;align-items:center}
 .cact .mine{font-size:.82rem;font-weight:700;color:var(--good)}
 .calacts{padding:16px 0 8px}
-.yfact{margin:14px 0 0;padding:12px 0 0 1.1em;border-top:1px solid var(--rule);max-width:42em;word-break:keep-all;font-size:.95rem}
+.yfh{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--rule);font:700 1.02rem var(--serif)}
+.yfact{margin:8px 0 0;padding:0 0 0 1.1em;max-width:42em;word-break:keep-all;font-size:.95rem}
 .yfact li{margin:0 0 6px}
 .yfact b{color:var(--bad)}
 .nb{white-space:nowrap}

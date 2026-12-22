@@ -567,8 +567,12 @@ def index_page(places, sat, sun):
     cal_name = f"{y0}년 여행 달력" if y0 == y1 else f"{y0}년 {ahead[0][1]}월부터 1년 여행 달력"
     months_html = "".join(cal_row(y, m, r) for (y, m, _), r in zip(ahead, chosen))
     crange_opts = "".join(f'<option value="{k}">{e(v)}</option>' for k, v in (("any", "전국"), ("day", "150km 안"), ("near", "60km 안")))
-    yfacts = year_fact(ks, total)
-    yfact_html = ('<ul class="yfact">' + "".join(f"<li>{i}</li>" for i in yfacts) + "</ul>") if yfacts else ""
+    g = gap_fact(ks, total)
+    yfacts = year_fact(ks, total, gap=not g)
+    yfact_html = ('<h3 class="yfh">지난 10년 기록에서 찾은 것</h3><ul class="yfact">' + "".join(f"<li>{i}</li>" for i in yfacts) + "</ul>") if yfacts else ""
+    lead_sub = (f'<b>언제 가면 좋은지</b> 찾아 드립니다. AI {total}곳이 모두 추천한 야외 {g[0]}곳은 지난 10년 이맘때 나들이하기 좋은 날이 '
+                f'<b>평균 {g[1]}%</b>였고, 저마다 가장 좋은 주말에는 <b>평균 {g[2]}%</b>입니다.' if g else
+                f'<b>언제 가면 좋은지</b> 찾아 드립니다. AI가 추천한 야외 여행지 {n_out}곳마다 가까운 기상관측소의 지난 10년 기록으로 가장 좋은 주말을 골랐습니다.')
     data = json.dumps({"week": META.get("week"), "built": BUILT, "total": total,
                        "calName": cal_name, "weekShort": week_short(), "words": climate.SPAN_WORD, "ex": example_answer(places),
                        "sat": ko_day(sat), "sun": ko_day(sun), "satISO": sat.isoformat(), "sunISO": sun.isoformat(),
@@ -579,7 +583,7 @@ def index_page(places, sat, sun):
 <section class="lead">
 <p class="kicker">{e(ko_day(sat))}–{e(ko_day(sun))} 주말판 · AI 답 {e(str(META.get("week")))} 주 측정</p>
 <h1>{headline}</h1>
-<p class="sub">{"대신 " if n_bad else ""}<b>언제 가면 좋은지</b> 찾아 드립니다. AI가 추천한 야외 여행지 {n_out}곳마다 가까운 기상관측소의 지난 10년 기록으로 가장 좋은 주말을 골랐습니다.</p>
+<p class="sub">{"대신 " if n_bad else ""}{lead_sub}</p>
 {swap}
 </section>
 <section class="paste" id="paste" aria-labelledby="h-paste">
@@ -645,16 +649,24 @@ def ks_all(places):
     return [p for p in places if p.get("korea") and p["w"]]
 
 
-def year_fact(ks, total):
-    """10년 기록에서 나온 발견: 이맘때와 가장 좋은 주말의 차이, 가장 좋은 주말이 겹치는 때, 눈꽃이 잦은 때, AI가 '언제'를 말한 비율."""
+def gap_fact(ks, total):
+    """AI가 모두 추천한 야외 장소의 이맘때와 가장 좋은 주말: (몇 곳, 이맘때 좋은 날 평균 %, 가장 좋은 주말 평균 %) 또는 None"""
+    every = [p for p in ks if p["ai_count"] >= total and p.get("o")]
+    if len(every) < 5:
+        return None
+    return (len(every), round(sum(p["o"]["now"] for p in every) / len(every)),
+            round(sum(max(p["o"]["pct"]) for p in every) / len(every)))
+
+
+def year_fact(ks, total, gap=True):
+    """10년 기록에서 나온 발견: 이맘때와 가장 좋은 주말의 차이, 가장 좋은 주말이 겹치는 때, 눈꽃이 잦은 때, AI가 '언제'를 말한 비율.
+    gap=False 면 첫 줄(머리기사 아래에 이미 적은 것)을 뺀다."""
     out = []
     nb = lambda t: f'<span class="nb">{e(t)}</span>'  # noqa: E731  날짜가 줄 끝에서 둘로 갈리지 않게
-    every = [p for p in ks if p["ai_count"] >= total and p.get("o")]
-    if len(every) >= 5:
-        now = round(sum(p["o"]["now"] for p in every) / len(every))
-        top = round(sum(max(p["o"]["pct"]) for p in every) / len(every))
-        out.append(f'AI {total}곳이 모두 추천한 야외 {len(every)}곳, 지난 10년 이맘때는 나들이하기 좋은 날이 <b>평균 {now}%</b>였습니다. '
-                   f'같은 곳을 저마다 가장 좋은 주말에 가면 <b>평균 {top}%</b>입니다.')
+    g = gap_fact(ks, total) if gap else None
+    if g:
+        out.append(f'AI {total}곳이 모두 추천한 야외 {g[0]}곳, 지난 10년 이맘때는 나들이하기 좋은 날이 <b>평균 {g[1]}%</b>였습니다. '
+                   f'같은 곳을 저마다 가장 좋은 주말에 가면 <b>평균 {g[2]}%</b>입니다.')
     multi = [p for p in ks if p["ai_count"] >= 2 and p.get("o")]
     if len(multi) >= 5:
         cnt = {}
