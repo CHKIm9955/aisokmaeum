@@ -3,7 +3,7 @@
    배포마다 360px 화면으로 넘침·글자 크기·누르는 곳·명암비를 잰다 (demo/mobile_check.js → site/screens/mobile-check.json) */
 :root{
   color-scheme:light;
-  --paper:#f4f1e8; --paper2:#ebe6d8; --ink:#1c1b18; --muted:#6a665c; --rule:#d8d2c2;
+  --paper:#f4f1e8; --paper2:#ebe6d8; --ink:#1c1b18; --muted:#56524a; --rule:#d8d2c2;
   --good:#2f6b4f; --meh:#84600f; --bad:#b4432d; --snow:#3d6788;
   --sans:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   --serif:"Noto Serif KR","AppleMyungjo","Batang",serif;
@@ -75,7 +75,7 @@ a:hover{color:var(--good)}
 .kicker{margin:0 0 8px;font-size:.85rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 h2{text-wrap:balance;font:700 1.15rem/1.35 var(--serif);margin:0 0 4px;letter-spacing:-.03em}
 h2 small{font:400 .8rem var(--sans);color:var(--muted)}
-.hint{margin:0 0 10px;color:var(--muted);font-size:.88rem}
+.hint{margin:0 0 10px;color:var(--muted);font-size:.94rem}
 .block{padding:22px 0;border-top:1px solid var(--rule)}
 .muted{color:var(--muted)}
 
@@ -173,7 +173,7 @@ cite{display:block;font-style:normal;font-size:.78rem;color:var(--muted);margin-
 .prose code{font-size:.85em;background:var(--paper2);padding:1px 4px}
 .remind p{margin:4px 0 12px;color:#3b3a35}
 
-footer{border-top:3px double var(--ink);margin-top:24px;padding-top:14px;padding-bottom:40px;font-size:.8rem;color:var(--muted)}
+footer{border-top:3px double var(--ink);margin-top:24px;padding-top:14px;padding-bottom:40px;font-size:.86rem;color:var(--muted)}
 footer p{margin:4px 0}
 
 @media (max-width:600px){
@@ -383,7 +383,7 @@ footer p{margin:4px 0}
 .ct{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
 .cd{font:700 1.15rem var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--good)}
 .cwhy{margin:2px 0 0;font-size:.9rem;color:#3b3a35}
-.cmeta{margin:2px 0 0;font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.cmeta{margin:2px 0 0;font-size:.86rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .cact{margin:2px 0 0;display:flex;flex-wrap:wrap;gap:0 16px;align-items:center}
 .cact .mine{font-size:.82rem;font-weight:700;color:var(--good)}
 .calacts{padding:16px 0 8px}

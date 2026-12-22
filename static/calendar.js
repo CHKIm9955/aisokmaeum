@@ -316,6 +316,7 @@
   // ------------------------------------------------ AI 답 붙여 넣기
   var REGION = /^(서울|부산|인천|대구|대전|광주|울산|세종|제주도?|강원도?|경기도?|경주|전주|여수|통영|강릉|속초|안동|목포|순천|남해|거제|포항|춘천|공주|부여|단양|양양|태안|서귀포|충북|충남|전북|전남|경북|경남)\s+/;
   var AFTER = /[은는이가을를도에의와과로만랑,]/;  // 두 글자 이름 뒤에 올 수 있는 조사
+  var AFTER2 = /^(까지|부터|처럼|보다|하고|으로|라면)/;  // 두 글자 조사 ('우도까지', '부산으로')
   var TAIL = /\s*(해수욕장|해변|국립공원|도립공원|군립공원)$/;  // '해운대 해수욕장'은 '해운대', '설악산국립공원'은 '설악산'이라고도 부른다
   var TAILS = ["해수욕장", "해변", "국립공원", "도립공원", "군립공원"];
   var VAGUE = /^(해수욕장|해변|한옥마을|역사유적지구|아쿠아리움|피크닉|후원|강원도|송도)$/;  // 지역 이름이나 괄호를 떼고 남은 말이 이러면 어느 곳인지 알 수 없다 ('속초 해수욕장'의 '해수욕장')
@@ -329,6 +330,9 @@
         names.slice().forEach(function (n) { var m = cut(n); if (names.indexOf(m) < 0) names.push(m); });
       });
       if (p.n === "제주") names.push("제주도");  // AI 답은 대개 '제주도'라고 쓴다. '제주(제철…)도'로 끊기지 않게 한 이름으로 읽는다
+      if (p.n === "N서울타워") names.push("남산타워", "서울타워", "남산서울타워");
+      var area = p.n.match(/^(\S+) 역사유적지구$/);  // '경주 역사유적지구'는 AI 답에서 그냥 '경주'다
+      if (area) names.push(area[1]);
       names.map(function (n) { return n.replace(/\s+/g, ""); })
         .filter(function (n, i, a) { return n.length >= 2 && a.indexOf(n) === i && (n === own || !VAGUE.test(n)); })
         .forEach(function (n) { out.push({ n: n, p: p, own: n === own ? 1 : 0 }); });
@@ -366,7 +370,7 @@
         if (x.n.length <= 3) {  // 짧은 이름은 낱말의 처음이어야 한다 ('다시 우도에'는 우도, '좌우도'는 아님)
           var glued = i > 0 && at[i] === at[i - 1] + 1 && /[가-힣A-Za-z0-9]/.test(flat[i - 1]);
           var tail = nx < flat.length && at[nx] === at[nx - 1] + 1 ? flat[nx] : "";
-          if (glued || (x.n.length === 2 && !ext && /[가-힣]/.test(tail) && !AFTER.test(tail))) continue;
+          if (glued || (x.n.length === 2 && !ext && /[가-힣]/.test(tail) && !AFTER.test(tail) && !AFTER2.test(flat.substr(nx, 2)))) continue;
         }
         for (var k = i; k < nx + ext; k++) used[k] = 1;
         var b = W.base(x.p.n);
@@ -381,6 +385,17 @@
   // 붙여 넣은 글의 한 곳에 붙일 주말. 겨울 산행을 물은 글이라도, 눈꽃을 볼 수 있는 날이 드문 곳(가장 잦은 주말도 15% 미만)은
   // 그곳의 제철 주말을 붙인다 (달력의 눈꽃 기준, build.py 의 example_demo 와 같다)
   var WINTER_ASK = /눈꽃|설경|상고대|눈 ?산행|겨울/;
+  var OTHER_SEASON = /봄|여름|가을|단풍|벚꽃|철쭉|진달래|유채|수국|억새|피서/;
+  // 이 이름에 눈꽃 날짜를 붙일 글인가: 글이 겨울 산행을 말하되, 이름이 놓인 문장이 다른 철만 말하면 아니다
+  // ('가을 단풍은 설악산. 겨울 눈꽃은 덕유산'에서 설악산에는 눈꽃 날짜를 붙이지 않는다). build.py 의 winter_at 과 같다
+  function winterAt(text, s, e) {
+    if (!WINTER_ASK.test(text)) return false;
+    var cps = Array.from(text), a = s, b = e;
+    while (a > 0 && !/[\n.!?]/.test(cps[a - 1])) a--;
+    while (b < cps.length && !/[\n.!?]/.test(cps[b])) b++;
+    var sent = cps.slice(a, b).join("");
+    return WINTER_ASK.test(sent) || !OTHER_SEASON.test(sent);
+  }
   function bestOf(p, winterAsk) {
     var snow = !!(winterAsk && p.YS && p.stop >= 15), arr = snow ? p.YS : p.Y;
     return { snow: snow, arr: arr, i: bestIn(arr, arr.map(function (_, k) { return k; })) };
@@ -435,11 +450,11 @@
   var box = $("#ans"), msg = $("#ans-msg"), list = $("#ans-list"), demo = $("#ex-demo"), demoOut = $("#ex-out");
   // 붙여 넣기 칸 아래 예시 한 줄: 첫 HTML에 적힌 것을, 아래 '실제 AI 답으로 해 보기'가 낼 결과와 같은 규칙으로 다시 그린다
   if (demoOut && D.ex) {
-    var demoRows = findPlaces(D.ex.t).filter(function (p) { return p.Y; }).slice(0, 3);
+    var demoRows = findHits(D.ex.t).filter(function (h) { return h.p.Y; }).slice(0, 3);
     if (demoRows.length >= 2) {
       demoOut.textContent = "";
-      demoRows.forEach(function (p, n) {
-        var best = bestOf(p, WINTER_ASK.test(D.ex.t)), sp = el("span", "", p.n + (best.snow ? " 눈꽃 " : " "));
+      demoRows.forEach(function (h, n) {
+        var p = h.p, best = bestOf(p, winterAt(D.ex.t, h.s, h.e)), sp = el("span", "", p.n + (best.snow ? " 눈꽃 " : " "));
         sp.appendChild(el("b", "", W.wk(SATS[best.i])));
         if (n) demoOut.appendChild(document.createTextNode(" · "));
         demoOut.appendChild(sp);
@@ -474,11 +489,11 @@
     return "이 " + ps.length + "곳 가운데 AI " + D.total + "곳이 모두 추천한 곳은 " +
       (all ? all + "곳" + (one ? ", " + one : "입니다") : one ? "없고, " + one : "없습니다") + " (GenRank.com " + D.weekShort + ").";
   }
-  function annotate(text, hits, winterAsk) {
+  function annotate(text, hits) {
     var cps = Array.from(text), pos = 0, plain = "", asks = [], tags = [];
     annoText.textContent = "";
     hits.forEach(function (h) {
-      var tag = tagOf(h.p, winterAsk), seg = cps.slice(pos, h.e).join(""), ins = "(" + tag.t + ")";
+      var tag = tagOf(h.p, h.w), seg = cps.slice(pos, h.e).join(""), ins = "(" + tag.t + ")";
       annoText.appendChild(document.createTextNode(seg));
       annoText.appendChild(el("b", "ins", ins));
       plain += seg + ins;
@@ -529,10 +544,10 @@
       msg.textContent = W.fill(N.empty.paste_none, { n: D.places.length });
       return;
     }
-    var winterAsk = WINTER_ASK.test(box.value);
-    annotate(box.value, hits, winterAsk);
+    hits.forEach(function (h) { h.w = winterAt(box.value, h.s, h.e); });
+    annotate(box.value, hits);
     if (demo) demo.hidden = true; // 내 답의 결과가 나오면 예시 한 줄은 접는다
-    var rows = ps.slice(0, 15).map(function (p) { return foundEl(p, winterAsk); });
+    var rows = hits.slice(0, 15).map(function (h) { return foundEl(h.p, h.w); });
     var adds = rows.filter(function (r) { return r.add; });
     msg.classList.add("ok");
     msg.textContent = "여행지 " + ps.length + "곳을 찾아 제철 주말을 붙였습니다.";

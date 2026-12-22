@@ -1318,7 +1318,22 @@ def example_answer(places):
 
 
 WINTER_ASK = re.compile(r"눈꽃|설경|상고대|눈 ?산행|겨울")
+OTHER_SEASON = re.compile(r"봄|여름|가을|단풍|벚꽃|철쭉|진달래|유채|수국|억새|피서")
 SNOW_MIN = 15  # 눈꽃 주말을 붙이는 문턱: 눈꽃 볼 날이 가장 잦은 주말이 이 비율 이상 (static/calendar.js 의 bestOf 와 같다)
+
+
+def winter_at(text, s, e):
+    """이 이름에 눈꽃 날짜를 붙일 글인가 (static/calendar.js 의 winterAt 과 같다): 글이 겨울 산행을 말하되,
+    이름이 놓인 문장이 다른 철만 말하면 아니다."""
+    if not WINTER_ASK.search(text):
+        return False
+    a, b = s, e
+    while a > 0 and text[a - 1] not in "\n.!?":
+        a -= 1
+    while b < len(text) and text[b] not in "\n.!?":
+        b += 1
+    sent = text[a:b]
+    return bool(WINTER_ASK.search(sent)) or not OTHER_SEASON.search(sent)
 
 
 def example_demo(ex, ks, sat, n=3):
@@ -1339,7 +1354,7 @@ def example_demo(ex, ks, sat, n=3):
         end = at - neg
         o = p["o"]
         snow_pct = [min(99, v) for v in (o.get("snow") or {}).get("pct") or []]
-        snow = bool(WINTER_ASK.search(text)) and bool(snow_pct) and max(snow_pct) >= SNOW_MIN
+        snow = winter_at(text, at, end) and bool(snow_pct) and max(snow_pct) >= SNOW_MIN
         pct = snow_pct if snow else [min(99, v) for v in o["pct"]]
         out.append((p, snow, sats[pct.index(max(pct))]))
         if len(out) == n:
