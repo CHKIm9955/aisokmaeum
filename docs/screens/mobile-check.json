@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-22T10:09:26.045Z",
+  "checked_at": "2026-12-22T10:59:38.887Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -14,7 +14,7 @@
   },
   "design_summary": {
     "pages": 11,
-    "elements": 10080,
+    "elements": 10137,
     "gradients": 0,
     "shadows": 0,
     "filters": 0,
@@ -213,7 +213,7 @@
         "top": 1689,
         "left": 20,
         "width": 320,
-        "height": 1112,
+        "height": 1250,
         "font": "Pretendard Variable 400 15px",
         "color": "#1c1b18",
         "in_first_view": false,
@@ -222,10 +222,10 @@
       {
         "block": "2027년 연휴와 연차",
         "text": "2027년 연휴 10번, 그때 제철인 곳 연차 계획을 낼 때 · 사흘 넘게 쉬는 연휴 가운데 10번에 제철인 AI 추천지가 있…",
-        "top": 2801,
+        "top": 2939,
         "left": 20,
         "width": 320,
-        "height": 2474,
+        "height": 2713,
         "font": "Pretendard Variable 400 15px",
         "color": "#1c1b18",
         "in_first_view": false,
@@ -234,7 +234,7 @@
       {
         "block": "열두 달 여행 달력",
         "text": "2027년 여행 달력 한 달에 한 곳, 그곳의 제철 주말 AI 2곳 이상이 추천한 곳 중 그 달이 제철인 곳입니다. 띠는 다음…",
-        "top": 5275,
+        "top": 5652,
         "left": 20,
         "width": 320,
         "height": 3645,
@@ -317,7 +317,7 @@
       "path": "",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 673,
+      "text_nodes": 692,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -346,7 +346,7 @@
         ]
       },
       "design": {
-        "elements": 1048,
+        "elements": 1067,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -395,7 +395,7 @@
       "path": "",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 707,
+      "text_nodes": 726,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -424,7 +424,7 @@
         ]
       },
       "design": {
-        "elements": 1246,
+        "elements": 1265,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -474,7 +474,7 @@
       "path": "?since=last",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 675,
+      "text_nodes": 694,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -503,7 +503,7 @@
         ]
       },
       "design": {
-        "elements": 1050,
+        "elements": 1069,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,

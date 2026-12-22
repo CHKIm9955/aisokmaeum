@@ -1,6 +1,6 @@
 # AI 추천 여행지, 제철 주말은 따로 있습니다
 
-**https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/cYJv_taQM90
+**https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/rkcOoTOOwCY
 
 AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**인지는 말해 주지 않습니다. [GenRank.com](https://www.genrank.com/ko-kr)이 AI 6곳에 물어 모은 이번 주 답에서 국내 야외 여행지를 소개한 205문장 가운데 몇 월에 가라는 문장은 0개입니다(905문장으로 넓혀도 8개, [문장 전부](https://chkim9955.github.io/aisokmaeum/said.html)).
 받은 AI 답을 붙여 넣으면 여행지 466곳마다 지난 10년의 실제 날씨(기상관측소 48곳, 2015~2024년)에서 좋은 날이 가장 많았던 **제철 주말**이 날짜로 붙고, 2027년 연차를 어느 날 낼지 정해 줍니다. 이번 주말 예보가 아니라 예보가 닿지 않는 1년 52번의 주말을 고릅니다. AI 6곳이 모두 추천한 야외 31곳은 이맘때 좋은 날이 평균 2%, 제철 주말에는 82%입니다.
@@ -41,7 +41,7 @@ AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**�
 ```
 
 - **따로 열리는 주소**: 장소 `/p/` 1,783 · 질문 `/q/` 30 · 분야 `/t/` 7 · 달 `/m/` 12. sitemap 1,836개 모두 200, 제목·설명·`og:image` 각 1,836가지(`docs/screens/url-check.json`).
-- **11쪽 전수 검사**: 요소 10,080개에 그라데이션·그림자·둥근 상자·색 띠·이모지 0, 가로 넘침 0px(`docs/screens/mobile-check.json`).
+- **11쪽 전수 검사**: 요소 10,137개에 그라데이션·그림자·둥근 상자·색 띠·이모지 0, 가로 넘침 0px(`docs/screens/mobile-check.json`).
 
 ```js
 // 상태 안내 (문구 28개 scripts/notices.py, 화면 state-*.png, 24단계 flow-check.json)
@@ -209,7 +209,7 @@ PAGES = {
 |---|---|---|---|
 | 장소 | 1,783 | [`/p/제주.html`](https://chkim9955.github.io/aisokmaeum/p/%EC%A0%9C%EC%A3%BC.html) | [`/og/p/제주.png`](https://chkim9955.github.io/aisokmaeum/og/p/%EC%A0%9C%EC%A3%BC.png) |
 | 질문 | 30 | [`/q/beaches-world-ko.html`](https://chkim9955.github.io/aisokmaeum/q/beaches-world-ko.html) | [`/og/q/beaches-world-ko.png`](https://chkim9955.github.io/aisokmaeum/og/q/beaches-world-ko.png) |
-| 달 | 12 | [`/m/1.html`](https://chkim9955.github.io/aisokmaeum/m/1.html) | [`/og/m/1.png`](https://chkim9955.github.io/aisokmaeum/og/m/1.png) |
+| 달 | 12 | [`/m/2.html`](https://chkim9955.github.io/aisokmaeum/m/2.html) | [`/og/m/2.png`](https://chkim9955.github.io/aisokmaeum/og/m/2.png) |
 | 테마 | 7 | [`/t/park.html`](https://chkim9955.github.io/aisokmaeum/t/park.html) | [`/og/t/park.png`](https://chkim9955.github.io/aisokmaeum/og/t/park.png) |
 | 근거 | 1 | [`/said.html`](https://chkim9955.github.io/aisokmaeum/said.html) | [`/og/said.png`](https://chkim9955.github.io/aisokmaeum/og/said.png) |
 
@@ -222,7 +222,7 @@ PAGES = {
 - **색**: 종이색 `#f4f1e8`, 먹색 `#1c1b18`. 뜻이 있는 색은 판정 셋(좋음, 애매, 피하세요)과 눈꽃, 그리고 10년 기록표의 날씨 넷(비나 눈, 강풍, 추움, 더움)뿐입니다.
 - **순서**: 머리기사 → AI 답 붙여 넣기(휴대폰에서도 스크롤 없이 보이는 자리) → 10년 기록표 → 지난 판과 달라진 것 → 이번 주 제철 소식 → 2027년 연휴와 연차 → 열두 달 달력 → 달별·질문별 보기.
 - **구획**: 괘선(겹줄, 먹선, 옅은 선)으로만 나눕니다. 그라데이션, 유리 효과, 그림자, 이모지, 색 띠 카드, 카드 격자가 없고, `check_site.py`가 `gradient(`·`backdrop-filter`·`box-shadow`와 이모지를 찾으면 배포를 멈춥니다.
-- **전수 검사**: `demo/mobile_check.js`가 11쪽의 보이는 요소 10,080개를 하나씩 보아 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 0, 왼쪽 색 띠 0, 이모지 0을 확인했습니다. 쓰인 글꼴은 Noto Serif KR과 Pretendard(코드 글자만 고정폭), 글자색 9가지, 면 색 9가지입니다([mobile-check.json](docs/screens/mobile-check.json)의 `design_summary`).
+- **전수 검사**: `demo/mobile_check.js`가 11쪽의 보이는 요소 10,137개를 하나씩 보아 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 0, 왼쪽 색 띠 0, 이모지 0을 확인했습니다. 쓰인 글꼴은 Noto Serif KR과 Pretendard(코드 글자만 고정폭), 글자색 9가지, 면 색 9가지입니다([mobile-check.json](docs/screens/mobile-check.json)의 `design_summary`).
 - **그래프는 둘**: 앞으로 1년(주말 52개)을 초록 다섯 단계로 칠한 띠, 그리고 같은 주말의 10년을 날 하나하나로 보이는 기록표. 제철 주말만 먹색 테두리.
 
 배포마다 도는 검사는 다섯입니다. 규칙 테스트 149개(`tests/`)와 만든 쪽 전부를 보는 `check_site.py`는 어기면 배포를 멈춥니다. 휴대폰 실측(`demo/mobile_check.js`), 핵심 흐름(`demo/flow_check.js`), 모든 주소 확인(`demo/url_check.js`)은 결과를 공개하고 어긋나면 배포 기록에 경고를 남깁니다. 핵심 흐름은 실제 브라우저로 24단계를 눌러 봅니다([flow-check.json](docs/screens/flow-check.json)): 첫 화면에서 스크롤 없이 붙여 넣기 칸과 단추가 보이는지, 빈 칸과 모르는 글 안내, AI 답에 날짜 붙이기, 달력에 담기, 다른 곳으로 바꾸고 되돌리기, 캘린더 파일, 보낸 링크, 지난 받은 달력 안내, 출발지 바꾸기, 이번 주말 판의 날 바꾸기, 옛 링크 넘기기, 제철 소식, 다음 판 D-n, 다시 온 사람의 맨 위 한 줄, `?since=last` 미리 보기, 구독 파일, 연휴와 10년 기록표, 연차를 붙인 연휴의 규칙, 연차 계획표(줄마다 두 계획과 캘린더 파일, 고른 줄이 다시 열어도 남는지), 근거 쪽의 문장 수가 첫 화면과 같은지, 그리고 빈 결과·느린 응답·요청 실패 화면.
