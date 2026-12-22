@@ -360,9 +360,10 @@ h1 label{cursor:pointer}
 .facts dt .dn{color:var(--bad)}
 .facts dt .up{color:var(--good)}
 .facts dt span[aria-hidden]{font:400 1rem var(--sans);color:var(--muted)}
-.facts dd{margin:0;font-size:.94rem;color:#3b3a35}
+.facts dd{margin:0;font-size:.94rem;color:#3b3a35;grid-column:2}
+.facts dd.fs{font-size:.82rem;color:var(--muted)}
 .facts dd a{display:inline-block;padding:4px 0}
-@media (max-width:600px){.facts div{grid-template-columns:1fr;gap:2px}}
+@media (max-width:600px){.facts div{grid-template-columns:1fr;gap:2px}.facts dd{grid-column:1}}
 .exdemo .src{display:inline-block;padding:5px 0;font-size:inherit}
 /* 접는 구획: 첫 화면을 짧게. 제목과 한 줄 요약만 보이고, 누르면 펼쳐진다. 주소의 #이름이 안쪽을 가리키면 calendar.js 가 펼친다 */
 details.fold{padding:0}

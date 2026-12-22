@@ -999,18 +999,21 @@ def index_page(places, sat, sun):
     # 빨간 펜으로 맞춰 본 숫자 둘 (문장마다의 판정은 said.html): 눈꽃 볼 날의 범위, 말한 철과 기록이 가장 크게 어긋난 곳
     if pf["snow"]:
         n_ai, n_mt, lo, hi = pf["snow"]
-        facts.append(f'<div><dt><b class="dn">{lo if lo == hi else f"{lo}~{hi}"}%</b></dt><dd><a class="src" href="{GR}" rel="noopener">AI {n_ai}곳이 눈꽃 산행으로 추천한 산 {n_mt}곳 (GenRank.com {week_short()})</a>에서 '
-                     f'눈꽃 볼 날(눈 온 뒤 사흘 안의 맑고 추운 날, 10년 기록)이 가장 잦던 주말의 비율. '
+        # 줄 하나에 주장 하나, 뜻풀이와 출처는 그 아래 작은 줄(.fs)로: 한 문장에 비율·뜻·측정 주·출처가 겹쳐 휴대폰에서 빽빽했다
+        facts.append(f'<div><dt><b class="dn">{lo if lo == hi else f"{lo}~{hi}"}%</b></dt>'
+                     f'<dd>AI {n_ai}곳이 눈꽃 산행으로 추천한 산 {n_mt}곳, 눈꽃 볼 날이 가장 잦던 주말에도 이만큼입니다.</dd>'
+                     f'<dd class="fs">눈꽃 볼 날: 눈 온 뒤 사흘 안의 맑고 추운 날, 10년 기록 · <a class="src" href="{GR}" rel="noopener">GenRank.com {week_short()}</a> · '
                      f'<a href="said.html#h-pen">{pf["said"]}문장 채점표</a></dd></div>')
     # 말한 철과 기록이 가장 크게 벌어진 한 문장(한 AI의 한 문장)은 첫 화면에 싣지 않는다: 문장마다의 판정은 said.html, 캡처 맨 위 총평은 capture.js topOf
     if len(said) >= SAID_MIN:
         n_when = sum(1 for r in said if r[3])
-        facts.append(f'<div><dt><b>{n_when}개</b></dt><dd>이번 주 AI 답 {len(said)}문장 가운데 몇 월에 가라고 말한 문장. '
-                     f'<a href="said.html">문장 {len(said)}개 전부 보기</a> · <a class="src" href="{GR}" rel="noopener">GenRank.com {week_short()}</a></dd></div>')
+        facts.append(f'<div><dt><b>{n_when}개</b></dt><dd>이번 주 AI 답 {len(said)}문장 가운데 몇 월에 가라고 말한 문장.</dd>'
+                     f'<dd class="fs"><a href="said.html">문장 {len(said)}개 전부 보기</a> · <a class="src" href="{GR}" rel="noopener">GenRank.com {week_short()}</a></dd></div>')
     # 숫자 둘: AI가 모두 추천한 곳의 이맘때와 제철 주말. 차이가 클 때만 싣는다
     if g and g[2] - g[1] >= 20:
         facts.append(f'<div><dt><b class="dn">{g[1]}%</b> <span class="sr">에서</span><span aria-hidden="true">→</span> <b class="up">{g[2]}%</b></dt>'
-                     f'<dd><a class="src" href="{GR}" rel="noopener">AI {total}곳이 모두 추천한 {g[0]}곳 (GenRank.com {week_short()})</a>의 좋은 날, 이맘때와 제철 주말(10년 기록 평균). 아래는 그중 한 곳입니다.</dd></div>')
+                     f'<dd>AI {total}곳이 모두 추천한 {g[0]}곳의 좋은 날, 이맘때와 제철 주말.</dd>'
+                     f'<dd class="fs">10년 기록 평균 · <a class="src" href="{GR}" rel="noopener">GenRank.com {week_short()}</a></dd></div>')
     facts_html = f'<dl class="facts">{"".join(facts)}</dl>' if facts else ""
     headline = (f'AI에게 받은 <span class="nw">여행 추천 캡처를 올리면,</span> '
                 f'<span class="nw"><em>빨간 펜</em>으로</span> <span class="nw">갈 날짜를 적어 드립니다</span>')
