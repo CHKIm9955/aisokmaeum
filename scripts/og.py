@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1200, 630
 PAPER, INK, MUTED, RULE = "#f4f1e8", "#1c1b18", "#6a665c", "#d8d2c2"
-COLOR = {"good": "#2f6b4f", "meh": "#a2761a", "bad": "#b4432d", "best": "#2f6b4f", "snow": "#3d6788"}
+COLOR = {"good": "#2f6b4f", "meh": "#84600f", "bad": "#b4432d", "best": "#2f6b4f", "snow": "#3d6788"}
 WORD = {"good": "가기 좋음", "meh": "애매", "bad": "피하세요", "snow": "눈꽃"}   # best: 가장 좋은 주말 (날짜만 적는다)
 
 

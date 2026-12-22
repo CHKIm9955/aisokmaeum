@@ -1,14 +1,14 @@
 /* 주말판 지면. 이 서비스만을 위해 정한 것:
-   색      종이색 바탕 #f4f1e8, 먹색 글자 #1c1b18. 뜻이 있는 색은 판정 셋(좋음 초록 #2f6b4f, 애매 황토 #a2761a, 피하세요 벽돌 #b4432d)과 눈꽃 청회색 #3d6788 뿐
-   글꼴    제목·머리기사·달 숫자는 명조(Noto Serif KR 700), 본문과 숫자는 Pretendard 16px/1.6. 날짜·기온·거리·% 는 tabular-nums 로 자리를 맞춘다
+   색      종이색 바탕 #f4f1e8, 먹색 글자 #1c1b18. 뜻이 있는 색은 판정 셋(좋음 초록 #2f6b4f, 애매 황토 #84600f, 피하세요 벽돌 #b4432d)과 눈꽃 청회색 #3d6788 뿐. 글자와 바탕의 명암비는 모두 4.5:1 이상 (먹색 15.2:1, 가장 옅은 회색 5.1:1)
+   글꼴    제목·머리기사·달 숫자는 명조(Noto Serif KR 700), 본문과 숫자는 Pretendard, PC 16px·휴대폰 15px, 줄 높이 1.6. 날짜·기온·거리·% 는 tabular-nums 로 자리를 맞춘다
    순서    머리기사(이번 주 발견) → 이번엔 피할 곳과 대신 갈 주말 3줄 → AI 답 붙여 넣기 → 1년 달력(한 달 한 줄) → 이번 주말 판
    여백    구획은 괘선(겹줄 = 큰 구획, 먹선 = 표의 시작, 옅은 선 = 줄)으로 나누고 상자·그림자·둥근 모서리를 쓰지 않는다. 줄 사이 12~14px, 구획 사이 22px
-   휴대폰  600px 아래에서 달력은 [달 34px | 사진 72px | 내용] 세 칸, 버튼은 40px 이상, 글자는 12px 이상. 360px 에서 가로 넘침이 없는지 배포마다 잰다 (demo/mobile_check.js)
+   휴대폰  600px 아래에서 달력은 [달 34px | 사진 72px | 내용] 세 칸, 좌우 여백 20px, 버튼은 40px 이상, 글자는 12px 이상. 360px 에서 가로 넘침·누르는 곳·글자 크기·명암비를 배포마다 잰다 (demo/mobile_check.js)
    그래프  1년 띠(.yr) 하나: 주말 52개를 초록 다섯 단계로, 고른 주말만 먹색 테두리 */
 :root{
   color-scheme:light;
   --paper:#f4f1e8; --paper2:#ebe6d8; --ink:#1c1b18; --muted:#6a665c; --rule:#d8d2c2;
-  --good:#2f6b4f; --meh:#a2761a; --bad:#b4432d; --snow:#3d6788;
+  --good:#2f6b4f; --meh:#84600f; --bad:#b4432d; --snow:#3d6788;
   --sans:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   --serif:"Noto Serif KR","AppleMyungjo","Batang",serif;
 }
@@ -298,7 +298,7 @@ h1 em{font-style:normal;color:var(--bad)}
 .paste h2{margin-bottom:8px}
 .paste h2 label{cursor:pointer}
 .paste textarea{display:block;width:100%;min-height:92px;font:16px/1.55 var(--sans);color:var(--ink);background:#fbf9f3;border:1.5px solid var(--ink);border-radius:0;padding:10px 12px;resize:vertical}
-.paste textarea::placeholder{color:#8b877c}
+.paste textarea::placeholder{color:var(--muted);opacity:1}
 .pact{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 8px}
 .btn{cursor:pointer;min-height:40px}
 .btn:disabled{opacity:.45;cursor:default}
@@ -313,7 +313,7 @@ h1 em{font-style:normal;color:var(--bad)}
 .fnow{margin:2px 0 0;font-size:.9rem;font-weight:600}
 .fnow.good{color:var(--good)}.fnow.meh{color:var(--meh)}.fnow.bad{color:var(--bad)}
 .when{margin:4px 0 0;font-size:.95rem}
-.when b{font:700 1.05rem var(--sans);font-variant-numeric:tabular-nums}
+.when b{font:700 1.05rem var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap}
 .when span{color:var(--muted);font-size:.86rem}
 .row .when{font-weight:600}
 
@@ -339,6 +339,7 @@ h1 em{font-style:normal;color:var(--bad)}
 .yfact{margin:14px 0 0;padding:12px 0 0 1.1em;border-top:1px solid var(--rule);max-width:42em;word-break:keep-all;font-size:.95rem}
 .yfact li{margin:0 0 6px}
 .yfact b{color:var(--bad)}
+.nb{white-space:nowrap}
 
 /* 이번 주말 판 */
 .weekend{border-top:3px double var(--ink);padding-top:22px;margin-top:6px}
@@ -350,7 +351,7 @@ h1 em{font-style:normal;color:var(--bad)}
 .mlinks a[aria-current]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .when-sec .btn{margin:4px 0 14px}
 .wbest{margin:6px 0 0}
-.wbest b{font:700 1.35rem var(--sans);font-variant-numeric:tabular-nums;color:var(--good)}
+.wbest b{font:700 1.35rem var(--sans);font-variant-numeric:tabular-nums;color:var(--good);white-space:nowrap}
 .wbest span{display:block;color:#3b3a35;font-size:.92rem}
 .mtab td .yr{max-width:260px}
 .mtab td b{white-space:nowrap;font-variant-numeric:tabular-nums}

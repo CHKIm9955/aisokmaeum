@@ -646,8 +646,9 @@ def ks_all(places):
 
 
 def year_fact(ks, total):
-    """10년 기록에서 나온 발견: 이맘때와 가장 좋은 주말의 차이, 가장 좋은 주말이 겹치는 때, AI가 '언제'를 말한 비율."""
+    """10년 기록에서 나온 발견: 이맘때와 가장 좋은 주말의 차이, 가장 좋은 주말이 겹치는 때, 눈꽃이 잦은 때, AI가 '언제'를 말한 비율."""
     out = []
+    nb = lambda t: f'<span class="nb">{e(t)}</span>'  # noqa: E731  날짜가 줄 끝에서 둘로 갈리지 않게
     every = [p for p in ks if p["ai_count"] >= total and p.get("o")]
     if len(every) >= 5:
         now = round(sum(p["o"]["now"] for p in every) / len(every))
@@ -660,21 +661,34 @@ def year_fact(ks, total):
         for p in multi:
             cnt[p["o"]["day"]] = cnt.get(p["o"]["day"], 0) + 1
         d, n = max(cnt.items(), key=lambda kv: (kv[1], kv[0]))
-        out.append(f'AI 2곳 이상이 추천한 야외 {len(multi)}곳 가운데 <b>{n}곳의 가장 좋은 주말이 {yearplan.wk(date.fromisoformat(d))}</b>로 겹칩니다. '
+        out.append(f'AI 2곳 이상이 추천한 야외 {len(multi)}곳 가운데 <b>{n}곳의 가장 좋은 주말이 {nb(yearplan.wk(date.fromisoformat(d)))}</b>로 겹칩니다. '
                    f'그 주말은 붐빌 수 있으니 먼저 잡아 두세요.')
-    sents = [q["text"] for p in ks if p["ai_count"] >= 2 for q in p.get("quotes") or [] if beyond_name(q["text"], p["name"]) > 8]
+    snowy = sorted((p for p in ks if p.get("o") and p["o"].get("snow")), key=lambda p: -p["ai_count"])
+    peak = {p["name"]: date.fromisoformat(p["o"]["snow"]["day"]) for p in snowy}
+    late = [p for p in snowy if peak[p["name"]].month != 1]
+    if len(snowy) >= 5 and len(late) * 2 >= len(snowy):
+        pick = late[:1] + [p for p in late[1:] if peak[p["name"]].month != peak[late[0]["name"]].month][:1]
+        out.append(f'AI가 눈꽃 산행 질문에 답한 산 {len(snowy)}곳 중 <b>눈꽃을 볼 수 있는 날이 1월에 가장 많았던 곳은 {len(snowy) - len(late)}곳</b>입니다. '
+                   f'가장 많았던 주말은 {", ".join(nb(p["name"] + " " + yearplan.wk(peak[p["name"]])) for p in pick)}처럼 산마다 다릅니다.')
+    # 날씨를 타는 야외 장소(위의 두 줄과 같은 곳)를 소개한 문장만 센다
+    sents = [q["text"] for p in multi for q in p.get("quotes") or [] if beyond_name(q["text"], p["name"]) > 8]
     if len(sents) >= 50:
-        pct = lambda rx: round(100 * sum(1 for t in sents if rx.search(t)) / len(sents))  # noqa: E731
-        dated = sum(1 for t in sents if DATE_WORD.search(t))
-        out.append(f'AI 답에서 이 장소들을 소개한 문장 {len(sents)}개 중 <b>계절이나 볼거리의 철을 말한 문장은 {pct(TIME_WORD)}%, '
-                   f'몇 월인지까지 말한 문장은 {pct(MONTH_WORD)}%</b>입니다. '
-                   + ("어느 주말이 좋은지 말한 문장은 없습니다." if not dated else f"날짜나 몇째 주까지 말한 문장은 {dated}개입니다."))
+        n = lambda rx: sum(1 for t in sents if rx.search(t))  # noqa: E731
+        season, month, dated = n(TIME_WORD), n(MONTH_WORD), n(DATE_WORD)
+        if not month:
+            tail = "<b>몇 월인지 말한 문장은 하나도 없습니다.</b>"
+        elif not dated:
+            tail = f"<b>몇 월인지까지 말한 문장은 {month}개</b>이고, 어느 주말인지 말한 문장은 없습니다."
+        else:
+            tail = f"<b>몇 월인지까지 말한 문장은 {month}개</b>, 날짜나 몇째 주까지 말한 문장은 {dated}개입니다."
+        out.append(f'AI 답에서 이 야외 여행지들을 소개한 문장 {len(sents)}개 중 계절이나 볼거리의 철을 말한 문장은 '
+                   f'<b>{round(100 * season / len(sents))}%({season}개)</b>입니다. {tail}')
     return out
 
 
 # '언제'를 말한 문장: 몇 월, 계절, 그 계절의 볼거리
 MONTH_WORD = re.compile(r"\d{1,2}\s*월")
-DATE_WORD = re.compile(r"\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*월\s*(초|중|하)순|(첫|둘|셋|넷|마지막)\s*째?\s*주")
+DATE_WORD = re.compile(r"\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*월\s*(?:초|중|하)순|(?:첫|둘|셋|넷|마지막)\s*째?\s*주(?:말|간|쯤|에|의|는|가|를|까지|부터|[\s,.)]|$)")
 TIME_WORD = re.compile(r"\d{1,2}\s*월|봄(?!래)|여름|가을|겨울|사계절|단풍|벚꽃|철쭉|진달래|유채|수국|억새|눈꽃|설경|상고대|피서|해수욕을")
 
 

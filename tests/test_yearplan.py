@@ -149,5 +149,51 @@ class StripTest(unittest.TestCase):
         self.assertEqual(build.strip_runs([0, 25]), [[0, 1], [1, 1]])
 
 
+class WhenSentenceTest(unittest.TestCase):
+    """AI 답이 '언제'를 말했는지 세는 규칙."""
+
+    def places(self, texts, indoor="국립현대미술관에서 1월 10일까지 볼 수 있는 전시가 있습니다."):
+        o = {"now": 2, "pct": [80], "day": "2027-10-16"}
+        out = [{"name": f"산{i}", "ai_count": 2, "o": o, "quotes": [{"text": t}]} for i, t in enumerate(texts)]
+        return out + [{"name": "국립현대미술관", "ai_count": 6, "o": None, "quotes": [{"text": indoor}]}]
+
+    def test_date_words(self):
+        import build
+        for t in ("10월 23일에 가세요", "10월 하순이 절정", "11월 첫째 주가 좋아요", "4월 마지막 주말"):
+            self.assertTrue(build.DATE_WORD.search(t), t)
+        for t in ("마지막 주차장에서 내립니다", "첫 주자로 추천", "가을 단풍이 좋아요", "10월에 가세요"):
+            self.assertFalse(build.DATE_WORD.search(t), t)
+
+    def test_counts_only_outdoor_places_and_says_no_month(self):
+        import build
+        texts = ["가을 단풍이 아름다운 능선길입니다"] * 10 + ["정상까지 두 시간이면 오르는 산입니다"] * 50
+        text = build.year_fact(self.places(texts), 6)[-1]
+        self.assertIn("문장 60개", text)           # 실내 미술관의 전시 날짜는 세지 않는다
+        self.assertIn("17%(10개)", text)
+        self.assertIn("몇 월인지 말한 문장은 하나도 없습니다", text)
+
+    def test_snow_peak_is_not_always_january(self):
+        import build
+        def mt(name, day, n):
+            return {"name": name, "ai_count": n, "quotes": [], "o": {"now": 0, "pct": [70], "day": "2027-05-29", "snow": {"day": day}}}
+        ks = [mt("설악산", "2027-03-06", 6), mt("지리산", "2027-12-25", 6), mt("태백산", "2027-12-18", 5),
+              mt("한라산", "2027-01-30", 6), mt("덕유산", "2027-01-16", 6)]
+        text = re.sub(r"<[^>]+>", "", [t for t in build.year_fact(ks, 6) if "눈꽃" in t][0])
+        self.assertIn("산 5곳 중", text)
+        self.assertIn("1월에 가장 많았던 곳은 2곳", text)
+        self.assertIn("설악산 3/6–7, 지리산 12/25–26", text)
+        mostly_jan = [mt(f"산{i}", "2027-01-16", 6) for i in range(4)] + [mt("설악산", "2027-03-06", 6)]
+        self.assertFalse([t for t in build.year_fact(mostly_jan, 6) if "눈꽃" in t])
+
+    def test_says_how_many_sentences_name_a_month(self):
+        import build
+        texts = ["10월에 단풍이 절정인 산입니다"] * 3 + ["10월 하순이면 단풍이 절정인 산입니다"] + ["정상까지 두 시간이면 오르는 산입니다"] * 56
+        text = build.year_fact(self.places(texts), 6)[-1]
+        self.assertIn("몇 월인지까지 말한 문장은 4개", text)
+        self.assertIn("날짜나 몇째 주까지 말한 문장은 1개", text)
+        only_month = build.year_fact(self.places(texts[:3] + texts[4:] + texts[4:5]), 6)[-1]
+        self.assertIn("어느 주말인지 말한 문장은 없습니다", only_month)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -187,7 +187,7 @@
     });
     return m;
   }
-  var COLOR = { good: "#2f6b4f", meh: "#a2761a", bad: "#b4432d", snow: "#3d6788" };
+  var COLOR = { good: "#2f6b4f", meh: "#84600f", bad: "#b4432d", snow: "#3d6788" };
 
   $$(".minimap").forEach(function (node) {
     var lat = +node.getAttribute("data-lat"), lng = +node.getAttribute("data-lng");
