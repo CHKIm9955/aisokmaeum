@@ -258,6 +258,14 @@ class PlanBTest(unittest.TestCase):
 
 
 class WikiPhotoTest(unittest.TestCase):
+    def test_maps_and_station_platforms_are_not_views(self):
+        from enrich import is_view
+        self.assertFalse(is_view("500px-Map_Geoje-si.png"))
+        self.assertFalse(is_view("500px-Busan-subway-095-Dadaepo-beach-station-platform-20180401.jpg"))
+        self.assertFalse(is_view("%EC%9A%A9%EB%A7%88%EC%82%B0%EC%97%AD.jpg"))  # 용마산역.jpg
+        self.assertTrue(is_view("Maple_leaves_at_Naejangsan.JPG"))
+        self.assertTrue(is_view("%EC%84%9C%EC%9A%B8%EC%97%AD%EC%82%AC%EB%B0%95%EB%AC%BC%EA%B4%80.jpg"))  # 서울역사박물관.jpg
+
     def test_uses_only_pages_about_the_same_spot(self):
         import enrich
         pages = {"덕유산": {"title": "덕유산", "pageimage": "Deogyusan.jpg", "coordinates": [{"lat": 35.86, "lon": 127.75}]},

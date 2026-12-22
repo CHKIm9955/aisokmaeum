@@ -136,6 +136,15 @@ def _plain(html_text):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html_text or "")).strip()
 
 
+NOT_A_VIEW = re.compile(r"(?<![a-z])(map|locator|logo|station)(?![a-z])|지도|위치|로고|[가-힣]역[ _.]", re.I)
+
+
+def is_view(name):
+    """풍경 사진으로 쓸 수 있는 파일인가. Wikidata 대표 사진 자리에 행정구역 지도나 지하철역 승강장이 들어 있는 곳이 있다."""
+    name = urllib.parse.unquote(name)
+    return bool(re.search(r"\.jpe?g$", name, re.I)) and not NOT_A_VIEW.search(name)
+
+
 def commons_info(files):
     """Commons 파일 이름들 → {파일 이름: 480px 썸네일·촬영자·라이선스}. 라이선스를 모르는 사진은 뺀다. 실패면 None."""
     q = urllib.parse.urlencode({"action": "query", "prop": "imageinfo", "iiprop": "url|extmetadata",
@@ -186,7 +195,7 @@ def wiki_photos(places, cache):
             for t in names[p["slug"]]:
                 pg = pages.get(moved.get(moved.get(t, t), moved.get(t, t)), {})
                 f = pg.get("pageimage", "")
-                if not re.search(r"\.jpe?g$", f, re.I) or re.search(r"map|locat|logo|지도|위치|로고", f, re.I):
+                if not is_view(f):
                     continue
                 at = (pg.get("coordinates") or [None])[0]
                 same = p.get("wikidata") and pg.get("pageprops", {}).get("wikibase_item") == p["wikidata"]
@@ -394,7 +403,8 @@ def apply_fixes(places, cache, fixes):
 
 
 def finish(places, cache, meta):
-    apply_fixes(places, cache, json.loads((ROOT / "scripts" / "coords_fix.json").read_text("utf-8")))
+    fixes = json.loads((ROOT / "scripts" / "coords_fix.json").read_text("utf-8"))
+    apply_fixes(places, cache, fixes)
     COORDS.parent.mkdir(parents=True, exist_ok=True)
     COORDS.write_text(json.dumps(cache, ensure_ascii=False, indent=0), "utf-8")
 
@@ -403,10 +413,11 @@ def finish(places, cache, meta):
     photos([p.get("wikidata") for p in targets], pcache)
     for p in targets:
         ph = pcache.get(p.get("wikidata") or "")
-        if ph:
+        if ph and is_view(ph["src"]):
             p["photo"] = ph
     # 목록에 실릴 만한 곳(AI 2곳 이상 추천)인데 사진이 없으면 위키백과 대표 사진까지 찾아본다
-    bare = [p for p in targets if not p.get("photo") and p["ai_count"] >= 2]
+    wrong = fixes.get("_사진제외", {})
+    bare = [p for p in targets if not p.get("photo") and p["ai_count"] >= 2 and p["name"] not in wrong]
     wiki_photos(bare, pcache)
     for p in bare:
         ph = pcache.get("ko:" + p["slug"])

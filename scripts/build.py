@@ -97,6 +97,11 @@ def prepare(raw, today):
         rec["recent_snow"] = round(recent, 1)
         rec["days_list"] = [days[k] for k in sorted(days) if k >= today.isoformat()][:8]
         places.append(rec)
+    # '덕유산'에 사진이 없으면 같은 곳인 '덕유산국립공원'의 사진을 쓴다
+    shot = {base_name(p["name"]): p["photo"] for p in places if p.get("photo") and p.get("korea")}
+    for p in places:
+        if p.get("korea") and not p.get("photo") and base_name(p["name"]) in shot:
+            p["photo"] = shot[base_name(p["name"])]
     return meta, places, sat, sun
 
 
