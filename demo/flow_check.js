@@ -237,7 +237,10 @@ const out = process.argv[3] || 'site/screens';
   await step('제철 소식 캘린더 구독 파일(feed.ics)에 앞으로 8주의 제철 주말이 일정으로 들어 있다', async () => {
     await pg.goto(base, { waitUntil: 'load' });
     const r = await pg.evaluate(async () => {
-      const text = (await (await fetch('feed.ics')).text()).replace(/\r?\n /g, '');
+      // GitHub Pages가 잠깐 429를 줄 때가 있어, 200이 아닐 때만 세 번까지 다시 받는다
+      let res = await fetch('feed.ics', { cache: 'no-store' });
+      for (let i = 1; !res.ok && i <= 3; i++) { await new Promise(ok => setTimeout(ok, 1500 * i)); res = await fetch('feed.ics', { cache: 'no-store' }); }
+      const text = (await res.text()).replace(/\r?\n /g, '');
       let got = '';
       navigator.clipboard.writeText = t => { got = t; return Promise.resolve(); };
       document.getElementById('feed-copy').click();
@@ -290,7 +293,9 @@ const out = process.argv[3] || 'site/screens';
     const longs = rows.map(r => r.cells[0].days), seas = rows.map(r => r.cells[r.cells.length - 1].places);
     need(longs.every((v, i) => !i || v >= longs[i - 1]) && seas.every((v, i) => !i || v >= seas[i - 1]), '연차가 늘었는데 쉬는 날이나 제철인 곳이 줄어듦: ' + longs.join(',') + ' / ' + seas.join(','));
     need(rows.every(r => r.cells[0].days >= r.cells[r.cells.length - 1].days && r.cells[r.cells.length - 1].places >= r.cells[0].places), '두 계획의 기준이 뒤바뀜');
-    const ics = await pg.evaluate(async (href) => { const r = await fetch(href); const t = await r.text(); return { ok: r.ok, ev: (t.match(/BEGIN:VEVENT/g) || []).length, leave: (t.match(/SUMMARY:연차 내기/g) || []).length }; }, rows[0].cells[rows[0].cells.length - 1].ics);
+    const ics = await pg.evaluate(async (href) => { let r = await fetch(href, { cache: 'no-store' });
+      for (let i = 1; !r.ok && i <= 3; i++) { await new Promise(ok => setTimeout(ok, 1500 * i)); r = await fetch(href, { cache: 'no-store' }); }
+      const t = await r.text(); return { ok: r.ok, ev: (t.match(/BEGIN:VEVENT/g) || []).length, leave: (t.match(/SUMMARY:연차 내기/g) || []).length }; }, rows[0].cells[rows[0].cells.length - 1].ics);
     need(ics.ok && ics.ev >= 2 && ics.leave >= 1, '캘린더 파일에 연차 낼 날이나 쉬는 기간이 없음: ' + JSON.stringify(ics));
     const pick = rows.length > 1 ? String(rows[1].n) : String(rows[0].n);
     await pg.click('#lv-pick button[data-n="' + pick + '"]');
