@@ -1,6 +1,6 @@
 // 핵심 흐름 검사: 배포 전에 실제 브라우저로 눌러 본다. 결과는 site/screens/flow-check.json 에 남는다.
 // 사용: node demo/flow_check.js <로컬 주소> <저장 폴더>
-//  1. AI 답 붙여 넣기 → 여행지를 찾아 날짜를 붙인다 / 빈 칸과 모르는 글에는 안내가 나온다
+//  1. AI 답 붙여 넣기 → 여행지를 찾아 날짜를 붙인다 / 빈 칸과 모르는 글에는 안내가 나온다 / 붙여 넣은 글이 날짜가 끼워진 채 돌아오고 복사된다
 //  2. 찾은 곳을 달력에 담으면 그 달에 '내가 담은 곳'으로 들어가고, 새로 열어도 남는다
 //  3. '다른 곳'을 누르면 그 달의 다음 후보로 바뀌고, '처음 달력으로 되돌리기'와 '되돌리기 취소'가 된다
 //  4. 캘린더 파일(.ics)에 달마다 일정과 전날 저녁 알림이 들어간다
@@ -85,6 +85,31 @@ const out = process.argv[3] || 'site/screens';
     need(demoLine.replace(/ 눈꽃 /g, ' ') === want, '예시 줄과 실제 결과가 다름: ' + demoLine + ' / ' + want);
     need(await pg.$eval('#ex-demo', x => x.hidden), '결과가 나왔는데 예시 줄이 남아 있음');
     return rows.join(', ');
+  });
+  await step('붙여 넣은 답이 날짜가 끼워진 채 그대로 돌아오고, 그 글과 AI에게 되물을 문장을 복사한다', async () => {
+    const ex = await pg.evaluate(() => JSON.parse(document.getElementById('data').textContent).ex);
+    const r = await pg.evaluate(() => {
+      const t = document.querySelector('#ans-text');
+      return { hidden: document.querySelector('#ans-anno').hidden, text: t.textContent, ins: [...t.querySelectorAll('.ins')].map(b => b.textContent),
+        rows: [...document.querySelectorAll('#ans-list li')].map(li => [li.querySelector('.pname').textContent, (li.querySelector('.when b') || {}).textContent || '']) };
+    });
+    need(!r.hidden && r.ins.length >= 1 && r.ins.length === r.rows.length, '끼운 날짜 ' + r.ins.length + '개, 목록 ' + r.rows.length + '곳');
+    // 끼운 것만 빼면 붙여 넣은 글과 한 글자도 다르지 않다
+    let plain = r.text;
+    r.ins.forEach(x => { plain = plain.replace(x, ''); });
+    need(plain === ex.t, '끼운 날짜를 빼면 붙여 넣은 글과 달라짐');
+    // 아래 목록과 같은 날짜가 글 안에 끼워져 있다
+    r.rows.forEach(([name, d]) => { if (d) need(r.text.includes('제철 ' + d + ')'), name + '의 날짜 ' + d + '가 글에 없음'); });
+    // 복사: 클립보드로 넘기는 글을 받아 본다
+    await pg.evaluate(() => { window.__copied = []; navigator.clipboard.writeText = t => { window.__copied.push(t); return Promise.resolve(); }; });
+    await pg.click('#ans-copy');
+    await pg.waitForFunction(() => document.querySelector('#ans-copy').textContent === '복사했어요', null, { timeout: 3000 });
+    await pg.click('#ans-ask');
+    await pg.waitForFunction(() => document.querySelector('#ans-ask').textContent === '복사했어요', null, { timeout: 3000 });
+    const [copied, ask] = await pg.evaluate(() => window.__copied);
+    need(copied.startsWith(r.text.trim()) && /제철 = 지난 10년 날씨 기록/.test(copied), '복사한 글이 화면과 다름: ' + String(copied).slice(0, 80));
+    need(/일정을 짜 줘/.test(ask) && r.rows.filter(x => x[1]).every(([n, d]) => ask.includes(n + ' ' + d)), 'AI에게 되물을 문장에 날짜가 빠짐: ' + String(ask).slice(0, 80));
+    return r.text.replace(/\s+/g, ' ').slice(0, 90) + '… / 되물을 문장: ' + ask.split('\n')[1];
   });
   await step('달력에 담으면 그 달에 들어가고 새로 열어도 남는다', async () => {
     const btn = await pg.$('#ans-list .cact button');

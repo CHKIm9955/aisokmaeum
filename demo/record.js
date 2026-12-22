@@ -512,6 +512,12 @@ async function bestSetup(f) {
   await tap(f, '#ans-ex');
   await sleep(800);
   await to(f, '#ans-msg', 70);
+  if (await has(f, '#ans-anno:not([hidden])')) {  // 붙여 넣은 글이 날짜가 끼워진 채 돌아온 것을 먼저 짚는다
+    await spot(f, '#ans-anno');
+    await sleep(2200);
+    await st('hl', null);
+    await to(f, '#ans-list', 70);
+  }
   await spot(f, '#ans-list li');
   const pasted = await f.$eval('#ans-list li a[href]', (a) => a.getAttribute('href')).catch(() => null);
   const placeHref = pasted || info.placeHref;

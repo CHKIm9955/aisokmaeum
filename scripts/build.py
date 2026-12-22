@@ -1011,6 +1011,11 @@ def index_page(places, sat, sun):
 <div class="pact"><button type="button" class="btn" id="ans-go">제철 주말 찾기</button><button type="button" class="btn ghost" id="ans-ex">실제 AI 답으로 해 보기</button></div>
 {ex_line}
 <p class="status" id="ans-msg" role="status" aria-live="polite"></p>
+<div class="anno" id="ans-anno" hidden>
+<h3 class="annoh" id="h-anno">받은 답 그대로, 여행지 이름 뒤에 제철 주말을 끼워 넣었습니다</h3>
+<blockquote id="ans-text" tabindex="0" aria-labelledby="h-anno"></blockquote>
+<p class="pact" aria-live="polite"><button type="button" class="btn" id="ans-copy">날짜 붙인 답 복사</button><button type="button" class="btn ghost" id="ans-ask">AI에게 되물을 문장 복사</button></p>
+</div>
 <ol class="found" id="ans-list"></ol>
 <p class="hint">ChatGPT, Claude, Gemini, 네이버 AI 무엇이든 됩니다. 붙여 넣은 글은 이 화면 안에서만 읽고 어디로도 보내지 않습니다.</p>
 {ex_src}
@@ -1626,7 +1631,7 @@ def about_page():
 <ul>
 <li><b>휴대폰 360px 실측</b> (<a href="screens/mobile-check.json">mobile-check.json</a>): 11쪽을 열어 가로 넘침, 누르는 곳 24px, 글자 12px, 명암비 4.5:1, 첫 HTML의 달력이 스크립트가 그린 달력과 같은지, 첫 화면에서 AI 답 붙여 넣기 칸과 ‘제철 주말 찾기’ 단추가 스크롤 없이 보이는지 잽니다. 같은 첫 화면을 1280px 폭으로도 열어 휴대폰에서 달라지는 배치(글자 크기, 단 수, 줄 수)를 나란히 적습니다.</li>
 <li><b>디자인 전수 검사</b> (같은 파일의 design_summary): 11쪽에서 보이는 요소 전부의 계산된 스타일을 읽어 그라데이션, 그림자, 흐림 효과, 모서리를 둥글린 상자, 한쪽에만 두른 색 띠, 이모지가 몇 개인지 세고, 실제로 쓰인 글꼴과 글자 색, 바탕색을 모두 적습니다.</li>
-<li><b>핵심 흐름 24단계</b> (<a href="screens/flow-check.json">flow-check.json</a>): 첫 화면에서 스크롤 없이 붙여 넣기 칸과 단추가 보이는지, 붙여 넣기, 담기, 바꾸기, 캘린더 파일, 보낸 링크, 다시 온 사람의 화면(<a href="screens/return-visit.png">그림</a>), 구독 파일, 연휴, 연차를 붙인 연휴, 근거 쪽을 실제 브라우저로 눌러 봅니다.</li>
+<li><b>핵심 흐름 25단계</b> (<a href="screens/flow-check.json">flow-check.json</a>): 첫 화면에서 스크롤 없이 붙여 넣기 칸과 단추가 보이는지, 붙여 넣기, 담기, 바꾸기, 캘린더 파일, 보낸 링크, 다시 온 사람의 화면(<a href="screens/return-visit.png">그림</a>), 구독 파일, 연휴, 연차를 붙인 연휴, 근거 쪽을 실제 브라우저로 눌러 봅니다.</li>
 <li><b>상태 안내</b>: 같은 검사가 빈 결과, 느린 응답, 요청 실패를 일부러 일으켜 화면에 뜬 문구를 적고 화면을 남깁니다. <a href="screens/state-empty.png">조건에 맞는 곳이 없을 때</a>, <a href="screens/state-slow.png">지도를 받는 동안</a>, <a href="screens/state-error.png">지도를 받지 못했을 때</a>.</li>
 <li><b>모든 주소</b> (<a href="screens/url-check.json">url-check.json</a>): sitemap.xml의 주소를 하나씩 요청해 200으로 열리는지, 쪽마다 제목·설명·공유 그림·출처 줄이 있는지 종류별(장소, 질문, 달, 테마, 근거)로 세고, 종류마다 실제 주소 하나와 그 쪽의 제목·설명·공유 그림 주소를 적습니다. 제목·설명·공유 그림이 쪽마다 다른지(서로 다른 값의 수)와 공유 그림 파일이 200으로 열리는지도 셉니다.</li>
 </ul>

@@ -333,7 +333,8 @@
     return out.sort(function (a, b) { return b.n.length - a.n.length || b.p.a - a.p.a; });
   }
   var NAMES = null;
-  function findPlaces(text) {
+  // 글에서 찾은 여행지와 그 이름이 놓인 자리 [{p: 장소, s: 이름 첫 글자, e: 이름 끝 다음 글자}…] (글자 번호는 Array.from 기준). 글에 나온 차례대로.
+  function findHits(text) {
     NAMES = NAMES || aliases();
     var chars = [], at = [];
     Array.from(text).forEach(function (ch, i) { if (!/\s/.test(ch)) { chars.push(ch); at.push(i); } });
@@ -351,11 +352,12 @@
         }
         for (var k = i; k < i + x.n.length; k++) used[k] = 1;
         var b = W.base(x.p.n);
-        if (!hits[b] || i < hits[b].at) hits[b] = { p: hits[b] && hits[b].p.a > x.p.a ? hits[b].p : x.p, at: i };
+        if (!hits[b] || i < hits[b].at) hits[b] = { p: hits[b] && hits[b].p.a > x.p.a ? hits[b].p : x.p, at: i, s: at[i], e: at[i + x.n.length - 1] + 1 };
       }
     });
-    return Object.keys(hits).map(function (b) { return hits[b]; }).sort(function (a, b) { return a.at - b.at; }).map(function (h) { return h.p; });
+    return Object.keys(hits).map(function (b) { return hits[b]; }).sort(function (a, b) { return a.at - b.at; });
   }
+  function findPlaces(text) { return findHits(text).map(function (h) { return h.p; }); }
   W.findPlaces = findPlaces;
 
   // 붙여 넣은 글의 한 곳에 붙일 주말. 겨울 산행을 물은 글이라도, 눈꽃을 볼 수 있는 날이 드문 곳(가장 잦은 주말도 15% 미만)은
@@ -419,16 +421,66 @@
       });
     }
   }
+  // 날짜를 끼워 넣은 답: 붙여 넣은 글을 한 글자도 바꾸지 않고, 여행지 이름 바로 뒤에 (제철 10/23–24)를 끼운다.
+  // 그대로 복사해 같이 갈 사람에게 보내거나, 날짜를 들고 AI에게 되물을 문장으로 복사한다. 아래 목록과 같은 규칙(bestOf)의 날짜다.
+  var anno = $("#ans-anno"), annoText = $("#ans-text"), copyBtn = $("#ans-copy"), askBtn = $("#ans-ask"), annoPlain = "", askPlain = "";
+  function tagOf(p, winterAsk) {
+    if (!p.Y) return { t: "실내, 궂은 주말에" };
+    var best = bestOf(p, winterAsk), d = W.wk(SATS[best.i]);
+    return { t: (best.snow ? "눈꽃 제철 " : "제철 ") + d, d: d, snow: best.snow };
+  }
+  function annotate(text, hits, winterAsk) {
+    var cps = Array.from(text), pos = 0, plain = "", asks = [];
+    annoText.textContent = "";
+    hits.forEach(function (h) {
+      var tag = tagOf(h.p, winterAsk), seg = cps.slice(pos, h.e).join(""), ins = "(" + tag.t + ")";
+      annoText.appendChild(document.createTextNode(seg));
+      annoText.appendChild(el("b", "ins", ins));
+      plain += seg + ins;
+      pos = h.e;
+      if (tag.d && asks.length < 15) asks.push(h.p.n + " " + tag.d + (tag.snow ? "(눈꽃)" : ""));
+    });
+    var rest = cps.slice(pos).join("");
+    annoText.appendChild(document.createTextNode(rest));
+    annoPlain = (plain + rest).trim() + "\n\n제철 = 지난 10년 날씨 기록에서 좋은 날이 가장 많았던 주말 · " + location.origin + location.pathname;
+    askPlain = asks.length ? "네가 추천한 곳마다 지난 10년 날씨 기록에서 좋은 날이 가장 많았던 주말(제철 주말)을 찾아 봤어.\n" + asks.join(", ") +
+      ".\n이 날짜에 맞춰 어디부터 갈지 순서를 정하고, 한 곳마다 1박 2일 일정을 짜 줘." : "";
+    askBtn.hidden = !askPlain;
+    copyBtn.textContent = copyBtn.getAttribute("data-label");
+    askBtn.textContent = askBtn.getAttribute("data-label");
+    anno.hidden = false;
+    annoText.scrollTop = 0;
+  }
+  function copyTo(text, btn) {
+    function done() { btn.textContent = "복사했어요"; }
+    function fail() { btn.textContent = N.error.copy; }
+    function byHand() {  // 클립보드 권한이 없는 브라우저: 보이지 않는 칸을 골라 복사한다
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) done(); else fail();
+      } catch (err) { fail(); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, byHand); else byHand();
+  }
+  [copyBtn, askBtn].forEach(function (b) { b.setAttribute("data-label", b.textContent); });
+  copyBtn.addEventListener("click", function () { copyTo(annoPlain, copyBtn); });
+  askBtn.addEventListener("click", function () { copyTo(askPlain, askBtn); });
   function look() {
     list.textContent = "";
+    anno.hidden = true;
     msg.classList.remove("ok");
     if (!box.value.trim()) { msg.textContent = N.empty.paste_blank; box.focus(); return; }
-    var ps = findPlaces(box.value);
+    var hits = findHits(box.value), ps = hits.map(function (h) { return h.p; });
     if (!ps.length) {
       msg.textContent = W.fill(N.empty.paste_none, { n: D.places.length });
       return;
     }
     var winterAsk = WINTER_ASK.test(box.value);
+    annotate(box.value, hits, winterAsk);
     if (demo) demo.hidden = true; // 내 답의 결과가 나오면 예시 한 줄은 접는다
     var rows = ps.slice(0, 15).map(function (p) { return foundEl(p, winterAsk); });
     var adds = rows.filter(function (r) { return r.add; });
