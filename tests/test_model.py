@@ -257,7 +257,7 @@ class PlanBTest(unittest.TestCase):
         self.assertIsNone(self.build.plan_b(self.bad, "sat"))
 
 
-class QuoteTest(unittest.TestCase):
+class LeadQuoteTest(unittest.TestCase):
     def test_name_only_answer_is_not_a_quote(self):
         from build import lead_quote
         self.assertIsNone(lead_quote({"name": "거제도", "quotes": [{"text": "거제도"}]}))
