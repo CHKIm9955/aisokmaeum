@@ -12,7 +12,7 @@
 // 10. 다시 올 이유: 다음 판까지 남은 날, 다시 온 사람에게 맨 위에서 먼저 알리는 '지난 방문 뒤 달라진 것'과 담아 둔 곳,
 //     한 주 전에 다녀간 사람의 화면 미리 보기(?since=last), 제철 소식 캘린더 구독 파일(feed.ics)
 // 11. 2027년 연휴마다 제철인 곳과 10년 기록표
-// 11-2. 연차를 붙이면 길어지는 연휴: 줄마다 연차 낼 날과 쉬는 날 수가 있고, 연차 하루에 2.5일 넘게 쉰다
+// 11-2. 연차를 붙이면 길어지는 연휴: 줄마다 연차 낼 날과 쉬는 날 수가 있고, 연차 하루에 2.5일 이상 쉰다
 // 11-3. 근거 쪽(said.html): 머리기사 아래 링크로 들어가면 AI 답 문장 전부와 AI마다 센 표가 있고, 숫자가 첫 화면과 같다
 // 12. 상태 안내: 빈 결과·느린 응답·요청 실패를 실제로 일으켜 화면에 뜬 문구를 적고(states), 화면을 state-*.png 로 남긴다
 const { chromium } = require('playwright');
@@ -264,7 +264,7 @@ const out = process.argv[3] || 'site/screens';
     need(g.length >= 2, '장소 페이지 기록표가 없음');
     return '연휴 ' + r.rows + '번 중 ' + r.hit + '번에 제철인 곳 · ' + r.first + ' · ' + g[0].slice(0, 70);
   });
-  await step('연차를 붙이면 길어지는 연휴: 줄마다 연차 낼 날과 쉬는 날 수가 있고, 연차 하루에 2.5일 넘게 쉰다', async () => {
+  await step('연차를 붙이면 길어지는 연휴: 줄마다 연차 낼 날과 쉬는 날 수가 있고, 연차 하루에 2.5일 이상 쉰다', async () => {
     await pg.goto(base, { waitUntil: 'load' });
     const rows = await pg.$$eval('#holidays ol.brg li', xs => xs.map(li => {
       const t = (li.querySelector('.hn') || li).textContent.replace(/\s+/g, ' ').trim();
