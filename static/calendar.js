@@ -550,7 +550,7 @@
     var rows = hits.slice(0, 15).map(function (h) { return foundEl(h.p, h.w); });
     var adds = rows.filter(function (r) { return r.add; });
     msg.classList.add("ok");
-    msg.textContent = "여행지 " + ps.length + "곳을 찾아 제철 주말을 붙였습니다.";
+    msg.textContent = "여행지 " + ps.length + "곳을 찾아 제철 주말을 붙였습니다." + (ps.length > 15 ? " 아래 목록은 먼저 나온 15곳입니다." : "");
     if (adds.length > 1) {
       msg.appendChild(document.createTextNode(" "));
       var all = smallBtn(adds.length + "곳 모두 내 달력에 담기", function () {
@@ -563,6 +563,11 @@
     rows.forEach(function (r) { list.appendChild(r.li); });
   }
   $("#ans-go").addEventListener("click", look);
+  // 붙여 넣는 순간 바로 찾는다: 단추를 따로 누르지 않아도 된다. 붙인 글이 칸에 들어간 다음 차례에 읽고,
+  // 찾은 곳이 있으면 칸에서 나와 휴대폰 자판이 결과를 가리지 않게 한다
+  box.addEventListener("paste", function () {
+    setTimeout(function () { if (!box.value.trim()) return; look(); if (!anno.hidden) box.blur(); }, 0);
+  });
   box.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) look(); });
   if (!D.ex) $("#ans-ex").hidden = true;
   $("#ans-ex").addEventListener("click", function () {

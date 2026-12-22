@@ -128,11 +128,11 @@ const out = process.argv[3] || 'site/screens';
     const [copied, ask] = await pg.evaluate(() => window.__copied);
     need(copied.startsWith(r.text.trim()) && /제철 = 지난 10년 날씨 기록/.test(copied), '복사한 글이 화면과 다름: ' + String(copied).slice(0, 80));
     need(/일정을 짜 줘/.test(ask) && r.rows.filter(x => x[1]).every(([n, d]) => ask.includes(n + ' ' + d)), 'AI에게 되물을 문장에 날짜가 빠짐: ' + String(ask).slice(0, 80));
-    // 이름에 꼬리가 붙어도('제주도', '강릉시') 낱말을 끊지 않고 그 뒤에 날짜를 끼운다. 끝나면 예시 답으로 되돌린다
+    // 이름에 꼬리가 붙어도('제주도', '강릉시') 낱말을 끊지 않고 그 뒤에 날짜를 끼운다. 단추를 누르지 않고 붙여 넣기만 해도 결과가 나온다. 끝나면 예시 답으로 되돌린다
     const has = await pg.evaluate(() => { const ns = JSON.parse(document.getElementById('data').textContent).places.map(p => p.n); return ns.includes('제주') && ns.includes('강릉'); });
     if (has) {
       await pg.fill('#ans', '제주도와 강릉시 여행');
-      await pg.click('#ans-go');
+      await pg.$eval('#ans', b => b.dispatchEvent(new Event('paste', { bubbles: true })));
       await pg.waitForFunction(() => document.querySelectorAll('#ans-text .ins').length === 2, null, { timeout: 3000 });
       const before = await pg.$$eval('#ans-text .ins', a => a.map(x => (x.previousSibling ? x.previousSibling.textContent : '').slice(-3)));
       need(before[0] === '제주도' && before[1] === '강릉시', '날짜가 낱말 가운데에 끼워짐: ' + before.join(' / '));
