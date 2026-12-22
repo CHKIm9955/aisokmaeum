@@ -1,13 +1,13 @@
 # AI 추천 여행지, 제철 주말은 따로 있습니다
 
-**https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/ZCNWScq_ClQ
+**https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/o4T1m-3H77U
 
 AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**인지는 말해 주지 않습니다. [GenRank.com](https://www.genrank.com/ko-kr)이 AI 6곳에 물어 모은 이번 주 답에서 국내 야외 여행지를 소개한 205문장 가운데 몇 월에 가라는 문장은 0개입니다([문장 전부](https://chkim9955.github.io/aisokmaeum/said.html)).
 받은 AI 답을 붙여 넣으면 여행지 466곳마다 지난 10년의 실제 날씨(기상관측소 48곳, 2015~2024년)에서 좋은 날이 가장 많았던 **제철 주말**이 날짜로 붙고, 2027년 연차 낼 날을 정해 줍니다. 이번 주말 예보가 아니라 1년 52번의 주말에서 고릅니다. AI 6곳이 모두 추천한 야외 31곳은 이맘때 좋은 날이 평균 2%, 제철 주말에는 82%입니다.
 
-**누가 언제 쓰나.** 연차 계획을 내는 1월 초, AI에게 "국내 여행지 추천해 줘"라고 물은 직장인이 답을 받고 바로 씁니다. 결과는 날짜와 연차 낼 날이고, 붙여 넣은 글·출발지·담은 곳·지난 방문 날마다 다릅니다.
+**누가 언제 쓰나.** 연차 계획을 내는 1월 초, AI에게 "국내 여행지 추천해 줘"라고 물은 직장인이 답을 받고 씁니다. 결과는 날짜와 연차 낼 날, 붙여 넣은 글·출발지·담은 곳·지난 방문 날마다 다릅니다.
 
-1. **AI 답 붙여 넣기.** 머리기사 바로 아래 칸에 붙이면 받은 글 그대로, 이름 뒤에 날짜가 끼워져 돌아옵니다: `태백산(눈꽃 제철 12/18–19), 오대산(제철 5/29–30)`. 곳마다 `AI 6/6`(GenRank.com 링크), "7곳 가운데 AI 6곳이 모두 추천한 곳은 4곳". `날짜 붙인 답 복사`, `AI에게 되물을 문장 복사`.
+1. **AI 답 붙여 넣기.** 머리기사 아래 칸에 붙이는 순간 단추 없이, 받은 글 그대로 이름 뒤에 날짜가 끼워져 돌아옵니다: `태백산(눈꽃 제철 12/18–19), 오대산(제철 5/29–30)`. 곳마다 `AI 6/6`(GenRank.com 링크), "7곳 가운데 AI 6곳이 모두 추천한 곳은 4곳". `날짜 붙인 답 복사`, `AI에게 되물을 문장 복사`.
 2. **10년 기록표.** 불국사는 이맘때 150일 중 5일, 제철 주말 149일 중 125일이 좋은 날.
 3. **2027년 연차 계획표.** 연차 1~5일마다 "가장 길게 쉬려면"과 "제철인 곳이 가장 많으려면". 연차 하루로 가장 길게 쉬는 9/13(월) 추석 6일엔 제철인 AI 추천지가 2곳, 5/14(금)에 내면 4일을 쉬고 46곳.
 4. **1년 여행 달력, 떠나기 전 확인.** 달마다 제철인 곳을 .ics·링크로, 떠날 주말엔 예보와 대신 갈 곳.
@@ -45,7 +45,7 @@ AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**�
 
 ```js
 // 상태 안내 (문구 28개 notices.py, 화면 state-*.png, 25단계 flow-check.json)
-if (!box.value.trim()) { msg.textContent = N.empty.paste_blank; box.focus(); return; } // calendar.js:526 빈 칸 "AI가 해 준 추천을 먼저 붙여 넣어 주세요."
+if (!box.value.trim()) { msg.textContent = N.empty.paste_blank; box.focus(); return; } // calendar.js:541 빈 칸 "AI가 해 준 추천을 먼저 붙여 넣어 주세요."
 var n = el("p", "mapnote", N.slow.tiles + …); // app.js:176 느림 "지도 그림이 늦게 오고 있어요."
 status.textContent = N.error.data; // app.js:214 실패 "데이터를 읽지 못했어요. 새로고침해 주세요."
 // API 한도 초과(fetch.py:118)면 지난 자료로 만들고 모든 쪽에 알림: build.py:590 <p class="stale">
@@ -144,14 +144,14 @@ python -m unittest discover tests  # 규칙 테스트 149개
 |---|---|---|---|
 | 제호 | 18px | Noto Serif KR 700, 17.6px | `#1c1b18` |
 | 메뉴 | 45px | Pretendard 14.1px | `#1c1b18` |
-| 발행 줄(호수 "제52호", 판 날짜, "출처: GenRank.com") | 95px | Pretendard 12.8px | `#6a665c` |
+| 발행 줄(호수 "제52호", 판 날짜, "출처: GenRank.com") | 95px | Pretendard 12.8px | `#56524a` |
 | 머리기사 | 166px, 3줄 | Noto Serif KR 700, 22.7px | `#1c1b18` |
 | 머리기사 아래 설명 | 261px | Pretendard 14.9px | `#3b3a35` |
 | 붙여 넣기 칸의 이름표 "AI에게 받은 추천을 붙여 넣으면, 제철 주말을 붙여 드립니다" | 359px | Noto Serif KR 700, 18.4px | `#1c1b18` |
 | AI 답 붙여 넣기 칸 | 417px, 높이 70px | Pretendard 16px | `#1c1b18` |
 | '제철 주말 찾기' 단추 | 497px, 아래 끝 540px | Pretendard 600, 14.7px | `#f4f1e8` (먹색 바탕) |
-| 예시 답에 붙는 날짜 "태백산 눈꽃 12/18–19 · 소백산 눈꽃 12/18–19 · 오대산 5/29–30" | 548px, 아래 끝 638px | Pretendard 14.1px | `#6a665c` |
-| 10년 기록표 두 장 (스크롤 아래) | 1008px | 한 장 84px | 좋은 날 `#2f6b4f` |
+| 예시 답에 붙는 날짜 "태백산 눈꽃 12/18–19 · 소백산 눈꽃 12/18–19 · 오대산 5/29–30" | 548px, 아래 끝 638px | Pretendard 14.1px | `#56524a` |
+| 10년 기록표 두 장 (스크롤 아래) | 1022px | 한 장 84px | 좋은 날 `#2f6b4f` |
 
 | 달라지는 것 (`responsive`) | 휴대폰 360px | PC 1280px |
 |---|---|---|
@@ -208,8 +208,8 @@ PAGES = {
 | 쪽 종류 | 쪽 수 | 실제로 연 주소 | 그 쪽의 공유 그림 (`og:image`) |
 |---|---|---|---|
 | 장소 | 1,783 | [`/p/제주.html`](https://chkim9955.github.io/aisokmaeum/p/%EC%A0%9C%EC%A3%BC.html) | [`/og/p/제주.png`](https://chkim9955.github.io/aisokmaeum/og/p/%EC%A0%9C%EC%A3%BC.png) |
-| 질문 | 30 | [`/q/islands-visit-ko.html`](https://chkim9955.github.io/aisokmaeum/q/islands-visit-ko.html) | [`/og/q/islands-visit-ko.png`](https://chkim9955.github.io/aisokmaeum/og/q/islands-visit-ko.png) |
-| 달 | 12 | [`/m/1.html`](https://chkim9955.github.io/aisokmaeum/m/1.html) | [`/og/m/1.png`](https://chkim9955.github.io/aisokmaeum/og/m/1.png) |
+| 질문 | 30 | [`/q/beaches-world-ko.html`](https://chkim9955.github.io/aisokmaeum/q/beaches-world-ko.html) | [`/og/q/beaches-world-ko.png`](https://chkim9955.github.io/aisokmaeum/og/q/beaches-world-ko.png) |
+| 달 | 12 | [`/m/5.html`](https://chkim9955.github.io/aisokmaeum/m/5.html) | [`/og/m/5.png`](https://chkim9955.github.io/aisokmaeum/og/m/5.png) |
 | 테마 | 7 | [`/t/park.html`](https://chkim9955.github.io/aisokmaeum/t/park.html) | [`/og/t/park.png`](https://chkim9955.github.io/aisokmaeum/og/t/park.png) |
 | 근거 | 1 | [`/said.html`](https://chkim9955.github.io/aisokmaeum/said.html) | [`/og/said.png`](https://chkim9955.github.io/aisokmaeum/og/said.png) |
 

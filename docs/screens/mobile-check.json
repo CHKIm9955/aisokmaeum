@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-22T13:30:43.636Z",
+  "checked_at": "2026-12-22T14:07:01.893Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -34,7 +34,7 @@
     "text_colors": [
       "#f4f1e8",
       "#1c1b18",
-      "#6a665c",
+      "#56524a",
       "#b4432d",
       "#2f6b4f",
       "#3b3a35",
@@ -107,7 +107,7 @@
         "width": 360,
         "height": 53,
         "font": "Pretendard Variable 400 12.8px",
-        "color": "#6a665c",
+        "color": "#56524a",
         "in_first_view": true,
         "whole_in_first_view": true
       },
@@ -179,14 +179,14 @@
         "width": 320,
         "height": 90,
         "font": "Pretendard Variable 400 14.1px",
-        "color": "#6a665c",
+        "color": "#56524a",
         "in_first_view": true,
         "whole_in_first_view": true
       },
       {
         "block": "10년 기록표 두 장",
         "text": "이맘때 12/26–27 무렵 150일 중 5일 12/19 12/26–27 1/3 제철 주말 10/23–24 무렵 149일 중 …",
-        "top": 1008,
+        "top": 1022,
         "left": 20,
         "width": 320,
         "height": 151,
@@ -198,10 +198,10 @@
       {
         "block": "지난 판과 달라진 것",
         "text": "지난 판과 달라진 것 12/19–20 판 → 12/26–27 판 · GenRank.com 12/20 주 측정 새 측정 주에 A…",
-        "top": 1349,
+        "top": 1366,
         "left": 20,
         "width": 320,
-        "height": 370,
+        "height": 397,
         "font": "Pretendard Variable 400 15px",
         "color": "#1c1b18",
         "in_first_view": false,
@@ -210,10 +210,10 @@
       {
         "block": "이번 주 제철 소식",
         "text": "이번 주 제철 소식 12/26–27 주말판 · 매주 월요일 아침 다음 주말판으로 바뀝니다 지난 10년 기록에서 좋은 날이 그곳…",
-        "top": 1719,
+        "top": 1763,
         "left": 20,
         "width": 320,
-        "height": 1348,
+        "height": 1392,
         "font": "Pretendard Variable 400 15px",
         "color": "#1c1b18",
         "in_first_view": false,
@@ -222,10 +222,10 @@
       {
         "block": "2027년 연휴와 연차",
         "text": "2027년 연휴 10번, 그때 제철인 곳 연차 계획을 낼 때 · 사흘 넘게 쉬는 연휴 가운데 10번에 제철인 AI 추천지가 있…",
-        "top": 3067,
+        "top": 3155,
         "left": 20,
         "width": 320,
-        "height": 2713,
+        "height": 2758,
         "font": "Pretendard Variable 400 15px",
         "color": "#1c1b18",
         "in_first_view": false,
@@ -234,10 +234,10 @@
       {
         "block": "열두 달 여행 달력",
         "text": "2027년 여행 달력 한 달에 한 곳, 그곳의 제철 주말 AI 2곳 이상이 추천한 곳 중 그 달이 제철인 곳입니다. 띠는 다음…",
-        "top": 5780,
+        "top": 5912,
         "left": 20,
         "width": 320,
-        "height": 3645,
+        "height": 3680,
         "font": "Pretendard Variable 400 15px",
         "color": "#1c1b18",
         "in_first_view": false,
@@ -361,7 +361,7 @@
         "text_colors": [
           "#f4f1e8",
           "#1c1b18",
-          "#6a665c",
+          "#56524a",
           "#b4432d",
           "#2f6b4f",
           "#3b3a35",
@@ -439,7 +439,7 @@
         "text_colors": [
           "#f4f1e8",
           "#1c1b18",
-          "#6a665c",
+          "#56524a",
           "#b4432d",
           "#2f6b4f",
           "#3b3a35",
@@ -518,7 +518,7 @@
         "text_colors": [
           "#f4f1e8",
           "#1c1b18",
-          "#6a665c",
+          "#56524a",
           "#b4432d",
           "#2f6b4f",
           "#3b3a35",
@@ -596,7 +596,7 @@
         "text_colors": [
           "#f4f1e8",
           "#1c1b18",
-          "#6a665c",
+          "#56524a",
           "#3b3a35",
           "#b4432d",
           "#2f6b4f",
@@ -662,7 +662,7 @@
         "text_colors": [
           "#f4f1e8",
           "#1c1b18",
-          "#6a665c",
+          "#56524a",
           "#3b3a35",
           "#b4432d",
           "#2f6b4f",
@@ -732,7 +732,7 @@
         "text_colors": [
           "#f4f1e8",
           "#1c1b18",
-          "#6a665c",
+          "#56524a",
           "#3b3a35",
           "#2f6b4f",
           "#b4432d"
@@ -805,7 +805,7 @@
         "text_colors": [
           "#f4f1e8",
           "#1c1b18",
-          "#6a665c",
+          "#56524a",
           "#3b3a35",
           "#2f6b4f",
           "#b4432d"
@@ -859,7 +859,7 @@
         "text_colors": [
           "#f4f1e8",
           "#1c1b18",
-          "#6a665c",
+          "#56524a",
           "#3b3a35",
           "#2f6b4f",
           "#d8d2c2",
@@ -924,7 +924,7 @@
         "text_colors": [
           "#f4f1e8",
           "#1c1b18",
-          "#6a665c",
+          "#56524a",
           "#3b3a35",
           "#2f6b4f",
           "#b4432d"
@@ -982,7 +982,7 @@
         "text_colors": [
           "#f4f1e8",
           "#1c1b18",
-          "#6a665c",
+          "#56524a",
           "#b4432d",
           "#3b3a35",
           "#2f6b4f"
@@ -1037,7 +1037,7 @@
         "text_colors": [
           "#f4f1e8",
           "#1c1b18",
-          "#6a665c",
+          "#56524a",
           "#b4432d"
         ],
         "fill_colors": [
