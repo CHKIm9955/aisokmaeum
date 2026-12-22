@@ -1,44 +1,101 @@
 {
   "site": "https://chkim9955.github.io/aisokmaeum/",
-  "checked_at": "2026-12-22T05:33:58.449Z",
-  "sitemap_urls": 1835,
-  "ok_200_with_title_description_source": 1835,
+  "checked_at": "2026-12-22T07:00:21.083Z",
+  "sitemap_urls": 1836,
+  "ok_200_with_title_description_og_image_source": 1836,
+  "distinct": {
+    "pages": 1836,
+    "titles": 1836,
+    "descriptions": 1836,
+    "og_images": 1836
+  },
+  "og_images": {
+    "requested": 1836,
+    "ok_200_image": 1836,
+    "not_ok": []
+  },
+  "retried_after_429": 0,
   "all_ok": true,
   "by_kind": {
     "첫 화면": {
       "urls": 1,
       "ok_200": 1,
-      "example": "/"
+      "example": {
+        "url": "https://chkim9955.github.io/aisokmaeum/",
+        "title": "AI 추천 여행지, 제철 주말은 따로 있습니다 | AI 답에 날짜를 붙이는 2027년 여행 달력",
+        "description": "AI 6곳이 추천한 국내 여행지 466곳마다 지난 10년 날씨 기록으로 제철 주말을 찾았습니다. 받은 AI 답을 붙여 넣으면 장소마다 갈 날짜를 붙이고 2027년 여행 달력으로 만들어 드려요.",
+        "og_image": "https://chkim9955.github.io/aisokmaeum/og/index.png"
+      }
     },
     "이번 주말 판": {
       "urls": 1,
       "ok_200": 1,
-      "example": "weekend.html"
+      "example": {
+        "url": "https://chkim9955.github.io/aisokmaeum/weekend.html",
+        "title": "이번 주말에 떠난다면: 12/26–27 예보로 다시 본 AI 추천지 | AI 추천 여행지, 제철 주말은 따로 있습니다",
+        "description": "AI 6곳이 추천한 국내 여행지 466곳의 12/26(토)–12/27(일) 예보. 가기 좋은 곳, AI는 추천했지만 피할 곳과 가까운 대신 갈 곳, 눈꽃이 남은 산, 비 오면 갈 실내 명소를 출발지와 거리로 골라 봅니다.",
+        "og_image": "https://chkim9955.github.io/aisokmaeum/og/weekend.png"
+      }
     },
     "만든 방법": {
       "urls": 1,
       "ok_200": 1,
-      "example": "about.html"
+      "example": {
+        "url": "https://chkim9955.github.io/aisokmaeum/about.html",
+        "title": "만든 방법 | AI 추천 여행지, 제철 주말은 따로 있습니다",
+        "description": "데이터 출처(GenRank.com, Open-Meteo, NOAA 10년 관측 기록, Wikidata), 제철 주말과 10년 기록표를 세는 규칙, 매주 바뀌는 것, 2027년 연휴와 연차, AI 답 문장을 세는 법, 스스로 재는 검사, AI 사용 내역.",
+        "og_image": "https://chkim9955.github.io/aisokmaeum/og/about.png"
+      }
+    },
+    "근거(AI 답 문장 전부)": {
+      "urls": 1,
+      "ok_200": 1,
+      "example": {
+        "url": "https://chkim9955.github.io/aisokmaeum/said.html",
+        "title": "AI가 여행지를 소개한 문장 216개, 몇 월을 말한 문장 0개 | AI 추천 여행지, 제철 주말은 따로 있습니다",
+        "description": "GenRank.com 2026-12-20 주 측정에서 AI 6곳이 국내 야외 여행지 123곳을 소개한 문장 216개 전부. 철을 말한 문장 28개, 몇 월을 말한 문장 0개. 장소마다 10년 관측 기록의 제철 주말을 함께 적었습니다.",
+        "og_image": "https://chkim9955.github.io/aisokmaeum/og/said.png"
+      }
     },
     "장소": {
       "urls": 1783,
       "ok_200": 1783,
-      "example": "p/국립중앙박물관.html"
+      "example": {
+        "url": "https://chkim9955.github.io/aisokmaeum/p/제주.html",
+        "title": "제주 가기 좋은 시기와 이번 주말 날씨 | AI 추천 여행지, 제철 주말은 따로 있습니다",
+        "description": "제주: AI 6곳 중 6곳이 추천. 제철 주말은 10/16–17 (지난 10년 섬 여행하기 좋은 날 76%). 이번 주말 예보 토 이슬비 / 일 비. AI 답 원문과 8일 예보.",
+        "og_image": "https://chkim9955.github.io/aisokmaeum/og/p/제주.png"
+      }
     },
     "질문": {
       "urls": 30,
       "ok_200": 30,
-      "example": "q/mountains-hiking-ko.html"
+      "example": {
+        "url": "https://chkim9955.github.io/aisokmaeum/q/islands-visit-ko.html",
+        "title": "“여행하기 가장 좋은 섬은 어디인가?” AI 답 속 여행지의 제철 주말 | AI 추천 여행지, 제철 주말은 따로 있습니다",
+        "description": "“여행하기 가장 좋은 섬은 어디인가?” 이번 주 AI들이 이 질문에 답하며 부른 32곳입니다. 10곳에는 지난 10년 날씨 기록으로 찾은 제철 주말을 붙였고, 이번 주말에 간다면 6곳은 예보가 나쁩니다.",
+        "og_image": "https://chkim9955.github.io/aisokmaeum/og/q/islands-visit-ko.png"
+      }
     },
     "테마": {
       "urls": 7,
       "ok_200": 7,
-      "example": "t/mountain.html"
+      "example": {
+        "url": "https://chkim9955.github.io/aisokmaeum/t/park.html",
+        "title": "AI 추천 국립공원 29곳, 제철 주말과 이번 주말 날씨 | AI 추천 여행지, 제철 주말은 따로 있습니다",
+        "description": "AI 6곳이 추천한 국립공원 29곳. 곳마다 지난 10년 날씨 기록으로 찾은 제철 주말과 이번 주말 예보.",
+        "og_image": "https://chkim9955.github.io/aisokmaeum/og/t/park.png"
+      }
     },
     "달": {
       "urls": 12,
       "ok_200": 12,
-      "example": "m/1.html"
+      "example": {
+        "url": "https://chkim9955.github.io/aisokmaeum/m/1.html",
+        "title": "1월에 가기 좋은 AI 추천 여행지 7곳 | AI 추천 여행지, 제철 주말은 따로 있습니다",
+        "description": "1월 어디 갈까? 지리산, 설악산, 태백산 등 AI가 추천한 곳 중 지난 10년 1월 날씨가 좋았던 곳과 저마다의 제철 주말.",
+        "og_image": "https://chkim9955.github.io/aisokmaeum/og/m/1.png"
+      }
     }
   },
   "not_ok": []
