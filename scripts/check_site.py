@@ -2,7 +2,7 @@
 
 - 모든 HTML: <title>, meta description, canonical, og:image(파일 존재), noindex 없음
 - 모든 HTML: 구조화 데이터(JSON-LD, schema.org)가 있고 JSON 으로 읽힘
-- 모든 HTML: 본문보다 앞, 화면 맨 위 줄에 "출처: GenRank.com" 이 글자 그대로 있음 (첫 화면·이번 주말 판·만든 방법은 첫 HTML 5,000자 안)
+- 모든 HTML: 본문보다 앞, 화면 맨 위 줄에 "출처: GenRank.com" 이 글자 그대로 있음 (첫 화면·이번 주말 판·만든 방법은 첫 HTML 5,000자 안, 첫 화면은 머리기사도)
 - 쪽마다 제목(<title>)과 설명(meta description)이 다름 (같은 제목·설명을 두 쪽이 쓰지 않음)
 - 장소·질문 페이지: GenRank.com 링크와 측정 주간 표시
 - 사이트 어디에도 API 키 모양(grk_)이 없음
@@ -65,6 +65,9 @@ def main() -> int:
         # 첫 HTML을 앞부분만 읽어도 출처가 보이게: 첫 화면·이번 주말 판·만든 방법은 5,000자 안 (<head> 가 길어지면 여기서 멈춘다)
         if rel in ("index.html", "weekend.html", "about.html") and not 0 <= html.find("출처: GenRank.com") < 5000:
             errors.append(f"{rel}: '출처: GenRank.com' 이 첫 HTML {html.find('출처: GenRank.com'):,}번째 글자에 있음 (5,000자 안이어야 함)")
+        # 첫 화면은 머리기사(h1)도 5,000자 안에서 시작한다: 앞부분만 읽어도 무엇을 하는 화면인지 보이게
+        if rel == "index.html" and not 0 <= html.find("<h1") < 5000:
+            errors.append(f"index.html: 머리기사가 첫 HTML {html.find('<h1'):,}번째 글자에서 시작함 (5,000자 안이어야 함)")
         if rel != "404.html":
             for label, seen, pat in (("제목", title_seen, r"<title>([^<]+)</title>"),
                                      ("설명", desc_seen, r'<meta name="description" content="([^"]+)"')):
@@ -122,6 +125,16 @@ def main() -> int:
         brg = re.search(r'<ol class="swap3 hol3 brg">(.*?)</ol>', home, re.S)
         if brg and brg.group(1).count("<li>") != brg.group(1).count('class="lv"'):
             errors.append("index.html: 연차 목록에 연차 낼 날이 없는 줄이 있음")
+        # 연차 계획표: 연차를 낼 수 있는 연휴가 있으면 표가 있고, 칸마다 연차 낼 날과 열리는 캘린더 파일이 있다
+        plan = re.search(r'<table class="lvp">(.*?)</table>', home, re.S)
+        if brg and not plan:
+            errors.append("index.html: 연차를 붙인 연휴는 있는데 연차 계획표가 없음")
+        for td in re.findall(r"<td [^>]*>(.*?)</td>", plan.group(1) if plan else "", re.S):
+            ics = re.search(r'<a href="(leave/\d+-(?:long|season)\.ics)" download>', td)
+            if 'class="lv"' not in td or not ics:
+                errors.append("index.html: 연차 계획표에 연차 낼 날이나 캘린더 파일이 없는 칸이 있음")
+            elif "SUMMARY:연차 내기" not in (SITE / ics.group(1)).read_text("utf-8"):
+                errors.append(f"{ics.group(1)}: 연차 낼 날이 없는 캘린더 파일")
     feed = SITE / "feed.ics"
     if not feed.exists():
         errors.append("feed.ics: 없음")

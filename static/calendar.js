@@ -434,3 +434,28 @@
     msg.insertBefore(document.createTextNode(D.ex.m + " 답에서 가져온 문장입니다 (질문: “" + D.ex.q + "”). "), msg.firstChild);
   });
 })();
+
+// 연차 계획표(#leave): 휴대폰에서는 고른 연차의 줄만 보인다. 고른 값은 이 기기에만 남겨('weekend-leave') 다시 열면 그 줄부터 보인다.
+// 스크립트가 없으면 고르는 단추가 숨은 채로 다섯 줄이 모두 보인다.
+(function () {
+  "use strict";
+  var table = document.querySelector(".lvp"), bar = document.getElementById("lv-pick");
+  if (!table || !bar) return;
+  var rows = [].slice.call(table.querySelectorAll("tbody tr")), btns = [].slice.call(bar.querySelectorAll("button"));
+  function pick(n, keep) {
+    rows.forEach(function (tr) { tr.classList.toggle("on", tr.getAttribute("data-n") === n); });
+    btns.forEach(function (b) {
+      var on = b.getAttribute("data-n") === n;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    table.classList.add("picked");
+    if (keep) { try { localStorage.setItem("weekend-leave", n); } catch (err) { /* 저장 불가 브라우저 */ } }
+  }
+  var saved = null;
+  try { saved = localStorage.getItem("weekend-leave"); } catch (err) { saved = null; }
+  var has = rows.some(function (tr) { return tr.getAttribute("data-n") === saved; });
+  bar.hidden = false;
+  pick(has ? saved : rows[0].getAttribute("data-n"), false);
+  btns.forEach(function (b) { b.addEventListener("click", function () { pick(b.getAttribute("data-n"), true); }); });
+})();

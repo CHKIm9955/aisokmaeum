@@ -1,4 +1,5 @@
 """캘린더 구독 피드(feed.ics): 주말마다 그 주말이 제철인 AI 추천 여행지를 일정 하나로 낸다. (외부 호출 없음)
+연차 계획표의 계획마다 받아 넣는 캘린더 파일(leave/N-long.ics, leave/N-season.ics)도 여기서 만든다 (leave_events).
 
 build.py 가 배포 때마다 site/feed.ics 를 새로 쓴다. 캘린더 앱이 이 주소를 구독해 두면 반나절마다 다시 읽어 가서,
 사이트를 열지 않아도 이번 주말과 앞으로 몇 주의 제철 소식이 내 캘린더에 들어온다.
@@ -63,7 +64,28 @@ def events(places, this_sat: date, site_url: str, total: int, week: str, stamp: 
     return out
 
 
-def ics(lines, name="제철 주말: AI 추천 여행지") -> str:
+def leave_events(plan, n: int, kind: str, site_url: str, total: int, week: str, stamp: datetime):
+    """연차 계획 하나(yearplan.leave_plans 의 계획)를 일정으로: 연차 낼 날마다 '연차 내기' 하루, 쉬는 기간마다 종일 일정 하나.
+    쉬는 기간 일정의 메모에 그때 제철인 AI 추천지를 여덟 곳까지 적는다."""
+    out = []
+    for first, days, leave, name, _alts, rows in plan[0]:
+        for d in leave:
+            out += ["BEGIN:VEVENT", f"UID:leave-{n}-{kind}-{d.isoformat()}@jecheol-weekend", f"DTSTAMP:{stamp:%Y%m%dT%H%M%SZ}",
+                    f"DTSTART;VALUE=DATE:{d:%Y%m%d}", f"DTEND;VALUE=DATE:{d + timedelta(days=1):%Y%m%d}",
+                    "SUMMARY:" + esc(f"연차 내기: {name} {yearplan.span(first, days)}"), f"URL:{site_url}/#leave", "TRANSP:OPAQUE", "END:VEVENT"]
+        names = [p["name"] + (" 눈꽃" if k == "snow" else "") for p, k, _ in rows]
+        title = f"{name} {days}일" + (": 제철 " + ", ".join(names[:2]) + (f" 외 {len(names) - 2}곳" if len(names) > 2 else "") if names else "")
+        lines = [f"{p['name']}: 지난 10년 이 무렵 {SPAN_WORD[k]} {v}%, AI {total}곳 중 {p['ai_count']}곳 추천" for p, k, v in rows[:8]]
+        body = [f"연차 {len(leave)}일({yearplan.leave_text(leave)})로 {days}일을 쉽니다."] + (lines or ["이때 제철인 야외 추천지는 없습니다."]) + [
+            f"연차 계획표: {site_url}/#leave", f"AI 추천 출처: GenRank.com {week} 주 측정"]
+        out += ["BEGIN:VEVENT", f"UID:break-{n}-{kind}-{first.isoformat()}@jecheol-weekend", f"DTSTAMP:{stamp:%Y%m%dT%H%M%SZ}",
+                f"DTSTART;VALUE=DATE:{first:%Y%m%d}", f"DTEND;VALUE=DATE:{first + timedelta(days=days):%Y%m%d}",
+                "SUMMARY:" + esc(title), "DESCRIPTION:" + esc("\n".join(body)), f"URL:{site_url}/#leave", "TRANSP:TRANSPARENT", "END:VEVENT"]
+    return out
+
+
+def ics(lines, name="제철 주말: AI 추천 여행지", refresh=True) -> str:
+    """캘린더 파일 한 벌. refresh 는 구독 피드에만: 캘린더 앱이 반나절마다 다시 읽게 한다. 한 번 받아 넣는 파일(연차 계획)은 끈다."""
     head = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//jecheol-weekend//feed//KO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
-            "X-WR-CALNAME:" + esc(name), "X-WR-TIMEZONE:Asia/Seoul", "REFRESH-INTERVAL;VALUE=DURATION:PT12H", "X-PUBLISHED-TTL:PT12H"]
+            "X-WR-CALNAME:" + esc(name), "X-WR-TIMEZONE:Asia/Seoul"] + (["REFRESH-INTERVAL;VALUE=DURATION:PT12H", "X-PUBLISHED-TTL:PT12H"] if refresh else [])
     return "\r\n".join(fold(x) for x in head + list(lines) + ["END:VCALENDAR"]) + "\r\n"

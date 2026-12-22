@@ -292,6 +292,45 @@ class BridgeTest(unittest.TestCase):
         self.assertEqual([yearplan.span(g[0], g[1]) for g in later], ["10/2–11"])
         self.assertEqual(yearplan.bridge_picks([a, b], date(2027, 10, 5)), [])
 
+    def _leave_places(self):
+        """연차를 붙인 연휴 번호: 1 = 5/4(화) 5일, 2 = 5/4·6·7 9일, 3 = 5/14(금) 4일, 4 = 9/13(월) 6일, 5 = 9/13·17 9일."""
+        k = len(yearplan.HOLIDAYS)
+
+        def place(name, ai, *hot):
+            runs = [0] * (k + len(yearplan.BRIDGES))
+            for j in hot:
+                runs[k + j] = 80
+            return {"name": name, "ai_count": ai, "o": {"kind": "town", "pct": [20] * 51 + [80], "runs": runs}}
+        return [place("봄산", 3, 1, 2), place("봄섬", 2, 1, 2, 3), place("가을산", 4, 4, 5)]
+
+    def test_one_leave_day_longest_break_is_not_the_one_with_most_places_in_season(self):
+        plans = yearplan.leave_plans(yearplan.bridge_picks(self._leave_places(), date(2026, 12, 22)))
+        self.assertEqual([n for n, _, _ in plans], [1, 2, 3, 4, 5])
+        show = lambda plan: ([yearplan.leave_text(b[2]) for b in plan[0]], plan[1], [r[0]["name"] for r in plan[2]], plan[3])   # noqa: E731
+        _, longest, season = plans[0]
+        self.assertEqual(show(longest), (["9/13(월)"], 6, ["가을산"], 1))            # 하루로 가장 길게: 추석 엿새
+        self.assertEqual(show(season), (["5/4(화)"], 5, ["봄산", "봄섬"], 1))        # 제철인 곳이 가장 많게: 5월 닷새
+
+    def test_leave_plans_never_pair_overlapping_breaks_and_never_shrink(self):
+        plans = yearplan.leave_plans(yearplan.bridge_picks(self._leave_places(), date(2026, 12, 22)))
+        for n, longest, season in plans:
+            for combo, days, places, used in (longest, season):
+                self.assertLessEqual(used, n)
+                self.assertEqual(used, sum(len(b[2]) for b in combo))
+                self.assertEqual(days, sum(b[1] for b in combo))
+                ends = sorted((b[0], b[0] + timedelta(days=b[1] - 1)) for b in combo)
+                self.assertTrue(all(a[1] < b[0] for a, b in zip(ends, ends[1:])))      # 5/1–5 와 5/1–9 를 함께 고르지 않는다
+                self.assertEqual(len({r[0]["name"] for r in places}), len(places))       # 같은 곳은 한 번만 센다
+            self.assertGreaterEqual(longest[1], season[1])
+            self.assertGreaterEqual(len(season[2]), len(longest[2]))
+        self.assertEqual([p[1][1] for p in plans], [6, 11, 15, 18, 20])                  # 연차 1~5일로 가장 길게 쉬는 날 수
+        self.assertEqual(sorted(len(p[2][2]) for p in plans), [len(p[2][2]) for p in plans])
+
+    def test_leave_plans_drop_days_that_can_no_longer_be_taken(self):
+        late = yearplan.leave_plans(yearplan.bridge_picks(self._leave_places(), date(2027, 9, 13)))
+        self.assertEqual([n for n, _, _ in late], [4, 5])                                # 남은 것은 연차 4일짜리 개천절·한글날뿐
+        self.assertEqual(yearplan.leave_plans([]), [])
+
 
 class NoticeTest(unittest.TestCase):
     """빈 결과·느린 응답·오류 안내는 scripts/notices.py 한 곳에 있고, 화면 스크립트가 쓰는 이름이 모두 거기 있어야 한다."""

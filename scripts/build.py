@@ -71,7 +71,7 @@ def page_of(kind, desc, body, id="", data_json="", ld_tag="", **names):
 
 
 def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
-    # <head> 는 짧게 둔다: 화면 맨 위 줄의 "출처: GenRank.com" 이 첫 HTML 5,000자 안에 오게 (check_site.py 가 잰다).
+    # <head> 는 짧게 둔다: 화면 맨 위 줄의 "출처: GenRank.com" 과 첫 화면의 머리기사(h1)가 첫 HTML 5,000자 안에 오게 (check_site.py 가 잰다).
     # 그래서 구조화 데이터(JSON-LD, ld_tag)는 본문 끝에 넣는다 (검색 엔진은 <body> 의 JSON-LD 도 읽는다)
     ver = asset_ver()
     canon = f"{SITE_URL}/{path}"
@@ -91,9 +91,8 @@ def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
 <meta name="theme-color" content="#f4f1e8">
 <link rel="icon" href="{depth}static/favicon.svg" type="image/svg+xml">
 <style>{critical_css()}</style>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
 <link rel="stylesheet" href="{depth}static/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="{depth}static/style.css?v={ver}">
@@ -596,7 +595,7 @@ CRITICAL_END = "/* ==== 여기까지 첫 HTML에도 넣는다"
 
 @functools.lru_cache(maxsize=1)
 def critical_css():
-    """style.css 의 첫 구획(색·글꼴·지면 틀·달력 줄·휴대폰 배치)을 주석과 줄바꿈만 빼고 그대로 돌려준다.
+    """style.css 의 첫 구획(색·글꼴·치수, 휴대폰과 넓은 화면의 @media, 제호·발행 줄·머리기사)을 주석과 줄바꿈만 빼고 그대로 돌려준다.
     page() 가 모든 쪽의 <head> 에 <style> 로 넣어, 바깥 CSS 가 늦거나 실패해도 지면 틀과 휴대폰 배치가 잡힌다."""
     css = (ROOT / "static" / "style.css").read_text("utf-8").split(CRITICAL_END)[0]
     css = re.sub(r"\s+", " ", re.sub(r"/\*.*?\*/", "", css, flags=re.S))
@@ -791,8 +790,46 @@ def holiday_cells(rows):
             f'<span class="go"><small>{e(climate.SPAN_WORD[kind])}</small> <b>{v}%</b></span>')
 
 
+def leave_cell(plan, n, kind, label, span2=False):
+    """연차 계획표의 칸 하나: 연휴마다 연차 낼 날과 쉬는 기간, 아래에 쉬는 날 합과 제철인 곳(맨 앞 두 곳은 링크), 캘린더 파일."""
+    combo, days, rows, used = plan
+    lines = "".join(f'<span class="lvb"><b class="lv">{e(yearplan.leave_text(b[2]))}</b> {e(b[3])} {yearplan.span(b[0], b[1])}</span>' for b in combo)
+    names = "".join(f'{", " if i else ": "}<a href="{purl(p["slug"])}">{e(p["name"])}</a>' for i, (p, _, _) in enumerate(rows[:2]))
+    more = f" 외 {len(rows) - 2}곳" if len(rows) > 2 else ""
+    spare = f" · 연차 {used}일만 씀" if used < n else ""
+    return (f'<td data-th="{e(label)}"{" colspan=2" if span2 else ""}>{lines}'
+            f'<small class="lvt">쉬는 날 <b>{days}일</b>{spare} · 제철인 곳 <b>{len(rows)}곳</b>{names}{more} · '
+            f'<a href="leave/{n}-{kind}.ics" download>캘린더 파일</a></small></td>')
+
+
+def leave_table(picks):
+    """연차 계획표(#leave): 연차 1~5일마다 가장 길게 쉬는 계획과 제철인 곳이 가장 많은 계획 (yearplan.leave_plans).
+    두 답이 같으면 한 칸으로 합친다. 맨 위 한 줄은 연차 하루일 때 두 답이 어떻게 다른지."""
+    plans = yearplan.leave_plans(picks)
+    if not plans:
+        return ""
+    trs = []
+    for n, longest, season in plans:
+        same = longest[0] == season[0]
+        cells = (leave_cell(longest, n, "long", "가장 길게 쉬려면 · 제철인 곳이 가장 많으려면", True) if same else
+                 leave_cell(longest, n, "long", "가장 길게 쉬려면") + leave_cell(season, n, "season", "제철인 곳이 가장 많으려면"))
+        trs.append(f'<tr data-n="{n}"><th scope="row">연차 {n}일</th>{cells}</tr>')
+    n, longest, season = plans[0]
+    day = lambda x: e(yearplan.leave_text(x[0][0][2]))    # noqa: E731
+    say = (f"연차가 하루라면 가장 길게 쉬는 날은 <b>{day(longest)}</b>({e(longest[0][0][3])} {longest[1]}일)이지만 그때 제철인 AI 추천지는 {len(longest[2])}곳입니다. "
+           f"<b>{day(season)}</b>에 내면 {season[1]}일을 쉬고 {len(season[2])}곳이 제철입니다."
+           if longest[0] != season[0] else
+           f"연차가 하루라면 <b>{day(longest)}</b>({e(longest[0][0][3])} {longest[1]}일)가 가장 길게 쉬면서 제철인 AI 추천지도 {len(longest[2])}곳으로 가장 많은 날입니다.")
+    btns = "".join(f'<button type="button" data-n="{n}" aria-pressed="false">{n}일</button>' for n, _, _ in plans)
+    return f"""<h3 id="leave">2027년 연차 계획표 <small>연차 며칠로 언제 쉴까 · 길게 쉬는 날과 여행하기 좋은 날은 다릅니다</small></h3>
+<p class="hint">{say} 아래 연휴 {len(picks)}가지에서 날짜가 겹치지 않는 조합을 모두 견줘 골랐습니다.</p>
+<div class="lvpick" id="lv-pick" hidden><span id="lv-pick-t">쓸 연차</span> <span class="seg" role="group" aria-labelledby="lv-pick-t">{btns}</span></div>
+<table class="lvp"><thead><tr><th scope="col">쓸 연차</th><th scope="col">가장 길게 쉬려면</th><th scope="col">제철인 곳이 가장 많으려면</th></tr></thead>
+<tbody>{"".join(trs)}</tbody></table>"""
+
+
 def bridge_block(places):
-    """연차를 붙이면 길어지는 연휴와 그때 제철인 곳 (yearplan.bridge_picks). 연차 낼 날이 모두 지나면 내지 않는다."""
+    """연차 계획표(leave_table)와, 연차를 붙이면 길어지는 연휴마다 그때 제철인 곳 (yearplan.bridge_picks). 연차 낼 날이 모두 지나면 내지 않는다."""
     picks = yearplan.bridge_picks(ks_all(places), TODAY)
     if not picks:
         return ""
@@ -804,7 +841,8 @@ def bridge_block(places):
                 f'{holiday_cells(rows)}</li>')
 
     first, n, leave, name, *_ = max(picks, key=lambda r: (r[1] / len(r[2]), r[1]))
-    return f"""<h3 id="bridge">연차를 붙이면 <small>쉬는 날 사이에 낀 평일을 연차로 이은 연휴 {len(picks)}가지</small></h3>
+    return f"""{leave_table(picks)}
+<h3 id="bridge">연차를 붙이면 <small>쉬는 날 사이에 낀 평일을 연차로 이은 연휴 {len(picks)}가지</small></h3>
 <p class="hint">연차 하루에 가장 길게 쉬는 조합은 <b>{e(name)} {yearplan.span(first, n)}</b>입니다. {e(yearplan.leave_text(leave))} 하루를 내면 {n}일을 쉽니다. 연차 {yearplan.MAX_LEAVE}일까지, 연차 하루에 {yearplan.DAYS_PER_LEAVE}일 이상 쉬는 조합만 골랐고, 제철 기준은 위와 같습니다.</p>
 <ol class="swap3 hol3 brg">{"".join(li(*r) for r in picks)}</ol>"""
 
@@ -913,8 +951,11 @@ def index_page(places, sat, sun):
     srcs = (f'<p class="srcs">AI 추천 원본: GenRank.com {week_short()}, 장소 분야 {len(cat_of)}개 순위 {cats}</p>') if cats else ""
     news, n_now = news_section(places, sat)
     now_link = f'이번 주말이 제철인 곳 {n_now}곳' if n_now else "이번 주 제철 소식"
+    # 연차를 낼 수 있는 연휴가 남아 있으면 연차 계획표로, 모두 지났으면 연휴 목록으로 잇는다
+    plan_link = ('<a href="#leave">2027년 연차 계획표</a> · <a href="#holidays">연휴</a>' if yearplan.bridge_picks(ks_all(places), TODAY)
+                 else '<a href="#holidays">2027년 연휴</a>')
     swap = (f'{figure}{srcs}'
-            f'<p class="hint more"><a href="#now">{now_link}</a> · <a href="#holidays">2027년 연휴와 연차</a> · <a href="#cal">열두 달 달력</a> '
+            f'<p class="hint more"><a href="#now">{now_link}</a> · {plan_link} · <a href="#cal">열두 달 달력</a> '
             f'<span class="nw">매주 월요일 새 주말판</span></p>') if swap_rows else ""
     # AI가 가장 많이 추천한 세 곳의 이맘때와 제철 주말은 달력 아래 '찾은 것'에 싣는다
     top_html = (f'<h3 class="yfh">AI가 가장 많이 추천한 세 곳, 이맘때와 제철 주말</h3>'
@@ -981,7 +1022,7 @@ def index_page(places, sat, sun):
 <section class="block"><h2>달별로 보기</h2><p class="mlinks">{"".join(f'<a href="m/{m}.html">{m}월</a>' for m in range(1, 13))}</p></section>
 <section class="block"><h2>질문별로 보기</h2><ul class="qlist">{question_links(places)}</ul></section>"""
     return page_of("home", f"AI {total}곳이 추천한 국내 여행지 {n_korea}곳마다 지난 10년 날씨 기록으로 제철 주말을 찾았습니다. "
-                   f"받은 AI 답을 붙여 넣으면 장소마다 갈 날짜를 붙여 {cal_name}으로 만들고, 2027년 연휴 {len(yearplan.HOLIDAYS)}번과 연차를 붙인 연휴마다 그때 제철인 곳을 알려 드려요.",
+                   f"받은 AI 답을 붙여 넣으면 곳마다 갈 날짜가 붙은 {cal_name}이 되고, 연차 계획표는 연차 며칠로 언제 쉬어야 제철인 곳이 가장 많은지 알려 드려요.",
                    body, cal=cal_name, data_json=data_script(places, sat, sun))
 
 
@@ -1492,6 +1533,7 @@ def about_page():
 <h2>2027년 연휴</h2>
 <p>사흘 넘게 이어 쉬는 연휴 {len(yearplan.HOLIDAYS)}번의 날짜는 우주항공청이 2026년 6월에 발표한 <a href="{yearplan.HOLIDAY_SRC}" rel="noopener">「2027년 월력요항」</a>의 주5일 기준 연휴 그대로입니다. 연휴마다, 연휴 날짜와 앞뒤 일주일의 지난 10년 기록에서 좋은 날의 비율이 그곳 1년 최고에 가까운 AI 추천지(2곳 이상 추천)를 추천한 AI가 많은 순서로 고릅니다. 지난 연휴는 목록에서 빠집니다.</p>
 <p><b>연차를 붙이면.</b> 같은 월력요항의 공휴일 {52 + len(yearplan.OFF_2027)}일과 토요일로 2027년의 쉬는 날을 모두 늘어놓고, 쉬는 날 덩어리 사이에 낀 평일을 연차로 이어 봅니다. 연차 {yearplan.MAX_LEAVE}일까지, 연차 하루에 {yearplan.DAYS_PER_LEAVE}일 이상 쉬는 조합만 남기고, 날짜가 겹치는 조합 가운데 연차가 같거나 적은데 더 길게 쉬는 조합이 있으면 뺍니다. 그렇게 남은 {len(yearplan.BRIDGES)}가지마다 연차 낼 날과, 그 기간과 앞뒤 일주일의 10년 기록에서 제철인 곳을 같은 기준으로 적습니다. 연차 낼 날이 지난 조합은 빠집니다. 규칙은 <a href="{REPO}/blob/main/scripts/yearplan.py" rel="noopener">scripts/yearplan.py</a>의 bridges 에 있습니다.</p>
+<p><b>연차 계획표.</b> <a href="index.html#leave">첫 화면의 계획표</a>는 그 {len(yearplan.BRIDGES)}가지에서 날짜가 겹치지 않는 조합을 모두(많아야 {2 ** len(yearplan.BRIDGES)}가지) 견줘, 연차 1일부터 {yearplan.LEAVE_ROWS}일까지 두 가지 답을 냅니다. “가장 길게 쉬려면”은 쉬는 날이 가장 많은 조합이고, “제철인 곳이 가장 많으려면”은 조합에 든 연휴에 제철인 AI 추천지를 이름으로 한 번씩 세어 가장 많은 조합입니다. 둘이 같으면 한 칸으로 합칩니다. 쉬는 날에는 원래 쉬는 주말과 공휴일도 들어 있습니다. 칸마다 연차 낼 날과 쉬는 기간, 그때 제철인 곳을 캘린더 파일로 받을 수 있고, 휴대폰에서 고른 연차 날 수는 이 기기에만 남아 다시 열면 그 줄부터 보입니다. 규칙은 같은 파일의 leave_plans 에 있습니다.</p>
 <h2>AI가 ‘언제’를 말했는지 세는 법</h2>
 <p>첫 화면 머리기사 아래의 “이번 주 답 몇 문장 중 몇 월을 말한 문장 몇 개”는 <a href="said.html">근거 쪽</a>에 문장을 모두 옮겨 놓고 셉니다. 세는 문장은 AI 2곳 이상이 추천하고 10년 기록이 있는 국내 야외 여행지를 소개한 문장이고, 소개하는 말 없이 장소 이름만 적거나 늘어놓은 답은 뺍니다. 숫자와 ‘월’이 함께 있으면 몇 월을 말한 문장, 중순·몇째 주·며칠이 있으면 날짜까지 말한 문장, 계절이나 단풍·벚꽃·눈꽃 같은 볼거리의 철이 있으면 철을 말한 문장으로 셉니다. 근거 쪽에는 AI마다 센 표, 문장마다 GenRank.com 원문 링크, 같은 곳의 10년 기록으로 찾은 제철 주말, 그리고 세지 않은 문장(국외, 실내, AI 1곳만 추천)까지 넓혔을 때 몇 월을 말한 문장이 어디에 있었는지를 함께 적습니다.</p>
 <h2>데이터</h2>
@@ -1627,6 +1669,13 @@ def build(today: date | None = None):
     # 캘린더 구독 피드: 주말마다 그 주말이 제철인 곳 (scripts/feed.py). 배포마다 새로 쓴다
     stamp = datetime.now(timezone.utc)
     (SITE / "feed.ics").write_bytes(feed.ics(feed.events(ks_all(places), sat, SITE_URL, total, str(meta.get("week") or ""), stamp)).encode("utf-8"))
+    # 연차 계획표의 계획마다 캘린더 파일: 연차 낼 날과 쉬는 기간, 그때 제철인 곳 (feed.leave_events)
+    (SITE / "leave").mkdir(exist_ok=True)
+    for n, longest, season in yearplan.leave_plans(yearplan.bridge_picks(ks_all(places), TODAY)):
+        for kind, plan in (("long", longest), ("season", season)):
+            (SITE / "leave" / f"{n}-{kind}.ics").write_bytes(feed.ics(
+                feed.leave_events(plan, n, kind, SITE_URL, total, str(meta.get("week") or ""), stamp),
+                name=f"2027년 연차 {n}일 계획", refresh=False).encode("utf-8"))
     lastmod = today.isoformat()
     (SITE / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '

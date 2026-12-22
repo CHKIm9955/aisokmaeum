@@ -311,6 +311,41 @@ def bridge_picks(places, today):
     return out
 
 
+LEAVE_ROWS = 5   # 연차 계획표의 줄 수: 연차 1일부터 5일까지
+
+
+def leave_plans(picks, rows=LEAVE_ROWS):
+    """연차 계획표: 연차 N일(1~rows)마다 두 가지 답. [(N, 가장 길게 쉬는 계획, 제철인 곳이 가장 많은 계획)…]
+    계획 하나는 (조합 [bridge_picks 의 줄…], 쉬는 날 합, 제철인 곳 [(장소, 종류, 비율)…], 쓰는 연차).
+    picks(bridge_picks 의 결과)에서 날짜가 서로 겹치지 않고 연차 합이 N일 이하인 조합을 모두 견준다(조합은 많아야 2^7가지).
+    '가장 길게'는 쉬는 날 → 제철인 곳 → 적은 연차 순서로, '제철인 곳이 가장 많게'는 제철인 곳 → 쉬는 날 → 적은 연차 순서로 고른다.
+    제철인 곳은 조합에 든 연휴들에서 한 번이라도 제철인 곳을 이름으로 한 번씩 센 것. 낼 수 있는 조합이 없는 N은 빠진다."""
+    def last(b):
+        return b[0] + timedelta(days=b[1] - 1)
+
+    combos = [[]]
+    for b in picks:                      # 날짜가 겹치지 않는 조합만 늘려 간다
+        combos += [c + [b] for c in combos if all(last(x) < b[0] or last(b) < x[0] for x in c)]
+    scored = []
+    for c in combos[1:]:
+        seen, places = set(), []
+        for b in c:
+            for r in b[5]:
+                if base(r[0]["name"]) not in seen:
+                    seen.add(base(r[0]["name"]))
+                    places.append(r)
+        scored.append((c, sum(b[1] for b in c), places, sum(len(b[2]) for b in c)))
+    out = []
+    for n in range(1, rows + 1):
+        fit = [x for x in scored if x[3] <= n]
+        if not fit:
+            continue
+        longest = max(fit, key=lambda x: (x[1], len(x[2]), -x[3]))
+        season = max(fit, key=lambda x: (len(x[2]), x[1], -x[3]))
+        out.append((n, longest, season))
+    return out
+
+
 def holiday_of(sat: date):
     """그 주말이 연휴에 걸리면 연휴 이름과 날짜: ('한글날 연휴', '10/9–11'). 아니면 None."""
     for first, n, name in HOLIDAYS:

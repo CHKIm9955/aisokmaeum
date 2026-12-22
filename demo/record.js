@@ -609,13 +609,21 @@ async function bestSetup(f) {
     }
     await rest(300);
   }
-  // 연차를 붙이면 길어지는 연휴: 연차 낼 날과 그때 제철인 곳
+  // 연차 계획표: 연차 며칠이면 언제 쉬는가 (연차 낼 날과 그때 제철인 곳). 휴대폰에서는 '2일'을 눌러 줄을 바꿔 본다.
+  // 계획표가 없는 판(연차 낼 날이 모두 지남)이면 그 아래 '연차를 붙이면' 목록을 비춘다
   if (LINE.n11d && await has(f, '#bridge')) {
+    const plan = await has(f, '#leave');
     await st('hl', null);
-    await to(f, '#bridge', 10);
-    await st('say', null, '연차를 붙이면 길어지는 연휴', await voice('n11d'));
+    await to(f, plan ? '#leave' : '#bridge', 10);
+    await st('say', null, plan ? '연차 계획표: 연차 며칠로 언제 쉴까' : '연차를 붙이면 길어지는 연휴', await voice('n11d'));
     await sleep(300);
-    await spot(f, '#holidays .brg');
+    await spot(f, plan ? '.lvp' : '#holidays .brg');
+    if (plan && await f.$eval('#lv-pick', (el) => el.offsetHeight > 0).catch(() => false)) {
+      await sleep(2800);
+      await tap(f, '#lv-pick button[data-n="2"]');
+      await sleep(300);
+      await spot(f, '.lvp');
+    }
     await rest(300);
   }
   // 4장. 떠나기 전 확인: 장소 페이지 → 이번 주말 판 → 지도

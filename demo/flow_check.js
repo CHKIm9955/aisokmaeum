@@ -277,6 +277,29 @@ const out = process.argv[3] || 'site/screens';
     const best = rows.slice().sort((a, b) => b.days / b.leave - a.days / a.leave)[0];
     return rows.length + '가지 · 연차 하루에 가장 길게: ' + best.t;
   });
+  await step('연차 계획표: 연차 1일부터 줄마다 두 계획과 캘린더 파일이 있고, 연차가 늘어도 쉬는 날과 제철인 곳이 줄지 않으며, 휴대폰에서 고른 줄이 다시 열어도 남는다', async () => {
+    await pg.goto(base, { waitUntil: 'load' });
+    const rows = await pg.$$eval('.lvp tbody tr', xs => xs.map(tr => {
+      const cell = td => { const t = td.textContent.replace(/\s+/g, ' '); const d = t.match(/쉬는 날 (\d+)일/), p = t.match(/제철인 곳 (\d+)곳/);
+        return { days: d ? +d[1] : 0, places: p ? +p[1] : -1, leave: td.querySelectorAll('.lv').length, ics: (td.querySelector('a[download]') || document.createElement('a')).getAttribute('href') }; };
+      return { n: +tr.dataset.n, cells: [...tr.querySelectorAll('td')].map(cell) };
+    }));
+    if (!rows.length) return '연차를 낼 수 있는 조합이 모두 지나 계획표가 없음';
+    const bad = rows.filter(r => !r.cells.length || r.cells.some(c => !c.days || c.places < 0 || !c.leave || !c.ics));
+    need(!bad.length, '빈 칸이 있는 줄: ' + JSON.stringify(bad).slice(0, 200));
+    const longs = rows.map(r => r.cells[0].days), seas = rows.map(r => r.cells[r.cells.length - 1].places);
+    need(longs.every((v, i) => !i || v >= longs[i - 1]) && seas.every((v, i) => !i || v >= seas[i - 1]), '연차가 늘었는데 쉬는 날이나 제철인 곳이 줄어듦: ' + longs.join(',') + ' / ' + seas.join(','));
+    need(rows.every(r => r.cells[0].days >= r.cells[r.cells.length - 1].days && r.cells[r.cells.length - 1].places >= r.cells[0].places), '두 계획의 기준이 뒤바뀜');
+    const ics = await pg.evaluate(async (href) => { const r = await fetch(href); const t = await r.text(); return { ok: r.ok, ev: (t.match(/BEGIN:VEVENT/g) || []).length, leave: (t.match(/SUMMARY:연차 내기/g) || []).length }; }, rows[0].cells[rows[0].cells.length - 1].ics);
+    need(ics.ok && ics.ev >= 2 && ics.leave >= 1, '캘린더 파일에 연차 낼 날이나 쉬는 기간이 없음: ' + JSON.stringify(ics));
+    const pick = rows.length > 1 ? String(rows[1].n) : String(rows[0].n);
+    await pg.click('#lv-pick button[data-n="' + pick + '"]');
+    await pg.reload({ waitUntil: 'load' });
+    const kept = await pg.evaluate(() => ({ on: [...document.querySelectorAll('.lvp tbody tr')].filter(tr => tr.offsetHeight > 0).map(tr => tr.dataset.n), pressed: (document.querySelector('#lv-pick button[aria-pressed="true"]') || {}).textContent }));
+    need(kept.on.length === 1 && kept.on[0] === pick, '고른 줄만 보이지 않거나 다시 열었을 때 남지 않음: ' + JSON.stringify(kept));
+    const lead = (await pg.$eval('#leave + .hint', el => el.textContent)).replace(/\s+/g, ' ').trim();
+    return rows.length + '줄 · 가장 길게 ' + longs.join('/') + '일 · 제철인 곳 ' + seas.join('/') + '곳 · 다시 열어도 ' + kept.pressed + ' · ' + lead.slice(0, 110);
+  });
   await step('근거 쪽: 머리기사 아래 링크로 들어가면 AI 답 문장 전부와 AI마다 센 표가 있고, 숫자가 첫 화면과 같다', async () => {
     await pg.goto(base, { waitUntil: 'load' });
     const link = await pg.$('.lead .sub a[href="said.html"]');
