@@ -146,7 +146,7 @@ PAGES = {
     "month":    ("m/{id}.html",   "{id}월에 가기 좋은 AI 추천 여행지 {n}곳 | {site}",    "og/m/{id}.png"),
     "question": ("q/{id}.html",   "“{name}” AI 답 속 여행지의 제철 주말 | {site}",       "og/q/{id}.png"),
     "theme":    ("t/{id}.html",   "AI 추천 {name} {n}곳, {what} | {site}",             "og/t/{id}.png"),
-    "weekend":  ("weekend.html",  "이번 주말에 떠난다면: {day} 예보로 다시 본 AI 추천지 | {site}", "og/weekend.png"),
+    "weekend":  ("weekend.html",  "떠나기 전 확인: {day} 예보로 다시 본 AI 추천지 | {site}", "og/weekend.png"),
     "about":    ("about.html",    "만든 방법 | {site}",                                "og/about.png"),
     "said":     ("said.html",     "AI가 여행지를 소개한 문장 {n}개, 몇 월을 말한 문장 {m}개 | {site}", "og/said.png"),
 }
@@ -155,7 +155,7 @@ PAGES = {
 제목·설명·canonical·공유 그림(그 쪽 내용으로 그린 1200×630, `scripts/og.py`)·구조화 데이터(JSON-LD) 가운데 하나라도 빠지거나 두 쪽이 같은 제목·설명·그림을 쓰면 `check_site.py`가 배포를 멈춥니다. 배포 뒤에는 `demo/url_check.js`가 sitemap의 주소 1,836개를 하나씩 실제로 열어 200 응답, 제목, 설명, `og:image`, "출처: GenRank.com"을 보고, 공유 그림 파일 1,836개도 하나씩 요청합니다. 12/22 실제 사이트는 모두 통과했고 제목 1,836가지, 설명 1,836가지, 공유 그림 1,836가지로 겹치는 쪽이 없습니다([url-check.json](docs/screens/url-check.json)). 12/22 배포에서 나온 [`/p/설악산.html`](https://chkim9955.github.io/aisokmaeum/p/%EC%84%A4%EC%95%85%EC%82%B0.html):
 
 ```html
-<title>설악산 가기 좋은 시기와 이번 주말 날씨 | AI 추천 여행지, 제철 주말은 따로 있습니다</title>
+<title>설악산 가기 좋은 시기: 10년 기록으로 찾은 제철 주말 | AI 추천 여행지, 제철 주말은 따로 있습니다</title>
 <meta name="description" content="설악산: AI 6곳 중 6곳이 추천. 제철 주말은 5/29–30 (지난 10년 산행하기 좋은 날 78%). 이번 주말 예보 토 구름 조금 / 일 흐림, 눈 조금. AI 답 원문과 8일 예보.">
 <link rel="canonical" href="https://chkim9955.github.io/aisokmaeum/p/%EC%84%A4%EC%95%85%EC%82%B0.html">
 <meta property="og:image" content="https://chkim9955.github.io/aisokmaeum/og/p/%EC%84%A4%EC%95%85%EC%82%B0.png">
@@ -171,8 +171,8 @@ PAGES = {
 | [`/`](https://chkim9955.github.io/aisokmaeum/) | AI 추천 여행지, 제철 주말은 따로 있습니다 \| AI 답에 날짜를 붙이는 2027년 여행 달력 |
 | [`/m/10.html`](https://chkim9955.github.io/aisokmaeum/m/10.html) 달마다 | 10월에 가기 좋은 AI 추천 여행지 40곳 |
 | [`/q/mountains-hiking-ko.html`](https://chkim9955.github.io/aisokmaeum/q/mountains-hiking-ko.html) 질문마다 | “등산하기 가장 좋은 산은 어디인가?” AI 답 속 여행지의 제철 주말 |
-| [`/t/mountain.html`](https://chkim9955.github.io/aisokmaeum/t/mountain.html) 테마마다 | AI 추천 산 72곳, 제철 주말과 이번 주말 날씨 |
-| [`/weekend.html`](https://chkim9955.github.io/aisokmaeum/weekend.html) | 이번 주말에 떠난다면: 12/26–27 예보로 다시 본 AI 추천지 |
+| [`/t/mountain.html`](https://chkim9955.github.io/aisokmaeum/t/mountain.html) 테마마다 | AI 추천 산 72곳, 곳마다 다른 제철 주말 |
+| [`/weekend.html`](https://chkim9955.github.io/aisokmaeum/weekend.html) | 떠나기 전 확인: 12/26–27 예보로 다시 본 AI 추천지 |
 | [`/said.html`](https://chkim9955.github.io/aisokmaeum/said.html) | AI가 여행지를 소개한 문장 216개, 몇 월을 말한 문장 0개 |
 | [`/about.html`](https://chkim9955.github.io/aisokmaeum/about.html) | 만든 방법 |
 
@@ -184,7 +184,7 @@ PAGES = {
 | 테마 | 7 | [`/t/park.html`](https://chkim9955.github.io/aisokmaeum/t/park.html) | [`/og/t/park.png`](https://chkim9955.github.io/aisokmaeum/og/t/park.png) |
 | 근거 | 1 | [`/said.html`](https://chkim9955.github.io/aisokmaeum/said.html) | [`/og/said.png`](https://chkim9955.github.io/aisokmaeum/og/said.png) |
 
-전체 주소는 [sitemap.xml](https://chkim9955.github.io/aisokmaeum/sitemap.xml)에 있고, 고른 조건도 주소에 남습니다(`weekend.html?from=부산&day=sun&theme=mountain&view=map`, 보낸 달력은 `?cal=…`).
+전체 주소는 [sitemap.xml](https://chkim9955.github.io/aisokmaeum/sitemap.xml)에 쪽마다의 공유 그림 주소(`image:loc`)와 함께 있고, 고른 조건도 주소에 남습니다(`weekend.html?from=부산&day=sun&theme=mountain&view=map`, 보낸 달력은 `?cal=…`).
 
 ## 디자인과 검사
 

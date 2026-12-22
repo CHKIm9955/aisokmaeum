@@ -43,7 +43,7 @@ PAGES = {
     "month":    ("m/{id}.html",   "{id}월에 가기 좋은 AI 추천 여행지 {n}곳 | {site}",    "og/m/{id}.png"),
     "question": ("q/{id}.html",   "“{name}” AI 답 속 여행지의 제철 주말 | {site}",       "og/q/{id}.png"),
     "theme":    ("t/{id}.html",   "AI 추천 {name} {n}곳, {what} | {site}",             "og/t/{id}.png"),
-    "weekend":  ("weekend.html",  "이번 주말에 떠난다면: {day} 예보로 다시 본 AI 추천지 | {site}", "og/weekend.png"),
+    "weekend":  ("weekend.html",  "떠나기 전 확인: {day} 예보로 다시 본 AI 추천지 | {site}", "og/weekend.png"),
     "about":    ("about.html",    "만든 방법 | {site}",                                "og/about.png"),
     "said":     ("said.html",     "AI가 여행지를 소개한 문장 {n}개, 몇 월을 말한 문장 {m}개 | {site}", "og/said.png"),
 }
@@ -100,7 +100,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
 </head><body>
 <a class="skip" href="#top">본문으로 건너뛰기</a>
 <header class="mast"><a class="brand" href="{depth}index.html">AI 추천 여행지, <em>제철 주말</em>은 따로 있습니다</a>
-<nav><a href="{depth}index.html#cal">여행 달력</a><a href="{depth}weekend.html">이번 주말</a><a href="{depth}t/mountain.html">산</a><a href="{depth}t/beach.html">바다</a><a href="{depth}t/island.html">섬</a><a href="{depth}about.html">만든 방법</a></nav></header>
+<nav><a href="{depth}index.html#cal">여행 달력</a><a href="{depth}weekend.html">떠나기 전</a><a href="{depth}t/mountain.html">산</a><a href="{depth}t/beach.html">바다</a><a href="{depth}t/island.html">섬</a><a href="{depth}about.html">만든 방법</a></nav></header>
 {folio()}
 {banner}<main id="top">{body}</main>
 <footer><p>AI 추천: <a href="{GR}" rel="noopener">GenRank.com</a>이 AI 서비스 {len(META.get("models", [])) or 6}곳({e(", ".join(META.get("models", [])))})에 매주 같은 질문을 해 모은 답 · {e(str(META.get("week") or ""))} 주 측정</p>
@@ -131,15 +131,20 @@ def next_week():
         return None
 
 
+def issue_no(sat):
+    """호수: 그 토요일이 그해의 몇 번째 주말인지 (1~53). 주말판 신문처럼 판마다 번호가 하나씩 오른다."""
+    return (sat.timetuple().tm_yday - 1) // 7 + 1
+
+
 def folio():
-    """모든 화면 맨 위 한 줄: 이번 판, 다음 판까지 남은 날(D-n), 출처와 측정 주, 다음 측정 주.
+    """모든 화면 맨 위 한 줄(신문의 발행 정보 줄): 호수와 이번 판, 다음 판까지 남은 날(D-n), 출처와 측정 주, 다음 측정 주.
     남은 날은 빌드한 날 기준으로 적고, 화면에서 since.js 가 보는 날 기준으로 다시 센다."""
     nxt, wk_next = next_edition(), next_week()
     left = max(0, (nxt - TODAY).days)
     more = f' · 다음 측정 주 {wk_next.month}/{wk_next.day}' if wk_next else ""
     # 출처 줄을 HTML에서는 앞에 둔다 (첫 HTML을 앞부분만 읽어도 보이게). 화면에서는 .folio .ed{order:-1} 로 판 날짜가 먼저 온다
     return (f'<p class="folio"><span><a href="{GR}" rel="noopener">출처: GenRank.com</a> · {week_short()}{more}</span>'
-            f'<span class="ed">{e(yearplan.wk(THIS_SAT))} 주말판 · 다음 판 <b id="next-ed" data-date="{nxt.isoformat()}">{nxt.month}/{nxt.day}(월) '
+            f'<span class="ed"><span title="{THIS_SAT.year}년 {issue_no(THIS_SAT)}번째 주말판">제{issue_no(THIS_SAT)}호</span> {e(yearplan.wk(THIS_SAT))} 주말판 · 다음 판 <b id="next-ed" data-date="{nxt.isoformat()}">{nxt.month}/{nxt.day}(월) '
             f'<span id="dday">D-{left}</span></b></span></p>')
 
 
@@ -163,6 +168,11 @@ def gr_question(slug):
 
 def gr_category(cat):
     return f"{GR}/c/{cat}"
+
+
+def og_of(path):
+    """쪽 주소 → 그 쪽의 공유 그림 주소 (PAGES 표의 규칙 그대로: p/제주.html → og/p/제주.png, 첫 화면은 og/index.png). sitemap.xml 에 함께 싣는다."""
+    return "og/" + (path[:-5] if path else "index") + ".png"
 
 
 def fname(slug):
@@ -834,7 +844,7 @@ def news_section(places, sat):
 <p class="hint">지난 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 주말을 제철로 봅니다. 한 주가 지나면 이 목록도 바뀝니다.</p>
 {block("이번 주말이 제철인 곳", now, NOTICES["empty"]["news_now"])}
 {block("앞으로 4주 안에 제철을 맞는 곳", soon, NOTICES["empty"]["news_soon"])}
-<p class="hint more"><a href="weekend.html">이번 주말에 떠난다면: AI 추천지 {n_all}곳의 주말 예보와 대신 갈 곳</a></p>
+<p class="hint more"><a href="weekend.html">떠나기 전 확인: AI 추천지 {n_all}곳의 이번 주말 예보와 대신 갈 곳</a></p>
 <div class="feed"><a class="btn ghost" id="feed-sub" href="{e(FEED_URL.replace("https://", "webcal://", 1))}">제철 소식을 내 캘린더로 구독</a>
 <button type="button" class="btn ghost" id="feed-copy" data-url="{e(FEED_URL)}">구독 주소 복사</button>
 <p class="hint">구독하면 주말마다 그 주말이 제철인 곳이 일정으로 들어오고, 매일 아침 새로 고쳐집니다. 구글 캘린더는 복사한 주소를 '다른 캘린더 추가 → URL로 추가'에 붙여 넣으세요.</p>
@@ -951,7 +961,7 @@ def index_page(places, sat, sun):
 <section class="block"><h2>달별로 보기</h2><p class="mlinks">{"".join(f'<a href="m/{m}.html">{m}월</a>' for m in range(1, 13))}</p></section>
 <section class="block"><h2>질문별로 보기</h2><ul class="qlist">{question_links(places)}</ul></section>"""
     return page_of("home", f"AI {total}곳이 추천한 국내 여행지 {n_korea}곳마다 지난 10년 날씨 기록으로 제철 주말을 찾았습니다. "
-                   f"받은 AI 답을 붙여 넣으면 장소마다 갈 날짜를 붙이고 {cal_name}으로 만들어 드려요.",
+                   f"받은 AI 답을 붙여 넣으면 장소마다 갈 날짜를 붙여 {cal_name}으로 만들고, 2027년 연휴 {len(yearplan.HOLIDAYS)}번과 연차를 붙인 연휴마다 그때 제철인 곳을 알려 드려요.",
                    body, cal=cal_name, data_json=data_script(places, sat, sun))
 
 
@@ -978,7 +988,7 @@ def weekend_page(places, sat, sun):
         for t, n in THEME_NAME.items() if t != "indoor")
     range_opts = "".join(f'<option value="{k}"{" selected" if k == "day" else ""}>{e(v[0])}</option>' for k, v in RANGES.items())
     body = f"""
-<nav class="crumb"><a href="index.html">여행 달력</a> › 이번 주말</nav>
+<nav class="crumb"><a href="index.html">여행 달력</a> › 떠나기 전 확인</nav>
 <section class="lead">
 <h1>이번 주말에 떠난다면 <span class="nw">{e(ko_day(sat))}–{e(ko_day(sun))} 예보로</span> 다시 본 AI 추천지</h1>
 <p class="sub">제철 주말이 아니어도 떠나야 하는 주말이 있습니다. AI가 추천한 국내 여행지 {n_korea}곳을 이번 주말 예보로 다시 보고, 피할 곳에는 가까운 <b>대신 갈 곳</b>과 그곳의 <b>제철 주말</b>을 붙였습니다.</p>
@@ -1166,8 +1176,8 @@ def said_page(places):
                  f'<p>이번 주 AI 답에 나온 모든 곳의 문장 {len(every):,}개로 넓혀도 몇 월을 말한 문장은 없습니다.</p>')
 
     if rows:
-        head = (f'AI가 국내 야외 여행지를 소개한 문장 {len(rows)}개, 몇 월에 가라는 문장은 <em>{n_month}개</em>' if not n_month else
-                f'AI가 국내 야외 여행지를 소개한 문장 {len(rows)}개 중 몇 월을 말한 문장은 <em>{n_month}개</em>')
+        head = (f'AI가 국내 야외 여행지를 소개한 문장 {len(rows)}개, 몇\u00a0월에 가라는 문장은 <em>{n_month}개</em>' if not n_month else
+                f'AI가 국내 야외 여행지를 소개한 문장 {len(rows)}개 중 몇\u00a0월을 말한 문장은 <em>{n_month}개</em>')
         share = f"{round(100 * n_season / len(rows))}%"
         body_list = f'<ol class="said">{"".join(block(rs) for rs in order)}</ol>'
     else:
@@ -1387,7 +1397,7 @@ def place_page(p, sat, sun):
     if p.get("lat") is not None:
         ld["geo"] = {"@type": "GeoCoordinates", "latitude": p["lat"], "longitude": p["lng"]}
     return page_of("place", desc, body, id=urllib.parse.quote(fname(p["slug"])), ld_tag=ld_json(ld), name=label,
-                   what="가기 좋은 시기와 이번 주말 날씨" if o else "이번 주말 날씨와 AI 추천")
+                   what="가기 좋은 시기: 10년 기록으로 찾은 제철 주말" if o else "AI가 추천한 이유와 떠나기 전 예보")
 
 
 def best_small(p):
@@ -1427,7 +1437,7 @@ def theme_page(theme, places):
                   for p in items)
     cat = (META.get("category_of") or {}).get(theme, "")
     dated = any(p.get("o") for p in items)
-    what = "제철 주말과 이번 주말 날씨" if dated else "비 오는 주말에 갈 곳"
+    what = "곳마다 다른 제철 주말" if dated else "비 오는 주말에 갈 곳"
     sub = ("AI 추천 수가 많은 순서입니다. 이름 아래는 지난 10년 날씨 기록으로 찾은 제철 주말, 이름을 누르면 AI 답 원문과 8일 예보가 열립니다." if dated else
            "AI 추천 수가 많은 순서입니다. 실내라 날씨를 덜 타니, 가려던 곳의 주말 예보가 나쁠 때 대신 가세요. 이름을 누르면 AI 답 원문이 열립니다.")
     body = f"""
@@ -1436,7 +1446,7 @@ def theme_page(theme, places):
 <p class="sub">{sub}</p></section>
 <section class="block"><div class="tbl"><table class="qt"><thead><tr><th>{e(name)}{"와 제철 주말" if dated else ""}</th><th>추천한 AI</th><th>{e(ko_day(THIS_SAT))}</th><th>{e(ko_day(THIS_SAT + timedelta(days=1)))}</th></tr></thead><tbody>{lis}</tbody></table></div></section>
 <p class="srcline">원본: <a href="{e(gr_category(cat))}" rel="noopener">GenRank.com {e(name)} 순위</a></p>"""
-    return page_of("theme", f"AI {total}곳이 추천한 {name} {len(items)}곳. " + ("곳마다 지난 10년 날씨 기록으로 찾은 제철 주말과 이번 주말 예보." if dated else
+    return page_of("theme", f"AI {total}곳이 추천한 {name} {len(items)}곳. " + ("곳마다 지난 10년 날씨 기록으로 찾은 제철 주말, 떠나기 전에 볼 이번 주말 예보." if dated else
                    "날씨를 덜 타는 곳이라 주말 예보가 나쁠 때 대신 갈 곳으로 모았습니다."), body, id=theme, name=name, n=len(items), what=what)
 
 
@@ -1451,7 +1461,7 @@ def about_page():
 <p>첫 화면 머리기사와 장소 페이지의 격자 그림입니다. <b>칸 하나가 하루, 한 줄이 한 해</b>(위가 2015년, 아래가 2024년)이고, 그 주말과 앞뒤 일주일씩 16일을 늘어놓았습니다. 칸의 색은 그날이 좋은 날이었는지, 아니면 비·눈, 강풍, 추움, 더움 가운데 무엇 때문에 아니었는지입니다. 같은 곳의 이맘때와 제철 주말을 나란히 놓아, “160일 중 124일”이라는 숫자가 어떤 날들로 이루어졌는지 그대로 보입니다. 그 아래에는 그 주말 이틀이 모두 좋았던 해가 10년 중 몇 번이었는지와 어긋난 해의 까닭을 적습니다. 그림을 볼 수 없는 사람에게는 판정별 날 수를 글로 읽어 줍니다.</p>
 <h2>다시 올 이유: 무엇이 언제 바뀌나</h2>
 <ul>
-<li><b>매주 월요일 아침, 새 주말판.</b> 이번 주말이 제철인 곳과 4주 안에 제철을 맞는 곳이 바뀝니다. 모든 화면 맨 위 줄에 다음 판까지 남은 날(D-n)과 GenRank.com의 다음 측정 주를 적습니다.</li>
+<li><b>매주 월요일 아침, 새 주말판.</b> 이번 주말이 제철인 곳과 4주 안에 제철을 맞는 곳이 바뀝니다. 모든 화면 맨 위 줄에 호수(그해 몇 번째 주말판인지, 1년에 52~53호), 다음 판까지 남은 날(D-n)과 GenRank.com의 다음 측정 주를 적습니다.</li>
 <li><b>지난 방문 뒤 달라진 것.</b> 다시 열면 첫 화면 맨 위 한 줄로, 지난 방문 때 본 판과 견줘 새로 제철 소식에 오른 곳, 제철이 지나간 곳, 새 측정 주에 GenRank.com 분야 순위가 오른 곳이 몇 곳인지부터 알립니다. 지난 방문 기록(판 날짜, 측정 주, 그때 본 곳 이름)은 이 기기의 브라우저에만 두고 서버로 보내지 않습니다. 한 주 전에 다녀간 사람에게 어떻게 보이는지는 <a href="index.html?since=last#since">여기</a>에서 미리 볼 수 있습니다.</li>
 <li><b>담아 둔 곳.</b> 달력에 담은 제철 주말마다 몇 주 남았는지, 이번 주말이면 실제 예보 판정을 함께 먼저 보여 줍니다.</li>
 <li><b>제철 소식 캘린더 구독.</b> <a href="feed.ics">feed.ics</a>를 캘린더 앱에 구독해 두면 앞으로 8주의 주말마다 그 주말이 제철인 곳이 일정으로 들어오고, 사이트가 새로 만들어질 때마다 일정이 고쳐집니다. 사이트를 열지 않아도 소식이 먼저 갑니다.</li>
@@ -1579,11 +1589,11 @@ def build(today: date | None = None):
             continue
         (SITE / "q" / f"{fname(slug)}.html").write_text(question_page(slug, text, places, sat, distinct(qtexts, text)), "utf-8")
         urls.append(qurl(slug))
-        og.render(SITE / "og/q" / f"{fname(slug)}.png", f"“{text}”", "AI 답에 나온 곳의 제철 주말과 이번 주말 날씨", [])
+        og.render(SITE / "og/q" / f"{fname(slug)}.png", f"“{text}”", "AI 답에 나온 곳마다 붙인 제철 주말", [])
     for t in THEME_NAME:
         (SITE / "t" / f"{t}.html").write_text(theme_page(t, places), "utf-8")
         urls.append(f"t/{t}.html")
-        og.render(SITE / "og/t" / f"{t}.png", f"AI 추천 {THEME_NAME[t]}", "비 오는 주말에 갈 곳" if t == "indoor" else "제철 주말과 이번 주말 날씨", [])
+        og.render(SITE / "og/t" / f"{t}.png", f"AI 추천 {THEME_NAME[t]}", "비 오는 주말에 갈 곳" if t == "indoor" else "곳마다 다른 제철 주말", [])
 
     for m in range(1, 13):
         rows, html_text = month_page(m, places, sat)
@@ -1597,8 +1607,10 @@ def build(today: date | None = None):
     (SITE / "feed.ics").write_bytes(feed.ics(feed.events(ks_all(places), sat, SITE_URL, total, str(meta.get("week") or ""), stamp)).encode("utf-8"))
     lastmod = today.isoformat()
     (SITE / "sitemap.xml").write_text(
-        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-        + "".join(f"<url><loc>{e(SITE_URL + '/' + u)}</loc><lastmod>{lastmod}</lastmod></url>" for u in urls)
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+        'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'
+        + "".join(f"<url><loc>{e(SITE_URL + '/' + u)}</loc><lastmod>{lastmod}</lastmod>"
+                  f"<image:image><image:loc>{e(SITE_URL + '/' + og_of(u))}</image:loc></image:image></url>\n" for u in urls)
         + "</urlset>\n", "utf-8")
     (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n", "utf-8")
     (SITE / ".nojekyll").write_text("", "utf-8")
