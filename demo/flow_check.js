@@ -518,12 +518,19 @@ const out = process.argv[3] || 'site/screens';
     await c2.close();
     return buf;
   };
-  await step('PC 전체 화면 캡처(1920×1080, 옆에 채팅 목록)도 같은 곳을 읽고 같은 판정을 적는다', async () => {
+  await step('PC 전체 화면 캡처(1920×1080, 옆에 채팅 목록)를 복사해 Ctrl+V로 붙여도 같은 곳을 읽고 같은 판정을 적는다', async () => {
     const [octx, p2] = await fresh();
     await p2.goto(base, { waitUntil: 'load' });
     const ex = await p2.evaluate(() => JSON.parse(document.getElementById('data').textContent).ex);
     need(ex && ex.t, '예시로 쓸 AI 답이 없음');
-    await p2.setInputFiles('#cap-file', { name: 'pc.png', mimeType: 'image/png', buffer: await shotPc(ex.t) });
+    // 파일을 고르지 않고, 화면을 찍어 복사한 그림을 쪽에 붙여 넣는다 (PC에서 가장 흔한 길)
+    await p2.evaluate(b64 => {
+      const bin = atob(b64), u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      const dt = new DataTransfer();
+      dt.items.add(new File([u], 'pc.png', { type: 'image/png' }));
+      document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    }, (await shotPc(ex.t)).toString('base64'));
     await capDone(p2);
     const r = await p2.evaluate(t => { const c = document.querySelector('#cap-canvas'); return { msg: document.querySelector('#cap-msg').textContent.trim(), w: c.width, h: c.height, aria: c.getAttribute('aria-label') || '',
       rows: [...document.querySelectorAll('#ans-list li .pname')].map(x => x.textContent), want: window.WD.capMarks(t).rows.map(x => ({ n: x.p.n, say: x.p.n + ' ' + x.say })), png: c.toDataURL('image/png') }; }, ex.t);
