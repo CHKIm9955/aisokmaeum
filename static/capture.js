@@ -131,8 +131,9 @@
   }
   // 글자 읽기가 여행지 이름의 한 글자를 닮은 글자로 잘못 읽은 것을 고친다 ('해문대' → '해운대').
   // 세 글자 이상인 이름이 낱말 처음에 있고, 한 글자의 자모 하나(첫소리·가운뎃소리·받침 중 하나)만 다르며, 그런 이름이 하나뿐일 때만.
-  // 끝 글자가 조사일 수 있으면('제주로'의 '로') 그대로 둔다. 붙여 넣은 글에는 쓰지 않는다.
-  var JOSA = /[로도는은을를이가에와과의만서]/, HOLES = null, EXACT = null;
+  // 끝 글자가 조사나 어미일 수 있으면('제주로'의 '로', '만지고'의 '고') 그대로 둔다. 붙여 넣은 글에는 쓰지 않는다.
+  var JOSA = /[로도는은을를이가에와과의만서고며면지니게나다요네죠라자기]/, HOLES = null, EXACT = null;   // 조사와 흔한 어미 ('만지고'를 섬 이름 '만지도'로 고치지 않게)
+  var AFTER_NAME = /^(해수욕장|해변|국립공원|도립공원|군립공원|은|는|이|가|을|를|에|의|도|와|과|로|으로|에서|에는|에도|까지|부터|처럼|보다|하고|이나|나|만|이며|이고|입니다|이다|시|군)/;
   function jamo(ch) { var c = ch.charCodeAt(0) - 0xAC00; return [Math.floor(c / 588), Math.floor(c % 588 / 28), c % 28]; }
   function mend(doc) {
     if (!HOLES) {
@@ -163,7 +164,13 @@
               found = { n: n, j: j };
             });
           }
-          if (found && !many) { cs[i + found.j].ch = found.n[found.j]; fixed++; break; }
+          if (!found || many) continue;
+          // 이름 뒤가 낱말의 끝이거나 조사·'해수욕장' 같은 꼬리일 때만 ('정동전망대'를 '정동진'+'망대'로, '대청호반'을 '대청도'+'반'으로 읽지 않게).
+          // 끝 글자의 받침이 생기거나 없어지는데 뒤에 조사가 붙어 있으면 그대로 둔다 ('반월동으로'를 '반월도으로'로 고치지 않게)
+          var rest = word.substr(L), a2 = jamo(win[found.j]), b2 = jamo(found.n[found.j]);
+          if (rest && !AFTER_NAME.test(rest)) continue;
+          if (rest && found.j === L - 1 && !a2[2] !== !b2[2]) continue;
+          cs[i + found.j].ch = found.n[found.j]; fixed++; break;
         }
       }
     });
