@@ -23,19 +23,21 @@ jobs:
           npx playwright install --with-deps chromium
       - name: 녹화
         run: node demo/record.js "${{ vars.SITE_URL || 'https://chkim9955.github.io/aisokmaeum' }}/"
-      - name: mp4로 변환하고 확인용 장면 뽑기
+      - name: 내레이션과 배경음악을 입히고(demo/mix.py) 확인용 장면 뽑기
         run: |
           f=$(ls demo/out/*.webm | head -1)
-          ffmpeg -y -loglevel error -i "$f" -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart demo/demo.mp4
+          python3 demo/mix.py "$f" demo/out/cues.json demo/demo.mp4
+          cp demo/out/cues.json demo/cues.json
           mkdir -p demo/frames
-          for t in 2 6 11 16 20 25 30 35 40 45 50 55 60 65 70 75 80 85 90 95 100 105; do ffmpeg -y -loglevel error -ss $t -i demo/demo.mp4 -frames:v 1 -q:v 4 demo/frames/t$t.jpg || true; done
-          ffprobe -v error -show_entries format=duration -of csv=p=0 demo/demo.mp4
+          d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 demo/demo.mp4)
+          for t in $(seq 2 4 ${d%.*}); do ffmpeg -y -loglevel error -ss $t -i demo/demo.mp4 -frames:v 1 -q:v 4 -vf scale=960:-1 demo/frames/t$(printf %03d $t).jpg || true; done
+          echo "길이 ${d}초"
       - name: demo-video 브랜치에 올리기
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan demo-video
           git rm -rq --cached .
-          git add -f demo/demo.mp4 demo/frames
+          git add -f demo/demo.mp4 demo/voice.mp3 demo/demo.ko.srt demo/cues.json demo/frames
           git commit -qm "데모 영상 ($(date -u +%F))"
           git push -f origin demo-video

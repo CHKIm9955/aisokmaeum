@@ -1,58 +1,314 @@
-// 데모 영상 녹화: 휴대폰 크기 화면(390×680)에 배포된 사이트를 띄워 실제로 조작하고, 옆에 설명을 적는다.
-// 실행: node demo/record.js https://chkim9955.github.io/aisokmaeum/  → demo/out/*.webm
-// 화면 속 휴대폰은 같은 주소의 iframe이라 휴대폰용 배치(@media max-width:600px)가 그대로 나온다.
-// 순서: 머리기사 → AI 답 붙여 넣기 → 1년 여행 달력(담기·다른 곳·캘린더·보내기) → 10년 기록에서 찾은 것 → 이번 주 제철 소식
-//       → 달별 페이지 → 장소 페이지(제철 주말, 이번 주말 예보, AI 답 원문) → 이번 주말 판(피할 곳, 지도) → 끝
+// 시연 영상 녹화: 배포된 사이트를 휴대폰·PC 틀에 띄워 실제로 조작하고, 소개 영상 구성(도입 → 이름 → 기능 4장 → 숫자 → 마무리)으로 찍는다.
+// 실행: node demo/record.js https://chkim9955.github.io/aisokmaeum/  → demo/out/*.webm, demo/out/cues.json
+// 소리는 여기서 넣지 않는다. 내레이션 문장(demo/audio/narration.json)을 시작한 시각을 cues.json 에 적어 두면 demo/mix.py 가 목소리와 음악을 입힌다.
+// 앞 문장이 끝나야 다음 문장을 시작하므로, 장면 길이는 문장 길이를 따라간다.
+// 화면 속 기기는 같은 주소의 iframe 이라 휴대폰용 배치(@media max-width:600px)와 PC 배치가 실제 그대로 나온다.
+// 화면에 나오는 AI 답, 여행지 수, 이맘때와 제철 주말의 비율, 문장 수, 쪽 수는 모두 그날 배포된 사이트에서 읽는다.
 const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
 
 const BASE = (process.argv[2] || 'https://chkim9955.github.io/aisokmaeum/').replace(/\/?$/, '/');
-const W = 1920, H = 1080, PW = 390, PH = 680, Z = 1.5;
+const W = 1920, H = 1080;
+const PHONE = { z: 1.5 }, DESK = { z: 1.2 };  // 틀 안 화면: 휴대폰 390×668 을 1.5배, PC 960×600 을 1.2배
 const TITLE = 'AI 추천 여행지, 제철 주말은 따로 있습니다';
+const CHAPTERS = ['붙여 넣기', '여행 달력', '제철 소식', '떠나기 전 확인'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const STAGE = `<!doctype html><html lang="ko"><meta charset="utf-8"><title>시연</title><style>
-*{box-sizing:border-box}body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:#e3ddcb;color:#1c1b18;font-family:"Noto Sans CJK KR",sans-serif}
-#ph{position:absolute;left:150px;top:${(H - PH * Z) / 2}px;width:${PW * Z}px;height:${PH * Z}px;border:3px solid #1c1b18;overflow:hidden;background:#f4f1e8}
-iframe{border:0;width:${PW}px;height:${PH}px;transform:scale(${Z});transform-origin:0 0}
-#side{position:absolute;left:860px;right:110px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}
-#k{font-size:26px;color:#6a665c;margin-bottom:20px}
-#t{font:700 58px/1.35 "Noto Serif CJK KR","Noto Serif KR",serif;word-break:keep-all;letter-spacing:-.03em}
-#s{font-size:32px;line-height:1.55;margin-top:26px;color:#3b3a35;word-break:keep-all;white-space:pre-line}
-#f{position:absolute;left:860px;right:110px;bottom:46px;font-size:22px;color:#6a665c;border-top:1px solid #1c1b18;padding-top:14px}
-#p{position:absolute;left:-2000px;top:0;width:${PW}px;height:${PH}px;visibility:hidden}
-</style><div id="ph"><iframe id="v" allow="clipboard-write"></iframe></div><iframe id="p"></iframe>
-<div id="side"><div id="k"></div><div id="t"></div><div id="s"></div></div>
-<div id="f">${TITLE} · 출처: GenRank.com · 날씨 기록: NOAA · 예보: Open-Meteo</div></html>`;
+// 내레이션 문장과 길이(초). 파일이 없으면 글자만 띄우고 3.5초씩 기다린다
+const LINES = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'audio', 'narration.json'), 'utf8')); } catch (e) { return []; } })();
+const LINE = Object.fromEntries(LINES.map((n) => [n.id, n]));
 
-const say = (page, k, t, s = '') => page.evaluate(([a, b, c]) => {
-  document.getElementById('k').textContent = a;
-  document.getElementById('t').textContent = b;
-  document.getElementById('s').textContent = c;
-}, [k, t, s]);
+const STAGE = `<!doctype html><html lang="ko"><meta charset="utf-8"><title>시연</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
+<style>
+:root{--paper:#f4f1e8;--desk:#e6e0cf;--ink:#1c1b18;--muted:#6a665c;--rule:#cfc8b6;--good:#2f6b4f;--bad:#b4432d;--gold:#e9b53c;--ease:cubic-bezier(.2,.7,.2,1);
+  --sans:"Pretendard Variable",Pretendard,"Noto Sans CJK KR","Noto Sans KR",sans-serif;--serif:"Noto Serif KR","Noto Serif CJK KR",serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:${W}px;height:${H}px;overflow:hidden;background:var(--desk);color:var(--ink);font-family:var(--sans);letter-spacing:-.01em;word-break:keep-all}
+em{font-style:normal;background:linear-gradient(transparent 64%,#e9b53c99 64%)}
 
-// 제목이 붙어 있는 요약 줄에 가리지 않게 내려간다
-async function to(f, sel, off = 16) {
-  await f.evaluate(([q, o]) => {
-    const el = document.querySelector(q), bar = document.querySelector('.jump');
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (bar ? bar.offsetHeight : 0) - o, behavior: 'smooth' });
-  }, [sel, off]);
-  await sleep(1100);
+/* 기기 틀: 휴대폰과 PC. 안의 화면은 실제 사이트. 틀은 둘이라, 다음 화면을 안 보이는 틀에 미리 열어 두었다가 바꾼다 */
+.dev{position:absolute;background:var(--ink);box-shadow:0 30px 70px #1c1b182e;transition:opacity .45s ease,transform .7s var(--ease)}
+.dev.off{opacity:0;transform:translateY(46px);pointer-events:none}
+.scr{position:relative;overflow:hidden;background:var(--paper)}
+iframe{border:0;display:block;transform-origin:0 0}
+.dev.phone{left:150px;top:25px;padding:14px;border-radius:46px}
+.dev.phone .scr{width:585px;height:1002px;border-radius:32px}
+.dev.phone iframe{width:390px;height:668px;transform:scale(${PHONE.z})}
+.dev.phone .bar{display:none}
+.dev.desk{left:80px;top:138px;padding:0 1px 1px;border-radius:12px}
+.dev.desk .scr{width:1152px;height:720px;border-radius:0 0 11px 11px}
+.dev.desk iframe{width:960px;height:600px;transform:scale(${DESK.z})}
+.bar{display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;color:#cfc8b6;font-size:15px}
+.bar i{width:11px;height:11px;border-radius:50%;background:#6a665c}
+.bar span{margin-left:14px;background:#33312c;padding:4px 16px;border-radius:999px}
+#p{position:absolute;left:-3000px;top:0;width:390px;height:668px;visibility:hidden}
+.hl{position:absolute;border:3px solid var(--bad);border-radius:10px;opacity:0;box-shadow:0 0 0 3000px #1c1b1826;pointer-events:none;
+  transition:opacity .3s,left .45s var(--ease),top .45s var(--ease),width .45s var(--ease),height .45s var(--ease)}
+.hl.on{opacity:1}
+
+/* 기기 옆 글: 장, 작은 제목, 큰 제목, 내레이션 문장, 숫자 */
+#copy{position:absolute;top:120px;bottom:120px;display:flex;flex-direction:column;justify-content:center}
+body.phone #copy{left:870px;right:110px}
+body.desk #copy{left:1296px;right:64px}
+#ch{display:flex;align-items:center;gap:14px;min-height:34px;margin-bottom:30px;font:600 23px var(--sans);color:var(--bad)}
+#ch b{font:700 26px var(--serif)}
+#ch:not(:empty)::after{content:"";width:90px;height:1px;background:var(--bad)}
+#k{font-size:26px;color:var(--muted);margin-bottom:14px;min-height:36px}
+#t{font:700 62px/1.28 var(--serif);letter-spacing:-.04em}
+#s{font-size:31px;line-height:1.6;margin-top:30px;color:#3b3a35}
+#x{margin-top:40px}
+body.desk #ch{font-size:19px;margin-bottom:22px}
+body.desk #ch b{font-size:22px}
+body.desk #k{font-size:21px}
+body.desk #t{font-size:44px}
+body.desk #s{font-size:25px;margin-top:24px}
+.in{animation:rise .62s var(--ease) both}
+#t.in{animation-delay:.07s}
+#s.in{animation-delay:.18s}
+#x.in{animation-delay:.3s}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+#prog{position:absolute;top:58px;display:flex;gap:30px;font-size:20px;color:#a39d8c;transition:opacity .4s}
+body.phone #prog{left:870px}
+body.desk #prog{left:1296px;gap:16px;font-size:15.5px}
+#prog span{padding-bottom:8px;border-bottom:2px solid transparent;white-space:nowrap}
+#prog .done{color:var(--muted)}
+#prog .on{color:var(--ink);font-weight:700;border-color:var(--ink)}
+#foot{position:absolute;bottom:44px;display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--ink);padding-top:14px;font-size:20px;color:var(--muted)}
+body.phone #foot{left:870px;right:110px}
+body.desk #foot{left:80px;right:64px}
+#foot b{font:700 22px var(--serif);color:var(--ink);background:linear-gradient(transparent 64%,#e9b53c99 64%)}
+.vs{display:flex;align-items:flex-end;gap:36px}
+.vs div{display:flex;flex-direction:column;gap:8px}
+.vs b{font:700 150px/1 var(--serif);letter-spacing:-.05em}
+.vs b small{font-size:60px;margin-left:4px}
+.vs .was b{color:var(--bad)}
+.vs .best b{color:var(--good)}
+.vs div>span{font-size:27px;color:var(--muted)}
+.vs i{font:400 70px/1.7 var(--sans);color:#a39d8c}
+.vsn{margin-top:22px;font-size:22px;color:var(--muted)}
+
+/* 화면 전체를 쓰는 장면: 도입, 이름, 숫자, 마무리 */
+#card{position:absolute;inset:0;z-index:5;background:var(--paper);display:flex;align-items:center;justify-content:center;transition:opacity .4s}
+#card.off{opacity:0;pointer-events:none}
+#cc{position:absolute;left:120px;right:120px;bottom:62px;z-index:6;text-align:center;font-size:33px;color:#4a4740}
+#wipe{position:absolute;inset:0;z-index:9;background:var(--ink);display:flex;align-items:center;justify-content:center;clip-path:inset(0 100% 0 0)}
+#wipe.move{transition:clip-path .5s cubic-bezier(.7,0,.3,1)}
+#wipe b{font:700 54px var(--serif);color:var(--paper);letter-spacing:-.03em;box-shadow:inset 0 -.16em 0 var(--gold)}
+.anim{opacity:0}
+.go .anim{animation:rise .75s var(--ease) both;animation-delay:var(--d,0s)}
+
+.hook{width:1380px;display:flex;flex-direction:column;gap:30px}
+.hk{font-size:32px;color:var(--muted)}
+.row{display:flex;opacity:0;transform:translateY(22px);transition:opacity .5s,transform .6s var(--ease)}
+.row.in{opacity:1;transform:none}
+.row.q{justify-content:flex-end}
+.bub{max-width:1180px;padding:26px 40px;font-size:40px;line-height:1.55}
+.q .bub{background:var(--ink);color:var(--paper);border-radius:30px 30px 6px 30px}
+.a .bub{min-width:920px;background:#fbf9f3;border:1px solid var(--rule);border-radius:30px 30px 30px 6px}
+.row.a small{display:block;font-size:24px;color:var(--muted);margin-bottom:10px}
+#atext .c{opacity:0}
+#atext mark{background:none;color:inherit;transition:box-shadow .5s}
+.hit #atext mark{box-shadow:inset 0 -.42em 0 #e9b53c99}
+.punch{margin-top:34px;text-align:center;font:700 86px/1.3 var(--serif);letter-spacing:-.04em;opacity:0;transform:translateY(26px);transition:opacity .6s,transform .7s var(--ease)}
+.punch small{display:block;margin-top:20px;font:400 30px var(--sans);letter-spacing:-.01em;color:var(--muted)}
+.punch-on .punch{opacity:1;transform:none}
+
+.brand{text-align:center}
+.bk{font-size:27px;color:var(--muted)}
+.brand h1{margin-top:26px;font:700 112px/1.22 var(--serif);letter-spacing:-.05em}
+.brand h1 span{display:block}
+.eq{display:flex;justify-content:center;align-items:center;gap:34px;margin-top:64px;padding-top:44px;border-top:3px double var(--ink)}
+.eq>*{opacity:0;transform:translateY(20px);transition:opacity .5s,transform .6s var(--ease)}
+.eq div{display:flex;flex-direction:column;gap:8px;min-width:310px}
+.eq b{font:700 54px/1.1 var(--serif);letter-spacing:-.04em}
+.eq span{font-size:24px;color:var(--muted)}
+.eq i{font:400 50px var(--sans);color:#a39d8c}
+.eq .res b{color:var(--good)}
+.eq-on .eq>*{opacity:1;transform:none}
+.eq-on .eq>:nth-child(2),.eq-on .eq>:nth-child(3){transition-delay:1.5s}
+.eq-on .eq>:nth-child(4),.eq-on .eq>:nth-child(5){transition-delay:3.4s}
+
+.stats{width:1600px;text-align:center}
+.st{font:700 66px/1.3 var(--serif);letter-spacing:-.04em}
+.sg{display:grid;grid-template-columns:repeat(4,1fr);margin-top:64px;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.sg div{padding:46px 10px 42px;display:flex;flex-direction:column;gap:14px}
+.sg div+div{border-left:1px solid var(--rule)}
+.sg b{font:700 104px/1 var(--serif);letter-spacing:-.05em}
+.sg b small{font-size:44px;margin-left:4px}
+.sg div>span{font-size:25px;line-height:1.45;color:var(--muted)}
+.sf{margin-top:34px;font-size:23px;color:var(--muted)}
+
+.end{text-align:center}
+.tag{font:700 96px/1.3 var(--serif);letter-spacing:-.05em}
+.tag span{display:block}
+.sig{margin-top:56px;opacity:0;transform:translateY(20px);transition:opacity .7s,transform .7s var(--ease)}
+.sig-on .sig{opacity:1;transform:none}
+.sig h2{display:inline-block;padding-top:30px;border-top:3px double var(--ink);font:700 40px var(--serif);letter-spacing:-.03em}
+.url{margin-top:14px;font:600 34px var(--sans)}
+.cred{margin-top:28px;font-size:21px;line-height:1.7;color:var(--muted)}
+</style>
+<body class="phone">
+${[0, 1].map((i) => `<div class="dev phone off" id="d${i}"><div class="bar"><i></i><i></i><i></i><span>chkim9955.github.io/aisokmaeum</span></div><div class="scr"><iframe id="v${i}" allow="clipboard-write"></iframe><div class="hl"></div></div></div>`).join('\n')}
+<iframe id="p"></iframe>
+<div id="prog" style="opacity:0">${CHAPTERS.map((c, i) => `<span>0${i + 1} ${c}</span>`).join('')}</div>
+<div id="copy"><div id="ch"></div><div id="k"></div><div id="t"></div><div id="s"></div><div id="x"></div></div>
+<div id="foot"><b>제철 주말</b><span>출처: GenRank.com · 날씨 기록: NOAA · 예보: Open-Meteo</span></div>
+<div id="card"></div><div id="cc"></div><div id="wipe"><b>제철 주말</b></div>
+</body></html>`;
+
+// 무대 쪽 동작 (무대 페이지 안에서 돈다). 글은 모두 textContent 나 esc() 를 거쳐 넣는다
+function stageInit(chapters) {
+  const $ = (s) => document.querySelector(s);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const replay = (el) => { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); };
+  const card = $('#card');
+  const S = (window.S = {});
+
+  // 쓸 글자의 글꼴 조각을 미리 받아 둔다 (녹화 중에 글꼴이 바뀌어 보이지 않게)
+  S.ready = (text) => Promise.race([wait(6000), Promise.all(['400 30px "Pretendard Variable"', '600 30px "Pretendard Variable"', '700 30px "Pretendard Variable"', '700 60px "Noto Serif KR"']
+    .map((f) => document.fonts.load(f, text))).catch(() => {})]);
+  // 안 보이는 틀 i 를 휴대폰이나 PC 모양으로 바꿔 둔다 (그 안에 다음 화면을 미리 연다)
+  S.devMode = (i, m) => { $('#d' + i).className = 'dev off ' + m; };
+  // 틀 i 를 올리고 다른 틀은 내린다. 옆 글도 같은 순간에 바꾼다
+  S.swap = (i, m, n, k, t, s) => {
+    document.querySelectorAll('.hl').forEach((h) => h.classList.remove('on'));
+    document.body.className = m;
+    document.querySelectorAll('.dev').forEach((d, j) => d.classList.toggle('off', j !== i));
+    if (n != null) S.chapter(n);
+    if (t != null) S.say(k, t, s);
+  };
+  S.hl = (r) => {
+    if (!r) { document.querySelectorAll('.hl').forEach((h) => h.classList.remove('on')); return; }
+    const h = $('.dev:not(.off) .hl');
+    if (!h) return;
+    const pos = { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' };
+    if (h.classList.contains('on')) Object.assign(h.style, pos);
+    else { h.style.transition = 'none'; Object.assign(h.style, pos); void h.offsetWidth; h.style.transition = ''; }  // 꺼져 있었으면 그 자리에서 나타난다
+    h.classList.add('on');
+  };
+  S.say = (k, t, s) => {
+    [['k', k], ['t', t], ['s', s]].forEach(([id, v]) => {
+      const el = $('#' + id);
+      if (v == null || el.textContent === v) return;
+      el.textContent = v;
+      replay(el);
+    });
+  };
+  S.extra = (html) => { const x = $('#x'); x.innerHTML = html || ''; if (html) replay(x); };
+  S.chapter = (n) => {
+    document.querySelectorAll('#prog span').forEach((sp, i) => { sp.className = i + 1 < n ? 'done' : i + 1 === n ? 'on' : n > chapters.length ? 'done' : ''; });
+    $('#prog').style.opacity = n ? 1 : 0;
+    const ch = $('#ch');
+    ch.innerHTML = n && n <= chapters.length ? '<b>0' + n + '</b>' + esc(chapters[n - 1]) : '';
+    if (ch.innerHTML) replay(ch);
+  };
+  S.cc = (t) => { $('#cc').textContent = t || ''; };
+  S.go = () => { card.firstElementChild.classList.add('go'); };
+  S.cardOn = (on) => { card.classList.toggle('off', !on); };
+  S.count = () => {
+    document.querySelectorAll('[data-to]').forEach((el) => {
+      const to = +el.dataset.to, t0 = performance.now(), ms = 1100;
+      el.removeAttribute('data-to');
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / ms);
+        el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString('ko-KR');
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  };
+  // 장면 사이: 먹색 판이 왼쪽에서 덮고(wipeIn), 내용을 바꾼 뒤, 오른쪽으로 걷힌다(wipeOut)
+  S.wipeIn = async () => { const w = $('#wipe'); w.classList.add('move'); w.style.clipPath = 'inset(0 0 0 0)'; await wait(520); };
+  S.wipeOut = async () => {
+    const w = $('#wipe');
+    w.style.clipPath = 'inset(0 0 0 100%)';
+    await wait(520);
+    w.classList.remove('move');
+    w.style.clipPath = 'inset(0 100% 0 0)';
+  };
+
+  // 도입: 실제 질문과 AI 답(GenRank.com 측정)을 대화처럼 보여 준다
+  S.hook = (ex) => {
+    const line = (t) => {
+      let out = '', i = 0;
+      const hits = [];
+      ex.names.forEach((n) => { let at = t.indexOf(n); while (at >= 0) { if (!hits.some((h) => at < h[1] && at + n.length > h[0])) hits.push([at, at + n.length]); at = t.indexOf(n, at + n.length); } });
+      hits.sort((a, b) => a[0] - b[0]).forEach(([a, b]) => { out += esc(t.slice(i, a)) + '<mark>' + esc(t.slice(a, b)) + '</mark>'; i = b; });
+      return '<p>' + out + esc(t.slice(i)) + '</p>';
+    };
+    card.innerHTML = '<div class="hook"><p class="hk">AI에게 물었습니다</p><div class="row q"><p class="bub">' + esc(ex.question) + '</p></div>' +
+      '<div class="row a"><div class="bub"><small>' + esc(ex.model) + '의 답 · GenRank.com ' + esc(ex.week) + '</small><div id="atext">' + ex.lines.map(line).join('') + '</div></div></div>' +
+      '<p class="punch">어디는 있는데, <em>언제</em>가 없습니다.' + (ex.fact ? '<small>' + esc(ex.fact) + '</small>' : '') + '</p></div>';
+    // 답은 한 글자씩 나타난다
+    const walk = document.createTreeWalker($('#atext'), NodeFilter.SHOW_TEXT);
+    const texts = [];
+    while (walk.nextNode()) texts.push(walk.currentNode);
+    texts.forEach((node) => {
+      const frag = document.createDocumentFragment();
+      [...node.textContent].forEach((c) => { const sp = document.createElement('span'); sp.className = 'c'; sp.textContent = c; frag.appendChild(sp); });
+      node.replaceWith(frag);
+    });
+  };
+  S.hookQ = () => { $('.hook .q').classList.add('in'); };
+  S.hookA = async (ms) => {
+    $('.hook .a').classList.add('in');
+    await wait(350);
+    const cs = [...document.querySelectorAll('#atext .c')], each = ms / Math.max(1, cs.length);
+    for (let i = 0; i < cs.length; i++) { cs[i].style.opacity = 1; if (i % 2) await wait(each * 2); }
+  };
+  S.hookHit = () => { $('.hook').classList.add('hit'); };
+  S.hookPunch = () => { $('.hook').classList.add('punch-on'); };
+
+  S.brand = (places) => {
+    card.innerHTML = '<div class="brand"><p class="bk anim">GenRank.com AI 추천 데이터 × 지난 10년 날씨 기록</p>' +
+      '<h1><span class="anim" style="--d:.15s">AI 추천 여행지,</span><span class="anim" style="--d:.4s"><em>제철 주말</em>은 따로 있습니다</span></h1>' +
+      '<div class="eq"><div><b>' + esc(places) + '곳</b><span>AI가 추천한 국내 여행지</span></div><i>×</i><div><b>10년</b><span>기상관측소 48곳의 날씨 기록</span></div><i>=</i>' +
+      '<div class="res"><b>제철 주말</b><span>좋은 날이 가장 많았던 주말</span></div></div></div>';
+  };
+  S.brandEq = () => { $('.brand').classList.add('eq-on'); };
+
+  S.stats = (items) => {
+    card.innerHTML = '<div class="stats"><p class="st anim">AI의 추천에, 10년의 날씨를 더했습니다</p><div class="sg">' +
+      items.map((s, i) => '<div class="anim" style="--d:' + (0.2 + i * 0.15) + 's"><b><span data-to="' + (+s.n) + '">0</span><small>' + esc(s.u) + '</small></b><span>' + esc(s.l) + '</span></div>').join('') +
+      '</div><p class="sf anim" style="--d:.9s">출처: GenRank.com API · NOAA 관측 기록(GSOD) · Open-Meteo 예보</p></div>';
+  };
+  S.end = (title, url) => {
+    card.innerHTML = '<div class="end"><p class="tag"><span class="anim" style="--d:.2s">어디로 갈지는 AI에게,</span><span class="anim" style="--d:2s"><em>언제</em> 갈지는 제철 주말에서.</span></p>' +
+      '<div class="sig"><h2>' + esc(title) + '</h2><p class="url">' + esc(url) + '</p>' +
+      '<p class="cred">AI 추천: GenRank.com API · 날씨 기록: NOAA GSOD 2015~2024 · 예보: Open-Meteo · 좌표: Wikidata · 지도: OpenStreetMap<br>' +
+      '코드·문구·디자인: Claude(Claude Code) · 내레이션: ElevenLabs AI 음성 · 음악: Suno</p></div></div>';
+  };
+  S.endSig = () => { $('.end').classList.add('sig-on'); };
 }
 
-// 누른 자리에 원을 보여 주고 누른다
+// 제목이 붙어 있는 요약 줄에 가리지 않게 내려간다
+async function to(f, sel, off = 16, smooth = true) {
+  await f.evaluate(([q, o, sm]) => {
+    const el = document.querySelector(q), bar = document.querySelector('.jump');
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (bar ? bar.offsetHeight : 0) - o, behavior: sm ? 'smooth' : 'instant' });
+  }, [sel, off, smooth]);
+  await sleep(smooth ? 1000 : 120);
+}
+
+// 누른 자리에 원이 퍼지는 것을 보여 주고 누른다
 async function tap(f, sel) {
   const ok = await f.evaluate((q) => {
     const el = document.querySelector(q);
     if (!el) return false;
     const r = el.getBoundingClientRect(), d = document.createElement('div');
-    d.style.cssText = `position:fixed;left:${r.left + r.width / 2 - 24}px;top:${r.top + r.height / 2 - 24}px;width:48px;height:48px;` +
+    d.style.cssText = `position:fixed;left:${r.left + r.width / 2 - 26}px;top:${r.top + r.height / 2 - 26}px;width:52px;height:52px;` +
       'border-radius:50%;border:3px solid #b4432d;background:#b4432d33;z-index:99999;pointer-events:none';
     document.body.appendChild(d);
-    setTimeout(() => d.remove(), 700);
+    d.animate([{ transform: 'scale(.5)', opacity: 1 }, { transform: 'scale(1)', opacity: 1, offset: 0.55 }, { transform: 'scale(1.35)', opacity: 0 }], { duration: 750, easing: 'ease-out', fill: 'forwards' });
+    setTimeout(() => d.remove(), 800);
     return true;
   }, sel);
   if (!ok) return false;
-  await sleep(500);
+  await sleep(480);
   await f.evaluate((q) => { const el = document.querySelector(q); if (el) el.click(); }, sel);
   return true;
 }
@@ -80,145 +336,309 @@ async function bestSetup(f) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1,
     recordVideo: { dir: 'demo/out', size: { width: W, height: H } }, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin }).catch(() => {});
+  const t00 = Date.now();  // 녹화는 페이지가 생길 때 시작한다
   const page = await ctx.newPage();
   await page.route(BASE + '__stage', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: STAGE }));
   await page.goto(BASE + '__stage');
+  await page.evaluate(stageInit, CHAPTERS);
+  const st = (name, ...args) => page.evaluate(([n, a]) => window.S[n](...a), [name, args]);
+
   const fresh = Date.now();  // CDN에 남은 옛 HTML을 피한다
-  const open = async (path) => {
-    await page.evaluate((u) => new Promise((ok) => { const v = document.getElementById('v'); v.onload = ok; v.src = u; }), BASE + path + (path.includes('?') ? '&' : '?') + 'fresh=' + fresh);
-    await sleep(400);
-    return (await (await page.$('#v')).contentFrame());
+  let nth = 0;
+  const load = async (id, p) => {
+    const url = BASE + p + (p.includes('?') ? '&' : '?') + 'fresh=' + fresh + '-' + (++nth);
+    await page.evaluate(([i, u]) => new Promise((ok) => { const v = document.getElementById(i); v.onload = ok; v.src = u; }), [id, url]);
+    await sleep(350);
+    return (await page.$('#' + id)).contentFrame();
   };
+  // 틀은 둘(d0, d1). 보이는 틀(cur) 안에서 쪽을 옮길 때는 open, 틀을 바꿀 때(휴대폰 ↔ PC)는
+  // 안 보이는 틀에 다음 화면을 미리 열어 두고(prepare) 장면이 바뀌는 순간에 올린다(show). 그래서 빈 화면이 나오지 않는다
+  let cur = 0, Z = PHONE.z;
+  const open = (p) => load('v' + cur, p);
+  const prepare = async (mode, p, prep) => {
+    const i = 1 - cur;
+    await st('devMode', i, mode);
+    const fr = await load('v' + i, p);
+    if (prep) await prep(fr);
+    return { i, mode, f: fr };
+  };
+  const show = async (next, chapter, k, t, s) => {
+    await st('swap', next.i, next.mode, chapter, k, t, s);
+    cur = next.i;
+    Z = (next.mode === 'desk' ? DESK : PHONE).z;
+    await sleep(620);
+    return next.f;
+  };
+  // 화면 속 한 곳을 테두리로 짚는다
+  const spot = async (f, sel, pad = 8) => {
+    const r = await f.evaluate((q) => {
+      const el = document.querySelector(q);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return { x: b.left, y: b.top, w: b.width, h: b.height, vw: innerWidth, vh: innerHeight };
+    }, sel).catch(() => null);
+    if (!r || !r.w) return st('hl', null);
+    const x0 = Math.max(4, r.x - pad), y0 = Math.max(4, r.y - pad), x1 = Math.min(r.vw - 4, r.x + r.w + pad), y1 = Math.min(r.vh - 4, r.y + r.h + pad);
+    if (y1 - y0 < 16) return st('hl', null);
+    return st('hl', { x: x0 * Z, y: y0 * Z, w: (x1 - x0) * Z, h: (y1 - y0) * Z });
+  };
+  // 내레이션: 앞 문장이 끝난 뒤에 시작하고, 시작한 시각을 적어 둔다
+  const cues = [];
+  let until = 0;
+  const rest = async (extra = 0) => { const gap = until - Date.now() + extra; if (gap > 0) await sleep(gap); };
+  const voice = async (id) => {
+    await rest();
+    const n = LINE[id] || { text: '', sec: 3.5 };
+    cues.push({ id, at: +((Date.now() - t00) / 1000).toFixed(2) });
+    until = Date.now() + n.sec * 1000 + 380;
+    return n.text;
+  };
+  const wipe = async (mid) => { await st('wipeIn'); await mid(); await sleep(120); await st('wipeOut'); };
+
+  // 준비 (영상에서는 잘라 낸다): 첫 화면을 틀 안에 열고, 그날 자료에서 보여 줄 것을 읽는다
+  let f = await open('');
+  const info = await f.evaluate(() => {
+    const D = JSON.parse(document.getElementById('data').textContent);
+    const names = D.places.map((p) => p.n).sort((a, b) => b.length - a.length);
+    const h1 = (document.querySelector('h1') || {}).innerText || '';
+    const vs = h1.match(/추천한\s*([\d,]+)곳[^%]*?(\d+)%[^%]*?(\d+)%/);
+    const li = [...document.querySelectorAll('#cal li, #cal p')].find((el) => el.textContent.includes('소개한 문장'));
+    const sent = li && li.textContent.match(/소개한 문장 ([\d,]+)개/);
+    const bold = li && li.querySelector('b');
+    // 도입에 띄울 AI 답: 화면에 넘치지 않게 한 문장은 56자까지, 모두 네 줄(한 줄 약 28자)까지
+    const lines = [];
+    let rows = 0;
+    (D.ex ? D.ex.t.split('\n') : []).slice(0, 3).forEach((t) => {
+      const cut = t.length > 56 ? t.slice(0, 54).replace(/\s+\S*$/, '') + '…' : t, need = Math.ceil(cut.length / 28);
+      if (!lines.length || rows + need <= 4) { lines.push(cut); rows += need; }
+    });
+    const top = document.querySelector('.swap3 .pname, #months .pname');
+    return {
+      places: D.places.length, total: D.total, week: D.weekShort,
+      vs: vs && { n: vs[1], now: +vs[2], best: +vs[3] },
+      ex: D.ex && { model: D.ex.m, question: D.ex.q, week: D.weekShort, lines, names: names.filter((n) => lines.some((t) => t.includes(n))),
+        fact: sent && bold ? 'AI 답 ' + sent[1] + '문장 가운데 ' + bold.textContent.replace(/\.$/, '') : '' },
+      placeHref: top ? top.getAttribute('href') : null,
+    };
+  });
+  const pages = await page.evaluate(async (u) => { try { return (await (await fetch(u)).text()).split('<loc>').length - 1; } catch (e) { return 0; } }, BASE + 'sitemap.xml');
   // 이번 주말 판에서 보여 줄 조건은 화면 밖 틀에서 미리 고른다 (저장된 조건은 지워 둔다)
-  const probe = async () => {
-    await page.evaluate((u) => new Promise((ok) => { const v = document.getElementById('p'); v.onload = ok; v.src = u; }), BASE + 'weekend.html?fresh=' + fresh);
-    const pf = await (await page.$('#p')).contentFrame();
-    const best = await bestSetup(pf);
+  const best = await (async () => {
+    const pf = await load('p', 'weekend.html');
+    const b = await bestSetup(pf);
     await pf.evaluate(() => localStorage.removeItem('weekend-prefs'));
     await page.evaluate(() => document.getElementById('p').remove());
-    return best;
-  };
+    return b;
+  })().catch(() => ({ origin: '서울', day: 'sat' }));
+  const wk = 'weekend.html?from=' + encodeURIComponent(best.origin) + '&day=' + best.day;
+  if (info.ex) await st('hook', info.ex);
+  else await page.evaluate(() => { document.getElementById('card').innerHTML = '<div class="hook punch-on"><p class="punch">AI는 어디만 말하고, <em>언제</em>는 말하지 않습니다.</p></div>'; });
+  await st('ready', JSON.stringify(info) + LINES.map((n) => n.text).join('') + CHAPTERS.join('') + TITLE +
+    '받은 답을 그대로 붙여 넣으면 날짜가 붙습니다 글은 이 기기 밖으로 나가지 않습니다 한 달에 한 곳, 그곳의 제철 주말 마음에 안 드는 달은 ‘다른 곳’ 내 캘린더에 넣고 링크로 보냅니다 ' +
+    '매주 월요일, 이번 주 제철 소식 언제 가면 좋을까 떠나기 전, 실제 예보로 한 번 더 피할 곳엔 이유와 대신 갈 곳 예보가 좋은 곳부터 전국 AI 추천지를 지도 한 장에 AI가 실제로 한 말, 그대로 같은 곳, 다른 주말 ' +
+    '이맘때 좋은 날 평균 지난 기록 다시 올 이유 근거 지도 장소 페이지 이번 주말 판 어디는 있는데, 언제가 없습니다 물었습니다 측정 관측소 쪽 일 곳 숫자 0123456789%');
+  await sleep(500);
+  const start = Date.now();
 
-  // 1. 문제
-  await say(page, 'GenRank.com 개발 트랙 시연', 'AI는 여행지를 추천할 때 “어디”만 말하고 “언제”는 말하지 않습니다', TITLE);
-  let f = await open('');
-  const placeHref = await f.$eval('.swap3 .pname, #months .pname', (a) => a.getAttribute('href')).catch(() => null);
-  const t0 = Date.now();
-  const best = await probe().catch(() => ({ origin: '서울', day: 'sat' }));
-  await sleep(Math.max(0, 3600 - (Date.now() - t0)));
+  // 도입: AI는 어디만 말한다
+  await sleep(450);
+  await st('cc', await voice('n01'));
+  if (info.ex) {
+    await st('hookQ');
+    await sleep(800);
+    await st('hookA', 2100);
+    await sleep(250);
+    await st('hookHit');
+  }
+  await st('cc', await voice('n02'));
+  await st('hookPunch');
+  await rest(250);
 
-  // 2. 머리기사
-  await say(page, '첫 화면', '같은 곳도 이맘때와 제철 주말은 이렇게 다릅니다',
-    '여행지마다 가까운 기상관측소의 지난 10년 기록에서 나들이하기 좋은 날이 가장 많았던 주말을 찾았습니다');
-  await sleep(5200);
+  // 이름
+  await wipe(async () => { await st('cc', ''); await st('brand', info.places.toLocaleString('ko-KR')); });
+  await st('cc', await voice('n03'));
+  await st('go');
+  await st('cc', await voice('n04'));
+  await st('brandEq');
+  await rest(300);
 
-  // 3. AI 답 붙여 넣기
-  await to(f, '#paste');
-  await say(page, 'AI 답 붙여 넣기', 'AI에게 받은 추천을 그대로 붙여 넣습니다', 'ChatGPT, Claude, Gemini, 네이버 AI 무엇이든. 글은 이 화면 밖으로 나가지 않습니다');
-  await sleep(1800);
-  await tap(f, '#ans-ex');
-  await sleep(900);
-  await to(f, '#ans-msg', 70);
-  await say(page, 'AI 답 붙여 넣기', '장소마다 제철 주말이 날짜로 붙습니다', '띠는 앞으로 1년, 진할수록 지난 10년에 좋은 날이 많았던 때입니다');
-  await sleep(3800);
-  if (await has(f, '#ans-list li') > 1) { await to(f, '#ans-list li:nth-child(2)', 150); await sleep(2200); await to(f, '#ans-msg', 70); }
-  const pinned = (await tap(f, '#ans-msg button')) || (await tap(f, '#ans-list .cact button'));
-  await sleep(1700);
-
-  // 4. 1년 여행 달력
-  await to(f, '#cal');
-  await say(page, '1년 여행 달력', pinned ? '담은 곳이 달력에 들어갑니다' : '한 달에 한 곳, 그곳의 제철 주말',
-    '나머지 달은 AI 2곳 이상이 추천한 곳 가운데 그 달이 제철인 곳으로 채웁니다');
-  await sleep(3600);
-  await to(f, '#months li.cm:nth-child(4)');
-  await sleep(1600);
-  await to(f, '#months li.cm:nth-child(8)');
-  await sleep(1600);
-  const other = await f.evaluate(() => {
-    const b = [...document.querySelectorAll('#months .cact button')].find((x) => x.textContent === '다른 곳');
-    if (!b) return false;
-    b.id = '__other'; b.closest('li').id = '__om';
-    return true;
+  // 머리기사: 같은 곳, 다른 주말
+  await wipe(async () => {
+    await st('cc', '');
+    await st('cardOn', false);
+    await st('swap', 0, 'phone', null, '지난 10년 날씨 기록', '같은 곳, 다른 주말', '');
   });
-  if (other) {
-    await to(f, '#__om');
-    await say(page, '1년 여행 달력', '마음에 안 드는 달은 ‘다른 곳’', '그 달이 제철인 다음 후보로 바뀝니다. 출발지와 거리도 고를 수 있습니다');
-    await sleep(1400);
+  await st('say', null, null, await voice('n05'));
+  if (info.vs) {
+    await st('extra', `<div class="vs"><div class="was"><b><span data-to="${info.vs.now}">0</span><small>%</small></b><span>이맘때 좋은 날</span></div><i>→</i>` +
+      `<div class="best"><b><span data-to="${info.vs.best}">0</span><small>%</small></b><span>제철 주말</span></div></div>` +
+      `<p class="vsn">AI ${info.total}곳이 모두 추천한 야외 여행지 ${info.vs.n}곳 평균 · 지난 10년 기록</p>`);
+    await sleep(350);
+    await st('count');
+  }
+  await sleep(500);
+  await spot(f, '.lead .swap3, .swap3');
+  await rest(500);
+
+  // 1장. AI 답 붙여 넣기
+  await st('hl', null);
+  await st('extra', '');
+  await st('chapter', 1);
+  await st('say', 'AI 답 붙여 넣기', '받은 답을 그대로 붙여 넣으면 날짜가 붙습니다', await voice('n06'));
+  await to(f, '#paste');
+  await sleep(1100);
+  await tap(f, '#ans-ex');
+  await sleep(800);
+  await to(f, '#ans-msg', 70);
+  await spot(f, '#ans-list li');
+  const pasted = await f.$eval('#ans-list li a[href]', (a) => a.getAttribute('href')).catch(() => null);
+  const placeHref = pasted || info.placeHref;
+  await st('say', null, '글은 이 기기 밖으로 나가지 않습니다', await voice('n07'));
+  if (await has(f, '#ans-list li') > 1) { await st('hl', null); await to(f, '#ans-list li:nth-child(2)', 150); await spot(f, '#ans-list li:nth-child(2)'); }
+  await rest(150);
+  await st('hl', null);
+  await to(f, '#ans-msg', 70);
+  (await tap(f, '#ans-msg button')) || (await tap(f, '#ans-list .cact button'));
+  await sleep(500);
+
+  // 2장. 1년 여행 달력 (PC 화면). 담은 곳이 달력에 들어가야 하므로, 담은 뒤에 연다
+  let next = await prepare('desk', '', (fr) => to(fr, '#cal', 12, false));
+  await sleep(300);
+  f = await show(next, 2, '1년 여행 달력', '한 달에 한 곳, 그곳의 제철 주말', await voice('n08'));
+  await sleep(300);
+  await spot(f, '#months li.cm');
+  await sleep(2100);
+  await st('hl', null);
+  await to(f, '#months li.cm:nth-child(4)');
+  await sleep(900);
+  await to(f, '#months li.cm:nth-child(7)');
+  await rest();
+  const other = await f.evaluate(() => {
+    const b = [...document.querySelectorAll('#months .cact button')].filter((x) => x.textContent === '다른 곳').find((x) => x.getBoundingClientRect().top > 80) ||
+      [...document.querySelectorAll('#months .cact button')].find((x) => x.textContent === '다른 곳');
+    if (!b) return -1;
+    const li = b.closest('li');
+    b.id = '__other'; li.id = '__om';
+    return [...li.parentNode.children].indexOf(li);
+  });
+  if (other >= 0) {
+    await to(f, '#__om', 150);
+    await st('say', null, '마음에 안 드는 달은 ‘다른 곳’', await voice('n09'));
+    await spot(f, '#__om');
+    await sleep(1100);
     await tap(f, '#__other');
-    await sleep(2600);
+    await sleep(450);
+    // 달력을 다시 그리면 붙여 둔 id 가 사라지므로, 같은 자리의 줄을 다시 짚는다
+    await f.evaluate((i) => { const li = document.querySelector('#months').children[i]; if (li) li.id = '__om'; }, other);
+    await spot(f, '#__om');
+    await rest(200);
   }
-
-  // 5. 캘린더에 넣기, 보내기
-  await to(f, '.calacts', 260);
-  await say(page, '내 캘린더로', '휴대폰 캘린더에 한 번에 넣습니다', '떠나기 전 금요일 저녁에 알림이 오고, 누르면 그 주말의 실제 예보가 열립니다');
-  await sleep(1500);
+  await st('hl', null);
+  await to(f, '.calacts', 330);
+  await st('say', null, '내 캘린더에 넣고, 링크로 보냅니다', await voice('n10'));
+  await spot(f, '.calacts');
+  await sleep(1200);
   await tap(f, '#cal-ics');
-  await sleep(2600);
-  await page.focus('#v').catch(() => {});
-  if (await tap(f, '#cal-share')) {
-    await say(page, '같이 갈 사람에게', '달력을 링크 하나로 보냅니다', '받은 사람은 같은 달력을 보고, 자기 달력은 따로 만들 수 있습니다');
-    await sleep(3200);
+  await sleep(1700);
+  await page.focus('#v' + cur).catch(() => {});
+  await tap(f, '#cal-share');
+  await sleep(900);
+
+  // 3장. 이번 주 제철 소식 (휴대폰)
+  next = await prepare('phone', '', async (fr) => {
+    await fr.evaluate(() => document.querySelectorAll('#now ol').forEach((ol, i) => { ol.id = '__n' + (i + 1); }));
+    await to(fr, '#now', 12, false);
+  });
+  await rest(400);
+  f = await show(next, 3, '다시 올 이유', '매주 월요일, 이번 주 제철 소식', await voice('n11'));
+  await sleep(300);
+  await spot(f, '#__n1');
+  await sleep(2700);
+  if (await has(f, '#__n2')) {
+    await st('hl', null);
+    await to(f, '#__n2', 190);
+    await spot(f, '#__n2');
   }
+  await rest(300);
 
-  // 6. 10년 기록에서 찾은 것
-  if (await has(f, '#cal .yfh')) {
-    await to(f, '#cal .yfh');
-    await say(page, '10년 기록에서 찾은 것', 'AI 답 문장에서 “언제”를 세어 봤습니다', '계절을 말한 문장, 몇 월인지 말한 문장 수와 제철 주말이 겹치는 주를 매주 다시 셉니다');
-    await sleep(4800);
-  }
-
-  // 7. 이번 주 제철 소식
-  await to(f, '#now');
-  await say(page, '다시 올 이유', '이번 주 제철 소식', '이번 주말이 제철인 곳과 앞으로 4주 안에 제철을 맞는 곳. 매주 월요일 다음 주말판으로 바뀝니다');
-  await sleep(5000);
-
-  // 8. 달별 페이지
-  f = await open('m/10.html');
-  await say(page, '달별 페이지', '10월에 가기 좋은 AI 추천 여행지', '달마다, 장소마다, 질문마다 주소가 따로 있어 검색에서 바로 들어옵니다');
-  await sleep(2800);
-  if (await tap(f, 'button[data-act="pin"]')) await sleep(2200);
-
-  // 9. 장소 페이지
+  // 4장. 떠나기 전 확인: 장소 페이지 → 이번 주말 판 → 지도
+  await st('chapter', 4);
+  await st('hl', null);
   if (placeHref) {
     f = await open(placeHref);
-    await say(page, '장소 페이지', '언제 가면 좋을까', '가까운 기상관측소의 2015~2024년 기록으로 주말마다 좋은 날을 셌습니다');
-    await sleep(2200);
-    await to(f, '#when');
-    await sleep(3600);
-    await to(f, '#thisweek');
-    await say(page, '떠나기 전 확인', '이번 주말에 간다면: 실제 예보 판정', '예보가 나쁘면 이유와 가까운 대신 갈 곳을 함께 보여 줍니다');
-    await sleep(4200);
-    await f.evaluate(() => { const b = document.querySelector('blockquote'); if (b) b.closest('section').scrollIntoView({ behavior: 'smooth' }); });
-    await say(page, '근거', 'AI가 실제로 한 말과 질문, 측정 주', '모든 인용은 GenRank.com의 원래 질문 페이지로 이어집니다');
-    await sleep(4200);
+    await to(f, '#when', 14);
+    await st('say', '장소 페이지', '언제 가면 좋을까', await voice('n12'));
+    await spot(f, '#when');
+    await rest(250);
+    await st('hl', null);
+    await to(f, '#thisweek', 14);
+    await st('say', '떠나기 전 확인', '실제 예보로 한 번 더', await voice('n13'));
+    await spot(f, '#thisweek');
+    await rest(250);
+    await st('hl', null);
   }
-
-  // 10. 이번 주말 판: 제철이 아니어도 떠나야 한다면
-  await say(page, '이번 주말 판', '제철이 아니어도 떠나야 한다면', 'AI 추천지를 이번 주말 예보로 다시 봅니다. 출발지, 날, 거리, 테마를 고릅니다');
-  f = await open('weekend.html?from=' + encodeURIComponent(best.origin) + '&day=' + best.day);
-  await sleep(3600);
-  if (await has(f, '#avoid li.row')) {
-    await to(f, '#s-avoid');
-    await say(page, '피할 곳', 'AI는 추천했지만 이번엔 피하세요', '이유, 가까운 대신 갈 곳, 그리고 그곳의 제철 주말을 함께 보여 줍니다');
-    await sleep(5200);
+  f = await open(wk);
+  const avoid = await f.evaluate(() => {
+    const alt = document.querySelector('#avoid .planb');
+    const row = alt ? alt.closest('li.row') : document.querySelector('#avoid li.row');
+    if (row) row.id = '__av';
+    return !!row;
+  });
+  if (avoid) {
+    await to(f, '#__av', 96);
+    await st('say', '이번 주말 판', '피할 곳엔 이유와 대신 갈 곳', await voice('n14'));
+    await spot(f, '#__av');
   } else {
-    await to(f, '#s-good');
-    await say(page, '가기 좋은 곳', 'AI 여러 곳이 추천했고 예보도 괜찮은 순서', '길찾기, 일정 넣기, 보내기, 지켜보기를 바로 누릅니다');
-    await sleep(4200);
+    await to(f, '#s-good', 14);
+    await st('say', '이번 주말 판', '예보가 좋은 곳부터', await voice('n14b'));
+    await spot(f, '#good li.row');
   }
-  await f.evaluate(() => { const r = document.querySelector('#range'); r.value = 'any'; r.dispatchEvent(new Event('change')); document.querySelector('#controls').scrollIntoView(); });
-  await tap(f, '.viewbar button[data-view="map"]');
-  await sleep(300);
-  await to(f, '#mapwrap', 8);
-  await say(page, '지도', '전국의 AI 추천지를 판정 색으로', '원이 클수록 여러 AI가 추천한 곳, 파란 테두리는 눈꽃이 남은 곳');
-  await sleep(4600);
+  // 지도 (PC 화면): 앞 문장이 나가는 동안 안 보이는 틀에서 지도 타일까지 받아 둔다
+  next = await prepare('desk', wk + '&range=any&view=map', async (fr) => { await sleep(1800); await to(fr, '#mapwrap', 8, false); });
+  await rest(250);
+  f = await show(next, null, '지도', '전국 AI 추천지를 지도 한 장에', await voice('n15'));
+  await sleep(1500);
 
-  // 11. 끝
-  f = await open('');
-  await say(page, 'chkim9955.github.io/aisokmaeum', TITLE,
-    'AI 추천: GenRank.com API v2\n날씨 기록: NOAA GSOD 2015~2024 · 예보: Open-Meteo\n좌표: Wikidata · 지도: OpenStreetMap\n코드·문구·디자인: Claude(Claude Code)로 작성');
-  await sleep(4800);
+  // 근거: AI가 실제로 한 말
+  if (placeHref) {
+    next = await prepare('phone', placeHref, (fr) => fr.evaluate(() => {
+      const b = document.querySelector('blockquote');
+      if (b) window.scrollTo({ top: (b.closest('section') || b).getBoundingClientRect().top + scrollY - 14, behavior: 'instant' });
+    }));
+    await rest(600);
+    f = await show(next, CHAPTERS.length + 1, '근거', 'AI가 실제로 한 말, 그대로', await voice('n16'));
+    await sleep(250);
+    await spot(f, 'blockquote');
+    await rest(300);
+  } else {
+    await rest(600);
+    await st('chapter', CHAPTERS.length + 1);
+  }
 
+  // 숫자
+  await wipe(async () => {
+    await st('hl', null);
+    await st('stats', [{ n: info.places, u: '곳', l: 'AI가 추천한 국내 여행지' }, { n: 48, u: '곳', l: '전국 기상관측소' }, { n: 3653, u: '일', l: '2015~2024년 날씨 기록' }]
+      .concat(pages ? [{ n: pages, u: '쪽', l: '장소·달·질문마다 따로 열리는 페이지' }] : []));
+    await st('cardOn', true);
+  });
+  await st('cc', await voice('n17'));
+  await st('go');
+  await sleep(500);
+  await st('count');
+  await rest(500);
+
+  // 마무리
+  await wipe(async () => { await st('cc', ''); await st('end', TITLE, new URL(BASE).host + new URL(BASE).pathname.replace(/\/$/, '')); });
+  await voice('n18');
+  await st('go');
+  await sleep(3300);
+  await st('endSig');
+  await rest(2600);
+
+  const end = Date.now();
   await ctx.close();
   await browser.close();
+  fs.writeFileSync('demo/out/cues.json', JSON.stringify({ trim: +((start - t00) / 1000).toFixed(2), duration: +((end - t00) / 1000).toFixed(2), cues }, null, 1) + '\n');
+  console.log('문장 ' + cues.length + '개, ' + ((end - start) / 1000).toFixed(1) + '초 (앞 ' + ((start - t00) / 1000).toFixed(1) + '초는 잘라 낸다)');
 })();
