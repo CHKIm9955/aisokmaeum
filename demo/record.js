@@ -112,6 +112,9 @@ body.desk #foot{left:80px;right:64px}
 #atext .c{opacity:0}
 #atext mark{background:none;color:inherit;transition:box-shadow .5s}
 .hit #atext mark{box-shadow:inset 0 -.42em 0 #e9b53c99}
+.pw{display:grid;grid-template-rows:0fr;margin-top:-30px;transition:grid-template-rows .7s var(--ease),margin-top .7s var(--ease)}
+.pw>div{min-height:0;overflow:hidden}
+.punch-on .pw{grid-template-rows:1fr;margin-top:0}
 .punch{margin-top:34px;text-align:center;font:700 86px/1.3 var(--serif);letter-spacing:-.04em;opacity:0;transform:translateY(26px);transition:opacity .6s,transform .7s var(--ease)}
 .punch small{display:block;margin-top:20px;font:400 30px var(--sans);letter-spacing:-.01em;color:var(--muted)}
 .punch-on .punch{opacity:1;transform:none}
@@ -242,7 +245,7 @@ function stageInit(chapters) {
     };
     card.innerHTML = '<div class="hook"><p class="hk">AI에게 물었습니다</p><div class="row q"><p class="bub">' + esc(ex.question) + '</p></div>' +
       '<div class="row a"><div class="bub"><small>' + esc(ex.model) + '의 답 · GenRank.com ' + esc(ex.week) + '</small><div id="atext">' + ex.lines.map(line).join('') + '</div></div></div>' +
-      '<p class="punch">어디는 있는데, <em>언제</em>가 없습니다.' + (ex.fact ? '<small>' + esc(ex.fact) + '</small>' : '') + '</p></div>';
+      '<div class="pw"><div><p class="punch">어디는 있는데, <em>언제</em>가 없습니다.' + (ex.fact ? '<small>' + esc(ex.fact) + '</small>' : '') + '</p></div></div></div>';
     // 답은 한 글자씩 나타난다
     const walk = document.createTreeWalker($('#atext'), NodeFilter.SHOW_TEXT);
     const texts = [];
@@ -404,7 +407,8 @@ async function bestSetup(f) {
     const vs = h1.match(/추천한\s*([\d,]+)곳[^%]*?(\d+)%[^%]*?(\d+)%/);
     const li = [...document.querySelectorAll('#cal li, #cal p')].find((el) => el.textContent.includes('소개한 문장'));
     const sent = li && li.textContent.match(/소개한 문장 ([\d,]+)개/);
-    const bold = li && li.querySelector('b');
+    const bolds = li ? li.querySelectorAll('b') : [];
+    const bold = bolds[bolds.length - 1];  // 마지막 굵은 글: 몇 월인지 말한 문장이 몇 개인가
     // 도입에 띄울 AI 답: 화면에 넘치지 않게 한 문장은 56자까지, 모두 네 줄(한 줄 약 28자)까지
     const lines = [];
     let rows = 0;
@@ -417,7 +421,7 @@ async function bestSetup(f) {
       places: D.places.length, total: D.total, week: D.weekShort,
       vs: vs && { n: vs[1], now: +vs[2], best: +vs[3] },
       ex: D.ex && { model: D.ex.m, question: D.ex.q, week: D.weekShort, lines, names: names.filter((n) => lines.some((t) => t.includes(n))),
-        fact: sent && bold ? 'AI 답 ' + sent[1] + '문장 가운데 ' + bold.textContent.replace(/\.$/, '') : '' },
+        fact: sent && bold ? 'AI 답 ' + sent[1] + '문장 가운데 ' + bold.textContent.replace(/\.$/, '') + (/다$/.test(bold.textContent.replace(/\.$/, '')) ? '' : '뿐입니다') : '' },
       placeHref: top ? top.getAttribute('href') : null,
     };
   });
@@ -597,7 +601,9 @@ async function bestSetup(f) {
   next = await prepare('desk', wk + '&range=any&view=map', async (fr) => { await sleep(1800); await to(fr, '#mapwrap', 8, false); });
   await rest(250);
   f = await show(next, null, '지도', '전국 AI 추천지를 지도 한 장에', await voice('n15'));
-  await sleep(1500);
+  await sleep(700);
+  await tap(f, '.leaflet-control-zoom-in');  // 한 단계 키워서 본다
+  await sleep(1300);
 
   // 근거: AI가 실제로 한 말
   if (placeHref) {

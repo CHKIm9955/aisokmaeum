@@ -369,7 +369,8 @@
       li.appendChild(cb);
       return { li: li };
     }
-    var snow = winterAsk && p.YS, arr = snow ? p.YS : p.Y, i = bestIn(arr, arr.map(function (_, k) { return k; })), k = snow ? "snow" : p.yk;
+    // 겨울 산행을 물은 글이라도, 눈꽃을 볼 수 있는 날이 드문 곳(가장 잦은 주말도 15% 미만)은 그곳의 제철 주말을 붙인다 (달력의 눈꽃 기준과 같다)
+    var snow = winterAsk && p.YS && p.stop >= 15, arr = snow ? p.YS : p.Y, i = bestIn(arr, arr.map(function (_, k) { return k; })), k = snow ? "snow" : p.yk;
     var b = el("p", "when", snow ? "눈꽃 제철 주말은 " : "제철 주말은 ");
     b.appendChild(el("b", "", W.wk(SATS[i])));
     cb.appendChild(b);
