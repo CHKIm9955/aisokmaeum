@@ -506,6 +506,34 @@ const out = process.argv[3] || 'site/screens';
     await octx.close();
     return r.msg + ' · ' + r.rows.length + '곳(붙여 넣기와 같음) · ' + ms + 'ms · 밖으로 나간 요청 0건 · ' + r.aria.split('. ').slice(1, 3).join('. ') + ' · ' + dl.suggestedFilename() + ' 저장';
   });
+  // PC에서 찍은 전체 화면 캡처: 옆에 채팅 목록이 있고 글자가 화면 폭에 견주어 작다 (1920×1080, 16px)
+  const shotPc = async text => {
+    const c2 = await b.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, locale: 'ko-KR' });
+    const p = await c2.newPage();
+    const esc = t => t.replace(/[&<]/g, ch => ({ '&': '&amp;', '<': '&lt;' })[ch]);
+    await p.setContent('<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff;color:#0d0d0d;font:16px/1.75 sans-serif;display:flex;min-height:100vh">' +
+      '<div style="width:260px;flex:none;background:#f9f9f9;padding:14px;font-size:14px;line-height:2.4">새 채팅<br>채팅 검색<br><br>오늘<br>회의록 정리<br>주간 보고 초안</div>' +
+      '<div style="flex:1;min-width:0"><div style="padding:14px 20px;font-size:18px;font-weight:600">AI 답</div><div style="max-width:768px;margin:0 auto;padding:20px 24px;white-space:pre-wrap">' + esc(text) + '</div></div></body>');
+    const buf = await p.screenshot();
+    await c2.close();
+    return buf;
+  };
+  await step('PC 전체 화면 캡처(1920×1080, 옆에 채팅 목록)도 같은 곳을 읽고 같은 판정을 적는다', async () => {
+    const [octx, p2] = await fresh();
+    await p2.goto(base, { waitUntil: 'load' });
+    const ex = await p2.evaluate(() => JSON.parse(document.getElementById('data').textContent).ex);
+    need(ex && ex.t, '예시로 쓸 AI 답이 없음');
+    await p2.setInputFiles('#cap-file', { name: 'pc.png', mimeType: 'image/png', buffer: await shotPc(ex.t) });
+    await capDone(p2);
+    const r = await p2.evaluate(t => { const c = document.querySelector('#cap-canvas'); return { msg: document.querySelector('#cap-msg').textContent.trim(), w: c.width, h: c.height, aria: c.getAttribute('aria-label') || '',
+      rows: [...document.querySelectorAll('#ans-list li .pname')].map(x => x.textContent), want: window.WD.capMarks(t).rows.map(x => ({ n: x.p.n, say: x.p.n + ' ' + x.say })), png: c.toDataURL('image/png') }; }, ex.t);
+    fs.writeFileSync(out + '/pc-capture.png', Buffer.from(r.png.split(',')[1], 'base64'));
+    await octx.close();
+    const miss = r.want.filter(x => !r.rows.includes(x.n)).map(x => x.n), off = r.want.filter(x => !r.aria.includes(x.say)).map(x => x.n);
+    need(/빨간 펜으로 적었습니다/.test(r.msg) && !miss.length, r.msg + (miss.length ? ' / 못 읽은 곳: ' + miss.join(', ') : ''));
+    need(!off.length, '붙여 넣었을 때와 판정이 다른 곳: ' + off.join(', '));
+    return r.rows.length + '곳(붙여 넣기와 같은 곳, 같은 판정) · 고친 그림 ' + r.w + '×' + r.h + 'px';
+  });
   await step("캡처가 없으면 '실제 AI 답으로 해 보기'가 GenRank.com의 답을 캡처로 그려 같은 펜으로 채점한다", async () => {
     const [octx, p2] = await fresh();
     await p2.goto(base, { waitUntil: 'load' });

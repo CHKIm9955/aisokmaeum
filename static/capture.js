@@ -16,7 +16,7 @@
   var BASE = new URL((window.ASSET_BASE || "static/") + "vendor/", location.href).href;
   var PEN = "#c8281c", PEN_DARK = "#ff6f61", PAPER = "#f4f1e8", INK = "#1c1b18", MUTED = "#56524a";
   var HAND = '"Nanum Pen Script", "Nanum Brush Script", cursive', SANS = '"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-  var MAX_W = 1400, MIN_W = 700;
+  var MAX_PIX = 6e6, MIN_W = 700;   // 큰 캡처는 넓이 600만 화소까지만. 폭으로 줄이면 PC 전체 화면 캡처의 글자가 12px 아래로 작아져 못 읽는다
 
   // ------------------------------------------------ 알림
   var slowTimer = null;
@@ -67,7 +67,7 @@
       (b.paragraphs || []).forEach(function (pg) {
         (pg.lines || []).forEach(function (ln) {
           var syms = [];
-          (ln.words || []).forEach(function (wd) { (wd.symbols || []).forEach(function (s) { syms.push(s.bbox); }); });
+          (ln.words || []).forEach(function (wd) { (wd.symbols || []).forEach(function (s) { syms.push({ b: s.bbox, cf: wd.confidence }); }); });
           var cps = Array.from((ln.text || "").replace(/\s+$/, "")), n = cps.filter(function (c) { return !/\s/.test(c); }).length, k = 0;
           // 상태 표시줄의 시계나 아이콘처럼 글자로 읽히지 않은 줄은 버린다. 한 글자만 흐려도 줄 전체의 믿음값이 떨어지므로,
           // 줄의 믿음값이 낮아도 또렷이 읽힌 낱말이 글자 수로 절반을 넘으면 둔다 (여행지 이름이 든 줄을 통째로 잃지 않게)
@@ -77,9 +77,10 @@
           var even = n !== syms.length, bw = (ln.bbox.x1 - ln.bbox.x0) / cps.length;  // 글자 수가 안 맞는 줄은 줄 상자를 고르게 나눈다
           var chars = cps.map(function (ch, i) {
             if (/\s/.test(ch)) return { ch: " " };
-            var s = even ? { x0: ln.bbox.x0 + bw * i, x1: ln.bbox.x0 + bw * (i + 1), y0: ln.bbox.y0, y1: ln.bbox.y1 } : syms[k];
+            var s = even ? { x0: ln.bbox.x0 + bw * i, x1: ln.bbox.x0 + bw * (i + 1), y0: ln.bbox.y0, y1: ln.bbox.y1 } : syms[k].b;
+            var cf = even ? ln.confidence : syms[k].cf;   // 그 글자가 든 낱말을 얼마나 또렷이 읽었나 (0~100)
             k++;
-            return { ch: ch, x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1 };
+            return { ch: ch, x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1, cf: cf };
           });
           lines.push({ chars: chars, x0: ln.bbox.x0, x1: ln.bbox.x1, y0: ln.bbox.y0, y1: ln.bbox.y1, block: b });
           right = Math.max(right, ln.bbox.x1);
@@ -93,10 +94,60 @@
     });
     return { lines: lines };
   }
+  // 글자 읽기가 여행지 이름의 한 글자를 닮은 글자로 잘못 읽은 것을 고친다 ('해문대' → '해운대').
+  // 세 글자 이상인 이름이 낱말 처음에 있고, 한 글자의 자모 하나(첫소리·가운뎃소리·받침 중 하나)만 다르며, 그런 이름이 하나뿐일 때만.
+  // 끝 글자가 조사일 수 있으면('제주로'의 '로') 그대로 둔다. 붙여 넣은 글에는 쓰지 않는다.
+  var JOSA = /[로도는은을를이가에와과의만서]/, HOLES = null, EXACT = null;
+  function jamo(ch) { var c = ch.charCodeAt(0) - 0xAC00; return [Math.floor(c / 588), Math.floor(c % 588 / 28), c % 28]; }
+  function mend(doc) {
+    if (!HOLES) {
+      HOLES = {}; EXACT = {};
+      P.names().forEach(function (n) {
+        EXACT[n] = 1;
+        if (n.length < 3 || !/^[가-힣]+$/.test(n)) return;
+        for (var j = 0; j < n.length; j++) { var k = n.slice(0, j) + "?" + n.slice(j + 1); (HOLES[k] = HOLES[k] || []).push(n); }
+      });
+    }
+    var fixed = 0;
+    doc.lines.forEach(function (ln) {
+      var cs = ln.chars;
+      for (var i = 0; i < cs.length; i++) {
+        if (!/[가-힣]/.test(cs[i].ch) || (i > 0 && /[가-힣A-Za-z0-9]/.test(cs[i - 1].ch))) continue;   // 낱말의 처음만
+        var word = "";
+        for (var e = i; e < cs.length && /[가-힣]/.test(cs[e].ch); e++) word += cs[e].ch;
+        for (var L = Math.min(8, word.length); L >= 3; L--) {
+          var win = word.substr(0, L), found = null, many = false;
+          if (EXACT[win]) break;
+          for (var j = 0; j < L; j++) {
+            if (j === L - 1 && JOSA.test(win[j])) continue;
+            var a = jamo(win[j]);
+            (HOLES[win.slice(0, j) + "?" + win.slice(j + 1)] || []).forEach(function (n) {
+              var b = jamo(n[j]);
+              if ((a[0] !== b[0]) + (a[1] !== b[1]) + (a[2] !== b[2]) !== 1) return;
+              if (found && found.n !== n) many = true;
+              found = { n: n, j: j };
+            });
+          }
+          if (found && !many) { cs[i + found.j].ch = found.n[found.j]; fixed++; break; }
+        }
+      }
+    });
+    // 볼거리 말에서 자주 틀리는 글자 둘: '단품'은 단풍, 낱말 처음의 '꽂'은 꽃 ('책꽂이'·'꽃꽂이'는 앞에 글자가 붙어 있어 그대로)
+    doc.lines.forEach(function (ln) {
+      var cs = ln.chars;
+      for (var i = 0; i < cs.length; i++) {
+        var prev = i > 0 ? cs[i - 1].ch : " ";
+        if (cs[i].ch === "꽂" && !/[가-힣]/.test(prev)) { cs[i].ch = "꽃"; fixed++; }
+        if (cs[i].ch === "품" && prev === "단" && !(i > 1 && /[가-힣]/.test(cs[i - 2].ch))) { cs[i].ch = "풍"; fixed++; }
+      }
+    });
+    return fixed;
+  }
+  W.capMend = function (text) { var d = { lines: text.split("\n").map(function (l) { return { chars: Array.from(l).map(function (c) { return { ch: c }; }) }; }) }; mend(d); return d.lines.map(function (l) { return l.chars.map(function (c) { return c.ch; }).join(""); }).join("\n"); };
   function textOf(doc) {
     var text = "", at = [];  // at[글자 번호] = 그 글자의 자리 (띄어쓰기와 줄바꿈은 null)
     doc.lines.forEach(function (ln, li) {
-      ln.chars.forEach(function (c) { text += c.ch; at.push(c.x1 ? { l: li, x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1 } : null); });
+      ln.chars.forEach(function (c) { text += c.ch; at.push(c.x1 ? { l: li, x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, cf: c.cf } : null); });
       if (li < doc.lines.length - 1) { text += ln.full ? " " : "\n"; at.push(null); }
     });
     return { text: text, at: at };
@@ -121,6 +172,7 @@
   var SIGHT = /단풍|벚꽃|철쭉|진달래|유채|수국|억새|꽃|피서|서늘|시원|더위|계곡|물놀이|해수욕|래프팅|축제/;
   var MONTH_WORD = /\d{1,2}\s*월/;
   var NEAR = 10;  // 말한 철의 가장 좋은 주말이 한 해의 제철 주말과 이 %p 안이면 줄을 긋지 않고 같은 철로 본다 (redpen.py 의 NEAR)
+  var BLUR = 60;  // 캡처의 낱말 믿음값이 이보다 낮으면 흐리게 읽힌 것으로 본다
   var LOW = 50;  // 볼거리의 철: 그 철의 가장 좋은 주말도 좋은 날이 이보다 드물면 이름 위 날짜 옆에 비율을 함께 적는다
   var SEASON_OF = { 3: "봄", 4: "봄", 5: "봄", 6: "여름", 7: "여름", 8: "여름", 9: "가을", 10: "가을", 11: "가을", 12: "겨울", 1: "겨울", 2: "겨울" };
   function bounds(cps, s, e, stop) {
@@ -167,6 +219,8 @@
       if (!sn || w) return;
       var span = wordSpan(cps, h.s, h.e, sn.re), scope = bounds(cps, h.s, h.e, /[\n.!?]/);
       var sight = SIGHT.test(cps.slice(scope[0], scope[1]).join("")) || (sn.g === "여름" && (p.t || []).indexOf("beach") >= 0);
+      // 캡처에서 흐리게 읽힌 낱말이 든 문장에는 줄을 긋지 않는다: '벚꽃' 같은 볼거리 말을 못 읽었을 수 있다 (붙여 넣은 글에는 믿음값이 없어 해당 없음)
+      for (var q = scope[0]; q < scope[1] && !sight; q++) if (at[q] && at[q].cf < BLUR) sight = true;
       var rec = SEASON_OF[+SATS[best.i].slice(5, 7)], key = span ? span.join("-") : "";
       if (best.si < 0) {  // 그 철 안에 한 해의 제철 주말이 있다
         row.kind = "same"; row.line += " · AI가 말한 " + sn.k + " ○"; row.say += ", AI가 말한 " + sn.k + "과 같은 철";
@@ -302,7 +356,8 @@
     var hs = [];
     doc.lines.forEach(function (ln) { ln.chars.forEach(function (c) { if (c.x1 && /[가-힣]/.test(c.ch)) hs.push(c.y1 - c.y0); }); });
     var ch = median(hs) || w / 24, lw = Math.max(2, ch * 0.075), size = Math.round(ch * 1.32), pen = bg.dark ? PEN_DARK : PEN;
-    var u = w / 100, rows = m.rows.filter(function (r) { return r.line; }).slice(0, 8), fs = Math.round(u * 3.15), lh = fs * 1.62, small = Math.round(fs * 0.76);
+    // 띠의 글자 크기: 휴대폰 캡처는 폭의 1/100. PC 전체 화면 캡처처럼 글자에 견주어 폭이 넓으면 캡처 속 글자 크기를 따라 줄인다
+    var u = Math.min(w / 100, Math.max(w / 240, ch / 3.9 * 1.6)), rows = m.rows.filter(function (r) { return r.line; }).slice(0, 8), fs = Math.round(u * 3.15), lh = fs * 1.62, small = Math.round(fs * 0.76);
     var same = m.rows.filter(function (r) { return r.kind === "same"; }).length, diff = m.rows.filter(function (r) { return r.kind === "diff"; }).length;
     var said = m.rows.filter(function (r) { return r.kind; }).length;
     var head = "여행지 " + m.rows.length + "곳에 갈 날짜를 적었습니다";
@@ -442,7 +497,7 @@
 
   // ------------------------------------------------ 내 캡처
   function draw(img) {
-    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = w > MAX_W ? MAX_W / w : w < MIN_W ? Math.min(2, MIN_W / w) : 1;
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = w * h > MAX_PIX ? Math.sqrt(MAX_PIX / (w * h)) : w < MIN_W ? Math.min(2, MIN_W / w) : 1;
     var c = document.createElement("canvas");
     c.width = Math.round(w * k); c.height = Math.round(h * k);
     var ctx = c.getContext("2d");
@@ -474,7 +529,9 @@
       return wk.recognize(src, {}, { blocks: true });
     }).then(function (r) {
       clearTimeout(slowTimer);
-      return run(src, docFromOcr(r.data), "글자는 이 기기 안에서만 읽었습니다");
+      var doc = docFromOcr(r.data);
+      mend(doc);
+      return run(src, doc, "글자는 이 기기 안에서만 읽었습니다");
     }).catch(function (err) {
       say(err && err.message === "image" ? N.error.cap_image : err && err.message === "type" ? N.error.cap_image : N.error.cap_load);
     }).then(function () { busy(false); fileIn.value = ""; });
