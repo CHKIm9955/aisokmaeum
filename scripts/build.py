@@ -1817,7 +1817,8 @@ def build(today: date | None = None):
     TODAY = today
     sf = ROOT / "data" / "status.json"
     META["status"] = json.loads(sf.read_text("utf-8")) if sf.exists() else {}
-    BUILT =meta.get("built_at", "")[:16].replace("T", " ")
+    # 예보 기준 시각: 새로 받지 못해 지난번 예보로 채운 곳이 있으면(fc_at) 그 예보를 받은 시각을 적는다
+    BUILT = (meta.get("fc_at") or meta.get("built_at", ""))[:16].replace("T", " ")
     if SITE.exists():
         shutil.rmtree(SITE)
     for d in ("p", "q", "t", "m", "og/p", "og/q", "og/t", "og/m", "data"):
