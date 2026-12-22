@@ -521,7 +521,10 @@
     if (demoRows.length >= 2) {
       demoOut.textContent = "";
       demoRows.forEach(function (h, n) {
-        var p = h.p, best = bestOf(p, winterAt(D.ex.t, h.s, h.e)), sp = el("span", "", p.n + (best.snow ? " 눈꽃 " : " "));
+        var p = h.p, best = bestOf(p, winterAt(D.ex.t, h.s, h.e)), sp = el("span"), a = el("a", "", p.n);
+        a.href = p.u; // 이름은 그 장소 쪽으로 (첫 HTML의 예시 줄과 같게)
+        sp.appendChild(a);
+        sp.appendChild(document.createTextNode(best.snow ? " 눈꽃 " : " "));
         sp.appendChild(el("b", "", W.wk(SATS[best.i])));
         if (n) demoOut.appendChild(document.createTextNode(" · "));
         demoOut.appendChild(sp);

@@ -340,7 +340,9 @@ h1 label{cursor:pointer}
 .paste textarea{display:block;width:100%;max-width:40em;min-height:118px;font:16px/1.55 var(--sans);color:var(--ink);background:#fbf9f3;border:1.5px solid var(--ink);border-radius:0;padding:9px 12px;resize:vertical}
 .exdemo{margin:0 0 6px;max-width:40em;font-size:.88rem;color:var(--muted)}
 @media (max-width:600px){.pconly{display:none}}   /* PC에서만 쓰는 붙여 넣기 안내는 휴대폰에서 접는다 */
-.exr{display:block;color:var(--ink);font-size:.95rem;font-variant-numeric:tabular-nums}
+.exl{display:block}
+.exl a{display:inline-block;padding:3px 0}
+.exr{color:var(--ink);font-size:.95rem;font-variant-numeric:tabular-nums}
 .exr span{white-space:nowrap}
 .exr b{color:var(--good)}
 /* 날짜를 끼워 넣은 답: 붙여 넣은 글 그대로, 이름 뒤에 끼운 날짜만 굵은 초록. 길면 이 상자 안에서 넘겨 본다 */
