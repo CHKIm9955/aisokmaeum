@@ -12,10 +12,10 @@
   --mast-dir:row; --mast-gap:12px; --cm-cols:52px 96px minmax(0,1fr); --cm-gap:10px 16px; --cm-pad:14px 0;
   --rec-h:108px; --rec-gap:24px; --months-cols:1fr;
 }
-/* 휴대폰(600px 아래): 본문 15px, 머리기사 22.7px, 제호와 메뉴는 두 줄, 달력 한 줄은 [달 34px | 사진 72px | 내용], 10년 기록표 높이 84px. 좌우 여백 20px 는 그대로 */
+/* 휴대폰(600px 아래): 본문 15px, 머리기사 22.7px, 제호와 메뉴는 두 줄, 달력 한 줄은 [달 38px | 사진 72px | 내용], 10년 기록표 높이 84px. 좌우 여백 20px 는 그대로 */
 @media (max-width:600px){
   :root{--body:15px; --h1:1.42rem; --h1-gap:8px; --sub:.93rem; --lead-pad:18px 0 6px;
-    --mast-dir:column; --mast-gap:6px; --cm-cols:38px 70px minmax(0,1fr); --cm-gap:8px 10px; --cm-pad:12px 0;
+    --mast-dir:column; --mast-gap:6px; --cm-cols:38px 72px minmax(0,1fr); --cm-gap:8px 10px; --cm-pad:12px 0;
     --rec-h:84px; --rec-gap:12px}
 }
 /* 넓은 화면(900px 위): 열두 달 달력과 연휴 목록을 두 단으로 나눠 한눈에 보이게 한다 */
@@ -410,6 +410,11 @@ h2{word-break:keep-all}
 .swap3 .soon{color:var(--muted);font-size:.9rem}
 .news .yfh{border-top:0;padding-top:0}
 .news .swap3{margin-top:6px}
+/* 제철 소식 줄은 줄마다 따로 잡힌 격자라, 셋째 칸 너비를 고정해 줄끼리 칸이 맞게 한다 (PC) */
+@media (min-width:601px){
+  .news .swap3 li{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 15.5em}
+  .news .swap3 .go{text-align:right}
+}
 .hint.more span{color:var(--muted);font-weight:400;margin-left:6px}
 .qt .bw{display:block;margin-top:2px;font-size:.8rem;font-weight:400;color:var(--muted);white-space:nowrap}
 .qt .bw b{color:var(--good);font-variant-numeric:tabular-nums}
@@ -479,6 +484,9 @@ h2{word-break:keep-all}
 .hol3 .hn{font-size:.9rem;grid-column:1}
 .hol3 .hn b{font:700 1.02rem var(--serif)}
 .hol3 .hn small{color:var(--muted);font-size:.8rem;white-space:nowrap}
+.swap3 .now .fsay{white-space:nowrap}
+.swap3 .now .fdet{font-weight:400;color:var(--muted)}
+@media (max-width:600px){.hol3 .hn small{display:block}}
 .hol3 .hp,.hol3 .soon{grid-column:1;grid-row:2;font-size:.95rem}
 .hol3 .hp small{color:var(--muted);font-size:.8rem;white-space:nowrap}
 .qlist .src{display:inline-block;padding:5px 0;white-space:nowrap}

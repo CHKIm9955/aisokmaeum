@@ -784,9 +784,10 @@ def news_section(places, sat):
             day = min(("sat", "sun"), key=lambda d: ("good", "meh", "bad").index(p["w"][d]["verdict"]) if d in p["w"] else 9)
             w = p["w"].get(day)
             why = ""
-            if w and w["verdict"] == "bad" and w.get("reason"):
-                why = ", " + e(" · ".join(w["reason"].split(" · ")[:2]))
-            mid = (f'<span class="now {w["verdict"]}">이번 {"토" if day == "sat" else "일"}요일 예보 {e(w["label"])}{why} · {FORECAST_SAY[w["verdict"]]}</span>'
+            if w and w["verdict"] == "bad":  # 예보 이름(맑음·안개)만으로는 왜 피하라는지 알 수 없다: 판정의 까닭을 두 개까지
+                parts = [x for x in (w.get("reason") or "").split(" · ") if x and x != w["label"]]
+                why = "".join(", " + e(x) for x in parts[-2:])
+            mid = (f'<span class="now {w["verdict"]}"><b class="fsay">{FORECAST_SAY[w["verdict"]]}</b> <span class="fdet">· {"토" if day == "sat" else "일"}요일 예보 {e(w["label"])}{why}</span></span>'
                    if w else f'<span class="soon">{NOTICES["empty"]["forecast"]}</span>')
         else:
             mid = f'<span class="soon">{"다음 주말" if k == 0 else f"{k + 1}주 뒤"}부터 제철</span>'
