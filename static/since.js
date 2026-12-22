@@ -96,11 +96,11 @@
       $("#since-s").textContent = seenOn + " 방문" + (newEd ? " · " + W.wk(prev.ed) + " 판 → " + W.wk(cur.ed) + " 판" : " · 같은 주말판") +
         (newWk ? " · 새 측정 주 " + md(cur.wk) : "");
       list.textContent = "";
+      var fresh = [], gone = [];
       if (newEd) {
-        var fresh = D.news.filter(function (r) { return prev.news.indexOf(r[0]) < 0 && BY[r[0]]; });
-        var gone = prev.news.filter(function (s) { return cur.news.indexOf(s) < 0 && BY[s]; });
-        list.appendChild(item("새로 제철 소식에 오른 곳", fresh.slice(0, 4).map(function (r) { return withNote(r[0], whenText(r)); }),
-          "없습니다. 그때 본 곳들이 한 주씩 가까워졌습니다."));
+        fresh = D.news.filter(function (r) { return prev.news.indexOf(r[0]) < 0 && BY[r[0]]; });
+        gone = prev.news.filter(function (s) { return cur.news.indexOf(s) < 0 && BY[s]; });
+        if (fresh.length) list.appendChild(item("새로 제철 소식에 오른 곳", fresh.slice(0, 4).map(function (r) { return withNote(r[0], whenText(r)); }), ""));
         if (gone.length) list.appendChild(item("제철이 지나간 곳", gone.slice(0, 4).map(place), ""));
         if (fresh.length) told.push("새로 제철 소식에 오른 곳 " + fresh.length + "곳");
         if (gone.length) told.push("제철이 지나간 곳 " + gone.length + "곳");
@@ -108,6 +108,10 @@
       if (newWk && up) {
         list.appendChild(up);
         told.push("AI 추천 순위가 오른 곳 " + up.querySelectorAll(".ci").length + "곳");
+      }
+      if (newEd && !fresh.length && !gone.length) {
+        list.appendChild(item("제철 소식에 실린 곳", [], "그때 본 " + cur.news.length + "곳 그대로입니다. 저마다 한 주씩 가까워졌고, 이번 주말 곳에는 새 예보가 붙었습니다."));
+        told.push("제철 소식 " + cur.news.length + "곳이 한 주씩 가까워짐");
       }
     } else {
       $("#since-s").textContent += " · " + seenOn + " 방문 때와 같은 판";

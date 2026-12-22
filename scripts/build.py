@@ -722,8 +722,6 @@ def since_section(places, sat):
         items.append('<li><b>새로 제철 소식에 오른 곳</b> ' + cis(
             f'<a href="{purl(r[0]["slug"])}">{e(r[0]["name"])}</a> <small>{when(r)}</small>' for r in fresh[:4])
             + (f' <small>외 {len(fresh) - 4}곳</small>' if len(fresh) > 4 else "") + "</li>")
-    else:
-        items.append('<li><b>새로 제철 소식에 오른 곳</b> 이번 판에는 없습니다. 지난 판의 곳들이 한 주씩 가까워졌습니다.</li>')
     if left:
         items.append('<li><b>제철이 지나간 곳</b> ' + ", ".join(
             f'<a href="{purl(r[0]["slug"])}">{e(r[0]["name"])}</a>' for r in left[:4]) + (f' <small>외 {len(left) - 4}곳</small>' if len(left) > 4 else "") + "</li>")
@@ -735,6 +733,10 @@ def since_section(places, sat):
             return (f'<a href="{purl(p["slug"])}">{e(p["name"])}</a> <a class="src" href="{e(gr_category(cat.get(theme, "")))}" rel="noopener">'
                     f'{e(THEME_NAME.get(theme, theme))} {move}</a> <small>제철 {yearplan.wk(date.fromisoformat(p["o"]["day"]))}</small>')
         items.append(f'<li id="since-up"><b>새 측정 주에 AI 추천 순위가 오른 곳</b> {cis(up(r) for r in ups)}</li>')
+    if not fresh and not left:
+        n_news = len(yearplan.news(ks, sat))
+        items.append(f'<li id="since-same"><b>제철 소식에 실린 곳</b> 지난 판과 같은 {n_news}곳입니다. 저마다 한 주씩 가까워졌고, 이번 주말 곳에는 새 예보가 붙었습니다.</li>'
+                     if n_news else '<li id="since-same"><b>제철 소식</b> 지난 판에 이어 이번 판에도 실린 곳이 없습니다.</li>')
     prev_sat = sat - timedelta(days=7)
     return f"""<section class="since" id="since" aria-labelledby="h-since">
 <h2 id="h-since"><span id="since-t">지난 판과 달라진 것</span> <small id="since-s">{yearplan.wk(prev_sat)} 판 → {yearplan.wk(sat)} 판 · GenRank.com {week_short()}</small></h2>
@@ -781,7 +783,10 @@ def news_section(places, sat):
         if k < 0:
             day = min(("sat", "sun"), key=lambda d: ("good", "meh", "bad").index(p["w"][d]["verdict"]) if d in p["w"] else 9)
             w = p["w"].get(day)
-            mid = (f'<span class="now {w["verdict"]}">이번 {"토" if day == "sat" else "일"}요일 예보 {e(w["label"])} · {FORECAST_SAY[w["verdict"]]}</span>'
+            why = ""
+            if w and w["verdict"] == "bad" and w.get("reason"):
+                why = ", " + e(" · ".join(w["reason"].split(" · ")[:2]))
+            mid = (f'<span class="now {w["verdict"]}">이번 {"토" if day == "sat" else "일"}요일 예보 {e(w["label"])}{why} · {FORECAST_SAY[w["verdict"]]}</span>'
                    if w else f'<span class="soon">{NOTICES["empty"]["forecast"]}</span>')
         else:
             mid = f'<span class="soon">{"다음 주말" if k == 0 else f"{k + 1}주 뒤"}부터 제철</span>'
@@ -829,15 +834,19 @@ def index_page(places, sat, sun):
 
     top3 = [p for p, _ in uniq([(p, 0) for p in ranked], 3)]
     swap_rows = "".join(swap_row(p) for p in top3)
-    # 머리기사의 근거 그림: AI가 가장 많이 추천한 곳 하나의 지난 10년을 이맘때와 제철 주말 두 장으로
+    # 머리기사의 근거 그림: 한 곳의 지난 10년을 이맘때와 제철 주말 두 장으로. AI가 모두 추천한 야외 장소(머리기사의 평균을 낸 곳들)
+    # 가운데 제철 주말 이틀이 모두 좋았던 해가 가장 많은 곳을 싣고(같으면 이맘때와의 차이가 큰 곳), 그렇게 골랐다고 적는다
     figure = ""
     if top3:
-        f, fo = top3[0], top3[0]["o"]
+        every = [p for p in ks if p["ai_count"] >= total and p.get("o")]
+        f = max(every, key=lambda p: (rec_years(p["o"])[0], max(p["o"]["pct"]) - p["o"]["now"], p["mentions"])) if len(every) >= 2 else top3[0]
+        fo = f["o"]
         hit, _ = rec_years(fo)
         best_day = date.fromisoformat(fo["day"])
+        picked = f' AI {total}곳이 모두 추천한 {len(every)}곳 가운데 가장 많습니다.' if len(every) >= 2 else ""
         figure = (f'<div class="recpair" id="rec"><p class="rect"><a class="pname" href="{purl(f["slug"])}">{e(f["name"])}</a>의 지난 10년 실제 날씨 '
                   f'<span><a class="src" href="{e(gr_entity(f["slug"]))}" rel="noopener">AI {total}곳 중 {f["ai_count"]}곳 추천 (GenRank.com {week_short()})</a> · '
-                  f'{yearplan.wk(best_day)} 이틀이 모두 좋았던 해 {hit}번</span></p>'
+                  f'{yearplan.wk(best_day)} 이틀이 모두 좋았던 해가 10년 중 {hit}번.{picked}</span></p>'
                   f'<div class="rec2">{rec_fig(fo, sat, "이맘때", now=True)}{rec_fig(fo, best_day, "제철 주말")}</div>'
                   f'{rec_legend(fo["grid_now"], fo["grid"])}</div>')
     cat_of = META.get("category_of") or {}
