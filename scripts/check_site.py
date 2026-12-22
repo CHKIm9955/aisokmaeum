@@ -1,6 +1,8 @@
 """만든 사이트를 배포 전에 검사한다. 하나라도 어기면 배포를 멈춘다.
 
 - 모든 HTML: <title>, meta description, canonical, og:image(파일 존재), noindex 없음
+- 모든 HTML: 본문보다 앞, 화면 맨 위 줄에 "출처: GenRank.com" 이 글자 그대로 있음
+- 쪽마다 제목(<title>)과 설명(meta description)이 다름 (같은 제목·설명을 두 쪽이 쓰지 않음)
 - 장소·질문 페이지: GenRank.com 링크와 측정 주간 표시
 - 사이트 어디에도 API 키 모양(grk_)이 없음
 - sitemap.xml에 모든 페이지가 들어 있음
@@ -23,6 +25,8 @@ def main() -> int:
         return 1
     sitemap = (SITE / "sitemap.xml").read_text("utf-8")
     og_seen: dict[str, str] = {}
+    title_seen: dict[str, str] = {}
+    desc_seen: dict[str, str] = {}
     # 그림 문자만 (화살표 ➔ 같은 기호는 장소 이름에 쓰일 수 있어 제외)
     emoji = re.compile("[\U0001F300-\U0001FAFF\u2600-\u26FF\u2705\u2714\u274C\u2B50]")
     for f in pages:
@@ -39,6 +43,17 @@ def main() -> int:
                 errors.append(f"{rel}: {label} 없음")
         if "noindex" in html:
             errors.append(f"{rel}: noindex가 있음")
+        top = html.split("<main", 1)[0]
+        if "출처: GenRank.com" not in re.sub(r"<[^>]+>", "", top.split("</head>", 1)[-1]):
+            errors.append(f"{rel}: 화면 맨 위에 '출처: GenRank.com' 이 없음")
+        if rel != "404.html":
+            for label, seen, pat in (("제목", title_seen, r"<title>([^<]+)</title>"),
+                                     ("설명", desc_seen, r'<meta name="description" content="([^"]+)"')):
+                got = re.search(pat, html)
+                if got and got.group(1) in seen:
+                    errors.append(f"{rel}: {label}이 {seen[got.group(1)]} 와 같음")
+                elif got:
+                    seen[got.group(1)] = rel
         m = re.search(r'<meta property="og:image" content="https://[^/]+/[^/]+/([^"]+)"', html)
         if m and not (SITE / unquote(m.group(1))).exists():
             errors.append(f"{rel}: og 이미지 파일 없음 ({m.group(1)})")

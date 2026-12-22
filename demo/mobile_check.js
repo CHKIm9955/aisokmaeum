@@ -1,4 +1,5 @@
-// 휴대폰 화면 검사: 배포마다 360px(작은 안드로이드) 폭으로 주요 페이지를 열어 재고, 결과를 site/screens/mobile-check.json 에 남긴다.
+// 휴대폰 화면 검사: 배포마다 360px(작은 안드로이드) 폭으로 9쪽(첫 화면 둘, 이번 주말 판 둘, 장소·질문·달·테마·방법)을 열어 재고,
+// 결과를 site/screens/mobile-check.json 에 남긴다.
 // 사용: node demo/mobile_check.js <로컬 주소> <저장 폴더>
 // 재는 것
 //  - 가로 넘침: 페이지가 화면 폭보다 넓어 옆으로 밀리지 않는가
@@ -20,7 +21,7 @@ const out = process.argv[3] || 'site/screens';
   const pg = await b.newPage({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await pg.route(/tile\.openstreetmap\.org/, r => r.abort());
   await pg.goto(base, { waitUntil: 'domcontentloaded' });
-  const place = await pg.$eval('#good li.row .pname, #avoid li.row .pname', a => a.getAttribute('href')).catch(() => null);
+  const place = await pg.$eval('.swap3 .pname, #months .pname', a => a.getAttribute('href')).catch(() => null);
   const q = await pg.$eval('.qlist a', a => a.getAttribute('href')).catch(() => null);
   const month = await pg.$eval('#months .cact a[href^="m/"]', a => a.getAttribute('href')).catch(() => 'm/10.html');
   // 첫 HTML(스크립트 실행 전)의 달력과 지금 화면의 달력을 견준다
@@ -32,10 +33,10 @@ const out = process.argv[3] || 'site/screens';
     return { months: now.length, filled: now.filter(x => x.length > 8).length, same_as_first_html: JSON.stringify(first) === JSON.stringify(now),
       differs: first.map((x, i) => x === now[i] ? null : x + ' → ' + now[i]).filter(Boolean) };
   });
-  const pages = [['첫 화면', ''], ['첫 화면, AI 답을 붙여 넣은 뒤', '', '#ans-ex'], ['첫 화면 지도', '?view=map']];
+  const pages = [['첫 화면', ''], ['첫 화면, AI 답을 붙여 넣은 뒤', '', '#ans-ex'], ['이번 주말 판', 'weekend.html'], ['이번 주말 판 지도', 'weekend.html?view=map']];
   if (place) pages.push(['장소 페이지', place]);
   if (q) pages.push(['질문 페이지', q]);
-  pages.push(['달별 페이지', month], ['방법 페이지', 'about.html']);
+  pages.push(['달별 페이지', month], ['테마 페이지', 't/mountain.html'], ['방법 페이지', 'about.html']);
   const results = [];
   let pasted = null;
   for (const [name, path, click] of pages) {
@@ -55,7 +56,7 @@ const out = process.argv[3] || 'site/screens';
       const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
       const ratio = (a, b) => { const x = lum(a), y = lum(b); return Math.round((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) * 10) / 10; };
       const bgOf = el => { for (let n = el; n; n = n.parentElement) { const c = rgb(getComputedStyle(n).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0.5)) return c; } return [255, 255, 255]; };
-      document.querySelectorAll('button, select, .ract a, .acts a, .jl a, .chip, .seg button, .cond, .crumb a, .cact a, .mlinks a, .more a, .mast nav a').forEach(el => {
+      document.querySelectorAll('button, select, .ract a, .acts a, .jl a, .chip, .seg button, .cond, .crumb a, .cact a, .mlinks a, .more a, .mast nav a, .folio a').forEach(el => {
         if (!vis(el) || el.closest('.leaflet-container')) return;
         const r = el.getBoundingClientRect();
         if (!minTarget || Math.min(r.width, r.height) < Math.min(minTarget[0], minTarget[1])) minTarget = [Math.round(r.width), Math.round(r.height)];

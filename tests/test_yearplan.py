@@ -112,6 +112,34 @@ class PlanTest(unittest.TestCase):
         self.assertEqual((got[8], got[9]), ("산 하나", "궁"))   # 9월이 산이면 10월은 AI 1곳 적어도 다른 종류
 
 
+class NewsTest(unittest.TestCase):
+    """이번 주 제철 소식: 이번 주말과 앞으로 4주 안에 제철을 맞는 곳."""
+
+    def spot(self, name, ai, now, ahead, top=80, kind="town"):
+        """이번 주말 now%, 앞으로 ahead 번째 주말(0 이 다음 주말)부터 top%, 그 밖은 20% 인 장소."""
+        pct = [20] * 52
+        for i in range(ahead, ahead + 3):
+            pct[i] = top
+        return {"name": name, "ai_count": ai, "o": {"kind": kind, "pct": pct, "now": now}}
+
+    def test_this_weekend_counts_when_near_the_places_own_peak(self):
+        self.assertEqual(yearplan.season_at(self.spot("가", 6, 75, 20), -1, 12), ("town", 75))
+        self.assertIsNone(yearplan.season_at(self.spot("가", 6, 60, 20), -1, 12))    # 최고 80%의 85%에 못 미침
+        self.assertIsNone(yearplan.season_at(self.spot("가", 1, 80, 20), -1, 12))    # AI 1곳만 추천
+
+    def test_earliest_weekend_first_then_more_ai_and_each_place_once(self):
+        rows = yearplan.news([self.spot("이번 주", 3, 80, 30), self.spot("두 주 뒤", 6, 20, 1), self.spot("다음 주", 2, 20, 0),
+                              self.spot("다음 주 둘", 5, 20, 0), self.spot("먼 훗날", 6, 20, 20)], SAT)
+        self.assertEqual([(r[0]["name"], r[1]) for r in rows], [("이번 주", -1), ("다음 주 둘", 0), ("다음 주", 0), ("두 주 뒤", 1)])
+
+    def test_snow_counts_only_in_winter_months(self):
+        p = self.spot("태백산", 5, 20, 30, kind="mountain")
+        p["o"]["snow"] = {"kind": "snow", "pct": [25] * 4 + [0] * 48, "now": 22}
+        self.assertEqual(yearplan.season_at(p, -1, 12), ("snow", 22))
+        self.assertIsNone(yearplan.season_at(p, -1, 4))
+        self.assertEqual(yearplan.news([p], SAT)[0][1:], (-1, "snow", 22))
+
+
 class NoticeTest(unittest.TestCase):
     """빈 결과·느린 응답·오류 안내는 scripts/notices.py 한 곳에 있고, 화면 스크립트가 쓰는 이름이 모두 거기 있어야 한다."""
 

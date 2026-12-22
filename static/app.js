@@ -1,4 +1,5 @@
-// 공용 도구와 '이번 주말 판' 화면 스크립트. (여행 달력과 AI 답 붙여 넣기는 calendar.js)
+// 공용 도구(일정 .ics, 공유, 지도, 지켜보기)와 '이번 주말에 떠난다면' 판(weekend.html)의 화면 스크립트.
+// 첫 화면에서는 출발지와 저장만 맡고, 여행 달력과 AI 답 붙여 넣기는 calendar.js 가 그린다.
 // 데이터는 빌드할 때 HTML에 넣어 둔 JSON(#data)만 쓴다. 서버 호출이 없어 API 키가 화면에 나갈 일이 없다.
 // 화면에서 알리는 것: 결과 없음(EMPTY + 넓히기 버튼) · 지도 그림이 8초 넘게 느림/실패(baseMap) · 데이터를 못 읽음(#status)
 //                    · 36시간 넘은 예보(built) · 위치 권한 거부/실패(#geo) · 사진 실패(noPhoto)
@@ -204,16 +205,17 @@
     if (io) io.observe(node); else withLeaflet(function () {});
   });
 
-  // ---------------------------------------------------------- 주말판 (첫 화면)
+  // ---------------------------------------------------------- 자료와 조건 (첫 화면, 이번 주말 판)
   var dataEl = $("#data");
   if (!dataEl) return;
+  var status = $("#status") || el("p");
   var D;
   try { D = JSON.parse(dataEl.textContent); } catch (err) {
-    $("#status").textContent = N.error.data;
+    status.textContent = N.error.data;
     return;
   }
   WD.D = D;
-  var status = $("#status");
+  var BOARD = !!$("#results");  // 이번 주말 판은 weekend.html 에만 있다
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem("weekend-prefs") || "{}"); } catch (err) { saved = {}; }
   var S = {
@@ -233,6 +235,11 @@
   S.view = Q.get("view") === "map" ? "map" : "list";
   // 금요일 알림 링크에 담긴 지켜보는 곳: 이 기기에 목록이 아직 없을 때만 쓴다 (여기서 뺀 곳이 매주 되살아나지 않게)
   if (Q.get("watch") && !hasWatch()) setWatch(Q.get("watch").split(",").filter(Boolean));
+  // 판이 첫 화면에 있던 때의 링크(금요일 알림, 보낸 판)는 이번 주말 판으로 넘긴다
+  if (!BOARD && !Q.get("cal") && ["watch", "day", "theme", "range", "view"].some(function (k) { return Q.get(k); })) {
+    location.replace("weekend.html" + location.search);
+    return;
+  }
   var BY = {};
   D.places.forEach(function (p) { BY[p.s] = p; });
   WD.S = S; WD.BY = BY; WD.base = base; WD.sharedCal = Q.get("cal");
@@ -245,8 +252,8 @@
 
   function originCoord() { return S.origin === "내 위치" ? S.coord : D.origins[S.origin]; }
   WD.originCoord = originCoord;
-  // 출발지는 여행 달력과 이번 주말 판이 함께 쓴다
-  WD.setOrigin = function (v) { S.origin = v; sel.value = v; render(); originChanged(); };
+  // 출발지는 여행 달력(첫 화면)과 이번 주말 판이 함께 쓴다: 한쪽에서 고르면 저장해 두고 다른 쪽도 따른다
+  WD.setOrigin = function (v) { S.origin = v; if (sel) sel.value = v; render(); originChanged(); };
   function originChanged() { document.dispatchEvent(new CustomEvent("originchange")); }
 
   // 지도용: 거리·테마 조건에 맞는 모든 곳 (판정 무관)
@@ -441,7 +448,7 @@
       }
       if (p.y) {  // 그럼 언제 가면 좋은가 (build.py best_line 과 같다)
         var ys = pcts(p.y), top = Math.max.apply(null, ys);
-        var wp = el("p", "when", "가장 좋은 주말은 ");
+        var wp = el("p", "when", "제철 주말은 ");
         wp.appendChild(el("b", "", wk(addDays(D.satISO, 7 * (ys.indexOf(top) + 1)))));
         wp.appendChild(document.createTextNode(" "));
         wp.appendChild(el("span", "", "지난 10년 이 무렵, " + D.words[p.yk] + " " + top + "%"));
@@ -558,6 +565,22 @@
   }
 
   function render() {
+    if (BOARD) drawBoard();
+    var u = new URLSearchParams();
+    if (S.origin !== "서울" && S.origin !== "내 위치") u.set("from", S.origin);
+    if (BOARD) {
+      if (S.day !== "sat") u.set("day", S.day);
+      if (S.theme !== "all") u.set("theme", S.theme);
+      if (S.range !== "day") u.set("range", S.range);
+      if (S.view === "map") u.set("view", "map");
+    }
+    if (WD.sharedCal) u.set("cal", WD.sharedCal);
+    var qs = u.toString();
+    try { history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } catch (err) { /* file:// 등 */ }
+    try { localStorage.setItem("weekend-prefs", JSON.stringify({ origin: S.origin, coord: S.coord, theme: S.theme, range: S.range })); } catch (err) { /* 저장 불가 브라우저 */ }
+  }
+
+  function drawBoard() {
     renderWatch();
     var res = pick();
     ["good", "avoid", "snow", "indoor"].forEach(function (k) {
@@ -601,21 +624,12 @@
       (rsel && rsel.selectedIndex >= 0 ? rsel.options[rsel.selectedIndex].textContent : "");
     var themeName = S.theme === "all" ? "" : " " + (D.themes[S.theme] || "");
     $("#h-good").textContent = S.origin + "에서 " + (S.day === "sat" ? "토요일" : "일요일") + "에 가기 좋은" + themeName + " 곳";
-    var u = new URLSearchParams();
-    if (S.origin !== "서울" && S.origin !== "내 위치") u.set("from", S.origin);
-    if (S.day !== "sat") u.set("day", S.day);
-    if (S.theme !== "all") u.set("theme", S.theme);
-    if (S.range !== "day") u.set("range", S.range);
-    if (S.view === "map") u.set("view", "map");
-    if (WD.sharedCal) u.set("cal", WD.sharedCal);
-    var qs = u.toString();
-    try { history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } catch (err) { /* file:// 등 */ }
     renderMap();
-    try { localStorage.setItem("weekend-prefs", JSON.stringify({ origin: S.origin, coord: S.coord, theme: S.theme, range: S.range })); } catch (err) { /* 저장 불가 브라우저 */ }
   }
 
-  // 조건 바꾸기
+  // 조건 바꾸기 (이번 주말 판에만 있다)
   var sel = $("#origin");
+  if (!BOARD) { render(); return; }
   if (S.origin === "내 위치") {
     var opt = el("option", "", "내 위치");
     opt.value = "내 위치";

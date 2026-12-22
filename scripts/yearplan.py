@@ -1,4 +1,4 @@
-"""여행 달력: 앞으로 열두 달, 한 달에 한 곳을 그곳에 가장 좋은 주말에 꽂는다. (외부 호출 없음)
+"""여행 달력: 앞으로 열두 달, 한 달에 한 곳을 그곳의 제철 주말에 꽂는다. 이번 주 제철 소식(news)도 같은 기준으로 고른다. (외부 호출 없음)
 
 고르는 규칙 (static/calendar.js 의 autoPlan 과 같다)
   1. AI 2곳 이상이 추천한 야외 장소 가운데, 그 달에 제철인 곳만 후보로 둔다.
@@ -82,6 +82,35 @@ def plan(rows, this_sat):
         chosen[k] = r
         used.add(base(r[0]["name"]))
     return chosen
+
+
+def season_at(p, k, month):
+    """한 주말이 그 장소의 제철인가: (종류, 비율) 또는 None. k 는 주말 번호(다음 주말이 0), 이번 주말은 -1. 기준은 option() 과 같다."""
+    o = p.get("o")
+    if not o or p["ai_count"] < 2:
+        return None
+    v = o["now"] if k < 0 else o["pct"][k]
+    if v >= MIN_GOOD and v >= NEAR_PEAK * max(o["pct"]):
+        return o["kind"], v
+    s = o.get("snow")
+    if s and month in WINTER:
+        v = s["now"] if k < 0 else s["pct"][k]
+        if v >= SNOW_MIN and v >= SNOW_NEAR * max(s["pct"]):
+            return "snow", v
+    return None
+
+
+def news(places, this_sat, weeks=4):
+    """이번 주 제철 소식: 이번 주말(-1)과 앞으로 몇 주 안에 제철을 맞는 곳 [(장소, 주말 번호, 종류, 비율)].
+    한 곳은 가장 이른 주말에 한 번만. 이른 주말 → 추천한 AI가 많은 곳 → 비율이 높은 곳 순서. 한 주가 지나면 목록이 바뀐다."""
+    out, seen = [], set()
+    for k, sat in enumerate([this_sat] + saturdays(this_sat)[:weeks], start=-1):
+        rows = [(p, k, *hit) for p in places if (hit := season_at(p, k, sat.month))]
+        for r in sorted(rows, key=lambda r: (-r[0]["ai_count"], -r[3])):
+            if base(r[0]["name"]) not in seen:
+                seen.add(base(r[0]["name"]))
+                out.append(r)
+    return out
 
 
 def why(kind, v):

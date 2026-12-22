@@ -1,37 +1,50 @@
-/* 주말판 지면. 이 서비스만을 위해 정한 것:
-   색      종이색 바탕 #f4f1e8, 먹색 글자 #1c1b18. 뜻이 있는 색은 판정 셋(좋음 초록 #2f6b4f, 애매 황토 #84600f, 피하세요 벽돌 #b4432d)과 눈꽃 청회색 #3d6788 뿐. 글자와 바탕의 명암비는 모두 4.5:1 이상 (먹색 15.2:1, 가장 옅은 회색 5.1:1)
-   글꼴    제목·머리기사·달 숫자는 명조(Noto Serif KR 700), 본문과 숫자는 Pretendard, PC 16px·휴대폰 15px, 줄 높이 1.6. 날짜·기온·거리·% 는 tabular-nums 로 자리를 맞춘다
-   순서    머리기사(이번 주 발견) → 이번엔 피할 곳과 대신 갈 주말 3줄 → AI 답 붙여 넣기 → 1년 달력(한 달 한 줄) → 이번 주말 판
-   여백    구획은 괘선(겹줄 = 큰 구획, 먹선 = 표의 시작, 옅은 선 = 줄)으로 나누고 상자·그림자·둥근 모서리를 쓰지 않는다. 줄 사이 12~14px, 구획 사이 22px
-   휴대폰  600px 아래에서 달력은 [달 34px | 사진 72px | 내용] 세 칸, 좌우 여백 20px, 버튼은 40px 이상, 글자는 12px 이상. 360px 에서 가로 넘침·누르는 곳·글자 크기·명암비를 배포마다 잰다 (demo/mobile_check.js)
-   그래프  1년 띠(.yr) 하나: 주말 52개를 초록 다섯 단계로, 고른 주말만 먹색 테두리 */
+/* 주말판 지면: 이 서비스만을 위해 정한 것. 아래 첫 구획(색·글꼴·치수·휴대폰 배치)은 첫 HTML의 <style>에도 그대로 들어간다 (build.py critical_css)
+   종이 #f4f1e8 에 먹 #1c1b18, 뜻이 있는 색은 판정 셋과 눈꽃뿐. 제목은 명조, 본문은 Pretendard. 구획은 괘선으로만, 그래프는 1년 띠(.yr) 하나
+   배포마다 360px 화면으로 넘침·글자 크기·누르는 곳·명암비를 잰다 (demo/mobile_check.js → site/screens/mobile-check.json) */
 :root{
   color-scheme:light;
   --paper:#f4f1e8; --paper2:#ebe6d8; --ink:#1c1b18; --muted:#6a665c; --rule:#d8d2c2;
   --good:#2f6b4f; --meh:#84600f; --bad:#b4432d; --snow:#3d6788;
   --sans:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   --serif:"Noto Serif KR","AppleMyungjo","Batang",serif;
+  /* 지면 치수 (PC 값). 휴대폰 값은 바로 아래 @media 에서 바꾼다 */
+  --body:16px; --h1:clamp(1.55rem,4.6vw,2.35rem); --h1-gap:12px; --sub:1em; --lead-pad:28px 0 10px;
+  --mast-dir:row; --mast-gap:12px; --cm-cols:52px 96px minmax(0,1fr); --cm-gap:10px 16px; --cm-pad:14px 0;
+}
+/* 휴대폰(600px 아래): 본문 15px, 머리기사 22.7px, 제호와 메뉴는 두 줄, 달력 한 줄은 [달 34px | 사진 72px | 내용]. 좌우 여백 20px 는 그대로 */
+@media (max-width:600px){
+  :root{--body:15px; --h1:1.42rem; --h1-gap:8px; --sub:.93rem; --lead-pad:18px 0 6px;
+    --mast-dir:column; --mast-gap:6px; --cm-cols:34px 72px minmax(0,1fr); --cm-gap:8px 10px; --cm-pad:12px 0}
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:64px}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans);letter-spacing:-.01em;word-break:keep-all;overflow-wrap:break-word}
+body{margin:0;background:var(--paper);color:var(--ink);font:var(--body)/1.6 var(--sans);letter-spacing:-.01em;word-break:keep-all;overflow-wrap:break-word}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 a:hover{color:var(--good)}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-main,.mast,footer{max-width:880px;margin:0 auto;padding-left:20px;padding-right:20px}
+main,.mast,.folio,footer{max-width:880px;margin:0 auto;padding-left:20px;padding-right:20px}
 
-.mast{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-top:18px;padding-bottom:12px;border-bottom:3px double var(--ink)}
+.mast{display:flex;flex-direction:var(--mast-dir);align-items:baseline;justify-content:space-between;gap:var(--mast-gap);padding-top:18px;padding-bottom:12px;border-bottom:3px double var(--ink)}
 .brand{font:700 1.1rem/1.2 var(--serif);text-decoration:none;letter-spacing:-.03em}
 .brand em{font-style:normal;text-decoration:underline .4em #e9b53c66;text-underline-offset:-.2em;text-decoration-skip-ink:none}
 .mast nav{display:flex;gap:14px;font-size:.92rem}
 .mast nav a{text-decoration:none;color:var(--muted)}
-.mockbar{max-width:880px;margin:10px auto 0;padding:8px 20px;background:#fff3c4;font-weight:600;font-size:.9rem}
+/* 지면 머리줄: 모든 화면 맨 위에 판 날짜와 출처 */
+.folio{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px;padding-top:2px;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.folio span{white-space:nowrap}
+.folio a{display:inline-block;padding:5px 0;color:inherit}
 
-.lead{padding:28px 0 10px}
+.lead{padding:var(--lead-pad)}
+h1{text-wrap:balance;font:700 var(--h1)/1.28 var(--serif);margin:0 0 var(--h1-gap);letter-spacing:-.04em;word-break:keep-all}
+.sub{margin:0;font-size:var(--sub);color:#3b3a35;max-width:40em;word-break:keep-all}
+h1 em{font-style:normal;color:var(--bad)}
+h1 em.up{color:var(--good)}
+/* 여행 달력: 한 달 한 줄 [달 | 사진 | 그곳과 제철 주말] */
+.months{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--ink)}
+.cm{display:grid;grid-template-columns:var(--cm-cols);gap:var(--cm-gap);padding:var(--cm-pad);border-bottom:1px solid var(--rule);align-items:start}
+/* ==== 여기까지 첫 HTML에도 넣는다 (scripts/build.py critical_css) ==== */
+.mockbar{max-width:880px;margin:10px auto 0;padding:8px 20px;background:#fff3c4;font-weight:600;font-size:.9rem}
 .kicker{margin:0 0 8px;font-size:.85rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.kicker.line{display:block}
-h1{text-wrap:balance;font:700 clamp(1.55rem,4.6vw,2.35rem)/1.28 var(--serif);margin:0 0 12px;letter-spacing:-.04em;word-break:keep-all}
-.sub{margin:0;color:#3b3a35;max-width:40em;word-break:keep-all}
 h2{text-wrap:balance;font:700 1.15rem/1.35 var(--serif);margin:0 0 4px;letter-spacing:-.03em}
 h2 small{font:400 .8rem var(--sans);color:var(--muted)}
 .hint{margin:0 0 10px;color:var(--muted);font-size:.88rem}
@@ -97,6 +110,7 @@ cite{display:block;font-style:normal;font-size:.78rem;color:var(--muted);margin-
 /* 장소 페이지 */
 .crumb{font-size:.85rem;color:var(--muted);padding-top:16px}
 .verdicts{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.verdicts>h2,.verdicts>p{grid-column:1/-1}
 .vd{padding:4px 16px 4px 0}
 .vd+.vd{border-left:1px solid var(--rule);padding-left:16px}
 .vd>b{display:block;font-size:.85rem;color:var(--muted);margin-bottom:6px}
@@ -135,15 +149,10 @@ footer{border-top:3px double var(--ink);margin-top:24px;padding-top:14px;padding
 footer p{margin:4px 0}
 
 @media (max-width:600px){
-  body{font-size:15px}
-  .mast{flex-direction:column;gap:6px}
   .br{display:none}
   .row{grid-template-columns:72px minmax(0,1fr);grid-template-areas:"th head" "th side" "body body";gap:4px 12px;padding:12px 0}
   .side{padding-top:2px}
   .body{padding-top:2px}
-  .lead{padding:18px 0 6px}
-  h1{font-size:1.42rem;margin-bottom:8px}
-  .sub{font-size:.93rem}
   .fact{margin-top:10px;padding:8px 12px;font-size:.93rem}
   .controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 8px;padding:10px 0 8px}
   .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px 2px;grid-column:1/-1}
@@ -276,7 +285,6 @@ footer p{margin:4px 0}
 .fact details{margin:0 0 6px}
 .fact summary{cursor:pointer;font-size:.9rem;font-weight:600;padding:6px 0;min-height:32px;text-decoration:underline;text-underline-offset:4px}
 .fact summary:hover{color:var(--good)}
-h1 em{font-style:normal;color:var(--bad)}
 .fact .widen{font:600 .9rem var(--sans);color:var(--ink);background:none;border:1px solid var(--ink);padding:7px 12px;min-height:36px;cursor:pointer}
 .fact .widen:hover{background:var(--paper2)}
 
@@ -311,7 +319,7 @@ h1 em{font-style:normal;color:var(--bad)}
 .status button:disabled,.cact button:disabled{color:var(--good);border-color:var(--rule);text-decoration:none;cursor:default}
 .found{list-style:none;margin:6px 0 0;padding:0}
 .fd{display:grid;grid-template-columns:96px minmax(0,1fr);gap:0 16px;padding:14px 0;border-bottom:1px solid var(--rule)}
-.fnow{margin:2px 0 0;font-size:.9rem;font-weight:600}
+.fnow{margin:6px 0 0;font-size:.86rem;font-weight:600}
 .fnow.good{color:var(--good)}.fnow.meh{color:var(--meh)}.fnow.bad{color:var(--bad)}
 .when{margin:4px 0 0;font-size:.95rem}
 .when b{font:700 1.05rem var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -324,8 +332,6 @@ h1 em{font-style:normal;color:var(--bad)}
 .calbar{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 4px}
 .calbar label{display:flex;align-items:center;gap:6px;font-size:.88rem;color:var(--muted)}
 .cal .status{color:var(--meh);font-size:.9rem;font-weight:600;margin:6px 0 0}
-.months{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--ink)}
-.cm{display:grid;grid-template-columns:52px 96px minmax(0,1fr);gap:10px 16px;padding:14px 0;border-bottom:1px solid var(--rule);align-items:start}
 .cm>.cb:nth-child(2){grid-column:2 / -1}
 .mo{font:700 1.9rem/1 var(--serif);letter-spacing:-.04em;font-variant-numeric:tabular-nums;padding-top:2px}
 .mo small{font:500 .8rem var(--sans);color:var(--muted);margin-left:1px}
@@ -359,7 +365,6 @@ h1 em{font-style:normal;color:var(--bad)}
 .mtab td b{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media (max-width:600px){
   .mast nav{font-size:.88rem;gap:0 3px}
-  .cm{grid-template-columns:34px 72px minmax(0,1fr);gap:8px 10px;padding:12px 0}
   .mo{font-size:1.45rem}
   .fd{grid-template-columns:72px minmax(0,1fr);gap:0 12px}
   .cal>h2,.big{font-size:1.25rem}
@@ -375,7 +380,24 @@ h2{word-break:keep-all}
 .swap3 .pname{font-size:1.02rem}
 .swap3 .no{color:var(--bad);font-size:.9rem;font-weight:600}
 .swap3 .now{font-size:.9rem;font-weight:600}
-.swap3 .now.good{color:var(--good)}.swap3 .now.meh{color:var(--meh)}
+.swap3 .now.good{color:var(--good)}.swap3 .now.meh{color:var(--meh)}.swap3 .now.bad{color:var(--bad)}
+.swap3 .soon{color:var(--muted);font-size:.9rem}
+.news .yfh{border-top:0;padding-top:0}
+.news .swap3{margin-top:6px}
+.hint.more span{color:var(--muted);font-weight:400;margin-left:6px}
+.qt .bw{display:block;margin-top:2px;font-size:.8rem;font-weight:400;color:var(--muted);white-space:nowrap}
+.qt .bw b{color:var(--good);font-variant-numeric:tabular-nums}
+/* 질문별·테마별 표: 휴대폰에서는 옆으로 밀지 않고, 줄마다 [이름과 제철 주말] [추천한 AI] 아래에 토·일 예보를 나란히 놓는다 */
+@media (max-width:600px){
+  .qt,.qt tbody{display:block}
+  .qt thead{display:none}
+  .qt tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--rule)}
+  .qt th,.qt td{display:block;border:0;padding:0}
+  .qt th,.qt td:nth-child(2){grid-column:1/-1}
+  .qt td:nth-child(2){color:var(--muted);font-size:.86rem}
+  .qt td[data-l]::before{content:attr(data-l);display:block;margin-bottom:2px;font-size:.78rem;color:var(--muted)}
+  .qt .wxcell{white-space:normal;align-items:flex-start}
+}
 .swap3 .go{font-size:.9rem;white-space:nowrap}
 .swap3 .go b{font:700 1.08rem var(--sans);color:var(--good);font-variant-numeric:tabular-nums}
 .swap3 .go small{color:var(--muted);font-size:.8rem;margin-left:2px}
@@ -383,7 +405,7 @@ h2{word-break:keep-all}
 .hint.more a{display:inline-block;padding:6px 0;color:var(--ink);font-weight:600}
 @media (max-width:600px){
   .swap3 li{grid-template-columns:minmax(0,1fr) auto}
-  .swap3 .no,.swap3 .now{grid-column:1;grid-row:2}
+  .swap3 .no,.swap3 .now,.swap3 .soon{grid-column:1;grid-row:2}
   .swap3 .go{grid-column:2;grid-row:1 / span 2;text-align:right;align-self:center}
   .swap3 .go small{display:block;margin:0}
 }

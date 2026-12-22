@@ -8,9 +8,9 @@ const out = process.argv[3] || 'site/screens';
   const fs = require('fs');
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch();
-  // 그날 데이터에서 '피할 곳'이 가장 많이 나오는 출발지·날을 골라 찍는다 (빈 칸만 찍히지 않도록)
+  // 이번 주말 판(weekend.html)은 그날 데이터에서 '피할 곳'이 가장 많이 나오는 출발지·날을 골라 찍는다 (빈 칸만 찍히지 않도록)
   const probe = await (await b.newContext()).newPage();
-  await probe.goto(base, { waitUntil: 'domcontentloaded' });
+  await probe.goto(base + 'weekend.html', { waitUntil: 'load' });
   const best = await probe.evaluate(() => {
     const D = JSON.parse(document.getElementById('data').textContent);
     let top = { q: '', n: -1 };
@@ -26,13 +26,14 @@ const out = process.argv[3] || 'site/screens';
   });
   console.log('고른 조건:', decodeURIComponent(best));
   const shots = [
-    { name: 'mobile-home', w: 390, h: 844, path: best },
-    { name: 'mobile-paste', w: 390, h: 844, path: best, click: '#ans-ex', go: '#paste' },
-    { name: 'mobile-calendar', w: 390, h: 844, path: best, go: '#cal' },
-    { name: 'mobile-avoid', w: 390, h: 844, path: best, go: '#s-avoid' },
-    { name: 'mobile-map', w: 390, h: 844, path: '?view=map', go: '#mapwrap' },
-    { name: 'desktop-home', w: 1280, h: 900, path: best },
-    { name: 'desktop-calendar', w: 1280, h: 900, path: best, go: '#cal' },
+    { name: 'mobile-home', w: 390, h: 844, path: '' },
+    { name: 'mobile-paste', w: 390, h: 844, path: '', click: '#ans-ex', go: '#paste' },
+    { name: 'mobile-calendar', w: 390, h: 844, path: '', go: '#cal' },
+    { name: 'mobile-news', w: 390, h: 844, path: '', go: '#now' },
+    { name: 'mobile-avoid', w: 390, h: 844, path: 'weekend.html' + best, go: '#s-avoid' },
+    { name: 'mobile-map', w: 390, h: 844, path: 'weekend.html?view=map', go: '#mapwrap' },
+    { name: 'desktop-home', w: 1280, h: 900, path: '' },
+    { name: 'desktop-calendar', w: 1280, h: 900, path: '', go: '#cal' },
   ];
   for (const s of shots) {
     const ctx = await b.newContext({ viewport: { width: s.w, height: s.h }, deviceScaleFactor: 2, locale: 'ko-KR' });
@@ -44,10 +45,10 @@ const out = process.argv[3] || 'site/screens';
     await pg.screenshot({ path: `${out}/${s.name}.png` });
     await ctx.close();
   }
-  // 장소 페이지: 첫 화면 '피하세요' 첫 곳, 없으면 '가기 좋은 곳' 첫 곳
+  // 장소 페이지: 이번 주말 판의 '피하세요' 첫 곳, 없으면 '가기 좋은 곳' 첫 곳
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ko-KR' });
   const pg = await ctx.newPage();
-  await pg.goto(base + best, { waitUntil: 'networkidle' });
+  await pg.goto(base + 'weekend.html' + best, { waitUntil: 'networkidle' });
   const href = await pg.evaluate(() => (document.querySelector('#avoid .pname') || document.querySelector('#good .pname') || {}).href);
   if (href) {
     await pg.goto(href, { waitUntil: 'networkidle' });

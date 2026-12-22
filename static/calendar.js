@@ -1,5 +1,5 @@
 // 여행 달력과 'AI 답 붙여 넣기'.
-//  1. 붙여 넣은 AI 답에서 여행지 이름을 찾아, 저마다 가장 좋은 주말(지난 10년 기록)을 붙인다. 글은 이 화면 밖으로 나가지 않는다.
+//  1. 붙여 넣은 AI 답에서 여행지 이름을 찾아, 저마다 제철 주말(지난 10년 기록에서 좋은 날이 가장 많았던 주말)을 붙인다. 글은 이 화면 밖으로 나가지 않는다.
 //  2. 열두 달에 한 곳씩 꽂은 달력을 만들고, 바꾸고, 캘린더 파일(.ics)로 내려받고, 링크로 보낸다.
 // 고르는 규칙은 scripts/yearplan.py 와 같다. 계산에 쓰는 비율은 빌드할 때 HTML(#data)에 들어 있어 서버를 부르지 않는다.
 // 화면에서 알리는 것: 빈 칸으로 누름 · 아는 여행지가 없음 · 그 달에 제철인 곳이 없음 · 받은 달력을 못 읽음 · 이 기기에 저장할 수 없음
@@ -357,22 +357,25 @@
     a.href = p.u;
     ct.appendChild(a);
     cb.appendChild(ct);
-    var w = p.w.sat, dn = D.sat;
+    // 떠나기 전 확인: 이번 토요일에 간다면 (실제 예보). 제철 주말 아래에 한 줄로 붙인다
+    var w = p.w.sat, nowLine = null;
     if (w) {
-      var say = { good: "이번 토요일도 괜찮아요", meh: "이번 토요일은 애매해요", bad: "이번 토요일엔 가지 마세요" }[w.v];
-      cb.appendChild(el("p", "fnow " + w.v, say + " · " + dn + " " + (w.v === "good" ? (W.WORD[w.i] || "") + " " + W.t(w.x) + "/" + W.t(w.m) : w.r)));
+      nowLine = el("p", "fnow " + w.v, D.sat + "에 간다면 " + { good: "괜찮아요", meh: "애매해요", bad: "피하세요" }[w.v] + ": " +
+        (w.v === "good" ? (W.WORD[w.i] || "") + " " + W.t(w.x) + "/" + W.t(w.m) : w.r));
     }
     if (!p.Y) {
       cb.appendChild(el("p", "cwhy", "실내라 날씨를 덜 탑니다. 비나 눈 오는 주말에 남겨 두세요."));
+      if (nowLine) cb.appendChild(nowLine);
       li.appendChild(cb);
       return { li: li };
     }
     var snow = winterAsk && p.YS, arr = snow ? p.YS : p.Y, i = bestIn(arr, arr.map(function (_, k) { return k; })), k = snow ? "snow" : p.yk;
-    var b = el("p", "when", snow ? "눈꽃을 보기 가장 좋은 주말은 " : "가장 좋은 주말은 ");
+    var b = el("p", "when", snow ? "눈꽃 제철 주말은 " : "제철 주말은 ");
     b.appendChild(el("b", "", W.wk(SATS[i])));
     cb.appendChild(b);
     cb.appendChild(el("p", "cwhy", why(k, arr[i])));
     cb.appendChild(stripEl(arr, i, !!snow));
+    if (nowLine) cb.appendChild(nowLine);
     var tools = el("p", "cact"), btn = smallBtn("내 달력에 담기", add);
     function add() {
       if (btn.disabled) return;
@@ -401,7 +404,7 @@
     var rows = ps.slice(0, 15).map(function (p) { return foundEl(p, winterAsk); });
     var adds = rows.filter(function (r) { return r.add; });
     msg.classList.add("ok");
-    msg.textContent = "여행지 " + ps.length + "곳을 찾아 날짜를 붙였습니다.";
+    msg.textContent = "여행지 " + ps.length + "곳을 찾아 제철 주말을 붙였습니다.";
     if (adds.length > 1) {
       msg.appendChild(document.createTextNode(" "));
       var all = smallBtn(adds.length + "곳 모두 내 달력에 담기", function () {

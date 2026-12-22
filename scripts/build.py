@@ -1,17 +1,11 @@
-"""3단계: data/places.json → 정적 사이트 site/
+"""3단계: data/places.json → 정적 사이트 site/ (쪽마다 다른 주소·제목·설명·공유 그림은 바로 아래 PAGES 와 page())
 
-페이지
-  /                    2027년 여행 달력(한 달에 한 곳, 10년 날씨로 고른 주말) + 받은 AI 답에 날짜 붙이기 + 이번 주말 판
-                       (첫 HTML에 서울 출발 달력과 토요일 결과가 들어 있어 스크립트 없이도 읽힘)
-  /p/{장소}.html       장소별: 주말 판정, 8일 예보, 어느 AI가 어떤 질문에 추천했는지, AI 답 원문
-  /q/{질문}.html       질문별: 이번 주 AI들이 부른 곳과 각 곳의 주말 날씨
-  /m/{달}.html         달별: 그 달이 제철인 곳
-  /t/{테마}.html       테마별 목록
-  /about.html          방법, 데이터 출처, AI 사용 내역
-  /og/*.png            페이지마다 공유 그림
+첫 화면(index_page)의 첫 HTML 에 머리기사, 서울 출발 열두 달 여행 달력, 이번 주 제철 소식이 들어 있어 스크립트 없이도 읽히고,
+검색엔진이 그대로 색인한다. 이번 주말 예보로 다시 보는 판은 weekend.html (weekend_page) 로 따로 낸다.
 """
 from __future__ import annotations
 
+import functools
 import html
 import json
 import os
@@ -34,9 +28,84 @@ SITE = ROOT / "site"
 SITE_URL = os.environ.get("SITE_URL", "https://chkim9955.github.io/aisokmaeum").rstrip("/")
 REPO = "https://github.com/" + os.environ.get("GITHUB_REPOSITORY", "CHKIm9955/aisokmaeum")
 GR = "https://www.genrank.com/ko-kr"
-NAME = "AI 추천 여행지, 이번 주말엔 가지 마세요"
+NAME = "AI 추천 여행지, 제철 주말은 따로 있습니다"
 e = html.escape
 RANGES = {"near": ("가까운 곳 60km", 60), "day": ("당일치기 150km", 150), "any": ("거리 상관없이", 99999)}
+
+# 쪽 종류마다 다른 주소 · 제목(<title>, og:title) · 공유 그림(og:image, 그 쪽 내용으로 그린 1200×630 PNG).
+# page_of() 가 이 표로 주소·제목·그림을 정해 page() 에 넘기고, 설명(meta description)은 쪽을 만드는 함수가 그 쪽 내용으로 쓴다.
+# 빠지거나 두 쪽이 같은 제목·설명·그림을 쓰면 check_site.py 가 배포를 멈춘다.
+PAGES = {
+    # 종류       주소              제목                                               공유 그림
+    "home":     ("",              "{site} | AI 답에 날짜를 붙이는 {cal}",               "og/index.png"),
+    "place":    ("p/{id}.html",   "{name} {what} | {site}",                           "og/p/{id}.png"),
+    "month":    ("m/{id}.html",   "{id}월에 가기 좋은 AI 추천 여행지 {n}곳 | {site}",    "og/m/{id}.png"),
+    "question": ("q/{id}.html",   "“{name}” AI 답 속 여행지의 제철 주말 | {site}",       "og/q/{id}.png"),
+    "theme":    ("t/{id}.html",   "AI 추천 {name} {n}곳, {what} | {site}",             "og/t/{id}.png"),
+    "weekend":  ("weekend.html",  "이번 주말에 떠난다면: {day} 예보로 다시 본 AI 추천지 | {site}", "og/weekend.png"),
+    "about":    ("about.html",    "만든 방법 | {site}",                                "og/about.png"),
+}
+
+
+def page_of(kind, desc, body, id="", data_json="", head="", **names):
+    """PAGES 표대로 그 쪽만의 주소·제목·공유 그림을 만들어 page() 로 넘긴다. id 는 주소에 들어갈 이름(장소와 질문은 URL 인코딩한 값)."""
+    path, title, og_path = (t.format(site=NAME, id=id, **names) for t in PAGES[kind])
+    return page(title, desc, body, path, og_path, data_json=data_json, depth="../" if "/" in path else "", head=head)
+
+
+def page(title, desc, body, path, og_path, data_json="", depth="", head=""):
+    ver = asset_ver()
+    canon = f"{SITE_URL}/{path}"
+    mock = META.get("mock")
+    banner = '<p class="mockbar">예시 데이터로 만든 화면입니다. 실제 수치가 아닙니다.</p>' if mock else ""
+    return f"""<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<link rel="canonical" href="{e(canon)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="{NAME}">
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{e(canon)}"><meta property="og:image" content="{SITE_URL}/{og_path}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f4f1e8">
+<link rel="icon" href="{depth}static/favicon.svg" type="image/svg+xml">
+<style>{critical_css()}</style>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
+<link rel="stylesheet" href="{depth}static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="{depth}static/style.css?v={ver}">
+{head}
+</head><body>
+<a class="skip" href="#top">본문으로 건너뛰기</a>
+<header class="mast"><a class="brand" href="{depth}index.html">AI 추천 여행지, <em>제철 주말</em>은 따로 있습니다</a>
+<nav><a href="{depth}index.html#cal">여행 달력</a><a href="{depth}weekend.html">이번 주말</a><a href="{depth}t/mountain.html">산</a><a href="{depth}t/beach.html">바다</a><a href="{depth}t/island.html">섬</a><a href="{depth}about.html">만든 방법</a></nav></header>
+<p class="folio"><span>{e(yearplan.wk(THIS_SAT))} 주말판</span><span><a href="{GR}" rel="noopener">출처: GenRank.com</a> · {week_short()}</span></p>
+{banner}<main id="top">{body}</main>
+<footer><p>AI 추천: <a href="{GR}" rel="noopener">GenRank.com</a>이 AI 서비스 {len(META.get("models", [])) or 6}곳({e(", ".join(META.get("models", [])))})에 매주 같은 질문을 해 모은 답 · {e(str(META.get("week") or ""))} 주 측정</p>
+<p>이번 주말: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> 예보 · {e(BUILT)} 기준 · 제철 주말: <a href="https://registry.opendata.aws/noaa-gsod/" rel="noopener">NOAA</a> 관측소 기록 2015~2024년 · 위치: <a href="https://www.wikidata.org" rel="noopener">Wikidata</a> · 사진: <a href="https://commons.wikimedia.org" rel="noopener">Wikimedia Commons</a>(장소 페이지에 촬영자·라이선스) · 지도: © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> 기여자</p>
+{stale_note()}<p>출처: GenRank.com · <a href="{depth}about.html">방법과 AI 사용 내역</a></p>
+<p>코드는 <a href="{REPO}" rel="noopener">GitHub</a>에 있습니다. 주말 계획에 도움이 됐다면 스타를, 출발 도시나 규칙을 바꿔 쓰고 싶다면 포크를 눌러 주세요.</p></footer>
+{ICONS}
+{data_json}
+<script>window.ASSET_BASE = "{depth}static/";</script>
+<script src="{depth}static/notices.js?v={ver}" defer></script>
+<script src="{depth}static/app.js?v={ver}" defer></script>
+<script src="{depth}static/calendar.js?v={ver}" defer></script>
+</body></html>"""
+
+
+def distinct(seen, text):
+    """같은 글이 두 번째로 오면 뒤에 (2), (3)을 붙인다. GenRank 에 같은 이름의 장소나 같은 글의 질문이 둘 있어도
+    두 쪽이 같은 제목·설명을 쓰지 않게 한다 (check_site.py 가 배포 전에 검사)."""
+    seen[text] = seen.get(text, 0) + 1
+    return text if seen[text] == 1 else f"{text} ({seen[text]})"
+
+
+# ------------------------------------------------------------------ 페이지
 
 
 def gr_entity(slug):
@@ -178,7 +247,7 @@ def uniq(rows, n):
 
 
 def pick(places, origin, day, theme, rng):
-    """첫 화면 결과 (static/app.js 의 pick 과 같은 규칙)."""
+    """이번 주말 판의 네 칸: 가기 좋은 곳, 피할 곳, 눈꽃, 실내 (static/app.js 의 pick 과 같은 규칙)."""
     limit = RANGES[rng][1]
     rows = []
     for p in places:
@@ -315,7 +384,7 @@ def best_line(p):
     o = p.get("o")
     if not o:
         return ""
-    return (f'<p class="when">가장 좋은 주말은 <b>{yearplan.wk(date.fromisoformat(o["day"]))}</b> '
+    return (f'<p class="when">제철 주말은 <b>{yearplan.wk(date.fromisoformat(o["day"]))}</b> '
             f'<span>{e(yearplan.why(o["kind"], max(o["pct"])))}</span></p>')
 
 
@@ -379,6 +448,20 @@ def stale_note():
     return f'<p class="stale">{e(NOTICES["error"]["api_quota"].format(week=META.get("week") or ""))}</p>'
 
 
+CRITICAL_END = "/* ==== 여기까지 첫 HTML에도 넣는다"
+
+
+@functools.lru_cache(maxsize=1)
+def critical_css():
+    """style.css 의 첫 구획(색·글꼴·지면 틀·달력 줄·휴대폰 배치)을 주석과 줄바꿈만 빼고 그대로 돌려준다.
+    page() 가 모든 쪽의 <head> 에 <style> 로 넣어, 바깥 CSS 가 늦거나 실패해도 지면 틀과 휴대폰 배치가 잡힌다."""
+    css = (ROOT / "static" / "style.css").read_text("utf-8").split(CRITICAL_END)[0]
+    css = re.sub(r"\s+", " ", re.sub(r"/\*.*?\*/", "", css, flags=re.S))
+    for a, b in (("; ", ";"), (" {", "{"), ("{ ", "{"), (" }", "}"), ("} ", "}"), (";}", "}")):
+        css = css.replace(a, b)
+    return css.strip()
+
+
 def asset_ver():
     """style.css·app.js 내용으로 만든 짧은 판 번호. 배포 직후에도 브라우저·CDN이 옛 파일을 쓰지 않게 주소에 붙인다."""
     import hashlib
@@ -389,50 +472,6 @@ def asset_ver():
     return h.hexdigest()[:8]
 
 
-def page(title, desc, body, path, og_path, data_json="", depth="", head=""):
-    ver = asset_ver()
-    canon = f"{SITE_URL}/{path}"
-    mock = META.get("mock")
-    banner = '<p class="mockbar">예시 데이터로 만든 화면입니다. 실제 수치가 아닙니다.</p>' if mock else ""
-    return f"""<!doctype html>
-<html lang="ko"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>{e(title)}</title>
-<meta name="description" content="{e(desc)}">
-<link rel="canonical" href="{e(canon)}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="{NAME}">
-<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
-<meta property="og:url" content="{e(canon)}"><meta property="og:image" content="{SITE_URL}/{og_path}">
-<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#f4f1e8">
-<link rel="icon" href="{depth}static/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
-<link rel="stylesheet" href="{depth}static/vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="{depth}static/style.css?v={ver}">
-{head}
-</head><body>
-<a class="skip" href="#top">본문으로 건너뛰기</a>
-{ICONS}
-<header class="mast"><a class="brand" href="{depth}index.html">AI 추천 여행지, <em>이번 주말엔</em> 가지 마세요</a>
-<nav><a href="{depth}index.html#cal">여행 달력</a><a href="{depth}index.html#weekend">이번 주말</a><a href="{depth}t/mountain.html">산</a><a href="{depth}t/beach.html">바다</a><a href="{depth}t/island.html">섬</a><a href="{depth}about.html">만든 방법</a></nav></header>
-{banner}<main id="top">{body}</main>
-<footer><p>AI 추천: <a href="{GR}" rel="noopener">GenRank.com</a>이 AI 서비스 {len(META.get("models", [])) or 6}곳({e(", ".join(META.get("models", [])))})에 매주 같은 질문을 해 모은 답 · {e(str(META.get("week") or ""))} 주 측정</p>
-<p>이번 주말: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> 예보 · {e(BUILT)} 기준 · 가장 좋은 주말: <a href="https://registry.opendata.aws/noaa-gsod/" rel="noopener">NOAA</a> 관측소 기록 2015~2024년 · 위치: <a href="https://www.wikidata.org" rel="noopener">Wikidata</a> · 사진: <a href="https://commons.wikimedia.org" rel="noopener">Wikimedia Commons</a>(장소 페이지에 촬영자·라이선스) · 지도: © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> 기여자</p>
-{stale_note()}<p>출처: GenRank.com · <a href="{depth}about.html">방법과 AI 사용 내역</a></p>
-<p>코드는 <a href="{REPO}" rel="noopener">GitHub</a>에 있습니다. 주말 계획에 도움이 됐다면 스타를, 출발 도시나 규칙을 바꿔 쓰고 싶다면 포크를 눌러 주세요.</p></footer>
-{data_json}
-<script>window.ASSET_BASE = "{depth}static/";</script>
-<script src="{depth}static/notices.js?v={ver}" defer></script>
-<script src="{depth}static/app.js?v={ver}" defer></script>
-<script src="{depth}static/calendar.js?v={ver}" defer></script>
-</body></html>"""
-
-
-# ------------------------------------------------------------------ 페이지
 def weekend_fact(places):
     """이번 주의 발견: AI 여러 곳이 추천한 곳 중 주말 예보가 나쁜 곳의 수."""
     ks = [p for p in places if p.get("korea") and p["w"]]
@@ -475,7 +514,7 @@ def model_fact(ks, min_n=10):
 
 
 def fact_items(f, total):
-    """첫 화면 '이번 주 발견' 문장들 (HTML). 숫자는 모두 이번 빌드의 데이터에서 센다."""
+    """이번 주말 판의 '이번 주 발견' 문장들 (HTML). 숫자는 모두 이번 빌드의 데이터에서 센다."""
     items = []
     if f["every_sat_bad"] or f["every_sun_bad"]:
         ex = ", ".join(f"{n} {r}" for n, r in f["every_ex"])
@@ -515,10 +554,145 @@ def all_ai_fact(ks):
             "every_ex": [(p["name"], worst(p)) for p in pool[:2]]}
 
 
+def cal_title(sat):
+    """여행 달력 이름: 한 해 안에 들면 '2027년 여행 달력', 해를 넘기면 '2027년 3월부터 1년 여행 달력'."""
+    ahead = yearplan.months(sat)
+    y0, y1 = ahead[0][0], ahead[-1][0]
+    return f"{y0}년 여행 달력" if y0 == y1 else f"{y0}년 {ahead[0][1]}월부터 1년 여행 달력"
+
+
+def data_script(places, sat, sun):
+    """화면 스크립트가 쓰는 자료 전부를 HTML 끝에 JSON 으로 넣는다 (첫 화면과 이번 주말 쪽이 같은 것을 쓴다). 서버를 부르지 않는다."""
+    data = json.dumps({"week": META.get("week"), "built": BUILT, "total": len(META.get("models", [])) or 6,
+                       "calName": cal_title(sat), "weekShort": week_short(), "words": climate.SPAN_WORD, "ex": example_answer(places),
+                       "sat": ko_day(sat), "sun": ko_day(sun), "satISO": sat.isoformat(), "sunISO": sun.isoformat(),
+                       "origins": ORIGINS, "ranges": {k: v[1] for k, v in RANGES.items()},
+                       "themes": THEME_NAME, "places": [compact(p) for p in places if p.get("korea") and p["w"]]},
+                      ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return f'<script type="application/json" id="data">{data}</script>'
+
+
+FORECAST_SAY = {"good": "가기 좋아요", "meh": "애매해요", "bad": "피하세요"}
+
+
+def news_section(places, sat):
+    """이번 주 제철 소식: 이번 주말이 제철인 곳과 앞으로 4주 안에 제철을 맞는 곳 (yearplan.news). 매주 목록이 바뀐다.
+    이번 주말이 제철인 곳에는 실제 예보 판정을 함께 적는다. 돌려주는 것: (HTML, 이번 주말이 제철인 곳 수)"""
+    rows = yearplan.news(ks_all(places), sat)
+    now, soon = [r for r in rows if r[1] < 0], [r for r in rows if r[1] >= 0]
+    sats = climate.saturdays(sat)
+
+    def li(r):
+        p, k, kind, v = r
+        if k < 0:
+            day = min(("sat", "sun"), key=lambda d: ("good", "meh", "bad").index(p["w"][d]["verdict"]) if d in p["w"] else 9)
+            w = p["w"].get(day)
+            mid = (f'<span class="now {w["verdict"]}">이번 {"토" if day == "sat" else "일"}요일 예보 {e(w["label"])} · {FORECAST_SAY[w["verdict"]]}</span>'
+                   if w else f'<span class="soon">{NOTICES["empty"]["forecast"]}</span>')
+        else:
+            mid = f'<span class="soon">{"다음 주말" if k == 0 else f"{k + 1}주 뒤"}부터 제철</span>'
+        when = yearplan.wk(sat if k < 0 else sats[k])
+        return (f'<li><a class="pname" href="{purl(p["slug"])}">{e(p["name"])}</a>{mid}'
+                f'<span class="go"><b>{when}</b> <small>{e(climate.SPAN_WORD[kind])} {v}%</small></span></li>')
+
+    def block(title, part, empty):
+        body = (f'<ol class="swap3">{"".join(li(r) for r in part[:4])}</ol>' if part else f'<p class="hint">{empty}</p>')
+        more = f' <small>{len(part)}곳 중 AI 추천이 많은 4곳</small>' if len(part) > 4 else ""
+        return f'<h3 class="yfh">{title}{more}</h3>{body}'
+
+    n_all = sum(1 for p in ks_all(places) if p["w"])
+    html_text = f"""<section class="block news" id="now" aria-labelledby="h-now">
+<h2 id="h-now">이번 주 제철 소식 <small>{e(yearplan.wk(sat))} 주말판 · 매주 월요일 아침 다음 주말판으로 바뀝니다</small></h2>
+<p class="hint">지난 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 주말을 제철로 봅니다. 한 주가 지나면 이 목록도 바뀝니다.</p>
+{block("이번 주말이 제철인 곳", now, NOTICES["empty"]["news_now"])}
+{block("앞으로 4주 안에 제철을 맞는 곳", soon, NOTICES["empty"]["news_soon"])}
+<p class="hint more"><a href="weekend.html">이번 주말에 떠난다면: AI 추천지 {n_all}곳의 주말 예보와 대신 갈 곳</a></p>
+</section>"""
+    return html_text, len(now)
+
+
 def index_page(places, sat, sun):
+    """첫 화면: 머리기사(이맘때와 제철 주말의 차이) → AI 답 붙여 넣기 → 열두 달 여행 달력 → 이번 주 제철 소식.
+    이번 주말 예보로 다시 보는 판은 weekend_page() 로 따로 낸다."""
     total = len(META.get("models", [])) or 6
     origin = ORIGINS["서울"]
-    good, avoid, snow, indoor = pick(places, origin, "sat", "all", "day")
+    n_korea = sum(1 for p in places if p.get("korea") and p["w"])
+    ks = ks_all(places)
+    # 머리기사 바로 아래 세 줄: AI가 가장 많이 추천한 야외 여행지의 이맘때와 제철 주말 (둘 다 지난 10년 기록)
+    ranked = [p for p in sorted(ks, key=lambda p: (-p["ai_count"], -p["mentions"])) if p["ai_count"] >= 2 and p.get("o")]
+
+    def swap_row(p):
+        o = p["o"]
+        top = max(o["pct"])
+        cls = "now good" if o["now"] >= yearplan.NEAR_PEAK * top else "no"
+        return (f'<li><a class="pname" href="{purl(p["slug"])}">{e(p["name"])}</a>'
+                f'<span class="{cls}">이맘때 좋은 날 {o["now"]}%</span>'
+                f'<span class="go">제철 주말 <b>{yearplan.wk(date.fromisoformat(o["day"]))}</b> <small>{top}%</small></span></li>')
+
+    swap_rows = "".join(swap_row(p) for p, _ in uniq([(p, 0) for p in ranked], 3))
+    news, n_now = news_section(places, sat)
+    now_link = f'이번 주말이 제철인 곳 {n_now}곳' if n_now else "이번 주 제철 소식"
+    swap = (f'<ol class="swap3" aria-label="AI가 많이 추천한 곳의 이맘때와 제철 주말">{swap_rows}</ol>'
+            f'<p class="hint more"><a href="#cal">열두 달 달력 보기</a> · <a href="#now">{now_link}</a> <span class="nw">매주 월요일 새 주말판</span></p>') if swap_rows else ""
+    n_out = sum(1 for p in ks if p.get("o"))
+    opts = "".join(f'<option value="{e(c)}"{" selected" if c == "서울" else ""}>{e(c)}</option>' for c in ORIGINS)
+    c_rows = [(p, km(origin, (p["lat"], p["lng"]))) for p in ks]
+    chosen = yearplan.plan(c_rows, sat)
+    ahead = yearplan.months(sat)
+    cal_name = cal_title(sat)
+    months_html = "".join(cal_row(y, m, r) for (y, m, _), r in zip(ahead, chosen))
+    crange_opts = "".join(f'<option value="{k}">{e(v)}</option>' for k, v in (("any", "전국"), ("day", "150km 안"), ("near", "60km 안")))
+    g = gap_fact(ks, total)
+    yfacts = year_fact(ks, total, gap=not g)
+    yfact_html = ('<h3 class="yfh">지난 10년 기록에서 찾은 것</h3><ul class="yfact">' + "".join(f"<li>{i}</li>" for i in yfacts) + "</ul>") if yfacts else ""
+    # 머리기사: 이맘때와 제철 주말의 차이가 크면 그 숫자를, 아니면 하는 일을 적는다
+    if g and g[2] - g[1] >= 20:
+        headline = (f'AI {total}곳이 모두 <span class="nw">추천한 {g[0]}곳,</span> <span class="nw">이맘때 좋은 날은 <em>{g[1]}%</em>,</span> '
+                    f'<span class="nw">제철 주말엔 <em class="up">{g[2]}%</em></span>')
+        lead_sub = (f'야외 여행지 {g[0]}곳의 지난 10년 기상관측 기록 평균입니다. AI는 <b>어디</b>인지만 말하고 <b>어느 주말</b>인지는 말하지 않아서, '
+                    f'여행지마다 나들이하기 좋은 날이 가장 많았던 <b>제철 주말</b>을 찾아 날짜로 붙였습니다.')
+    else:
+        headline = f'AI {total}곳이 추천한 여행지 {n_out}곳, <span class="nw">제철 주말</span>을 10년 날씨로 찾았습니다'
+        lead_sub = (f'AI는 <b>어디</b>인지만 말하고 <b>어느 주말</b>인지는 말하지 않아서, 여행지마다 가까운 기상관측소의 지난 10년 기록에서 '
+                    f'나들이하기 좋은 날이 가장 많았던 <b>제철 주말</b>을 찾아 날짜로 붙였습니다.')
+    body = f"""
+<section class="lead">
+<h1>{headline}</h1>
+<p class="sub">{lead_sub}</p>
+{swap}
+<p class="status" id="status" role="status" aria-live="polite"></p>
+</section>
+<section class="paste" id="paste" aria-labelledby="h-paste">
+<h2 id="h-paste"><label for="ans">AI에게 받은 추천을 붙여 넣으면, 제철 주말을 붙여 드립니다</label></h2>
+<textarea id="ans" name="ans" rows="3" autocomplete="off" spellcheck="false" placeholder="예: 가을에는 내장산 단풍길, 아이와 함께라면 경포해변을 추천합니다…"></textarea>
+<div class="pact"><button type="button" class="btn" id="ans-go">제철 주말 찾기</button><button type="button" class="btn ghost" id="ans-ex">실제 AI 답으로 해 보기</button></div>
+<p class="hint">ChatGPT, Claude, Gemini, 네이버 AI 무엇이든 됩니다. 붙여 넣은 글은 이 화면 안에서만 읽고 어디로도 보내지 않습니다.</p>
+<p class="status" id="ans-msg" role="status" aria-live="polite"></p>
+<ol class="found" id="ans-list"></ol>
+</section>
+<section class="block cal" id="cal" aria-labelledby="h-cal">
+<h2 id="h-cal">{e(cal_name)} <small>한 달에 한 곳, 그곳의 제철 주말</small></h2>
+<p class="hint">AI 2곳 이상이 추천한 곳 중 그 달이 제철인 곳입니다. 띠는 다음 주부터 1년이고, 진할수록 지난 10년에 좋은 날이 많았던 때, 테두리 친 칸이 고른 주말입니다. AI 추천은 <a href="{GR}" rel="noopener">GenRank.com</a> {e(str(META.get("week")))} 주 측정.</p>
+<div class="calbar"><label>출발<select id="corigin" name="corigin">{opts}</select></label><label>범위<select id="crange" name="crange">{crange_opts}</select></label></div>
+<p class="status" id="cal-msg" role="status" aria-live="polite"></p>
+<ol class="months" id="months">{months_html}</ol>
+<div class="acts calacts"><button type="button" class="btn" id="cal-ics">이 달력을 내 캘린더에 넣기</button><button type="button" class="btn ghost" id="cal-share">같이 갈 사람에게 보내기</button><button type="button" class="btn ghost" id="cal-reset" hidden>처음 달력으로 되돌리기</button></div>
+<p class="hint">캘린더에 넣으면 떠나기 전날인 금요일 저녁 8시에 알림이 오고, 누르면 그 주말의 실제 예보가 열립니다. 비가 온다면 가까운 다른 곳도 함께 보여 드립니다.</p>
+{yfact_html}
+</section>
+{news}
+<section class="block"><h2>달별로 보기</h2><p class="mlinks">{"".join(f'<a href="m/{m}.html">{m}월</a>' for m in range(1, 13))}</p></section>
+<section class="block"><h2>질문별로 보기</h2><ul class="qlist">{question_links(places)}</ul></section>"""
+    return page_of("home", f"AI {total}곳이 추천한 국내 여행지 {n_korea}곳마다 지난 10년 날씨 기록으로 제철 주말을 찾았습니다. "
+                   f"받은 AI 답을 붙여 넣으면 장소마다 갈 날짜를 붙이고 {cal_name}으로 만들어 드려요.",
+                   body, cal=cal_name, data_json=data_script(places, sat, sun))
+
+
+def weekend_page(places, sat, sun):
+    """떠나기 전 확인: 이번 주말 예보로 다시 본 AI 추천지. 가기 좋은 곳 · 피할 곳(대신 갈 곳과 제철 주말) · 눈꽃 · 실내, 지도, 지켜보기, 금요일 알림.
+    서울 출발 토요일 목록을 첫 HTML 에 넣고, 출발지·날·거리·테마를 바꾸면 app.js 가 같은 규칙으로 다시 그린다."""
+    total = len(META.get("models", [])) or 6
+    good, avoid, snow, indoor = pick(places, ORIGINS["서울"], "sat", "all", "day")
     lis = lambda rows, kind: "".join(row(p, d, "sat", total, kind) for p, d in rows)  # noqa: E731
     n_korea = sum(1 for p in places if p.get("korea") and p["w"])
     f = weekend_fact(places)
@@ -531,81 +705,17 @@ def index_page(places, sat, sun):
                 + (f'<details><summary>이번 주 발견 {len(items) - 1}개 더</summary><ul>'
                    + "".join(f"<li>{i}</li>" for i in items[1:]) + "</ul></details>" if len(items) > 1 else "")
                 + '<button type="button" class="widen" id="share-fact">이 발견 보내기</button></section>')
-    # 머리기사: 이번 주 가장 강한 발견. 피할 곳이 없는 주에는 하는 일을 적는다
-    day, n_bad = ("토요일", f["every_sat_bad"]) if f["every_sat_bad"] >= f["every_sun_bad"] else ("일요일", f["every_sun_bad"])
-    headline = (f'AI {total}곳이 모두 추천한 {f["every"]}곳 중 <em>{n_bad}곳</em>, 이번 {day}엔 가지 마세요' if n_bad else
-                f'AI {total}곳이 추천한 여행지 {n_korea}곳, <span class="nw">언제 가면 좋은지</span> 10년 날씨로 찾았습니다')
-    # 머리기사 바로 아래 세 줄: 이번엔 피할 곳과 그곳에 가장 좋은 주말. 피할 곳이 없는 주에는 AI가 가장 많이 추천한 곳
-    dkey = "sat" if day == "토요일" else "sun"
-    ranked = [p for p in sorted(ks_all(places), key=lambda p: (-p["ai_count"], -p["mentions"]))
-              if p["ai_count"] >= 2 and p.get("o") and dkey in p["w"]]
-    bad = [p for p in ranked if p["w"][dkey]["verdict"] == "bad"]
-
-    def swap_row(p):
-        w, o = p["w"][dkey], p["o"]
-        now = (f'<span class="no">이번 {day} {e(w["reason"].split(" · ")[-1])}</span>' if w["verdict"] == "bad" else
-               f'<span class="now {w["verdict"]}">이번 {day} {e(w["label"])}</span>')
-        return (f'<li><a class="pname" href="{purl(p["slug"])}">{e(p["name"])}</a>{now}'
-                f'<span class="go">{"대신" if w["verdict"] == "bad" else "가장 좋은 주말"} <b>{yearplan.wk(date.fromisoformat(o["day"]))}</b> '
-                f'<small>{e(climate.SPAN_WORD[o["kind"]])} {max(o["pct"])}%</small></span></li>')
-
-    swap_rows = "".join(swap_row(p) for p, _ in uniq([(p, 0) for p in (bad or ranked)], 3))
-    avoid_link = '<a href="#s-avoid">이번 주말 피할 곳 모두 보기</a> · ' if bad else ""
-    swap = (f'<ol class="swap3" aria-label="{"이번엔 피할 곳과 그곳에 가장 좋은 주말" if bad else "AI가 많이 추천한 곳과 가장 좋은 주말"}">{swap_rows}</ol>'
-            f'<p class="hint more">{avoid_link}<a href="#cal">열두 달 달력 보기</a></p>') if swap_rows else ""
-    n_out = sum(1 for p in ks_all(places) if p.get("o"))
     opts = "".join(f'<option value="{e(c)}"{" selected" if c == "서울" else ""}>{e(c)}</option>' for c in ORIGINS)
     theme_btns = '<button type="button" class="chip on" data-theme="all" aria-pressed="true">전체</button>' + "".join(
         f'<button type="button" class="chip" data-theme="{t}" aria-pressed="false">{e(n)}</button>'
         for t, n in THEME_NAME.items() if t != "indoor")
     range_opts = "".join(f'<option value="{k}"{" selected" if k == "day" else ""}>{e(v[0])}</option>' for k, v in RANGES.items())
-    ks = [p for p in places if p.get("korea") and p["w"]]
-    c_rows = [(p, km(origin, (p["lat"], p["lng"]))) for p in ks]
-    chosen = yearplan.plan(c_rows, sat)
-    ahead = yearplan.months(sat)
-    y0, y1 = ahead[0][0], ahead[-1][0]
-    cal_name = f"{y0}년 여행 달력" if y0 == y1 else f"{y0}년 {ahead[0][1]}월부터 1년 여행 달력"
-    months_html = "".join(cal_row(y, m, r) for (y, m, _), r in zip(ahead, chosen))
-    crange_opts = "".join(f'<option value="{k}">{e(v)}</option>' for k, v in (("any", "전국"), ("day", "150km 안"), ("near", "60km 안")))
-    g = gap_fact(ks, total)
-    yfacts = year_fact(ks, total, gap=not g)
-    yfact_html = ('<h3 class="yfh">지난 10년 기록에서 찾은 것</h3><ul class="yfact">' + "".join(f"<li>{i}</li>" for i in yfacts) + "</ul>") if yfacts else ""
-    lead_sub = (f'<b>언제 가면 좋은지</b> 찾아 드립니다. AI {total}곳이 모두 추천한 야외 {g[0]}곳은 지난 10년 이맘때 나들이하기 좋은 날이 '
-                f'<b>평균 {g[1]}%</b>였고, 저마다 가장 좋은 주말에는 <b>평균 {g[2]}%</b>입니다.' if g else
-                f'<b>언제 가면 좋은지</b> 찾아 드립니다. AI가 추천한 야외 여행지 {n_out}곳마다 가까운 기상관측소의 지난 10년 기록으로 가장 좋은 주말을 골랐습니다.')
-    data = json.dumps({"week": META.get("week"), "built": BUILT, "total": total,
-                       "calName": cal_name, "weekShort": week_short(), "words": climate.SPAN_WORD, "ex": example_answer(places),
-                       "sat": ko_day(sat), "sun": ko_day(sun), "satISO": sat.isoformat(), "sunISO": sun.isoformat(),
-                       "origins": ORIGINS, "ranges": {k: v[1] for k, v in RANGES.items()},
-                       "themes": THEME_NAME, "places": [compact(p) for p in places if p.get("korea") and p["w"]]},
-                      ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     body = f"""
+<nav class="crumb"><a href="index.html">여행 달력</a> › 이번 주말</nav>
 <section class="lead">
-<p class="kicker line">{e(yearplan.wk(sat))} 주말판 · <span class="nb"><a href="{GR}" rel="noopener">GenRank.com</a> {week_short()}</span></p>
-<h1>{headline}</h1>
-<p class="sub">{"대신 " if n_bad else ""}{lead_sub}</p>
-{swap}
+<h1>이번 주말에 떠난다면 <span class="nw">{e(ko_day(sat))}–{e(ko_day(sun))} 예보로</span> 다시 본 AI 추천지</h1>
+<p class="sub">제철 주말이 아니어도 떠나야 하는 주말이 있습니다. AI가 추천한 국내 여행지 {n_korea}곳을 이번 주말 예보로 다시 보고, 피할 곳에는 가까운 <b>대신 갈 곳</b>과 그곳의 <b>제철 주말</b>을 붙였습니다.</p>
 </section>
-<section class="paste" id="paste" aria-labelledby="h-paste">
-<h2 id="h-paste"><label for="ans">AI에게 받은 추천을 붙여 넣으면, 갈 날짜를 붙여 드립니다</label></h2>
-<textarea id="ans" name="ans" rows="3" autocomplete="off" spellcheck="false" placeholder="예: 가을에는 내장산 단풍길, 아이와 함께라면 경포해변을 추천합니다…"></textarea>
-<div class="pact"><button type="button" class="btn" id="ans-go">언제 갈지 찾기</button><button type="button" class="btn ghost" id="ans-ex">실제 AI 답으로 해 보기</button></div>
-<p class="hint">ChatGPT, Claude, Gemini, 네이버 AI 무엇이든 됩니다. 붙여 넣은 글은 이 화면 안에서만 읽고 어디로도 보내지 않습니다.</p>
-<p class="status" id="ans-msg" role="status" aria-live="polite"></p>
-<ol class="found" id="ans-list"></ol>
-</section>
-<section class="block cal" id="cal" aria-labelledby="h-cal">
-<h2 id="h-cal">{e(cal_name)} <small>한 달에 한 곳, 그곳에 가장 좋은 주말</small></h2>
-<p class="hint">AI 2곳 이상이 추천한 곳 중 그 달이 제철인 곳입니다. 띠는 다음 주부터 1년이고, 진할수록 지난 10년에 좋은 날이 많았던 때, 테두리 친 칸이 고른 주말입니다. AI 추천은 <a href="{GR}" rel="noopener">GenRank.com</a> {e(str(META.get("week")))} 주 측정.</p>
-<div class="calbar"><label>출발<select id="corigin" name="corigin">{opts}</select></label><label>범위<select id="crange" name="crange">{crange_opts}</select></label></div>
-<p class="status" id="cal-msg" role="status" aria-live="polite"></p>
-<ol class="months" id="months">{months_html}</ol>
-<div class="acts calacts"><button type="button" class="btn" id="cal-ics">이 달력을 내 캘린더에 넣기</button><button type="button" class="btn ghost" id="cal-share">같이 갈 사람에게 보내기</button><button type="button" class="btn ghost" id="cal-reset" hidden>처음 달력으로 되돌리기</button></div>
-<p class="hint">캘린더에 넣으면 떠나기 전날인 금요일 저녁 8시에 알림이 오고, 누르면 그 주말의 실제 예보가 열립니다. 비가 온다면 가까운 다른 곳도 함께 보여 드립니다.</p>
-{yfact_html}
-</section>
-<section class="weekend" id="weekend" aria-labelledby="h-weekend">
-<h2 class="big" id="h-weekend">이번 주말 판 <small>{e(ko_day(sat))}–{e(ko_day(sun))}, 예보로 나눈 갈 곳과 피할 곳</small></h2>
 {fact}
 <section class="controls" id="controls" aria-label="조건 고르기">
 <div class="og"><label>출발<select id="origin" name="origin">{opts}</select></label><button type="button" id="geo" class="ghost">내 위치</button></div>
@@ -635,14 +745,10 @@ def index_page(places, sat, sun):
 <section class="block remind"><h2>금요일 저녁마다 이 판을 받아 보세요</h2>
 <p>가고 싶은 곳은 '지켜보기'로 모아 두세요. 매주 금요일 오후 8시, 휴대폰 캘린더 알림을 누르면 내 출발지와 지켜보는 곳의 그 주말 판정이 맨 위에 열립니다. 예보는 매일 아침 6시, AI 답은 매주 새 측정으로 바뀝니다.</p>
 <button type="button" class="btn" id="remind">캘린더에 금요일 알림 넣기</button></section>
-</section>
-<section class="block"><h2>달별로 보기</h2><p class="mlinks">{"".join(f'<a href="m/{m}.html">{m}월</a>' for m in range(1, 13))}</p></section>
-<section class="block"><h2>질문별로 보기</h2><ul class="qlist">{question_links(places)}</ul></section>
-<script type="application/json" id="data">{data}</script>"""
-    return page(f"{NAME} | AI 답에 날짜를 붙이는 {cal_name}",
-                f"AI {total}곳이 추천한 국내 여행지 {n_korea}곳, 이번 주말 대신 언제 가면 좋은지 10년 날씨 기록으로 찾습니다. "
-                f"받은 AI 답을 붙여 넣으면 장소마다 가장 좋은 주말을 붙이고 {cal_name}으로 만들어 드려요.",
-                body, "", "og/index.png")
+"""
+    return page_of("weekend", f"AI {total}곳이 추천한 국내 여행지 {n_korea}곳의 {ko_day(sat)}–{ko_day(sun)} 예보. 가기 좋은 곳, AI는 추천했지만 피할 곳과 "
+                   f"가까운 대신 갈 곳, 눈꽃이 남은 산, 비 오면 갈 실내 명소를 출발지와 거리로 골라 봅니다.",
+                   body, day=yearplan.wk(sat), data_json=data_script(places, sat, sun))
 
 
 def ks_all(places):
@@ -666,14 +772,14 @@ def year_fact(ks, total, gap=True):
     g = gap_fact(ks, total) if gap else None
     if g:
         out.append(f'AI {total}곳이 모두 추천한 야외 {g[0]}곳, 지난 10년 이맘때는 나들이하기 좋은 날이 <b>평균 {g[1]}%</b>였습니다. '
-                   f'같은 곳을 저마다 가장 좋은 주말에 가면 <b>평균 {g[2]}%</b>입니다.')
+                   f'같은 곳을 저마다 제철 주말에 가면 <b>평균 {g[2]}%</b>입니다.')
     multi = [p for p in ks if p["ai_count"] >= 2 and p.get("o")]
     if len(multi) >= 5:
         cnt = {}
         for p in multi:
             cnt[p["o"]["day"]] = cnt.get(p["o"]["day"], 0) + 1
         d, n = max(cnt.items(), key=lambda kv: (kv[1], kv[0]))
-        out.append(f'AI 2곳 이상이 추천한 야외 {len(multi)}곳 가운데 <b>{n}곳의 가장 좋은 주말이 {nb(yearplan.wk(date.fromisoformat(d)))}</b>로 겹칩니다. '
+        out.append(f'AI 2곳 이상이 추천한 야외 {len(multi)}곳 가운데 <b>{n}곳의 제철 주말이 {nb(yearplan.wk(date.fromisoformat(d)))}</b>로 겹칩니다. '
                    f'그 주말은 붐빌 수 있으니 먼저 잡아 두세요.')
     snowy = sorted((p for p in ks if p.get("o") and p["o"].get("snow")), key=lambda p: -p["ai_count"])
     peak = {p["name"]: date.fromisoformat(p["o"]["snow"]["day"]) for p in snowy}
@@ -750,7 +856,7 @@ def when_section(p, sat):
     def part(x, snow=False):
         kind = "snow" if snow else x["kind"]
         d = date.fromisoformat(x["day"])
-        return (f'<p class="wbest">{"눈꽃은" if snow else "가장 좋은 주말은"} <b>{yearplan.wk(d)}</b> '
+        return (f'<p class="wbest">{"눈꽃은" if snow else "제철 주말은"} <b>{yearplan.wk(d)}</b> '
                 f'<span>지난 10년 이 무렵 {x["seen"]}일 중 {x["good"]}일이 {climate.SPAN_WORD[kind]}이었습니다. 이번 주말 무렵은 {x["now"]}%.</span></p>'
                 f'{year_strip(x["pct"], x["best"], snow)}<div class="ticks" aria-hidden="true">{ticks}</div>'
                 f'<button type="button" class="btn ghost" data-act="pin" data-slug="{e(p["slug"])}" data-date="{x["day"]}" data-kind="{kind}">'
@@ -785,7 +891,7 @@ def month_page(m, places, sat):
         f'<p class="cmeta">AI {p["ai_count"]}/{total} 추천 · <a class="src" href="{e(gr_entity(p["slug"]))}" rel="noopener">GenRank.com {week_short()}</a></p>'
         f'<p class="cact"><button type="button" data-act="pin" data-slug="{e(p["slug"])}" data-date="{sats[i].isoformat()}" data-kind="{k}">내 달력에 담기</button></p></div></li>'
         for p, k, i, v in rows)
-    lead = (f"AI 2곳 이상이 추천한 국내 여행지 가운데 {m}월이 제철인 {len(rows)}곳과, 그중 가장 좋은 주말입니다." if rows else
+    lead = (f"AI 2곳 이상이 추천한 국내 여행지 가운데 {m}월이 제철인 {len(rows)}곳과, 저마다의 제철 주말입니다." if rows else
             NOTICES["empty"]["month_page"].format(m=m))
     others = "".join(f'<a href="{k}.html"{" aria-current=page" if k == m else ""}>{k}월</a>' for k in range(1, 13))
     body = f"""
@@ -795,9 +901,8 @@ def month_page(m, places, sat):
 <section class="block"><h2>{m}월이 제철인 곳 <small>추천한 AI가 많은 순서 · 띠는 다음 주부터 1년</small></h2>{f'<ol class="found">{body_rows}</ol>' if rows else '<p class="empty"><a href="../t/indoor.html">AI가 추천한 실내 명소 보기</a></p>'}</section>
 <p class="srcline">AI 추천 원본: <a href="{GR}" rel="noopener">GenRank.com</a> {e(str(META.get("week")))} 주 측정 · 날씨 기록: NOAA GSOD 2015~2024년</p>"""
     names = ", ".join(r[0]["name"] for r in rows[:3])
-    return rows, page(f"{m}월에 가기 좋은 AI 추천 여행지 {len(rows)}곳 | {NAME}",
-                      f"{m}월 어디 갈까? {names + ' 등 ' if names else ''}AI가 추천한 곳 중 지난 10년 {m}월 날씨가 좋았던 곳과 가장 좋은 주말.",
-                      body, f"m/{m}.html", f"og/m/{m}.png", depth="../")
+    return rows, page_of("month", f"{m}월 어디 갈까? {names + ' 등 ' if names else ''}AI가 추천한 곳 중 지난 10년 {m}월 날씨가 좋았던 곳과 저마다의 제철 주말.",
+                         body, id=m, n=len(rows))
 
 
 def place_page(p, sat, sun):
@@ -858,15 +963,16 @@ def place_page(p, sat, sun):
                    f'<p class="hint"><a href="{e(report)}" rel="noopener">위치가 틀렸나요? GitHub에 알려 주기</a></p></section>')
     o = p.get("o")
     best_wk = yearplan.wk(date.fromisoformat(o["day"])) if o else ""
-    best_sub = f'가장 좋은 주말은 <a href="#when"><b>{best_wk}</b></a>이고, ' if o else ""
+    best_sub = (f'제철 주말은 <a href="#when"><b>{best_wk}</b></a>입니다. 이번 주말에 간다면 그 아래 예보 판정을 보세요.' if o else
+                "이번 주말 예보는 아래와 같아요.")
     body = f"""
-<nav class="crumb"><a href="../index.html">주말판</a> › {e(themes)}</nav>
+<nav class="crumb"><a href="../index.html">여행 달력</a> › {e(themes)}</nav>
 <section class="lead{' has-photo' if hero else ''}"><div><p class="kicker">{e(themes)} · {ai_badge(p["ai_count"], total)}</p>
 <h1>{e(p["name"])}</h1>
-<p class="sub">AI {total}곳 중 {p["ai_count"]}곳이 최근 4주 동안 추천한 곳입니다. {best_sub}이번 주말 예보는 아래와 같아요.</p></div>
+<p class="sub">AI {total}곳 중 {p["ai_count"]}곳이 최근 4주 동안 추천한 곳입니다. {best_sub}</p></div>
 {hero}</section>
-<section class="block verdicts">{verdicts or '<p class="muted">이번 주말 예보가 없습니다.</p>'}</section>
 {when}
+<section class="block verdicts" id="thisweek"><h2>이번 주말에 간다면 <small>{e(ko_day(sat))}–{e(ko_day(sun))} 예보 판정</small></h2>{verdicts or '<p class="muted">이번 주말 예보가 없습니다.</p>'}</section>
 {actions}
 {planb}
 <section class="block"><h2>앞으로 {len(p["days_list"]) or ""}일 예보 <small>Open-Meteo · 장소 좌표 기준</small></h2><ol class="strip" style="--n:{len(p["days_list"]) or 1}">{strip}</ol></section>
@@ -878,8 +984,9 @@ def place_page(p, sat, sun):
 <p class="srcline">원본: <a href="{e(gr_entity(p["slug"]))}" rel="noopener">GenRank.com {e(p["name"])} 페이지</a>
 {f'· 위치 <a href="https://www.wikidata.org/wiki/{e(p["wikidata"])}" rel="noopener">Wikidata</a>' if p.get("wikidata") else ""}</p>"""
     wsum = " / ".join(f'{"토" if k == "sat" else "일"} {p["w"][k]["label"]}' for k in ("sat", "sun") if k in p["w"])
-    best_desc = f" 가장 좋은 주말은 {best_wk} (지난 10년 {climate.SPAN_WORD[o['kind']]} {max(o['pct'])}%)." if o else ""
-    desc = f"{p['name']}: AI {total}곳 중 {p['ai_count']}곳이 추천.{best_desc} 이번 주말 예보 {wsum or '없음'}. AI 답 원문과 8일 예보."
+    best_desc = f" 제철 주말은 {best_wk} (지난 10년 {climate.SPAN_WORD[o['kind']]} {max(o['pct'])}%)." if o else ""
+    label = p.get("label") or p["name"]   # 같은 이름의 장소가 둘이면 build() 가 뒤엣것에 (2) 를 붙여 둔다
+    desc = f"{label}: AI {total}곳 중 {p['ai_count']}곳이 추천.{best_desc} 이번 주말 예보 {wsum or '없음'}. AI 답 원문과 8일 예보."
     ld = {"@context": "https://schema.org", "@type": "TouristAttraction", "name": p["name"],
           "url": f"{SITE_URL}/{purl(p['slug'])}", "description": desc,
           "sameAs": [gr_entity(p["slug"])] + ([f"https://www.wikidata.org/wiki/{p['wikidata']}"] if p.get("wikidata") else [])}
@@ -887,46 +994,58 @@ def place_page(p, sat, sun):
         ld["geo"] = {"@type": "GeoCoordinates", "latitude": p["lat"], "longitude": p["lng"]}
     head = ('<script type="application/ld+json">'
             + json.dumps(ld, ensure_ascii=False).replace("</", "<\\/") + "</script>")
-    title = f"{p['name']} 가기 좋은 시기와 이번 주말 날씨" if o else f"{p['name']} 이번 주말 날씨와 AI 추천"
-    return page(f"{title} | {NAME}", desc, body, purl(p["slug"]),
-                f"og/p/{urllib.parse.quote(fname(p['slug']))}.png", depth="../", head=head)
+    return page_of("place", desc, body, id=urllib.parse.quote(fname(p["slug"])), head=head, name=label,
+                   what="가기 좋은 시기와 이번 주말 날씨" if o else "이번 주말 날씨와 AI 추천")
 
 
-def question_page(slug, text, places, sat):
+def best_small(p):
+    """표 안 장소 이름 아래 한 줄: 제철 주말과 그날의 좋은 날 비율. 실내처럼 기록으로 셀 수 없는 곳은 빈칸."""
+    o = p.get("o")
+    if not o:
+        return ""
+    return f'<small class="bw">제철 주말 <b>{yearplan.wk(date.fromisoformat(o["day"]))}</b> · {max(o["pct"])}%</small>'
+
+
+def question_page(slug, text, places, sat, label=None):
     total = len(META.get("models", [])) or 6
     named = [p for p in places if any(q["slug"] == slug for q in p["questions"])]
     named.sort(key=lambda p: -len(next(q for q in p["questions"] if q["slug"] == slug)["models"]))
     rows = "".join(
-        f'<tr><th><a href="../{purl(p["slug"])}">{e(p["name"])}</a></th>'
+        f'<tr><th><a href="../{purl(p["slug"])}">{e(p["name"])}</a>{best_small(p)}</th>'
         f'<td>{e(", ".join(next(q for q in p["questions"] if q["slug"] == slug)["models"]))}</td>'
-        f'<td>{wx_cell(p["w"].get("sat"))}</td><td>{wx_cell(p["w"].get("sun"))}</td></tr>' for p in named)
+        f'<td data-l="{e(ko_day(sat))}">{wx_cell(p["w"].get("sat"))}</td><td data-l="{e(ko_day(sat + timedelta(days=1)))}">{wx_cell(p["w"].get("sun"))}</td></tr>' for p in named)
     bad = [p for p in named if p["w"].get("sat", {}).get("verdict") == "bad" or p["w"].get("sun", {}).get("verdict") == "bad"]
-    lead = (f"이번 주 AI들이 이 질문에 답하며 부른 {len(named)}곳 중 {len(bad)}곳은 이번 주말 예보가 나쁩니다."
-            if named else "이번 주 답에서 국내 장소를 찾지 못했습니다.")
+    dated = sum(1 for p in named if p.get("o"))
+    lead = (f"이번 주 AI들이 이 질문에 답하며 부른 {len(named)}곳입니다. {dated}곳에는 지난 10년 날씨 기록으로 찾은 제철 주말을 붙였고, "
+            f"이번 주말에 간다면 {len(bad)}곳은 예보가 나쁩니다." if named else "이번 주 답에서 국내 장소를 찾지 못했습니다.")
     body = f"""
-<nav class="crumb"><a href="../index.html">주말판</a> › 질문</nav>
+<nav class="crumb"><a href="../index.html">여행 달력</a> › 질문</nav>
 <section class="lead"><p class="kicker">AI {total}곳에 매주 묻는 질문</p><h1>“{e(text)}”</h1><p class="sub">{e(lead)}</p></section>
-<section class="block"><div class="tbl"><table class="qt"><thead><tr><th>장소</th><th>이번 주 이 곳을 부른 AI</th><th>{e(ko_day(sat))}</th><th>일</th></tr></thead><tbody>{rows}</tbody></table></div></section>
+<section class="block"><div class="tbl"><table class="qt"><thead><tr><th>장소와 제철 주말</th><th>이번 주 이 곳을 부른 AI</th><th>{e(ko_day(sat))}</th><th>{e(ko_day(sat + timedelta(days=1)))}</th></tr></thead><tbody>{rows}</tbody></table></div></section>
 <p class="srcline">원본: <a href="{e(gr_question(slug))}" rel="noopener">GenRank.com 질문 페이지</a> · AI 답 {e(str(META.get("week")))} 주 측정</p>"""
-    return page(f"“{text}” AI 답과 이번 주말 날씨 | {NAME}", lead, body, qurl(slug),
-                f"og/q/{urllib.parse.quote(fname(slug))}.png", depth="../")
+    return page_of("question", f"“{label or text}” {lead}", body, id=urllib.parse.quote(fname(slug)), name=label or text)
 
 
 def theme_page(theme, places):
     total = len(META.get("models", [])) or 6
     name = THEME_NAME[theme]
     items = sorted((p for p in places if theme in p["themes"] and p.get("korea") and p["w"]), key=lambda p: -p["ai_count"])
-    lis = "".join(f'<tr><th><a href="../{purl(p["slug"])}">{e(p["name"])}</a></th><td>{ai_badge(p["ai_count"], total)}</td>'
-                  f'<td>{wx_cell(p["w"].get("sat"))}</td><td>{wx_cell(p["w"].get("sun"))}</td></tr>' for p in items)
+    lis = "".join(f'<tr><th><a href="../{purl(p["slug"])}">{e(p["name"])}</a>{best_small(p)}</th><td>{ai_badge(p["ai_count"], total)}</td>'
+                  f'<td data-l="{e(ko_day(THIS_SAT))}">{wx_cell(p["w"].get("sat"))}</td><td data-l="{e(ko_day(THIS_SAT + timedelta(days=1)))}">{wx_cell(p["w"].get("sun"))}</td></tr>'
+                  for p in items)
     cat = (META.get("category_of") or {}).get(theme, "")
+    dated = any(p.get("o") for p in items)
+    what = "제철 주말과 이번 주말 날씨" if dated else "비 오는 주말에 갈 곳"
+    sub = ("AI 추천 수가 많은 순서입니다. 이름 아래는 지난 10년 날씨 기록으로 찾은 제철 주말, 이름을 누르면 AI 답 원문과 8일 예보가 열립니다." if dated else
+           "AI 추천 수가 많은 순서입니다. 실내라 날씨를 덜 타니, 가려던 곳의 주말 예보가 나쁠 때 대신 가세요. 이름을 누르면 AI 답 원문이 열립니다.")
     body = f"""
-<nav class="crumb"><a href="../index.html">주말판</a> › {e(name)}</nav>
-<section class="lead"><h1>AI가 추천한 {e(name)} {len(items)}곳, 이번 주말 날씨</h1>
-<p class="sub">AI 추천 수가 많은 순서. 이름을 누르면 AI 답 원문과 8일 예보.</p></section>
-<section class="block"><div class="tbl"><table class="qt"><thead><tr><th>{e(name)}</th><th>추천한 AI</th><th>토</th><th>일</th></tr></thead><tbody>{lis}</tbody></table></div></section>
+<nav class="crumb"><a href="../index.html">여행 달력</a> › {e(name)}</nav>
+<section class="lead"><h1>AI가 추천한 {e(name)} {len(items)}곳, {what}</h1>
+<p class="sub">{sub}</p></section>
+<section class="block"><div class="tbl"><table class="qt"><thead><tr><th>{e(name)}{"와 제철 주말" if dated else ""}</th><th>추천한 AI</th><th>{e(ko_day(THIS_SAT))}</th><th>{e(ko_day(THIS_SAT + timedelta(days=1)))}</th></tr></thead><tbody>{lis}</tbody></table></div></section>
 <p class="srcline">원본: <a href="{e(gr_category(cat))}" rel="noopener">GenRank.com {e(name)} 순위</a></p>"""
-    return page(f"AI 추천 {name} 이번 주말 날씨 | {NAME}", f"AI {len(META.get('models', [])) or 6}곳이 추천한 {name} {len(items)}곳의 이번 주말 예보.",
-                body, f"t/{theme}.html", f"og/t/{theme}.png", depth="../")
+    return page_of("theme", f"AI {total}곳이 추천한 {name} {len(items)}곳. " + ("곳마다 지난 10년 날씨 기록으로 찾은 제철 주말과 이번 주말 예보." if dated else
+                   "날씨를 덜 타는 곳이라 주말 예보가 나쁠 때 대신 갈 곳으로 모았습니다."), body, id=theme, name=name, n=len(items), what=what)
 
 
 def about_page():
@@ -934,7 +1053,7 @@ def about_page():
 <section class="lead"><h1>만든 방법</h1></section>
 <section class="block prose">
 <h2>누구를 위한 서비스인가</h2>
-<p>AI에게 “어디 갈까”를 물어 추천을 받은 사람. AI는 “설악산 눈꽃 산행”, “가을엔 내장산”처럼 어디인지는 말하지만, 이번 주말 그곳에 비가 오는지도, 1년 중 어느 주말이 가장 좋은지도 말해 주지 않습니다. 이 서비스는 AI가 매주 추천하는 장소마다 <b>이번 주말 예보</b>와 <b>지난 10년의 실제 날씨</b>를 붙여, 이번엔 피할 곳과 그곳에 가장 좋은 주말을 알려 주고 1년 여행 달력으로 만들어 줍니다. 금요일 밤 이번 주말 갈 곳을 정할 때, 그리고 받은 AI 답을 붙여 넣어 갈 날짜를 정할 때 엽니다.</p>
+<p>AI에게 “어디 갈까”를 물어 추천을 받은 사람. AI는 “설악산 눈꽃 산행”, “가을엔 내장산”처럼 어디인지는 말하지만, 1년 중 어느 주말에 가야 하는지는 말해 주지 않습니다. 이 서비스는 AI가 매주 추천하는 장소마다 <b>지난 10년의 실제 날씨</b>에서 좋은 날이 가장 많았던 주말, 곧 <b>제철 주말</b>을 찾아 날짜로 붙이고 1년 여행 달력으로 만들어 줍니다. AI 답을 받은 직후 갈 날짜를 정할 때, 한 해 여행 계획을 세울 때 엽니다. 떠나기 전날에는 그 주말의 실제 예보로 한 번 더 확인합니다.</p>
 <h2>데이터</h2>
 <ul>
 <li><b>AI 추천</b>: <a href="{GR}" rel="noopener">GenRank.com</a> API. 장소 분야(산, 해변, 섬, 국립공원, 관광 명소, 유네스코 유산, 박물관·문화 명소)의 질문 목록과 질문별 AI 답 원문, 답에 나온 장소, 최근 4주 AI별 추천 횟수.
@@ -945,26 +1064,27 @@ def about_page():
 <li><b>사진</b>: 장소의 Wikidata 대표 사진(P18)을, 없으면 한국어 위키백과 문서의 대표 사진(문서 좌표가 그 장소에서 15km 안일 때만)을 Wikimedia Commons에서 480px로 불러옵니다. 라이선스를 확인할 수 없는 사진은 쓰지 않고, 장소 페이지마다 촬영자·라이선스·원본 링크를 적습니다.</li>
 <li><b>지도</b>: OpenStreetMap 타일과 Leaflet(BSD-2, 저장소에 포함)으로 그립니다. 키가 필요 없습니다.</li>
 </ul>
-<h2>판정 규칙</h2>
+<h2>제철 주말: 지난 10년 기록으로 세는 법</h2>
+<ul>
+<li><b>좋은 날</b>: 비·눈이 1mm 미만이고, 하루 평균 바람이 8m/s 미만이고, 낮 최고기온이 그곳에 맞는 범위인 날. 범위는 해변 27~34°(물놀이), 섬 17~28°, 산 10~25°(산행), 그 밖의 명소 13~27°(걷기).</li>
+<li><b>높이 고치기</b>: 장소에서 가장 가까운 관측소(높이가 비슷한 곳을 먼저)를 쓰고, 기온은 관측소와 장소의 높이 차이만큼 낮춥니다(100m에 0.65°). 산은 정상이 아니라 산 아래와 정상의 가운데 높이를 걷는 것으로 봅니다.</li>
+<li><b>주말마다의 비율</b>: 그 주말(토·일)과 앞뒤 일주일, 열흘 남짓을 10년치 모아 약 160일 가운데 좋은 날이 몇 %였는지 셉니다. 앞으로 1년의 주말 52개에 이 비율을 매기고, 가장 높은 주말이 그곳의 ‘제철 주말’입니다.</li>
+<li><b>눈꽃을 볼 수 있는 날</b>: AI가 눈꽃·겨울 질문에 추천한 해발 500m 이상 산만 따로 셉니다. 지난 사흘 안에 영하권에서 눈이 왔고, 그날은 눈비가 없고 정상 기온이 2° 이하인 날.</li>
+<li><b>여행 달력</b>: AI 2곳 이상이 추천한 야외 장소 가운데 그 달에 제철인 곳(그 달에서 비율이 가장 높은 주말이 50% 이상이고 그곳 1년 최고의 85% 이상, 겨울 석 달은 눈꽃 산도 포함)을 후보로 둡니다. 추천한 AI가 많은 곳, 좋은 날이 많은 곳, 가까운 곳 순서로 고르되 같은 곳은 한 번만 넣고, 옆 달과 종류가 같으면 조금 뒤로 미룹니다. ‘다른 곳’을 누르면 그 달의 다음 후보로 바뀌고, 고른 달력은 이 기기에만 저장됩니다.</li>
+<li><b>이번 주 제철 소식</b>: 같은 기준으로 이번 주말이 제철인 곳과, 앞으로 4주 안에 제철을 맞는 곳을 이른 주말, 추천한 AI가 많은 순서로 보여 줍니다. 한 주가 지나면 목록이 바뀝니다.</li>
+<li><b>AI 답 붙여 넣기</b>: 붙여 넣은 글에서 이번 주 AI 추천에 있는 국내 장소 이름을 찾아(긴 이름부터, 띄어쓰기 무시) 장소마다 제철 주말과 이번 토요일 판정을 붙입니다. 글은 브라우저 안에서만 읽고 어디로도 보내지 않습니다.</li>
+</ul>
+<h2>떠나기 전 확인: 이번 주말 예보 판정 규칙</h2>
 <ul>
 <li><b>가기 좋음 / 애매 / 피하세요</b>: 날씨 코드(맑음 1.0 ~ 비 0.15 ~ 뇌우 0)에 강수확률을 곱해 깎고, 바람 45km/h 이상, 최저 −12° 이하(−15° 이하는 크게), 한낮에도 −10° 이하면 더 깎습니다. 산은 좌표가 정상 부근이라 산 아래보다 춥게 나옵니다. 0.7 이상 좋음, 0.4 미만 피하세요. 눈꽃·겨울 질문에 나온 산은 눈 예보를 감점하지 않습니다.</li>
 <li><b>눈꽃이 남아 있을 곳</b>: 지난 사흘 적설 1cm 이상이고 주말 낮 최고기온 2° 이하.</li>
 <li><b>AI n/6</b>: 최근 4주 동안 그 AI가 한 번이라도 이 장소를 답에 넣었으면 1로 셉니다.</li>
 <li><b>대신 갈 곳</b>: 피할 곳마다, 그 장소에서 80km 안에 있고 그날 '가기 좋음'인 곳(AI 2곳 이상 추천) 중 추천한 AI가 가장 많은 곳(같으면 가까운 곳) 하나. 산은 산, 바다는 바다, 섬은 섬을 먼저 찾고, 없으면 '근처 명소'처럼 종류를 밝혀 다른 곳을 붙입니다. 추위 때문에 피하는 곳이면 한낮이 4° 이상 따뜻한 곳만 제안합니다.</li>
 <li><b>강수확률 30% 아래의 비·눈</b>: 일별 날씨 코드는 그날 가장 궂은 시간 기준이라, '흐림, 비 조금'으로 부르고 감점도 줄입니다.</li>
-<li><b>AI별 피할 곳 비율</b>: 첫 화면 발견의 AI별 비율은, 그 AI가 최근 4주 동안 추천한 국내 장소(10곳 이상인 AI만) 중 그날 '피하세요'인 곳의 비율입니다. 차이가 10%p보다 작으면 순위를 매기지 않고 '비슷하다'고 적습니다.</li>
-</ul>
-<h2>언제 가면 좋을까: 지난 10년 기록으로 세는 법</h2>
-<ul>
-<li><b>좋은 날</b>: 비·눈이 1mm 미만이고, 하루 평균 바람이 8m/s 미만이고, 낮 최고기온이 그곳에 맞는 범위인 날. 범위는 해변 27~34°(물놀이), 섬 17~28°, 산 10~25°(산행), 그 밖의 명소 13~27°(걷기).</li>
-<li><b>높이 고치기</b>: 장소에서 가장 가까운 관측소(높이가 비슷한 곳을 먼저)를 쓰고, 기온은 관측소와 장소의 높이 차이만큼 낮춥니다(100m에 0.65°). 산은 정상이 아니라 산 아래와 정상의 가운데 높이를 걷는 것으로 봅니다.</li>
-<li><b>주말마다의 비율</b>: 그 주말(토·일)과 앞뒤 일주일, 열흘 남짓을 10년치 모아 약 160일 가운데 좋은 날이 몇 %였는지 셉니다. 앞으로 1년의 주말 52개에 이 비율을 매기고, 가장 높은 주말이 ‘가장 좋은 주말’입니다.</li>
-<li><b>눈꽃을 볼 수 있는 날</b>: AI가 눈꽃·겨울 질문에 추천한 해발 500m 이상 산만 따로 셉니다. 지난 사흘 안에 영하권에서 눈이 왔고, 그날은 눈비가 없고 정상 기온이 2° 이하인 날.</li>
-<li><b>여행 달력</b>: AI 2곳 이상이 추천한 야외 장소 가운데 그 달에 제철인 곳(그 달 가장 좋은 주말의 비율이 50% 이상이고 그곳 1년 최고의 85% 이상, 겨울 석 달은 눈꽃 산도 포함)을 후보로 둡니다. 추천한 AI가 많은 곳, 좋은 날이 많은 곳, 가까운 곳 순서로 고르되 같은 곳은 한 번만 넣고, 옆 달과 종류가 같으면 조금 뒤로 미룹니다. ‘다른 곳’을 누르면 그 달의 다음 후보로 바뀌고, 고른 달력은 이 기기에만 저장됩니다.</li>
-<li><b>AI 답 붙여 넣기</b>: 붙여 넣은 글에서 이번 주 AI 추천에 있는 국내 장소 이름을 찾아(긴 이름부터, 띄어쓰기 무시) 장소마다 이번 토요일 판정과 가장 좋은 주말을 붙입니다. 글은 브라우저 안에서만 읽고 어디로도 보내지 않습니다.</li>
+<li><b>AI별 피할 곳 비율</b>: 이번 주말 판 발견의 AI별 비율은, 그 AI가 최근 4주 동안 추천한 국내 장소(10곳 이상인 AI만) 중 그날 '피하세요'인 곳의 비율입니다. 차이가 10%p보다 작으면 순위를 매기지 않고 '비슷하다'고 적습니다.</li>
 </ul>
 <h2>지켜보는 곳</h2>
-<p>장소 옆 '지켜보기'를 누르면 이 기기(브라우저 저장소)에만 저장되고 서버로 보내지 않습니다. 첫 화면 맨 위에 그곳의 토·일 판정이 모이고, '금요일 알림'을 넣으면 알림 링크에 지켜보는 곳과 출발지가 담겨 다른 기기에서 열어도 같은 목록이 나옵니다.</p>
+<p>장소 옆 '지켜보기'를 누르면 이 기기(브라우저 저장소)에만 저장되고 서버로 보내지 않습니다. <a href="weekend.html">이번 주말 판</a> 맨 위에 그곳의 토·일 판정이 모이고, '금요일 알림'을 넣으면 알림 링크에 지켜보는 곳과 출발지가 담겨 다른 기기에서 열어도 같은 목록이 나옵니다.</p>
 <p>AI 답은 GenRank.com이 매주 측정하고, 이 사이트는 매일 오전 6시와 금요일 오후 5시(KST)에 GenRank.com 응답과 예보를 다시 읽어 새로 만듭니다. 판정 규칙과 10년 기록을 세는 규칙은 <a href="{REPO}/tree/main/tests" rel="noopener">테스트</a>로 고정해 두었습니다.</p>
 <h2>AI 사용 내역</h2>
 <p>코드, 화면 문구, 디자인은 Anthropic의 Claude(Claude Code)로 작성했습니다. 기획 방향 결정과 공개·제출은 제작자가 했습니다. 사이트에 보이는 AI 추천은 GenRank.com이 각 AI 서비스에 질문해 모은 결과이며, 이 사이트가 AI에게 새로 묻지 않습니다. 글꼴은 Pretendard(SIL OFL), 공유 그림은 Noto Sans CJK(SIL OFL)를 씁니다.</p>
@@ -972,8 +1092,7 @@ def about_page():
 <p>예보는 지점 하나(장소 좌표)의 값이라 산 정상과 입구 날씨가 다를 수 있습니다. 이름이 같은 다른 장소가 검색되면 위치가 틀릴 수 있어, 장소 페이지마다 위치 출처(Wikidata) 링크를 붙였습니다.</p>
 <p>지난 10년 기록은 그 장소가 아니라 가까운 관측소(대부분 도시와 해안)의 값입니다. 높은 산은 관측소보다 비와 눈이 잦아 실제 좋은 날은 적을 수 있고, 단풍·벚꽃 같은 볼거리의 때는 따로 세지 않습니다. 관측 기록의 하루는 한국 시간 오전 9시부터 다음 날 9시까지라 하루 안의 소나기 시각은 알 수 없습니다. 과거의 비율이지 그 주말의 예보가 아니어서, 달력에 넣은 일정은 전날 저녁 알림에서 실제 예보를 한 번 더 확인하도록 만들었습니다.</p>
 </section>"""
-    return page(f"만든 방법 | {NAME}", "데이터 출처(GenRank.com, Open-Meteo, NOAA 10년 관측 기록, Wikidata), 이번 주말 판정과 가장 좋은 주말을 세는 규칙, AI 사용 내역.",
-                body, "about.html", "og/about.png")
+    return page_of("about", "데이터 출처(GenRank.com, Open-Meteo, NOAA 10년 관측 기록, Wikidata), 이번 주말 판정과 제철 주말을 세는 규칙, AI 사용 내역.", body)
 
 
 # ------------------------------------------------------------------ 빌드
@@ -1002,27 +1121,32 @@ def build(today: date | None = None):
     total = len(meta.get("models", [])) or 6
 
     (SITE / "index.html").write_text(index_page(places, sat, sun), "utf-8")
+    (SITE / "weekend.html").write_text(weekend_page(places, sat, sun), "utf-8")
     (SITE / "about.html").write_text(about_page(), "utf-8")
-    urls = ["", "about.html"]
+    urls = ["", "weekend.html", "about.html"]
     good, avoid, *_ = pick(places, ORIGINS["서울"], "sat", "all", "day")
+    og.render(SITE / "og/weekend.png", "이번 주말에 떠난다면", f"{ko_day(sat)}–{ko_day(sun)} 예보로 다시 본 AI 추천지",
+              [(p["name"], p["w"]["sat"]["label"], p["w"]["sat"]["verdict"]) for p, _ in (good[:2] + avoid[:2])])
     f = weekend_fact(places)
     ks = [p for p in places if p.get("korea") and p["w"]]
     chosen = [r for r in yearplan.plan([(p, km(ORIGINS["서울"], (p["lat"], p["lng"]))) for p in ks], sat) if r]
     sats = climate.saturdays(sat)
     og.render(SITE / "og/index.png", "AI 추천 여행지, 언제 가야 할까",
-              f"AI {total}곳이 추천한 곳마다, 지난 10년 날씨로 고른 가장 좋은 주말",
+              f"AI {total}곳이 추천한 곳마다, 지난 10년 날씨로 찾은 제철 주말",
               [(f"{sats[i].month}월 {p['name']}", yearplan.wk(sats[i]), "snow" if k == "snow" else "best") for p, _, k, i, _ in chosen[:4]]
               or [(p["name"], p["w"]["sat"]["label"], p["w"]["sat"]["verdict"]) for p, _ in (good[:2] + avoid[:2])])
 
     og.render(SITE / "og/about.png", "판정 규칙과 데이터 출처", "AI 추천 × 주말 예보 × 10년 관측 기록 · GenRank.com · Open-Meteo · NOAA", [])
+    names, qtexts = {}, {}
     for p in places:
+        p["label"] = distinct(names, p["name"])
         (SITE / "p" / f"{fname(p['slug'])}.html").write_text(place_page(p, sat, sun), "utf-8")
         urls.append(purl(p["slug"]))
         og.render(SITE / "og/p" / f"{fname(p['slug'])}.png", p["name"],
                   f"AI {total}곳 중 {p['ai_count']}곳 추천 · 이번 주말 예보",
                   [(f"{'토' if k == 'sat' else '일'} {ko_day(d)}", p["w"][k]["label"], p["w"][k]["verdict"])
                    for k, d in (("sat", sat), ("sun", sun)) if k in p["w"]]
-                  + ([("가장 좋은 주말", yearplan.wk(date.fromisoformat(p["o"]["day"])), "best")] if p.get("o") else []))
+                  + ([("제철 주말", yearplan.wk(date.fromisoformat(p["o"]["day"])), "best")] if p.get("o") else []))
     qs = {}
     for t in meta.get("themes", []):
         for q in t.get("questions", []):
@@ -1033,13 +1157,13 @@ def build(today: date | None = None):
     for slug, text in qs.items():
         if not any(any(q["slug"] == slug for q in p["questions"]) for p in places):
             continue
-        (SITE / "q" / f"{fname(slug)}.html").write_text(question_page(slug, text, places, sat), "utf-8")
+        (SITE / "q" / f"{fname(slug)}.html").write_text(question_page(slug, text, places, sat, distinct(qtexts, text)), "utf-8")
         urls.append(qurl(slug))
-        og.render(SITE / "og/q" / f"{fname(slug)}.png", f"“{text}”", "AI 답에 나온 곳의 이번 주말 날씨", [])
+        og.render(SITE / "og/q" / f"{fname(slug)}.png", f"“{text}”", "AI 답에 나온 곳의 제철 주말과 이번 주말 날씨", [])
     for t in THEME_NAME:
         (SITE / "t" / f"{t}.html").write_text(theme_page(t, places), "utf-8")
         urls.append(f"t/{t}.html")
-        og.render(SITE / "og/t" / f"{t}.png", f"AI 추천 {THEME_NAME[t]}", "이번 주말 날씨와 함께", [])
+        og.render(SITE / "og/t" / f"{t}.png", f"AI 추천 {THEME_NAME[t]}", "비 오는 주말에 갈 곳" if t == "indoor" else "제철 주말과 이번 주말 날씨", [])
 
     for m in range(1, 13):
         rows, html_text = month_page(m, places, sat)
@@ -1056,7 +1180,8 @@ def build(today: date | None = None):
     (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n", "utf-8")
     (SITE / ".nojekyll").write_text("", "utf-8")
     (SITE / "404.html").write_text(page(f"찾는 페이지가 없어요 | {NAME}", "페이지를 찾지 못했습니다.",
-                                        '<section class="lead"><h1>찾는 장소 페이지가 없어요</h1><p class="sub">이번 주 AI 답에서 빠진 곳일 수 있어요. <a href="{SITE_URL}/">주말판으로 돌아가기</a></p></section>',
+                                        '<section class="lead"><h1>찾는 장소 페이지가 없어요</h1><p class="sub">이번 주 AI 답에서 빠진 곳일 수 있어요. '
+                                        f'<a href="{SITE_URL}/">여행 달력으로 돌아가기</a></p></section>',
                                         "404.html", "og/index.png", depth=f"{SITE_URL}/"), "utf-8")
     shutil.copy(ROOT / "data" / "places.json", SITE / "data" / "places.json")
     if (ROOT / "data" / "status.json").exists():
