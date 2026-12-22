@@ -436,16 +436,18 @@
   }
   // AI가 철만 말한 문장('봄에는 청산도'): 한 해의 제철 주말 앞에, 그 철 안에서 좋은 날이 가장 많았던 주말도 함께 붙인다.
   // 이름이 놓인 구절(쉼표까지)에 철이 하나면 그 철, 구절에 철이 없으면 문장에서 찾는다. 철이 둘 이상이면 붙이지 않는다
+  // 단풍을 말하면 가을 석 달이 아니라 10~11월에서 고른다 (같은 철 g 안에서는 앞에 적은 좁은 쪽이 먼저)
   var SEASONS = [
-    { k: "봄", re: /봄|벚꽃|철쭉|진달래|유채/, m: [3, 4, 5] },
-    { k: "여름", re: /여름|수국|피서/, m: [6, 7, 8] },
-    { k: "가을", re: /가을|단풍|억새/, m: [9, 10, 11] }
+    { k: "단풍철", g: "가을", re: /단풍/, m: [10, 11] },
+    { k: "봄", g: "봄", re: /봄|벚꽃|철쭉|진달래|유채/, m: [3, 4, 5] },
+    { k: "여름", g: "여름", re: /여름|수국|피서/, m: [6, 7, 8] },
+    { k: "가을", g: "가을", re: /가을|억새/, m: [9, 10, 11] }
   ];
   function seasonAt(text, s, e) {
     function named(stop) { var part = partAt(text, s, e, stop); return SEASONS.filter(function (x) { return x.re.test(part); }); }
     var f = named(/[\n.!?,;]/);
     if (!f.length) f = named(/[\n.!?]/);
-    return f.length === 1 ? f[0] : null;
+    return f.length && f.every(function (x) { return x.g === f[0].g; }) ? f[0] : null;
   }
   W.seasonAt = seasonAt;
   // i: 한 해에서 고른 주말. si: AI가 말한 철 안에서 고른 주말(i 와 같거나 철을 말하지 않았으면 -1), sk: 그 철의 이름
