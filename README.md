@@ -1,13 +1,13 @@
 # AI 추천 여행지, 제철 주말은 따로 있습니다
 
-**https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/o4T1m-3H77U
+**https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/Sv_2tr-7meY
 
 AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**인지는 말해 주지 않습니다. [GenRank.com](https://www.genrank.com/ko-kr)이 AI 6곳에 물어 모은 이번 주 답에서 야외 여행지를 소개한 205문장 가운데 몇 월에 가라는 문장은 0개입니다([문장 전부](https://chkim9955.github.io/aisokmaeum/said.html)).
 받은 AI 답을 붙여 넣으면 여행지 466곳마다 지난 10년의 실제 날씨(기상관측소 48곳, 2015~2024년)에서 좋은 날이 가장 많았던 **제철 주말**이 날짜로 붙고, 2027년 연차 낼 날을 정해 줍니다. 이번 주말 예보가 아니라 1년 52번의 주말에서 고릅니다. AI 6곳이 모두 추천한 야외 31곳은 이맘때 좋은 날이 평균 2%, 제철 주말에는 82%입니다.
 
 **누가 언제 쓰나.** AI에게 "국내 여행지 추천해 줘"라고 물어 답을 받은 직장인이, 갈 날짜를 정할 때마다 씁니다(특히 연차 계획을 내는 1월 초). 결과는 날짜와 연차 낼 날, 붙여 넣은 글·출발지·담은 곳·지난 방문 날마다 다릅니다.
 
-1. **AI 답 붙여 넣기.** 첫 화면은 하는 일 한 문장, 붙여 넣기 칸, 단추 둘뿐입니다. 답이 없으면 '실제 AI 답으로 해 보기'(누를 때마다 다른 답). 붙이는 순간 단추 없이, 받은 글 그대로 이름 뒤에 날짜가 끼워져 돌아옵니다: `태백산(눈꽃 제철 12/18–19), 오대산(제철 5/29–30)`. 곳마다 `AI 6/6`(GenRank.com 링크), "7곳 가운데 AI 6곳이 모두 추천한 곳은 4곳". `날짜 붙인 답 복사`, `AI에게 되물을 문장 복사`.
+1. **AI 답 붙여 넣기.** 첫 화면은 하는 일 한 문장, 붙여 넣기 칸, 단추 둘뿐입니다. 답이 없으면 '실제 AI 답으로 해 보기'(누를 때마다 다른 답). 붙이는 순간 단추 없이, 받은 글 그대로 이름 뒤에 날짜가 끼워져 돌아옵니다: `태백산(눈꽃 제철 12/18–19), 오대산(제철 5/29–30)`, AI가 철만 말하면 `청산도(봄엔 5/15–16, 제철 10/16–17)`. 곳마다 `AI 6/6`(GenRank.com 링크), "7곳 가운데 AI 6곳이 모두 추천한 곳은 4곳". `날짜 붙인 답 복사`, `AI에게 되물을 문장 복사`.
 2. **10년 기록표.** 불국사는 이맘때 150일 중 5일, 제철 주말 149일 중 125일이 좋은 날.
 3. **2027년 연차 계획표.** 연차 1~5일마다 "가장 길게 쉬려면"과 "제철인 곳이 가장 많으려면". 연차 하루면 9/13(월) 추석 6일엔 제철인 AI 추천지 2곳, 5/14(금) 4일엔 46곳.
 4. **1년 여행 달력, 떠나기 전 확인.** 달마다 제철인 곳을 .ics·링크로, 떠날 주말엔 예보와 대신 갈 곳.
@@ -24,12 +24,12 @@ AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**�
 320 붙여 넣기 칸 4줄 (높이 119px, 좌우 여백 20px, 폭 320px)
 450 [제철 주말 찾기] [실제 AI 답으로 해 보기] 아래 끝 494px: 스크롤 없이 보임
 501 예시 한 줄(네이버 AI탭의 답): 태백산 눈꽃 12/18–19 · 소백산 눈꽃 12/18–19 · 오대산 5/29–30
-732 근거: "0개"(AI 답 205문장 중 몇 월에 가라는 문장), "2% → 82%", 10년 기록표
-    이하 제목 줄로 접은 구획 5개. 쪽 전체 2,549px(3.4화면)
+756 근거: "0개"(AI 답 205문장 중 몇 월에 가라는 문장), "2% → 82%", 10년 기록표
+    이하 제목 줄로 접은 구획 5개. 쪽 전체 2,497px(3.4화면)
 ```
 
 ```css
-/* static/style.css :6 :25 :15 발췌. 종이·먹·괘선뿐, 카드·그림자·그라데이션·둥근 상자 없음 */
+/* static/style.css :6 :25 :15 발췌. 종이·먹·괘선뿐 */
 :root{--paper:#f4f1e8; --ink:#1c1b18; --rule:#d8d2c2; --serif:"Noto Serif KR"; --body:16px}
 .mast{… border-bottom:3px double var(--ink)}
 @media (max-width:600px){:root{--body:15px; --h1:1.42rem; --h1-gap:8px; --mast-dir:column}}
@@ -43,11 +43,11 @@ AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**�
 ```
 
 - **따로 열리는 주소**: 장소 `/p/` 1,783 · 질문 `/q/` 30 · 분야 `/t/` 7 · 달 `/m/` 12. sitemap 1,836개 모두 200, 제목·설명·`og:image` 각 1,836가지(`docs/screens/url-check.json`).
-- **11쪽 전수 검사**: 요소 10,189개에 그라데이션·그림자·둥근 상자·색 띠·이모지 0, 가로 넘침 0px(`mobile-check.json`).
+- **11쪽 전수 검사**: 요소 10,196개에 그라데이션·그림자·둥근 상자·색 띠·이모지 0, 가로 넘침 0px(`mobile-check.json`).
 
 ```js
 // 상태 안내 (문구 28개 notices.py, 26단계 flow-check.json)
-if (!box.value.trim()) { msg.textContent = N.empty.paste_blank; box.focus(); return; } // calendar.js:585 빈 칸 "AI가 해 준 추천을 먼저 붙여 넣어 주세요."
+if (!box.value.trim()) { msg.textContent = N.empty.paste_blank; box.focus(); return; } // calendar.js:616 빈 칸 "AI가 해 준 추천을 먼저 붙여 넣어 주세요."
 var n = el("p", "mapnote", N.slow.tiles + …); // app.js:176 느림 "지도 그림이 늦게 오고 있어요."
 status.textContent = N.error.data; // app.js:214 실패 "데이터를 읽지 못했어요. 새로고침해 주세요."
 // API 한도 초과(fetch.py:118)면 지난 자료로 만들고 모든 쪽에 알림: build.py:590 <p class="stale">
@@ -66,7 +66,7 @@ python scripts/enrich.py  # 2. 좌표와 예보 → data/places.json
 python scripts/build.py  # 3. 제철 주말을 세어 site/ 에
 python scripts/check_site.py  # 4. 배포 전 검사
 python -m http.server -d site 8000  # 5. 열어 보기
-python -m unittest discover tests  # 규칙 테스트 149개
+python -m unittest discover tests  # 규칙 테스트 150개
 ```
 
 키 없이 화면만 보려면 1·2번 대신 `python scripts/mock.py`(예시 데이터). 배포는 `deploy.yml`(매일 06:00, 금 17:00 KST). 키는 저장소 Secret `GENRANK_API_KEY`에만 있고 브라우저로 가는 파일에는 없습니다.
@@ -99,14 +99,14 @@ python -m unittest discover tests  # 규칙 테스트 149개
 
 ## 빈 결과, 느린 응답, API 오류를 화면에서 알리는 곳
 
-안내 문구 28개는 `scripts/notices.py` 한 파일에 `empty`(14)·`slow`(4)·`error`(10)로 나뉘어 있습니다. 빌드가 이 문구를 첫 HTML에 쓰고 `static/notices.js`로도 내보내, 화면 스크립트가 같은 문구를 씁니다. 아래 "실제 화면"은 12/22에 배포된 사이트에서 그 상황을 만들어 찍은 것입니다(`demo/flow_check.js`).
+안내 문구 28개는 `scripts/notices.py` 한 파일에 `empty`(14)·`slow`(4)·`error`(10)로 나뉘어 있습니다. 빌드가 이 문구를 첫 HTML에 쓰고 `static/notices.js`로도 내보내, 화면 스크립트가 같은 문구를 씁니다. 아래 "실제 화면"은 12/23에 배포된 사이트에서 그 상황을 만들어 찍은 것입니다(`demo/flow_check.js`).
 
 | 상황 | 화면에 나오는 것 | 실제 화면 | 코드 |
 |---|---|---|---|
 | **빈 결과** | 이번 주말 판(서울 출발, 60km 안, 실내): "조건에 맞는 곳이 없어요. 거리를 넓히거나 다른 날을 골라 보세요."와 `150km까지 넓히기` 버튼. 붙여 넣은 글: "아는 여행지를 찾지 못했어요. … '설악산', '해운대'처럼 이름을 적어 보세요." 달력: "이 거리 안에는 3월이 제철인 야외 추천지가 없습니다." | [state-empty.png](docs/screens/state-empty.png) | `app.js` `render()`, `calendar.js` `look()`·`render()`, `build.py` `news_section()` |
 | **느린 응답** | 지도를 받는 동안 "지도를 불러오는 중…", 지도 그림이 8초 넘게 안 오면 "지도 그림이 늦게 오고 있어요." 예보가 36시간 넘게 그대로면 "예보가 … 기준이라 오래됐어요. 실제 날씨와 다를 수 있습니다." | [state-slow.png](docs/screens/state-slow.png) | `app.js` `baseMap()` |
 | **요청 실패** | "지도를 불러오지 못했어요. 새로고침해 주세요.", "지도 그림 일부를 받지 못했어요. 점과 목록은 그대로 쓸 수 있습니다.", "위치 권한이 꺼져 있어요. 출발 도시를 골라 주세요.", "데이터를 읽지 못했어요. 새로고침해 주세요." | [state-error.png](docs/screens/state-error.png) | `app.js` `baseMap()`, `notices.py` `error` |
-| **API 오류** | GenRank.com이 한도 초과(HTTP 429)로 답하지 않으면 지난 측정 자료로 배포하고 "오늘 쓸 수 있는 GenRank API 요청을 다 써서, 지난번 받은 2026-12-20 주 측정 자료를 보여 드립니다."를 띄웁니다(12/22 배포가 이 상태입니다). 서버 오류와 시간 초과는 5번까지 다시 묻습니다. | 실제 사이트의 모든 쪽 아래 | `fetch.py` `get()`·`QuotaExceeded`, `build.py` `stale_note()` |
+| **API 오류** | GenRank.com이 한도 초과(HTTP 429)로 답하지 않으면 지난 측정 자료로 배포하고 "오늘 쓸 수 있는 GenRank API 요청을 다 써서, 지난번 받은 2026-12-20 주 측정 자료를 보여 드립니다."를 띄웁니다(한도를 다 쓴 12/22 오후 배포가 이 상태였습니다). 서버 오류와 시간 초과는 5번까지 다시 묻습니다. | 실제 사이트의 모든 쪽 아래 | `fetch.py` `get()`·`QuotaExceeded`, `build.py` `stale_note()` |
 
 스크립트가 꺼져 있어도 첫 HTML에 서울 기준 열두 달 달력, 10년 기록표, 이번 주 제철 소식, 2027년 연휴가 들어 있습니다(접어 둔 구획도 `<details>` 안에 그대로 있습니다).
 
@@ -129,7 +129,7 @@ python -m unittest discover tests  # 규칙 테스트 149개
 
 `demo/mobile_check.js`가 360×740 화면으로 11쪽을 열어 재고, 같은 쪽을 PC 1280px로도 열어 달라지는 것을 적습니다. 배포 전에는 만든 사이트를 재서 [사이트에 공개](https://chkim9955.github.io/aisokmaeum/screens/mobile-check.json)하고, 배포 뒤에는 실제 사이트를 재서 [docs/screens/mobile-check.json](docs/screens/mobile-check.json)에 둡니다.
 
-| 12/22 실제 사이트, 360px | 값 |
+| 12/23 실제 사이트, 360px | 값 |
 |---|---|
 | 잰 쪽 | 첫 화면, AI 답을 붙여 넣은 뒤, 한 주 전에 다녀간 사람의 첫 화면, 이번 주말 판, 그 지도, 장소, 질문, 달, 테마, 근거(AI 답 문장 전부), 만든 방법 |
 | 가로 넘침 | 11쪽 모두 0px |
@@ -140,7 +140,7 @@ python -m unittest discover tests  # 규칙 테스트 149개
 | 글자와 바탕의 명암비 | 본문 15.2:1, 가장 옅은 글자 4.9:1 |
 | 첫 HTML의 달력 | 스크립트가 그린 열두 달과 같음 |
 
-첫 화면이 위에서부터 어떻게 놓이는지도 잽니다(같은 파일의 `first_screen`, 글로 옮긴 배치도는 [docs/phone.md](docs/phone.md)). 제호부터 예시 한 줄까지 9구획이 360×740 첫 화면 안에 통째로 들어오고, 그 아래는 근거 구획과 제목 줄로 접어 둔 구획 5개라 쪽 전체가 2,549px(3.4화면)입니다(모두 펼치면 12,145px). 붙여 넣기 칸과 단추가 스크롤 없이 보이지 않으면 실측 전체가 실패(`all_ok: false`)로 기록됩니다.
+첫 화면이 위에서부터 어떻게 놓이는지도 잽니다(같은 파일의 `first_screen`, 글로 옮긴 배치도는 [docs/phone.md](docs/phone.md)). 제호부터 예시 한 줄까지 9구획이 360×740 첫 화면 안에 통째로 들어오고, 그 아래는 근거 구획과 제목 줄로 접어 둔 구획 5개라 쪽 전체가 2,497px(3.4화면)입니다(모두 펼치면 12,092px). 붙여 넣기 칸과 단추가 스크롤 없이 보이지 않으면 실측 전체가 실패(`all_ok: false`)로 기록됩니다.
 
 | 위에서부터 | 위치 | 글꼴 | 글자색 |
 |---|---|---|---|
@@ -153,8 +153,8 @@ python -m unittest discover tests  # 규칙 테스트 149개
 | '제철 주말 찾기' 단추 | 450px, 아래 끝 494px | Pretendard 600, 14.7px | `#f4f1e8` (먹색 바탕) |
 | '실제 AI 답으로 해 보기' 단추 | 450px, 아래 끝 494px | Pretendard 600, 14.7px | `#1c1b18` |
 | 예시 한 줄 "네이버 AI탭의 답(GenRank.com 원문)에는 이렇게 붙습니다 태백산 눈꽃 12/18–19 · 소백산 눈꽃 12/18–19 · 오대산 5/29–30" | 501px, 아래 끝 605px | Pretendard 14.1px | `#56524a` |
-| 근거 구획 제목 "AI는 어디만 말하고 언제는 말하지 않습니다" (스크롤 아래) | 732px | Noto Serif KR 700, 20px | `#1c1b18` |
-| 10년 기록표 두 장 (스크롤 아래) | 1194px | 한 장 84px | 좋은 날 `#2f6b4f` |
+| 근거 구획 제목 "AI는 어디만 말하고 언제는 말하지 않습니다" (스크롤 아래) | 756px | Noto Serif KR 700, 20px | `#1c1b18` |
+| 10년 기록표 두 장 (스크롤 아래) | 1218px | 한 장 84px | 좋은 날 `#2f6b4f` |
 
 | 달라지는 것 (`responsive`) | 휴대폰 360px | PC 1280px |
 |---|---|---|
@@ -162,7 +162,7 @@ python -m unittest discover tests  # 규칙 테스트 149개
 | 본문 글자 | 15px | 16px |
 | 머리글 글자 | 22.7px | 37.6px |
 | 머리글 줄 수 | 3줄 | 2줄 |
-| 쪽 전체 길이(구획을 접은 채) | 2549px | 1957px |
+| 쪽 전체 길이(구획을 접은 채) | 2497px | 1981px |
 | 본문 폭 | 360px | 880px |
 | 10년 기록표 한 장 높이 | 84px | 108px |
 | 열두 달 달력 | 1단 | 2단 |
@@ -188,11 +188,11 @@ PAGES = {
 }
 ```
 
-제목·설명·canonical·공유 그림(그 쪽 내용으로 그린 1200×630, `scripts/og.py`)·구조화 데이터(JSON-LD) 가운데 하나라도 빠지거나 두 쪽이 같은 제목·설명·그림을 쓰면 `check_site.py`가 배포를 멈춥니다. 배포 뒤에는 `demo/url_check.js`가 sitemap의 주소 1,836개를 하나씩 실제로 열어 200 응답, 제목, 설명, `og:image`, "출처: GenRank.com"을 보고, 공유 그림 파일 1,836개도 하나씩 요청합니다. 12/22 실제 사이트는 모두 통과했고 제목 1,836가지, 설명 1,836가지, 공유 그림 1,836가지로 겹치는 쪽이 없습니다([url-check.json](docs/screens/url-check.json)). 12/22 배포에서 나온 [`/p/설악산.html`](https://chkim9955.github.io/aisokmaeum/p/%EC%84%A4%EC%95%85%EC%82%B0.html):
+제목·설명·canonical·공유 그림(그 쪽 내용으로 그린 1200×630, `scripts/og.py`)·구조화 데이터(JSON-LD) 가운데 하나라도 빠지거나 두 쪽이 같은 제목·설명·그림을 쓰면 `check_site.py`가 배포를 멈춥니다. 배포 뒤에는 `demo/url_check.js`가 sitemap의 주소 1,836개를 하나씩 실제로 열어 200 응답, 제목, 설명, `og:image`, "출처: GenRank.com"을 보고, 공유 그림 파일 1,836개도 하나씩 요청합니다. 12/23 실제 사이트는 모두 통과했고 제목 1,836가지, 설명 1,836가지, 공유 그림 1,836가지로 겹치는 쪽이 없습니다([url-check.json](docs/screens/url-check.json)). 12/23 배포에서 나온 [`/p/설악산.html`](https://chkim9955.github.io/aisokmaeum/p/%EC%84%A4%EC%95%85%EC%82%B0.html):
 
 ```html
 <title>설악산 가기 좋은 시기: 10년 기록으로 찾은 제철 주말 | AI 추천 여행지, 제철 주말은 따로 있습니다</title>
-<meta name="description" content="설악산: AI 6곳 중 6곳이 추천. 제철 주말은 5/29–30 (지난 10년 산행하기 좋은 날 78%). 이번 주말 예보 토 구름 조금 / 일 흐림, 눈 조금. AI 답 원문과 8일 예보.">
+<meta name="description" content="설악산: AI 6곳 중 6곳이 추천. 제철 주말은 5/29–30 (지난 10년 산행하기 좋은 날 78%). 이번 주말 예보 토 맑음 / 일 눈. AI 답 원문과 8일 예보.">
 <link rel="canonical" href="https://chkim9955.github.io/aisokmaeum/p/%EC%84%A4%EC%95%85%EC%82%B0.html">
 <meta property="og:image" content="https://chkim9955.github.io/aisokmaeum/og/p/%EC%84%A4%EC%95%85%EC%82%B0.png">
 <!-- 본문 끝 -->
@@ -202,7 +202,7 @@ PAGES = {
 
 구조화 데이터는 쪽 종류에 맞춰 씁니다(`build.py` `LD_TYPE`): 첫 화면 `WebSite`, 달·질문·테마·이번 주말 판 `CollectionPage`, 장소 `TouristAttraction`(좌표와 GenRank.com 원래 페이지 `sameAs`), 근거 쪽 `Dataset`. 설명의 예보 문구는 배포할 때마다 그날 예보로 바뀝니다. `<head>`를 짧게 두려고 구조화 데이터는 본문 끝에 넣었고, 그래서 "출처: GenRank.com"이 모든 쪽의 첫 HTML 5,000자 안에 옵니다.
 
-| 주소 | 제목 (12/22 배포) |
+| 주소 | 제목 (12/23 배포) |
 |---|---|
 | [`/`](https://chkim9955.github.io/aisokmaeum/) | AI 추천 여행지, 제철 주말은 따로 있습니다 \| AI 답에 날짜를 붙이는 2027년 여행 달력 |
 | [`/m/10.html`](https://chkim9955.github.io/aisokmaeum/m/10.html) 달마다 | 10월에 가기 좋은 AI 추천 여행지 40곳 |
@@ -215,7 +215,7 @@ PAGES = {
 | 쪽 종류 | 쪽 수 | 실제로 연 주소 | 그 쪽의 공유 그림 (`og:image`) |
 |---|---|---|---|
 | 장소 | 1,783 | [`/p/제주.html`](https://chkim9955.github.io/aisokmaeum/p/%EC%A0%9C%EC%A3%BC.html) | [`/og/p/제주.png`](https://chkim9955.github.io/aisokmaeum/og/p/%EC%A0%9C%EC%A3%BC.png) |
-| 질문 | 30 | [`/q/beaches-world-ko.html`](https://chkim9955.github.io/aisokmaeum/q/beaches-world-ko.html) | [`/og/q/beaches-world-ko.png`](https://chkim9955.github.io/aisokmaeum/og/q/beaches-world-ko.png) |
+| 질문 | 30 | [`/q/islands-visit-ko.html`](https://chkim9955.github.io/aisokmaeum/q/islands-visit-ko.html) | [`/og/q/islands-visit-ko.png`](https://chkim9955.github.io/aisokmaeum/og/q/islands-visit-ko.png) |
 | 달 | 12 | [`/m/5.html`](https://chkim9955.github.io/aisokmaeum/m/5.html) | [`/og/m/5.png`](https://chkim9955.github.io/aisokmaeum/og/m/5.png) |
 | 테마 | 7 | [`/t/park.html`](https://chkim9955.github.io/aisokmaeum/t/park.html) | [`/og/t/park.png`](https://chkim9955.github.io/aisokmaeum/og/t/park.png) |
 | 근거 | 1 | [`/said.html`](https://chkim9955.github.io/aisokmaeum/said.html) | [`/og/said.png`](https://chkim9955.github.io/aisokmaeum/og/said.png) |
@@ -229,14 +229,14 @@ PAGES = {
 - **색**: 종이색 `#f4f1e8`, 먹색 `#1c1b18`. 뜻이 있는 색은 판정 셋(좋음, 애매, 피하세요)과 눈꽃, 그리고 10년 기록표의 날씨 넷(비나 눈, 강풍, 추움, 더움)뿐입니다.
 - **순서**: 하는 일 한 문장(h1) → AI 답 붙여 넣기 칸과 단추 둘(여기까지가 휴대폰 첫 화면) → 근거(문장 수, 이맘때와 제철 주말, 10년 기록표) → 제목 줄로 접어 둔 구획 다섯(지난 판과 달라진 것, 이번 주 제철 소식, 2027년 연휴와 연차, 열두 달 달력, 질문별 보기)과 달별 보기. 접어 둔 구획은 제목 줄을 누르거나 메뉴·`#이름` 주소로 오면 펼쳐집니다(`static/calendar.js` `unfold()`).
 - **구획**: 괘선(겹줄, 먹선, 옅은 선)으로만 나눕니다. 그라데이션, 유리 효과, 그림자, 이모지, 색 띠 카드, 카드 격자가 없고, `check_site.py`가 `gradient(`·`backdrop-filter`·`box-shadow`와 이모지를 찾으면 배포를 멈춥니다.
-- **전수 검사**: `demo/mobile_check.js`가 11쪽의 보이는 요소 10,189개를 하나씩 보아 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 0, 왼쪽 색 띠 0, 이모지 0을 확인했습니다. 쓰인 글꼴은 Noto Serif KR과 Pretendard(코드 글자만 고정폭), 글자색 9가지, 면 색 9가지입니다([mobile-check.json](docs/screens/mobile-check.json)의 `design_summary`).
+- **전수 검사**: `demo/mobile_check.js`가 11쪽의 보이는 요소 10,196개를 하나씩 보아 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 0, 왼쪽 색 띠 0, 이모지 0을 확인했습니다. 쓰인 글꼴은 Noto Serif KR과 Pretendard(코드 글자만 고정폭), 글자색 9가지, 면 색 9가지입니다([mobile-check.json](docs/screens/mobile-check.json)의 `design_summary`).
 - **그래프는 둘**: 앞으로 1년(주말 52개)을 초록 다섯 단계로 칠한 띠, 그리고 같은 주말의 10년을 날 하나하나로 보이는 기록표. 제철 주말만 먹색 테두리.
 
-배포마다 도는 검사는 다섯입니다. 규칙 테스트 149개(`tests/`)와 만든 쪽 전부를 보는 `check_site.py`는 어기면 배포를 멈춥니다. 휴대폰 실측(`demo/mobile_check.js`), 핵심 흐름(`demo/flow_check.js`), 모든 주소 확인(`demo/url_check.js`)은 결과를 공개하고 어긋나면 배포 기록에 경고를 남깁니다. 핵심 흐름은 실제 브라우저로 26단계를 눌러 봅니다([flow-check.json](docs/screens/flow-check.json)): 첫 화면에서 스크롤 없이 붙여 넣기 칸과 단추가 보이는지, 접어 둔 구획 다섯이 제목 줄·메뉴·`#이름` 주소로 펼쳐지는지, 빈 칸과 모르는 글 안내, AI 답에 날짜 붙이기, 달력에 담기, 다른 곳으로 바꾸고 되돌리기, 캘린더 파일, 보낸 링크, 지난 받은 달력 안내, 출발지 바꾸기, 이번 주말 판의 날 바꾸기, 옛 링크 넘기기, 제철 소식, 다음 판 D-n, 다시 온 사람의 맨 위 한 줄, `?since=last` 미리 보기, 구독 파일, 연휴와 10년 기록표, 연차를 붙인 연휴의 규칙, 연차 계획표(줄마다 두 계획과 캘린더 파일, 고른 줄이 다시 열어도 남는지), 근거 쪽의 문장 수가 첫 화면과 같은지, 그리고 빈 결과·느린 응답·요청 실패 화면.
+배포마다 도는 검사는 다섯입니다. 규칙 테스트 150개(`tests/`)와 만든 쪽 전부를 보는 `check_site.py`는 어기면 배포를 멈춥니다. 휴대폰 실측(`demo/mobile_check.js`), 핵심 흐름(`demo/flow_check.js`), 모든 주소 확인(`demo/url_check.js`)은 결과를 공개하고 어긋나면 배포 기록에 경고를 남깁니다. 핵심 흐름은 실제 브라우저로 26단계를 눌러 봅니다([flow-check.json](docs/screens/flow-check.json)): 첫 화면에서 스크롤 없이 붙여 넣기 칸과 단추가 보이는지, 접어 둔 구획 다섯이 제목 줄·메뉴·`#이름` 주소로 펼쳐지는지, 빈 칸과 모르는 글 안내, AI 답에 날짜 붙이기, 달력에 담기, 다른 곳으로 바꾸고 되돌리기, 캘린더 파일, 보낸 링크, 지난 받은 달력 안내, 출발지 바꾸기, 이번 주말 판의 날 바꾸기, 옛 링크 넘기기, 제철 소식, 다음 판 D-n, 다시 온 사람의 맨 위 한 줄, `?since=last` 미리 보기, 구독 파일, 연휴와 10년 기록표, 연차를 붙인 연휴의 규칙, 연차 계획표(줄마다 두 계획과 캘린더 파일, 고른 줄이 다시 열어도 남는지), 근거 쪽의 문장 수가 첫 화면과 같은지, 그리고 빈 결과·느린 응답·요청 실패 화면.
 
 ## 이번 주에 나온 발견
 
-GenRank.com 2026-12-20 주 측정, 12/22 배포. 첫 화면에서 매일 다시 셉니다.
+GenRank.com 2026-12-20 주 측정, 12/23 배포. 첫 화면에서 매일 다시 셉니다.
 
 - AI 6곳이 모두 추천한 야외 31곳은 지난 10년 이맘때 나들이하기 좋은 날이 평균 2%였고, 저마다의 제철 주말에는 평균 82%입니다. 제주는 0% → 10/16–17에 76%, 설악산은 0% → 5/29–30에 78%, 지리산은 0% → 10/23–24에 81%입니다.
 - 그 31곳 가운데 제철 주말이 가장 한결같았던 곳은 불국사입니다. 10/23–24 무렵 149일 중 125일이 좋은 날이었고, 그 주말 이틀이 모두 좋았던 해가 10년 중 9번입니다. 이맘때는 150일 중 5일입니다.
@@ -257,7 +257,7 @@ GenRank.com 2026-12-20 주 측정, 12/22 배포. 첫 화면에서 매일 다시 
 
 ## 화면
 
-모두 12/22에 배포된 실제 사이트를 찍은 것입니다(`demo/screens.js`, `demo/flow_check.js`).
+모두 12/23에 배포된 실제 사이트를 찍은 것입니다(`demo/screens.js`, `demo/flow_check.js`).
 
 | 이번 주 제철 소식 | 지난 방문 뒤 달라진 것 | 장소 페이지 | 이번 주말 판 | 지도 |
 |---|---|---|---|---|
@@ -288,7 +288,7 @@ PC 1280×900: [첫 화면](docs/screens/desktop-home.png), [달력](docs/screens
 - **제철 주말**: 그 주말과 앞뒤 일주일을 10년치 모은 약 160일 가운데 좋은 날의 비율이 가장 높은 주말. 화면에 "149일 중 125일"처럼 센 날 수를 함께 적습니다.
 - **10년 기록표** (`climate.py` `window_rows()`, `build.py` `rec_fig()`): 그 주말 앞뒤 일주일의 날 하나하나를 한 해에 한 줄씩 그립니다. 좋은 날은 초록, 나머지는 까닭(비나 눈, 강풍, 추움, 더움)의 색입니다. 첫 화면 근거 구획에는 AI가 모두 추천한 곳 가운데 제철 주말 이틀이 모두 좋았던 해가 가장 많은 곳을 싣습니다.
 - **달력** (`scripts/yearplan.py`, 화면에서는 `static/calendar.js`가 같은 규칙): AI 2곳 이상이 추천했고 그 달이 제철(비율 50% 이상, 그곳 1년 최고의 85% 이상)인 곳 중 추천한 AI가 많은 순서. 같은 곳은 한 번만 넣고 옆 달과 종류가 겹치면 미룹니다. 겨울 석 달에는 눈꽃 산을 넣습니다.
-- **이번 주 제철 소식** (`yearplan.py` `news()`): 이번 주말이 제철인 곳, 그리고 앞으로 4주 안에 새로 제철을 맞는 곳. 월요일에 주말판이 바뀌면 다시 셉니다. 같은 기준으로 앞으로 8주를 보아, 제철인 곳이 있는 주말마다 일정 하나를 캘린더 구독 파일 `feed.ics`에 씁니다(12/22 배포는 6개, `scripts/feed.py`).
+- **이번 주 제철 소식** (`yearplan.py` `news()`): 이번 주말이 제철인 곳, 그리고 앞으로 4주 안에 새로 제철을 맞는 곳. 월요일에 주말판이 바뀌면 다시 셉니다. 같은 기준으로 앞으로 8주를 보아, 제철인 곳이 있는 주말마다 일정 하나를 캘린더 구독 파일 `feed.ics`에 씁니다(12/23 배포는 6개, `scripts/feed.py`).
 - **2027년 연휴** (`yearplan.py` `holiday_picks()`): 연휴 날짜와 그 앞뒤 일주일의 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 곳.
 - **연차를 붙이면** (`yearplan.py` `bridges()`·`bridge_picks()`): 2027년의 쉬는 날(주말과 공휴일) 덩어리 사이에 낀 평일을 연차로 이어 봅니다. 연차 4일까지, 연차 하루에 2.5일 이상 쉬는 조합만 남기고, 날짜가 겹치면 연차가 같거나 적은데 더 길게 쉬는 쪽만 둡니다. 남은 7가지마다 연차 낼 날과 그 기간에 제철인 곳을 적습니다.
 - **연차 계획표** (`yearplan.py` `leave_plans()`): 그 7가지에서 날짜가 겹치지 않는 조합을 모두 견줘 연차 1~5일마다 두 가지 답을 냅니다. "가장 길게 쉬려면"은 쉬는 날이 가장 많은 조합, "제철인 곳이 가장 많으려면"은 조합에 든 연휴에 제철인 AI 추천지를 이름으로 한 번씩 세어 가장 많은 조합입니다. 칸마다 연차 낼 날과 쉬는 기간을 캘린더 파일(`leave/N-long.ics`, `leave/N-season.ics`)로 줍니다.
