@@ -124,7 +124,7 @@ class KindTest(unittest.TestCase):
 
 
 class RecordTest(unittest.TestCase):
-    """저장소에 든 실제 관측 기록(scripts/climate.json)으로 계산한 결과가 상식과 맞는지."""
+    """저장소에 든 실제 관측 기록(scripts/climate.json.gz)으로 계산한 결과가 상식과 맞는지."""
 
     def test_file_holds_ten_years_for_every_station(self):
         sts = climate.stations()

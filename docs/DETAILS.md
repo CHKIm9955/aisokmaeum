@@ -8,7 +8,7 @@
 |---|---|---|
 | GenRank.com API v2 | AI 6곳의 장소 추천, 답 원문, 최근 4주 언급 횟수, 측정 주간 | 빌드마다 `/runs` 한 번으로 새 측정 주인지 확인. 새 주면 전부 다시 받고, 같은 주면 저장해 둔 응답을 그대로 씀 (`scripts/fetch.py`) |
 | [Open-Meteo](https://open-meteo.com/) | 장소 좌표별 8일 예보(날씨 코드, 강수확률, 최고·최저 기온, 바람, 적설)와 지난 3일 적설 | 매일 06:00, 금요일 17:00 |
-| [NOAA GSOD](https://registry.opendata.aws/noaa-gsod/) | 한국 기상관측소 48곳의 2015~2024년 일별 낮 최고기온, 강수, 평균 바람 (퍼블릭 도메인, 키 없음) | 한 번 받아 `scripts/climate.json`(약 380KB)에 넣어 둠. `python scripts/climate.py`로 다시 받음 |
+| [NOAA GSOD](https://registry.opendata.aws/noaa-gsod/) | 한국 기상관측소 48곳의 2015~2024년 일별 낮 최고기온, 강수, 평균 바람 (퍼블릭 도메인, 키 없음) | 한 번 받아 `scripts/climate.json.gz`(약 140KB)에 넣어 둠. `python scripts/climate.py`로 다시 받음 |
 | [Wikidata](https://www.wikidata.org/) | 장소 이름 → 좌표(P625), 대표 사진(P18) | 처음 한 번, 이후 캐시 |
 | [한국어 위키백과](https://ko.wikipedia.org/) | Wikidata에 사진이 없을 때 문서 대표 사진의 파일 이름 (문서 좌표가 15km 안일 때만) | 처음 한 번, 이후 캐시 |
 | [Wikimedia Commons](https://commons.wikimedia.org/) | 사진 480px 썸네일, 촬영자, 라이선스 (라이선스 없으면 안 씀) | 처음 한 번, 이후 캐시 |

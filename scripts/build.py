@@ -941,7 +941,7 @@ def about_page():
 <br>쓴 경로: <code>/runs</code>, <code>/models</code>, <code>/categories/{{key}}/questions</code>, <code>/categories/{{key}}/rankings</code>, <code>/questions/results</code></li>
 <li><b>위치</b>: 장소 이름으로 Wikidata를 검색해 좌표(P625)를 얻고, 없으면 Open-Meteo 지명 검색(GeoNames)으로 한 번 더 찾습니다. 좌표가 없거나 국외면 예보를 붙이지 않습니다.</li>
 <li><b>날씨 예보</b>: Open-Meteo 일별 예보(날씨 코드, 강수확률, 최고·최저 기온, 최대 풍속, 적설)와 지난 3일 적설, 그 좌표의 해발 높이.</li>
-<li><b>지난 10년 날씨</b>: 미국 해양대기청(NOAA)이 공개하는 전 세계 관측소 일별 기록(GSOD, 퍼블릭 도메인) 가운데 한국 기상관측소 48곳의 2015~2024년 3,653일. 날마다 낮 최고기온, 강수량, 평균 풍속을 씁니다. 받은 자료는 저장소의 <code>scripts/climate.json</code>에 들어 있고 <code>python scripts/climate.py</code>로 다시 만들 수 있습니다.</li>
+<li><b>지난 10년 날씨</b>: 미국 해양대기청(NOAA)이 공개하는 전 세계 관측소 일별 기록(GSOD, 퍼블릭 도메인) 가운데 한국 기상관측소 48곳의 2015~2024년 3,653일. 날마다 낮 최고기온, 강수량, 평균 풍속을 씁니다. 받은 자료는 저장소의 <code>scripts/climate.json.gz</code>에 들어 있고 <code>python scripts/climate.py</code>로 다시 만들 수 있습니다.</li>
 <li><b>사진</b>: 장소의 Wikidata 대표 사진(P18)을, 없으면 한국어 위키백과 문서의 대표 사진(문서 좌표가 그 장소에서 15km 안일 때만)을 Wikimedia Commons에서 480px로 불러옵니다. 라이선스를 확인할 수 없는 사진은 쓰지 않고, 장소 페이지마다 촬영자·라이선스·원본 링크를 적습니다.</li>
 <li><b>지도</b>: OpenStreetMap 타일과 Leaflet(BSD-2, 저장소에 포함)으로 그립니다. 키가 필요 없습니다.</li>
 </ul>

@@ -126,7 +126,7 @@ GenRank.com 2026-12-20 주 측정, 12/22 배포. 첫 화면에서 매일 다시 
 |---|---|
 | GenRank.com API v2 | AI 6곳의 장소 추천, 답 원문, 최근 4주 추천 횟수, 측정 주 |
 | [Open-Meteo](https://open-meteo.com/) | 장소 좌표의 8일 예보, 지난 3일 적설, 해발 높이 |
-| [NOAA GSOD](https://registry.opendata.aws/noaa-gsod/) (퍼블릭 도메인) | 한국 관측소 48곳의 2015~2024년 일별 낮 최고기온·강수·바람. `scripts/climate.json`에 들어 있고 `python scripts/climate.py`로 다시 받음 |
+| [NOAA GSOD](https://registry.opendata.aws/noaa-gsod/) (퍼블릭 도메인) | 한국 관측소 48곳의 2015~2024년 일별 낮 최고기온·강수·바람. `scripts/climate.json.gz`에 들어 있고 `python scripts/climate.py`로 다시 받음 |
 | Wikidata, 한국어 위키백과, Wikimedia Commons | 좌표, 대표 사진과 촬영자·라이선스 |
 | OpenStreetMap, Leaflet | 지도 |
 

@@ -1,7 +1,8 @@
 """장소마다 '언제 가면 좋은가'를 지난 10년의 실제 관측으로 계산한다.
 
 자료: NOAA GSOD (전 세계 기상관측소의 일별 관측, 퍼블릭 도메인, 키 없음). 한국 기상청 관측소 값도 여기에 들어 있다.
-  python scripts/climate.py   → 2015~2024년 한국 관측소 자료를 받아 scripts/climate.json 을 다시 만든다 (한 번이면 된다)
+  python scripts/climate.py   → 2015~2024년 한국 관측소 자료를 받아 scripts/climate.json.gz 를 다시 만든다 (한 번이면 된다)
+  파일 안: 관측소마다 이름·좌표·높이와, 하루에 글자 하나씩 3,653일 치 낮 최고기온(tmax)과 날씨 상태(state: 맑음·비나 눈·관측 없음·강풍)
 나머지 함수는 build.py 가 쓴다. 외부 호출이 없다.
 
 규칙 (tests/test_climate.py 로 고정)
@@ -13,6 +14,7 @@
 from __future__ import annotations
 
 import csv
+import gzip
 import io
 import json
 import math
@@ -21,7 +23,7 @@ from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 
-FILE = Path(__file__).with_name("climate.json")
+FILE = Path(__file__).with_name("climate.json.gz")
 YEARS = (2015, 2024)
 START = date(YEARS[0], 1, 1)
 DAYS = (date(YEARS[1], 12, 31) - START).days + 1
@@ -40,7 +42,8 @@ SNOW_MIN_ELEV = 500
 # ------------------------------------------------------------------ 관측소
 @lru_cache(maxsize=1)
 def stations():
-    return json.loads(FILE.read_text("utf-8"))["stations"]
+    with gzip.open(FILE, "rt", encoding="utf-8") as f:
+        return json.load(f)["stations"]
 
 
 def _km(a, b, c, d):
@@ -56,7 +59,7 @@ def nearest(lat, lng, elev, pool=None):
 
 
 def tmax_of(ch):
-    """climate.json 의 글자 하나 → 낮 최고기온(°C). 없으면 None."""
+    """기록 파일의 글자 하나 → 낮 최고기온(°C). 없으면 None."""
     return None if ch == "~" else ord(ch) - 70
 
 
@@ -185,8 +188,10 @@ def fetch():
 
     with ThreadPoolExecutor(8) as pool:
         sts = list(pool.map(one, sorted(KO)))
-    FILE.write_text(json.dumps({"source": "NOAA Global Surface Summary of the Day (public domain)", "years": YEARS,
-                                "start": START.isoformat(), "stations": sts}, ensure_ascii=False, indent=0), "utf-8")
+    body = json.dumps({"source": "NOAA Global Surface Summary of the Day (public domain)", "years": YEARS,
+                       "start": START.isoformat(), "stations": sts}, ensure_ascii=False, indent=0)
+    with open(FILE, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as f:  # mtime=0: 같은 자료면 같은 파일
+        f.write(body.encode("utf-8"))
     print(f"관측소 {len(sts)}곳, {DAYS}일, {FILE.stat().st_size // 1024}KB")
 
 
