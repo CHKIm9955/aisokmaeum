@@ -32,12 +32,23 @@ jobs:
           d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 demo/demo.mp4)
           for t in $(seq 2 4 ${d%.*}); do ffmpeg -y -loglevel error -ss $t -i demo/demo.mp4 -frames:v 1 -q:v 4 -vf scale=960:-1 demo/frames/t$(printf %03d $t).jpg || true; done
           echo "길이 ${d}초"
+      - name: 실제 사이트를 찍고 재기 (화면 캡처, 휴대폰 360px 실측, 핵심 흐름·상태 안내, 모든 주소 200 확인) → docs/screens
+        continue-on-error: true
+        env:
+          SHOT_SCALE: "1"
+          SITE: ${{ vars.SITE_URL || 'https://chkim9955.github.io/aisokmaeum' }}
+        run: |
+          mkdir -p docs/screens
+          node demo/screens.js "$SITE/" docs/screens
+          node demo/mobile_check.js "$SITE/" docs/screens
+          node demo/flow_check.js "$SITE/" docs/screens
+          node demo/url_check.js "$SITE/" docs/screens
       - name: demo-video 브랜치에 올리기
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan demo-video
           git rm -rq --cached .
-          git add -f demo/demo.mp4 demo/voice.mp3 demo/demo.ko.srt demo/cues.json demo/frames
+          git add -f demo/demo.mp4 demo/voice.mp3 demo/demo.ko.srt demo/cues.json demo/frames docs/screens
           git commit -qm "데모 영상 ($(date -u +%F))"
           git push -f origin demo-video

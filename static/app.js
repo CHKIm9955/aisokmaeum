@@ -160,7 +160,7 @@
     sc.src = (window.ASSET_BASE || "static/") + "vendor/leaflet/leaflet.js";
     sc.onload = function () { leafletCbs.forEach(function (f) { f(window.L); }); };
     sc.onerror = function () {
-      $$(".minimap, #map").forEach(function (m) { m.textContent = N.error.map; m.classList.add("maperr"); });
+      $$(".minimap, #map").forEach(function (m) { m.textContent = N.error.map; m.classList.remove("loading"); m.classList.add("maperr"); m.setAttribute("role", "status"); });
     };
     document.head.appendChild(sc);
   }
@@ -242,7 +242,7 @@
   }
   var BY = {};
   D.places.forEach(function (p) { BY[p.s] = p; });
-  WD.S = S; WD.BY = BY; WD.base = base; WD.sharedCal = Q.get("cal");
+  WD.S = S; WD.BY = BY; WD.base = base; WD.sharedCal = Q.get("cal"); WD.since = Q.get("since");
 
   // 오래된 데이터 안내 (매일 새로 만드는데 36시간 넘게 그대로면)
   var built = new Date((D.built || "").replace(" ", "T") + ":00+09:00");
@@ -575,6 +575,7 @@
       if (S.view === "map") u.set("view", "map");
     }
     if (WD.sharedCal) u.set("cal", WD.sharedCal);
+    if (WD.since) u.set("since", WD.since);  // 한 주 전에 다녀간 사람의 화면 미리 보기 (since.js)
     var qs = u.toString();
     try { history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } catch (err) { /* file:// 등 */ }
     try { localStorage.setItem("weekend-prefs", JSON.stringify({ origin: S.origin, coord: S.coord, theme: S.theme, range: S.range })); } catch (err) { /* 저장 불가 브라우저 */ }

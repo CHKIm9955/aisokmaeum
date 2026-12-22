@@ -9,6 +9,10 @@
 //  7. 이번 주말 판에서 일요일로 바꾸면 목록과 주소가 바뀌고, 그 주소를 새로 열면 같은 판이 나온다
 //  8. 판이 첫 화면에 있던 때의 링크(?day= ?watch=)는 이번 주말 판으로 넘어간다
 //  9. 첫 화면에 이번 주 제철 소식이 있고, 이번 주말 판으로 가는 길이 있다
+// 10. 다시 올 이유: 다음 판까지 남은 날, 다시 온 사람에게 맨 위에서 먼저 알리는 '지난 방문 뒤 달라진 것'과 담아 둔 곳,
+//     한 주 전에 다녀간 사람의 화면 미리 보기(?since=last), 제철 소식 캘린더 구독 파일(feed.ics)
+// 11. 2027년 연휴마다 제철인 곳과 10년 기록표
+// 12. 상태 안내: 빈 결과·느린 응답·요청 실패를 실제로 일으켜 화면에 뜬 문구를 적고(states), 화면을 state-*.png 로 남긴다
 const { chromium } = require('playwright');
 const fs = require('fs');
 const base = process.argv[2] || 'http://localhost:8000/';
@@ -167,8 +171,171 @@ const out = process.argv[3] || 'site/screens';
     need((await pg.$$('#good li')).length > 0, '이번 주말 판이 비어 있음');
     return '제철 소식 ' + n + '줄';
   });
+  // ---------------------------------------------------------------- 다시 올 이유
+  const fresh = async () => {
+    const c = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
+    const p = await c.newPage();
+    await p.route(/tile\.openstreetmap\.org/, r => r.abort());
+    return [c, p];
+  };
+  await step('다음 판까지 남은 날을 오늘(한국 시간) 기준으로 센다', async () => {
+    await pg.goto(base, { waitUntil: 'load' });
+    const r = await pg.evaluate(() => {
+      const ne = document.getElementById('next-ed'), today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+      const left = Math.round((Date.parse(ne.getAttribute('data-date') + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5);
+      return { text: ne.textContent.trim(), dday: document.getElementById('dday').textContent, left };
+    });
+    need(r.dday === (r.left > 0 ? 'D-' + r.left : r.left === 0 ? '오늘 아침' : '새로 고치면 새 판'), JSON.stringify(r));
+    return '다음 판 ' + r.text;
+  });
+  await step('다시 온 사람에게는 맨 위에서 지난 방문 뒤 달라진 것과 담아 둔 곳을 먼저 알린다', async () => {
+    // 제철 주말 하나를 담아 두고, 한 주 전에 다녀간 기록(지난 판, 지난 측정 주, 그때 본 제철 소식)을 넣은 뒤 새 방문으로 연다
+    const [octx, p2] = await fresh();
+    await p2.goto(base, { waitUntil: 'load' });
+    await p2.click('#ans-ex');
+    const btn = await p2.$('#ans-list .cact button');
+    if (btn) await btn.click();
+    const pins = await p2.evaluate(() => {
+      const D = JSON.parse(document.getElementById('data').textContent);
+      const back = iso => new Date(Date.parse(iso + 'T00:00:00Z') - 7 * 864e5).toISOString().slice(0, 10);
+      localStorage.setItem('weekend-seen', JSON.stringify({ ed: back(D.satISO), wk: D.week ? back(D.week) : '', news: D.prevNews || [], at: Date.now() - 7 * 864e5 }));
+      sessionStorage.clear();
+      return ((JSON.parse(localStorage.getItem('weekend-cal') || '{}') || {}).pin || []).length;
+    });
+    await p2.reload({ waitUntil: 'load' });
+    await p2.evaluate(() => window.scrollTo(0, 0));
+    const r = await p2.evaluate(() => {
+      const line = document.getElementById('back');
+      return { line: line.hidden ? '' : line.textContent.replace(/\s+/g, ' ').trim(), top: Math.round(line.getBoundingClientRect().top + scrollY),
+        title: document.getElementById('since-t').textContent, mine: document.getElementById('since-mine').textContent.replace(/\s+/g, ' ').trim() };
+    });
+    need(r.title === '지난 방문 뒤 달라진 것', '제목이 안 바뀜: ' + r.title);
+    need(r.line && r.top < 400, '맨 위 한 줄이 없음 (위에서 ' + r.top + 'px)');
+    need(!pins || /담아 둔 곳 \d+곳/.test(r.mine), '담아 둔 곳이 안 보임: ' + r.mine);
+    await p2.screenshot({ path: out + '/return-visit.png' });
+    await p2.reload({ waitUntil: 'load' });
+    need(await p2.textContent('#since-t') === '지난 방문 뒤 달라진 것', '같은 방문 안에서 새로 고치자 안내가 사라짐');
+    const p3 = await octx.newPage();  // 다음 방문 (새 탭): 그사이 판이 바뀌지 않았으면 같은 판이라고 알린다
+    await p3.goto(base, { waitUntil: 'load' });
+    const again = await p3.textContent('#since-s');
+    need(/같은 판/.test(again), '다음 방문에 같은 판 안내가 없음: ' + again);
+    await octx.close();
+    return '위에서 ' + r.top + 'px: ' + r.line.slice(0, 120);
+  });
+  await step('한 주 전에 다녀간 사람의 화면 미리 보기(?since=last)는 저장된 기록을 바꾸지 않는다', async () => {
+    const [octx, p2] = await fresh();
+    await p2.goto(new URL('?since=last', base).href, { waitUntil: 'load' });
+    const r = await p2.evaluate(() => ({ title: document.getElementById('since-t').textContent, sub: document.getElementById('since-s').textContent,
+      stored: localStorage.getItem('weekend-seen'), items: [...document.querySelectorAll('#since-list li > b')].map(x => x.textContent) }));
+    await octx.close();
+    need(r.title === '지난 방문 뒤 달라진 것', r.title);
+    need(r.stored === null, '미리 보기가 기록을 남김');
+    return r.sub + ' · ' + r.items.join(', ');
+  });
+  await step('제철 소식 캘린더 구독 파일(feed.ics)에 앞으로 8주의 제철 주말이 일정으로 들어 있다', async () => {
+    await pg.goto(base, { waitUntil: 'load' });
+    const r = await pg.evaluate(async () => {
+      const text = (await (await fetch('feed.ics')).text()).replace(/\r?\n /g, '');
+      let got = '';
+      navigator.clipboard.writeText = t => { got = t; return Promise.resolve(); };
+      document.getElementById('feed-copy').click();
+      await new Promise(ok => setTimeout(ok, 120));
+      return { events: (text.match(/BEGIN:VEVENT/g) || []).length, dates: (text.match(/DTSTART;VALUE=DATE:\d{8}/g) || []).length,
+        cal: /^BEGIN:VCALENDAR/.test(text) && /END:VCALENDAR\s*$/.test(text), refresh: /REFRESH-INTERVAL/.test(text),
+        first: ((text.match(/SUMMARY:(.*)/) || [])[1] || '').trim().replace(/\\,/g, ','),
+        href: document.getElementById('feed-sub').getAttribute('href'), copied: got, msg: document.getElementById('feed-msg').textContent };
+    });
+    need(r.cal && r.refresh && r.events >= 1 && r.events === r.dates, JSON.stringify(r).slice(0, 200));
+    need(/^webcal:\/\/.+feed\.ics$/.test(r.href) && /^https?:\/\/.+feed\.ics$/.test(r.copied) && /복사했어요/.test(r.msg), '구독 주소: ' + r.href + ' / ' + r.copied + ' / ' + r.msg);
+    return '일정 ' + r.events + '개, 첫 일정 ' + r.first.slice(0, 60);
+  });
+  await step('2027년 연휴마다 그때 제철인 곳이 있고, 장소 페이지의 10년 기록표로 이어진다', async () => {
+    const r = await pg.evaluate(() => ({ rows: document.querySelectorAll('#holidays ol li').length, hit: document.querySelectorAll('#holidays ol li .hp').length,
+      first: ((document.querySelector('#holidays ol li') || {}).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60),
+      href: (document.querySelector('#holidays .hp a') || document.createElement('a')).getAttribute('href'),
+      grids: [...document.querySelectorAll('#rec .recw')].map(x => x.getAttribute('aria-label') || '') }));
+    need(r.grids.length === 2 && r.grids.every(x => /지난 10년 기록/.test(x)), '첫 화면 기록표가 없음: ' + r.grids.length);
+    if (!r.rows) return '연휴가 모두 지나 구획이 없음 · 기록표 ' + r.grids.length + '개';
+    need(r.hit >= 1 && r.href, '연휴 ' + r.rows + '번 가운데 제철인 곳이 하나도 없음');
+    await pg.goto(new URL(r.href, base).href, { waitUntil: 'load' });
+    const g = await pg.$$eval('#when .recw', xs => xs.map(x => x.getAttribute('aria-label') || ''));
+    need(g.length >= 2, '장소 페이지 기록표가 없음');
+    return '연휴 ' + r.rows + '번 중 ' + r.hit + '번에 제철인 곳 · ' + r.first + ' · ' + g[0].slice(0, 70);
+  });
+
+  // ---------------------------------------------------------------- 상태 안내: 실제로 일으켜 화면에 뜬 문구를 적고 화면을 남긴다
+  const states = {};
+  await step('빈 결과: 조건에 맞는 곳이 없으면 까닭을 알리고 넓히기 버튼을 준다', async () => {
+    await pg.goto(new URL('weekend.html', base).href, { waitUntil: 'load' });
+    const D = await pg.evaluate(() => { const d = JSON.parse(document.getElementById('data').textContent); return { origins: Object.keys(d.origins), themes: Object.keys(d.themes) }; });
+    let found = null;
+    for (const from of D.origins) {
+      for (const theme of D.themes) {
+        await pg.goto(new URL('weekend.html?range=near&theme=' + theme + '&from=' + encodeURIComponent(from), base).href, { waitUntil: 'load' });
+        if (await pg.$('#good li.empty button.widen')) { found = from + ' 출발, 60km 안, ' + theme; break; }
+      }
+      if (found) break;
+    }
+    need(found, '빈 결과가 나오는 조건을 찾지 못함');
+    const text = (await pg.textContent('#good li.empty')).replace(/\s+/g, ' ').trim();
+    need(/없어요/.test(text), text);
+    await pg.evaluate(() => document.querySelector('#good li.empty').scrollIntoView({ block: 'center' }));
+    await pg.screenshot({ path: out + '/state-empty.png' });
+    await pg.click('#good li.empty button.widen');
+    need(await pg.$eval('#range', x => x.value) === 'day', '넓히기를 눌러도 거리가 안 바뀜');
+    states.empty = { when: found, shown: text };
+    return found + ': ' + text;
+  });
+  await step('느린 응답: 지도를 받는 동안 불러오는 중이라고 알리고, 예보가 오래되면 기준 시각을 알린다', async () => {
+    const [octx, p2] = await fresh();
+    await p2.route(/vendor\/leaflet\/leaflet\.js/, async r => { await new Promise(ok => setTimeout(ok, 2500)); r.continue().catch(() => {}); });
+    await p2.goto(new URL('weekend.html?view=map', base).href, { waitUntil: 'domcontentloaded' });
+    await p2.waitForSelector('#map.loading', { state: 'visible', timeout: 4000 });
+    const map = await p2.evaluate(() => getComputedStyle(document.querySelector('#map.loading'), '::after').content.replace(/^"|"$/g, ''));
+    need(/불러오는 중/.test(map), map);
+    await p2.evaluate(() => document.querySelector('#map').scrollIntoView({ block: 'center' }));
+    await p2.screenshot({ path: out + '/state-slow.png' });
+    await p2.waitForSelector('#map:not(.loading)', { timeout: 10000 });
+    // 지도 그림(타일)을 못 받으면 점과 목록은 그대로 쓸 수 있다고 알린다 (이 검사는 타일 요청을 모두 막아 둔다)
+    await p2.waitForSelector('.mapnote', { timeout: 10000 });
+    const tiles = (await p2.textContent('.mapnote')).trim();
+    const p3 = await octx.newPage();  // 사흘 뒤의 시계로 연다: 예보가 36시간 넘게 그대로인 경우
+    await p3.addInitScript(() => { const real = Date.now.bind(Date); Date.now = () => real() + 3 * 864e5; });
+    await p3.goto(new URL('weekend.html', base).href, { waitUntil: 'load' });
+    const stale = (await p3.textContent('#status')).trim();
+    await octx.close();
+    need(/오래됐어요/.test(stale), '오래된 예보 안내가 없음: ' + stale);
+    states.slow = { map_loading: map, forecast_older_than_36h: stale };
+    states.error = { map_tiles: tiles };
+    return map + ' / ' + stale;
+  });
+  await step('요청 실패: 지도·위치·자료를 받지 못하면 무엇이 안 됐는지와 다음에 할 일을 알린다', async () => {
+    const [octx, p2] = await fresh();  // 위치 권한을 주지 않은 브라우저
+    await p2.route(/vendor\/leaflet\/leaflet\.js/, r => r.abort());
+    await p2.goto(new URL('weekend.html?view=map', base).href, { waitUntil: 'load' });
+    await p2.waitForSelector('#map.maperr', { timeout: 6000 });
+    const map = (await p2.textContent('#map')).trim();
+    need(/불러오지 못했어요/.test(map), map);
+    await p2.evaluate(() => document.querySelector('#map').scrollIntoView({ block: 'center' }));
+    await p2.screenshot({ path: out + '/state-error.png' });
+    await p2.goto(new URL('weekend.html', base).href, { waitUntil: 'load' });
+    await p2.click('#geo');
+    await p2.waitForFunction(() => /골라 주세요/.test(document.getElementById('status').textContent), null, { timeout: 8000 });
+    const geo = (await p2.textContent('#status')).trim();
+    // 자료가 깨진 채로 온 경우 (첫 HTML 끝의 JSON 이 잘림)
+    await p2.route(u => /weekend\.html$/.test(u.pathname), async r => {
+      const res = await r.fetch();
+      r.fulfill({ response: res, body: (await res.text()).replace('<script type="application/json" id="data">', '<script type="application/json" id="data">{잘린 자료') });
+    });
+    await p2.goto(new URL('weekend.html', base).href, { waitUntil: 'load' });
+    const data = (await p2.textContent('#status')).trim();
+    await octx.close();
+    need(/읽지 못했어요/.test(data), '자료 오류 안내가 없음: ' + data);
+    states.error = Object.assign(states.error || {}, { map_script: map, location: geo, data });
+    return [map, geo, data].join(' / ');
+  });
   await b.close();
-  const report = { checked_at: new Date().toISOString(), all_ok: steps.every(s => s.ok) && !errors.length, script_errors: errors, steps };
+  const report = { checked_at: new Date().toISOString(), all_ok: steps.every(s => s.ok) && !errors.length, script_errors: errors, states, steps };
   fs.writeFileSync(out + '/flow-check.json', JSON.stringify(report, null, 2));
   for (const s of steps) console.log((s.ok ? '✓ ' : '✗ ') + s.step + (s.note ? ' (' + s.note.slice(0, 90) + ')' : ''));
   if (errors.length) console.log('스크립트 오류:', errors.slice(0, 3));

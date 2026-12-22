@@ -10,6 +10,7 @@
             기온은 관측소와 장소의 높이 차이만큼 고친다 (100m에 0.65°). 산은 정상이 아니라 산 아래와 정상의 가운데 높이로
   눈꽃 날   지난 사흘 안에 영하권에서 눈이 왔고, 그날은 맑고 낮에도 2° 이하
   확률      그 주말의 앞뒤 일주일, 10년치 날 가운데 '좋은 날'의 비율
+  기록표    그 비율을 센 날들을 해마다 한 줄(16일)로: 좋은 날·비나 눈·강풍·추움·더움·기록 없음 (day_codes, window_rows)
 """
 from __future__ import annotations
 
@@ -99,20 +100,56 @@ def snow_days(st, shift):
     return out
 
 
-def share(flags, saturday):
-    """그 주말(토·일)과 앞뒤 일주일을 10년치 모아 '좋은 날'의 비율(%)과 (좋은 날 수, 본 날 수)."""
+def share(flags, saturday, length=2):
+    """그 주말(토·일)과 앞뒤 일주일을 10년치 모아 '좋은 날'의 비율(%)과 (좋은 날 수, 본 날 수).
+    length 는 쉬는 날 수: 주말은 2, 사흘 연휴는 3."""
     good = seen = 0
     for y in range(YEARS[0], YEARS[1] + 1):
-        try:
-            mid = saturday.replace(year=y)
-        except ValueError:  # 2월 29일
-            mid = date(y, 2, 28)
-        k = (mid - START).days
-        for v in flags[max(0, k - AROUND):min(DAYS, k + 2 + AROUND)]:
+        k = (same_day(saturday, y) - START).days
+        for v in flags[max(0, k - AROUND):min(DAYS, k + length + AROUND)]:
             if v is not None:
                 good += v
                 seen += 1
     return (round(100 * good / seen) if seen else 0), good, seen
+
+
+def same_day(day, year):
+    """그 해의 같은 날짜. 2월 29일은 28일로."""
+    try:
+        return day.replace(year=year)
+    except ValueError:
+        return date(year, 2, 28)
+
+
+# 하루의 기록을 글자 하나로 (장소 쪽의 '10년 기록표'가 이 글자대로 칸을 칠한다)
+GOOD, RAIN, WIND, COLD, HOT, NONE = "g", "r", "w", "c", "h", "n"
+SNOWY, PLAIN = "s", "x"   # 눈꽃 기록표: 눈꽃을 볼 수 있는 날 / 아닌 날
+CODE_WORD = {GOOD: "좋은 날", RAIN: "비나 눈", WIND: "강풍", COLD: "추움", HOT: "더움", NONE: "기록 없음",
+             SNOWY: "눈꽃 날", PLAIN: "눈꽃 없음"}
+
+
+def day_codes(st, shift, span):
+    """날마다 글자 하나: 좋은 날 g · 비나 눈 r · 강풍 w · 그곳 범위보다 추움 c · 더움 h · 관측 없음 n. g 인 날이 good_days() 의 1 과 같다."""
+    lo, hi = span
+    out = []
+    for ch, state in zip(st["tmax"], st["state"]):
+        t = tmax_of(ch)
+        if t is None or state == UNKNOWN:
+            out.append(NONE)
+        elif state != DRY:
+            out.append(RAIN if state == WET else WIND)
+        else:
+            out.append(COLD if t + shift < lo else HOT if t + shift > hi else GOOD)
+    return "".join(out)
+
+
+def window_rows(codes, saturday, length=2):
+    """그 주말과 앞뒤 일주일을 해마다 한 줄씩: [(연도, 글자 16개)]. share() 가 센 바로 그 날들이고, 자료 밖의 날은 n 으로 채운다."""
+    rows = []
+    for y in range(YEARS[0], YEARS[1] + 1):
+        k = (same_day(saturday, y) - START).days
+        rows.append((y, "".join(codes[i] if 0 <= i < DAYS else NONE for i in range(k - AROUND, k + length + AROUND))))
+    return rows
 
 
 def saturdays(this_sat, n=52):
@@ -120,8 +157,9 @@ def saturdays(this_sat, n=52):
     return [this_sat + timedelta(days=7 * (i + 1)) for i in range(n)]
 
 
-def outlook(place, this_sat):
-    """장소 하나의 1년: 주말마다 좋은 날 비율, 가장 좋은 주말, 이번 주말의 비율. 계산할 수 없으면 None."""
+def outlook(place, this_sat, runs=()):
+    """장소 하나의 1년: 주말마다 좋은 날 비율, 가장 좋은 주말, 이번 주말의 비율, 그 둘의 10년 기록표. 계산할 수 없으면 None.
+    runs 는 연휴 [(첫날, 날 수)]: 연휴마다의 비율을 "runs" 에 같은 순서로 넣는다."""
     kind = kind_of(place)
     if not kind or place.get("lat") is None:
         return None
@@ -131,17 +169,21 @@ def outlook(place, this_sat):
     shift = top / 2 if kind == "mountain" and top < 0 else top
     sats = saturdays(this_sat)
 
-    def series(flags, kd):
+    def series(flags, kd, codes):
         rows = [share(flags, s) for s in sats]
         best = max(range(len(rows)), key=lambda i: rows[i][0])
         now = share(flags, this_sat)
         return {"kind": kd, "pct": [r[0] for r in rows], "best": best, "day": sats[best].isoformat(),
-                "good": rows[best][1], "seen": rows[best][2], "now": now[0]}
+                "good": rows[best][1], "seen": rows[best][2], "now": now[0], "now_good": now[1], "now_seen": now[2],
+                "prev": share(flags, this_sat - timedelta(days=7))[0],   # 지난 주말: 지난 판과 견줄 때 쓴다
+                "grid": window_rows(codes, sats[best]), "grid_now": window_rows(codes, this_sat),
+                "runs": [share(flags, d, n)[0] for d, n in runs]}
 
-    out = {**series(good_days(st, shift, SPAN[kind]), kind), "station": st["name"], "km": round(dist),
+    out = {**series(good_days(st, shift, SPAN[kind]), kind, day_codes(st, shift, SPAN[kind])), "station": st["name"], "km": round(dist),
            "st_elev": round(st["elev"]), "elev": None if elev is None else round(elev)}
     if kind == "mountain" and place.get("snow_question") and (elev or 0) >= SNOW_MIN_ELEV:
-        s = series(snow_days(st, top), "snow")
+        snow = snow_days(st, top)
+        s = series(snow, "snow", "".join(NONE if v is None else SNOWY if v else PLAIN for v in snow))
         if s["pct"][s["best"]] >= 10:
             out["snow"] = s
     return out

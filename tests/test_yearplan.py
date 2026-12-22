@@ -140,6 +140,83 @@ class NewsTest(unittest.TestCase):
         self.assertEqual(yearplan.news([p], SAT)[0][1:], (-1, "snow", 22))
 
 
+class ChangeTest(unittest.TestCase):
+    """다시 온 사람에게 먼저 보여 줄 것: 지난 판과 달라진 제철 소식, 순위가 오른 곳."""
+
+    def spot(self, name, ai, prev, now, ahead, top=80):
+        pct = [20] * 52
+        for i in range(ahead, ahead + 3):
+            pct[i] = top
+        return {"name": name, "ai_count": ai, "o": {"kind": "town", "pct": pct, "now": now, "prev": prev}}
+
+    def test_last_edition_starts_one_weekend_earlier(self):
+        p = self.spot("지난 주말이 제철", 4, 80, 20, 30)
+        self.assertEqual(yearplan.news([p], SAT), [])
+        self.assertEqual([(r[0]["name"], r[1]) for r in yearplan.news([p], SAT, back=1)], [("지난 주말이 제철", -2)])
+
+    def test_new_and_gone_since_last_edition(self):
+        stay = self.spot("계속", 5, 20, 80, 30)        # 지난 판에서는 '다음 주말부터', 이번 판에서는 '이번 주말'
+        gone = self.spot("지나감", 4, 80, 20, 30)       # 지난 주말이 제철이었고 이제 지남
+        new = self.spot("새로", 3, 20, 20, 3)           # 4주 뒤부터 제철: 지난 판의 4주 창에는 없었다
+        fresh, left = yearplan.changes([stay, gone, new], SAT)
+        self.assertEqual([r[0]["name"] for r in fresh], ["새로"])
+        self.assertEqual([r[0]["name"] for r in left], ["지나감"])
+
+    def test_movers_are_outdoor_places_whose_rank_went_up(self):
+        def ranked(name, prev, rank, ai=3):
+            p = self.spot(name, ai, 20, 20, 30)
+            p["rank"] = {"mountain": {"rank": rank, "prev": prev}}
+            return p
+        up, big, down, same = ranked("조금", 5, 4), ranked("많이", 15, 6), ranked("내림", 3, 9), ranked("그대로", 2, 2)
+        newcomer = ranked("새로 든 곳", None, 12)
+        indoor = {"name": "박물관", "ai_count": 6, "o": None, "rank": {"indoor": {"rank": 1, "prev": 9}}}
+        got = yearplan.movers([up, big, down, same, newcomer, indoor], n=5)
+        self.assertEqual([(p["name"], prev, rank) for p, _, prev, rank in got], [("많이", 15, 6), ("조금", 5, 4), ("새로 든 곳", None, 12)])
+
+
+class HolidayTest(unittest.TestCase):
+    """2027년 연휴 10번(우주항공청 월력요항)마다 제철인 곳."""
+
+    def spot(self, name, ai, runs, top=80, snow_runs=None):
+        o = {"kind": "town", "pct": [20] * 51 + [top], "runs": runs}
+        if snow_runs:
+            o["snow"] = {"kind": "snow", "pct": [25] + [0] * 51, "runs": snow_runs}
+        return {"name": name, "ai_count": ai, "o": o}
+
+    def test_ten_long_weekends_of_2027(self):
+        self.assertEqual([yearplan.span(d, n) for d, n, _ in yearplan.HOLIDAYS],
+                         ["1/1–3", "2/6–9", "2/27–3/1", "5/1–3", "7/17–19", "8/14–16", "9/14–16", "10/2–4", "10/9–11", "12/25–27"])
+        self.assertEqual(sum(n for _, n, _ in yearplan.HOLIDAYS), 31)
+
+    def test_holiday_counts_by_the_same_rule_as_a_weekend(self):
+        runs = [0] * 10
+        runs[8] = 75
+        self.assertEqual(yearplan.holiday_hit(self.spot("가", 3, runs), 8, 10), ("town", 75))
+        self.assertIsNone(yearplan.holiday_hit(self.spot("가", 3, runs), 7, 10))             # 그 연휴는 0%
+        self.assertIsNone(yearplan.holiday_hit(self.spot("가", 1, runs), 8, 10))             # AI 1곳만 추천
+        runs[8] = 60
+        self.assertIsNone(yearplan.holiday_hit(self.spot("가", 3, runs), 8, 10))             # 최고 80%의 85%에 못 미침
+
+    def test_snow_mountain_counts_for_a_winter_holiday_only(self):
+        p = self.spot("태백산", 4, [0] * 10, snow_runs=[22] + [0] * 3 + [22] + [0] * 5)
+        self.assertEqual(yearplan.holiday_hit(p, 0, 1), ("snow", 22))
+        self.assertIsNone(yearplan.holiday_hit(p, 4, 7))
+
+    def test_past_holidays_drop_and_more_ai_comes_first(self):
+        runs = [0] * 10
+        runs[9] = 80
+        a, b = self.spot("둘", 2, runs), self.spot("여섯", 6, runs)
+        got = yearplan.holiday_picks([a, b, self.spot("여섯 국립공원", 5, runs)], date(2027, 10, 12))
+        self.assertEqual([name for _, _, _, name, _ in got], ["성탄절 연휴"])
+        self.assertEqual([r[0]["name"] for r in got[0][4]], ["여섯", "둘"])   # 같은 곳의 다른 이름은 한 번만
+
+    def test_weekend_inside_a_holiday_gets_its_name(self):
+        self.assertEqual(yearplan.holiday_of(date(2027, 10, 9)), ("한글날 연휴", "10/9–11"))
+        self.assertEqual(yearplan.holiday_of(date(2027, 1, 2)), ("새해 첫 연휴", "1/1–3"))
+        self.assertIsNone(yearplan.holiday_of(date(2027, 9, 11)))    # 추석 연휴(화~목)는 주말에 걸리지 않는다
+        self.assertIsNone(yearplan.holiday_of(date(2027, 10, 16)))
+
+
 class NoticeTest(unittest.TestCase):
     """빈 결과·느린 응답·오류 안내는 scripts/notices.py 한 곳에 있고, 화면 스크립트가 쓰는 이름이 모두 거기 있어야 한다."""
 

@@ -448,7 +448,8 @@ async function bestSetup(f) {
   await st('ready', JSON.stringify(info) + LINES.map((n) => n.text).join('') + CHAPTERS.join('') + TITLE +
     '받은 답을 그대로 붙여 넣으면 날짜가 붙습니다 글은 이 기기 밖으로 나가지 않습니다 한 달에 한 곳, 그곳의 제철 주말 마음에 안 드는 달은 ‘다른 곳’ 내 캘린더에 넣고 링크로 보냅니다 ' +
     '매주 월요일, 이번 주 제철 소식 언제 가면 좋을까 떠나기 전, 실제 예보로 한 번 더 피할 곳엔 이유와 대신 갈 곳 예보가 좋은 곳부터 전국 AI 추천지를 지도 한 장에 AI가 실제로 한 말, 그대로 같은 곳, 다른 주말 ' +
-    '이맘때 좋은 날 평균 지난 기록 다시 올 이유 근거 지도 장소 페이지 이번 주말 판 어디는 있는데, 언제가 없습니다 물었습니다 측정 관측소 쪽 일 곳 숫자 0123456789%');
+    '이맘때 좋은 날 평균 지난 기록 다시 올 이유 근거 지도 장소 페이지 이번 주말 판 어디는 있는데, 언제가 없습니다 물었습니다 측정 관측소 쪽 일 곳 숫자 0123456789%' +
+    '10년 기록표: 칸 하나가 하루, 한 줄이 한 해 다시 열면, 달라진 것부터 캘린더 구독, 그리고 2027년 연휴');
   await sleep(500);
   const start = Date.now();
 
@@ -489,8 +490,14 @@ async function bestSetup(f) {
     await st('count');
   }
   await sleep(500);
-  await spot(f, '.lead .swap3, .swap3');
-  await rest(500);
+  // 10년 기록표: 같은 곳의 이맘때(왼쪽)와 제철 주말(오른쪽). 칸 하나가 하루, 한 줄이 한 해
+  await to(f, '#rec', 10);
+  await spot(f, '#rec .rec2, #rec');
+  await rest(300);
+  if (LINE.n05b && await has(f, '#rec')) {
+    await st('say', null, '10년 기록표: 칸 하나가 하루, 한 줄이 한 해', await voice('n05b'));
+    await rest(400);
+  }
 
   // 1장. AI 답 붙여 넣기
   await st('hl', null);
@@ -570,6 +577,34 @@ async function bestSetup(f) {
     await st('hl', null);
     await to(f, '#__n2', 190);
     await spot(f, '#__n2');
+  }
+  // 다시 온 사람의 화면 (?since=last: 한 주 전에 다녀간 사람): 맨 위 한 줄로 먼저 알리고, '지난 방문 뒤 달라진 것'으로 이어진다.
+  // 1장에서 담아 둔 곳이 있어 '담아 둔 곳'이 몇 주 남았는지도 함께 나온다
+  if (LINE.n11b) {
+    next = await prepare('phone', '?since=last');
+    await rest(300);
+    f = await show(next, null, '다시 올 이유', '다시 열면, 달라진 것부터', await voice('n11b'));
+    await sleep(400);
+    if (await has(f, '#back:not([hidden])')) { await spot(f, '#back'); await sleep(2400); }
+    await st('hl', null);
+    await to(f, '#since', 10);
+    await spot(f, '#since');
+    await rest(300);
+  }
+  // 제철 소식 캘린더 구독과 2027년 연휴마다 제철인 곳
+  if (LINE.n11c && await has(f, '.feed')) {
+    await st('hl', null);
+    await to(f, '.feed', 150);
+    await st('say', null, '캘린더 구독, 그리고 2027년 연휴', await voice('n11c'));
+    await spot(f, '.feed');
+    await sleep(2500);
+    if (await has(f, '#holidays')) {
+      await st('hl', null);
+      await to(f, '#holidays', 10);
+      await sleep(300);
+      await spot(f, '#holidays .hol3');
+    }
+    await rest(300);
   }
   // 4장. 떠나기 전 확인: 장소 페이지 → 이번 주말 판 → 지도
   // 지도는 타일을 받는 데 오래 걸릴 수 있다. 4장이 시작될 때 셋째 틀에서 열어 두고, 차례가 오면 올린다

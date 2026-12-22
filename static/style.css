@@ -10,11 +10,17 @@
   /* 지면 치수 (PC 값). 휴대폰 값은 바로 아래 @media 에서 바꾼다 */
   --body:16px; --h1:clamp(1.55rem,4.6vw,2.35rem); --h1-gap:12px; --sub:1em; --lead-pad:28px 0 10px;
   --mast-dir:row; --mast-gap:12px; --cm-cols:52px 96px minmax(0,1fr); --cm-gap:10px 16px; --cm-pad:14px 0;
+  --rec-h:108px; --rec-gap:24px; --months-cols:1fr;
 }
-/* 휴대폰(600px 아래): 본문 15px, 머리기사 22.7px, 제호와 메뉴는 두 줄, 달력 한 줄은 [달 34px | 사진 72px | 내용]. 좌우 여백 20px 는 그대로 */
+/* 휴대폰(600px 아래): 본문 15px, 머리기사 22.7px, 제호와 메뉴는 두 줄, 달력 한 줄은 [달 34px | 사진 72px | 내용], 10년 기록표 높이 84px. 좌우 여백 20px 는 그대로 */
 @media (max-width:600px){
   :root{--body:15px; --h1:1.42rem; --h1-gap:8px; --sub:.93rem; --lead-pad:18px 0 6px;
-    --mast-dir:column; --mast-gap:6px; --cm-cols:34px 72px minmax(0,1fr); --cm-gap:8px 10px; --cm-pad:12px 0}
+    --mast-dir:column; --mast-gap:6px; --cm-cols:38px 70px minmax(0,1fr); --cm-gap:8px 10px; --cm-pad:12px 0;
+    --rec-h:84px; --rec-gap:12px}
+}
+/* 넓은 화면(900px 위): 열두 달 달력과 연휴 목록을 두 단으로 나눠 한눈에 보이게 한다 */
+@media (min-width:900px){
+  :root{--months-cols:1fr 1fr; --cm-cols:44px 96px minmax(0,1fr)}
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:64px}
@@ -40,8 +46,28 @@ h1{text-wrap:balance;font:700 var(--h1)/1.28 var(--serif);margin:0 0 var(--h1-ga
 h1 em{font-style:normal;color:var(--bad)}
 h1 em.up{color:var(--good)}
 /* 여행 달력: 한 달 한 줄 [달 | 사진 | 그곳과 제철 주말] */
-.months{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--ink)}
+.months{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--ink);display:grid;grid-template-columns:var(--months-cols);column-gap:36px}
 .cm{display:grid;grid-template-columns:var(--cm-cols);gap:var(--cm-gap);padding:var(--cm-pad);border-bottom:1px solid var(--rule);align-items:start}
+/* 10년 기록표: 한 줄이 한 해, 칸 하나가 하루 (build.py rec_fig). 색은 좋은 날 초록, 비나 눈 푸른 회색, 강풍 황토, 추움 옅은 회색, 더움 옅은 주황 */
+.recpair{margin:14px 0 0;padding:12px 0 2px;border-top:1px solid var(--ink);max-width:40em}
+.rect{margin:0;font-size:.95rem;font-weight:600}
+.rect span{display:block;font-weight:400;font-size:.82rem;color:var(--muted)}
+.rect .src{font-size:inherit;display:inline-block;padding:4px 0}
+.rec2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px var(--rec-gap);margin-top:8px;max-width:40em}
+.rec{margin:0;min-width:0}
+.rec figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;font-size:.84rem;color:var(--muted)}
+.rec figcaption b,.rec figcaption strong{color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.recw{display:flex;gap:6px;margin-top:4px}
+.recy{display:flex;flex-direction:column;justify-content:space-between;height:var(--rec-h);font-size:12px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.recy i{font-style:normal}
+.recpair .recy{display:none}
+.recb{flex:1 1 0;min-width:0}
+.recg{display:block;width:100%;height:var(--rec-h);overflow:visible}
+.recg .g{fill:var(--good)}.recg .r{fill:#7d99b0}.recg .w{fill:#c9a24a}.recg .c{fill:#d5dadd}.recg .h{fill:#dfa28f}.recg .n{fill:var(--paper2)}.recg .s{fill:var(--snow)}.recg .x{fill:#e4dfd0}
+.recg .gl{fill:none;stroke:var(--paper);stroke-width:1.5px;vector-effect:non-scaling-stroke}
+.recg .pk{fill:none;stroke:var(--ink);stroke-width:2px;vector-effect:non-scaling-stroke}
+.recx{display:flex;justify-content:space-between;margin:4px 0 0;font-size:12px;line-height:1.3;color:var(--muted);font-variant-numeric:tabular-nums}
+.recx span:nth-child(2){color:var(--ink);font-weight:700}
 /* ==== 여기까지 첫 HTML에도 넣는다 (scripts/build.py critical_css) ==== */
 .mockbar{max-width:880px;margin:10px auto 0;padding:8px 20px;background:#fff3c4;font-weight:600;font-size:.9rem}
 .kicker{margin:0 0 8px;font-size:.85rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -414,3 +440,60 @@ h2{word-break:keep-all}
   .when-sec h2 small,.block>h2 small{display:block;margin-top:2px}
 }
 .cmeta .src{white-space:nowrap}
+/* 기록표 범례와 한 줄 요약 */
+.reck{display:flex;flex-wrap:wrap;gap:2px 12px;margin:8px 0 0;font-size:.8rem;color:var(--muted);max-width:40em}
+.reck span{white-space:nowrap}
+.reck span:first-child{white-space:normal;flex-basis:100%}
+.reck i{display:inline-block;width:10px;height:10px;margin-right:4px}
+.reck .g{background:var(--good)}.reck .r{background:#7d99b0}.reck .w{background:#c9a24a}.reck .c{background:#d5dadd}.reck .h{background:#dfa28f}
+.reck .n{background:var(--paper2);outline:1px solid var(--rule)}.reck .s{background:var(--snow)}.reck .x{background:#e4dfd0}
+.recs{margin:8px 0 0;font-size:.92rem;color:#3b3a35}
+.when-sec .rec2{margin-top:12px}
+/* 이름 옆 AI 추천 수(GenRank.com 장소 쪽으로 가는 링크), 머리기사 아래 분야 링크 */
+.pn{min-width:0}
+.pn .src,.srcs a,.chg .src{display:inline-block;padding:5px 2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.srcs{margin:8px 0 0;font-size:.82rem;color:var(--muted);max-width:40em}
+.exsrc{margin-top:-4px}
+.exsrc .src{font-size:inherit}
+/* 지난 판(다시 온 사람에게는 지난 방문) 뒤 달라진 것 */
+.since{padding:18px 0 20px;border-top:1px solid var(--ink)}
+.since h2 small{display:block;margin-top:2px}
+.chg{list-style:none;margin:8px 0 0;padding:0;max-width:42em;border-top:1px solid var(--rule)}
+.chg li{padding:8px 0;border-bottom:1px solid var(--rule);font-size:.95rem}
+.chg li>b{display:block;font-size:.84rem;color:var(--muted);font-weight:600}
+.chg small,.since .hint small{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
+.chg li a:not(.src),.since .hint a{font-weight:600}
+.ci{display:inline-block}
+.backline{margin:14px 0 4px;padding:10px 12px;background:var(--paper2);border-left:3px solid var(--good);font-size:.92rem;line-height:1.55}
+.backline a{display:inline-block;padding:4px 0;font-weight:600;color:var(--ink);white-space:nowrap}
+.since .mine b{display:block;color:var(--ink);font-size:.95rem}
+.since .mine .ci{display:block;padding:2px 0;color:var(--ink);font-size:.95rem}
+.since .hint{margin:10px 0 0}
+.since .hint a{display:inline-block;padding:4px 0;color:var(--ink)}
+.since .hint.mine{color:var(--ink);font-size:.95rem}
+.since .hint.mine>b{margin-right:4px}
+.since.back{border-top:3px double var(--ink)}
+/* 2027년 연휴마다 제철인 곳: [연휴 이름과 날짜 | 장소 | 그 무렵 좋은 날] */
+.hol3{max-width:none;display:grid;grid-template-columns:var(--months-cols);column-gap:36px}
+.swap3.hol3 li{grid-template-columns:minmax(0,1fr) auto;gap:0 14px}
+.hol3 .hn{font-size:.9rem;grid-column:1}
+.hol3 .hn b{font:700 1.02rem var(--serif)}
+.hol3 .hn small{color:var(--muted);font-size:.8rem;white-space:nowrap}
+.hol3 .hp,.hol3 .soon{grid-column:1;grid-row:2;font-size:.95rem}
+.hol3 .hp small{color:var(--muted);font-size:.8rem;white-space:nowrap}
+.qlist .src{display:inline-block;padding:5px 0;white-space:nowrap}
+.srcs a{min-width:24px;text-align:center}
+.cm .mo{white-space:nowrap}
+.hol3 .go{grid-column:2;grid-row:1 / span 2;text-align:right;align-self:center}
+.hol3 .go small{display:block;margin:0}
+.hd{display:inline-block;margin-left:2px;padding:0 6px;border:1px solid var(--ink);font-size:.76rem;font-weight:600;white-space:nowrap;vertical-align:1px}
+/* 제철 소식 구독 */
+.feed{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--rule)}
+.feed .hint{flex-basis:100%;margin:0}
+.feed .status{color:var(--bad)}
+.feed .status.ok{color:var(--ink)}
+.folio b{font-weight:600;color:var(--ink)}
+@media (max-width:600px){
+  .feed .btn{flex:1 1 auto;text-align:center}
+  .hd{font-size:12px}
+}

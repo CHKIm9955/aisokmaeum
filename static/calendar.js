@@ -147,6 +147,12 @@
     return s;
   }
   function why(k, v) { return "지난 10년 이 무렵, " + D.words[k] + " " + v + "%"; }
+  // 그 주말이 2027년 연휴에 걸리면 날짜 옆에 연휴 이름을 붙인다 (build.py holiday_tag 와 같은 모양, 자료는 #data 의 hol)
+  function holidayTag(node, iso) {
+    if (!D.hol || !D.hol[iso]) return;
+    node.appendChild(document.createTextNode(" "));
+    node.appendChild(el("span", "hd", D.hol[iso]));
+  }
   function thumbEl(p) {
     var th = el("a", "thumb" + (p.ph ? "" : " none"));
     th.href = p.u; th.tabIndex = -1; th.setAttribute("aria-hidden", "true");
@@ -169,6 +175,7 @@
     var cb = el("div", "cb"), ct = el("p", "ct"), a = el("a", "pname", p.n);
     a.href = p.u;
     ct.appendChild(a); ct.appendChild(document.createTextNode(" ")); ct.appendChild(el("span", "cd", W.wk(SATS[c.i] || c.iso)));
+    holidayTag(ct, SATS[c.i]);
     cb.appendChild(ct);
     cb.appendChild(el("p", "cwhy", why(c.k, c.v)));
     cb.appendChild(stripEl(c.k === "snow" ? p.YS : p.Y, c.i, c.k === "snow"));
@@ -373,6 +380,7 @@
     var snow = winterAsk && p.YS && p.stop >= 15, arr = snow ? p.YS : p.Y, i = bestIn(arr, arr.map(function (_, k) { return k; })), k = snow ? "snow" : p.yk;
     var b = el("p", "when", snow ? "눈꽃 제철 주말은 " : "제철 주말은 ");
     b.appendChild(el("b", "", W.wk(SATS[i])));
+    holidayTag(b, SATS[i]);
     cb.appendChild(b);
     cb.appendChild(el("p", "cwhy", why(k, arr[i])));
     cb.appendChild(stripEl(arr, i, !!snow));

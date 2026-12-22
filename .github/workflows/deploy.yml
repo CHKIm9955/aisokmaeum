@@ -75,7 +75,7 @@ jobs:
         run: python scripts/build.py
       - name: 배포 전 검사 (화면 맨 위 출처 줄, 쪽마다 다른 제목·설명·공유 그림, GenRank 링크, 키 노출, 흔한 AI 디자인 요소)
         run: python scripts/check_site.py
-      - name: 화면 캡처, 휴대폰 360px 검사 (가로 넘침, 누르는 곳 24px, 글자 12px, 달력이 첫 HTML과 같은지), 핵심 흐름 검사
+      - name: 화면 캡처, 휴대폰 360px 검사 (가로 넘침, 누르는 곳 24px, 글자 12px, 달력이 첫 HTML과 같은지), 핵심 흐름·상태 안내 검사, 모든 주소 200 확인
         continue-on-error: true
         run: |
           npm i --no-save --silent playwright@1
@@ -85,6 +85,7 @@ jobs:
           node demo/screens.js http://localhost:8000/ site/screens
           node demo/mobile_check.js http://localhost:8000/ site/screens
           node demo/flow_check.js http://localhost:8000/ site/screens
+          node demo/url_check.js http://localhost:8000/ site/screens
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

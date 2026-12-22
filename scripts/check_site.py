@@ -9,6 +9,10 @@
 - sitemap.xml에 모든 페이지가 들어 있음
 - 페이지마다 og:image 가 다름 (공유 그림을 같은 그림 하나로 돌려 쓰지 않음)
 - 흔한 AI 디자인을 쓰지 않음: style.css 에 그라데이션, 유리 효과(backdrop-filter), 그림자 없음, 화면 글에 이모지 없음
+- 모든 HTML: 맨 위 줄에 다음 판 날짜(id="next-ed")가 있음
+- 첫 화면: 스크립트 없이 온 첫 HTML 안에 GenRank.com 의 장소(/e/)·질문(/q/)·분야(/c/) 링크가 저마다 있고, 10년 기록표 둘과
+  '지난 판과 달라진 것'이 있음
+- feed.ics (제철 소식 캘린더 구독): 달력 형식이고, 일정마다 날짜·고유 번호가 있고, 한 줄이 75바이트를 넘지 않음
 """
 import json
 import re
@@ -81,6 +85,32 @@ def main() -> int:
                 errors.append(f"{rel}: 측정 주간 표시 없음")
         if rel != "404.html" and quote(f"/{rel}").replace("/index.html", "/") not in sitemap:
             errors.append(f"{rel}: sitemap.xml에 없음")
+        if rel != "404.html" and not re.search(r'id="next-ed" data-date="\d{4}-\d\d-\d\d"', top):
+            errors.append(f"{rel}: 맨 위 줄에 다음 판 날짜가 없음")
+        if rel == "index.html":
+            first = html.split('<script type="application/json" id="data">', 1)[0]  # 화면 스크립트가 쓰는 자료 앞까지 = 눈에 보이는 첫 HTML
+            for label, pat in (("장소", r'href="https://www\.genrank\.com/ko-kr/e/'), ("질문", r'href="https://www\.genrank\.com/ko-kr/q/'),
+                               ("분야", r'href="https://www\.genrank\.com/ko-kr/c/')):
+                if not re.search(pat, first):
+                    errors.append(f"{rel}: 첫 HTML에 GenRank.com {label} 링크가 없음")
+            if first.count('class="recw"') < 2:
+                errors.append(f"{rel}: 첫 HTML에 10년 기록표가 둘 있어야 함 ({first.count(chr(34) + 'recw' + chr(34))}개)")
+            if 'id="since"' not in first or 'id="back"' not in first:
+                errors.append(f"{rel}: '지난 판과 달라진 것' 구획이 없음")
+    feed = SITE / "feed.ics"
+    if not feed.exists():
+        errors.append("feed.ics: 없음")
+    else:
+        raw = feed.read_bytes()
+        lines = raw.split(b"\r\n")
+        text = raw.decode("utf-8")
+        if not (text.startswith("BEGIN:VCALENDAR") and text.rstrip().endswith("END:VCALENDAR")):
+            errors.append("feed.ics: 달력 형식이 아님")
+        n = text.count("BEGIN:VEVENT")
+        if not (n == text.count("END:VEVENT") == text.count("DTSTART;VALUE=DATE:") == text.count("\r\nUID:")):
+            errors.append("feed.ics: 일정마다 날짜와 고유 번호가 있어야 함")
+        if any(len(ln) > 75 for ln in lines):
+            errors.append("feed.ics: 75바이트를 넘는 줄이 있음")
     css = (SITE / "static" / "style.css").read_text("utf-8")
     for bad in ("gradient(", "backdrop-filter", "box-shadow"):
         if bad in css:

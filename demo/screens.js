@@ -1,8 +1,10 @@
-// 배포 직전 사이트를 휴대폰·PC 크기로 찍어 site/screens/에 넣는다. README가 이 그림을 보여 준다.
-// 사용: node demo/screens.js <로컬 주소> <저장 폴더>
+// 사이트를 휴대폰(390×844)·PC(1280×900) 크기로 찍는다. 배포 직전에는 site/screens/ 에 (배포된 사이트의 /screens/),
+// 배포 뒤에는 실제 사이트를 찍어 저장소의 docs/screens/ 에 넣는다 (.github/workflows/demo.yml). README가 이 그림을 보여 준다.
+// 사용: node demo/screens.js <사이트 주소> <저장 폴더>   (SHOT_SCALE=1 이면 화면 크기 그대로, 기본은 2배 선명도)
 const { chromium } = require('playwright');
 const base = process.argv[2] || 'http://localhost:8000/';
 const out = process.argv[3] || 'site/screens';
+const scale = +process.env.SHOT_SCALE || 2;
 
 (async () => {
   const fs = require('fs');
@@ -29,14 +31,16 @@ const out = process.argv[3] || 'site/screens';
     { name: 'mobile-home', w: 390, h: 844, path: '' },
     { name: 'mobile-paste', w: 390, h: 844, path: '', click: '#ans-ex', go: '#paste' },
     { name: 'mobile-calendar', w: 390, h: 844, path: '', go: '#cal' },
+    { name: 'mobile-since', w: 390, h: 844, path: '?since=last', go: '#since' },
     { name: 'mobile-news', w: 390, h: 844, path: '', go: '#now' },
+    { name: 'mobile-holidays', w: 390, h: 844, path: '', go: '#holidays' },
     { name: 'mobile-avoid', w: 390, h: 844, path: 'weekend.html' + best, go: '#s-avoid' },
     { name: 'mobile-map', w: 390, h: 844, path: 'weekend.html?view=map', go: '#mapwrap' },
     { name: 'desktop-home', w: 1280, h: 900, path: '' },
     { name: 'desktop-calendar', w: 1280, h: 900, path: '', go: '#cal' },
   ];
   for (const s of shots) {
-    const ctx = await b.newContext({ viewport: { width: s.w, height: s.h }, deviceScaleFactor: 2, locale: 'ko-KR' });
+    const ctx = await b.newContext({ viewport: { width: s.w, height: s.h }, deviceScaleFactor: scale, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
     const pg = await ctx.newPage();
     await pg.goto(base + s.path, { waitUntil: 'networkidle' });
     if (s.click && await pg.$(s.click + ':not([hidden])')) await pg.click(s.click);
@@ -46,13 +50,13 @@ const out = process.argv[3] || 'site/screens';
     await ctx.close();
   }
   // 장소 페이지: 이번 주말 판의 '피하세요' 첫 곳, 없으면 '가기 좋은 곳' 첫 곳
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ko-KR' });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: scale, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
   const pg = await ctx.newPage();
   await pg.goto(base + 'weekend.html' + best, { waitUntil: 'networkidle' });
   const href = await pg.evaluate(() => (document.querySelector('#avoid .pname') || document.querySelector('#good .pname') || {}).href);
   if (href) {
     await pg.goto(href, { waitUntil: 'networkidle' });
-    await pg.evaluate(() => { const el = document.querySelector('#when'); if (el) window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 200); });
+    await pg.evaluate(() => { const el = document.querySelector('#when'); if (el) window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 12); });
     await pg.waitForTimeout(800);
     await pg.screenshot({ path: `${out}/mobile-place.png` });
   }

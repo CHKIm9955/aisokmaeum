@@ -165,5 +165,53 @@ class RecordTest(unittest.TestCase):
         self.assertNotIn("snow", climate.outlook(high, SAT))
 
 
+class RecordGridTest(unittest.TestCase):
+    """10년 기록표: 비율을 센 바로 그 날들을 해마다 한 줄로 보여 준다."""
+    D = date(2020, 5, 10)
+
+    def code(self, t, state, shift=0, span=climate.SPAN["mountain"]):
+        return climate.day_codes(station({self.D: (t, state)}), shift, span)[(self.D - climate.START).days]
+
+    def test_each_day_gets_one_reason(self):
+        self.assertEqual(self.code(18, DRY), climate.GOOD)
+        self.assertEqual(self.code(18, WET), climate.RAIN)
+        self.assertEqual(self.code(18, WINDY), climate.WIND)
+        self.assertEqual(self.code(5, DRY), climate.COLD)
+        self.assertEqual(self.code(31, DRY), climate.HOT)
+        self.assertEqual(self.code(18, UNKNOWN), climate.NONE)
+        self.assertEqual(self.code(30, DRY, shift=-6.5), climate.GOOD)   # 높이만큼 낮춘 기온으로 본다
+
+    def test_good_code_is_exactly_the_good_day(self):
+        st = climate.stations()[0]
+        flags = climate.good_days(st, -2.0, climate.SPAN["town"])
+        codes = climate.day_codes(st, -2.0, climate.SPAN["town"])
+        self.assertEqual([None if c == climate.NONE else int(c == climate.GOOD) for c in codes], flags)
+
+    def test_rows_are_the_days_the_share_counted(self):
+        st = climate.stations()[0]
+        flags = climate.good_days(st, 0, climate.SPAN["town"])
+        codes = climate.day_codes(st, 0, climate.SPAN["town"])
+        for sat in (date(2027, 5, 29), date(2027, 1, 2), date(2027, 12, 25)):   # 자료의 처음과 끝에 걸리는 주말도
+            rows = climate.window_rows(codes, sat)
+            self.assertEqual([y for y, _ in rows], list(range(2015, 2025)))
+            self.assertTrue(all(len(r) == 16 for _, r in rows))
+            text = "".join(r for _, r in rows)
+            _, good, seen = climate.share(flags, sat)
+            self.assertEqual((text.count(climate.GOOD), len(text) - text.count(climate.NONE)), (good, seen))
+
+    def test_outlook_carries_both_grids_and_holiday_shares(self):
+        p = {"name": "설악산", "themes": ["mountain"], "lat": 38.1194, "lng": 128.4656, "elev": 1690, "snow_question": True}
+        o = climate.outlook(p, SAT, runs=[(date(2027, 10, 9), 3)])
+        best = "".join(r for _, r in o["grid"])
+        self.assertEqual(best.count(climate.GOOD), o["good"])
+        now = "".join(r for _, r in o["grid_now"])
+        self.assertEqual((now.count(climate.GOOD), len(now) - now.count(climate.NONE)), (o["now_good"], o["now_seen"]))
+        self.assertEqual(len(o["runs"]), 1)
+        self.assertTrue(set("".join(r for _, r in o["snow"]["grid"])) <= {climate.SNOWY, climate.PLAIN, climate.NONE})
+
+    def test_three_day_holiday_counts_one_more_day_a_year(self):
+        self.assertEqual(climate.share([1] * climate.DAYS, date(2027, 10, 9), 3), (100, 170, 170))
+
+
 if __name__ == "__main__":
     unittest.main()
