@@ -1,0 +1,162 @@
+"""휴대폰 실측(docs/screens/mobile-check.json)을 사람이 읽는 배치도 docs/phone.md 로 옮긴다.
+
+그림 파일을 열지 않아도 휴대폰 화면이 위에서부터 어떻게 놓이는지(자리, 높이, 간격, 여백, 글꼴, 색, 적힌 글)를
+글로 확인할 수 있게 하려는 것. 숫자는 모두 demo/mobile_check.js 가 실제 사이트를 360×740 으로 열어 잰 값이고,
+이 스크립트는 옮겨 적기만 한다.
+
+    python scripts/phone_doc.py [docs/screens/mobile-check.json] [docs/phone.md]
+"""
+import datetime
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+KST = datetime.timezone(datetime.timedelta(hours=9))
+
+# 배치를 정한 CSS: (설명, 그 줄에 들어 있는 글자). 줄 번호는 실행할 때 찾아 적는다
+CSS_RULES = [
+    ("색과 글꼴", "--paper:#f4f1e8"),
+    ("글꼴 두 가지", '--serif:"Noto Serif KR"'),
+    ("휴대폰(600px 아래) 치수", "@media (max-width:600px){"),
+    ("휴대폰 치수 값", ":root{--body:15px"),
+    ("넓은 화면(900px 위) 2단", "@media (min-width:900px){"),
+    ("좌우 여백 20px", "main,.mast,.folio,footer{"),
+    ("제호 아래 겹줄", ".mast{display:flex"),
+    ("붙여 넣기 구획(머리기사 바로 아래)", ".paste{padding"),
+    ("붙여 넣기 칸", ".paste textarea{display:block"),
+]
+
+
+def css_lines(css_text):
+    """CSS_RULES 의 줄을 찾아 [(설명, 줄 번호, 그 줄)]."""
+    out = []
+    lines = css_text.splitlines()
+    for label, needle in CSS_RULES:
+        for no, line in enumerate(lines, 1):
+            if needle in line:
+                text = line.strip()
+                out.append((label, no, text if len(text) <= 230 else text[:230] + "…"))
+                break
+    return out
+
+
+def gaps(blocks):
+    """구획마다 바로 위 구획의 아래 끝에서 얼마나 떨어져 있는지(px). 첫 구획은 화면 위에서."""
+    out, prev_bottom = [], 0
+    for b in blocks:
+        out.append(b["top"] - prev_bottom)
+        prev_bottom = b["top"] + b["height"]
+    return out
+
+
+def diagram(blocks, view_h):
+    """첫 화면을 위에서 아래로 한 줄에 한 구획씩. 첫 화면 끝(view_h)에 선을 긋는다."""
+    rows, cut = ["     0px ┬ 화면 맨 위"], False
+    for b in blocks:
+        if not cut and b["top"] >= view_h:
+            rows.append(f"{view_h:>6}px ┴ 여기까지가 스크롤 없이 보이는 첫 화면")
+            cut = True
+        mark = "│" if not cut else "┆"
+        rows.append(f"{b['top']:>6}px {mark} {b['block']} (높이 {b['height']}px, 아래 끝 {b['top'] + b['height']}px)")
+    if not cut:
+        rows.append(f"{view_h:>6}px ┴ 여기까지가 스크롤 없이 보이는 첫 화면")
+    return "\n".join(rows)
+
+
+def cell(text):
+    return str(text).replace("|", "\\|").replace("\n", " ")
+
+
+def render(report, css_text, screens="screens"):
+    fs = report["first_screen"]
+    w, h = (int(v) for v in fs["viewport"].split("×"))
+    blocks = fs["blocks"]
+    when = datetime.datetime.fromisoformat(report["checked_at"].replace("Z", "+00:00")).astimezone(KST)
+    ds = report["design_summary"]
+    out = [
+        "# 휴대폰 화면 배치도 (360×740 실측)",
+        "",
+        f"실제 배포 사이트를 휴대폰 크기({fs['viewport']}, Chromium)로 열어 `demo/mobile_check.js`가 잰 값을 옮긴 글입니다. "
+        f"잰 때는 {when:%Y-%m-%d %H:%M} KST이고, 이 파일은 `scripts/phone_doc.py`가 "
+        f"[mobile-check.json]({screens}/mobile-check.json)에서 만들었습니다. "
+        f"같은 화면의 그림은 [mobile-home.png]({screens}/mobile-home.png)(390×844), "
+        f"붙여 넣은 뒤는 [mobile-paste.png]({screens}/mobile-paste.png)입니다.",
+        "",
+        "## 첫 화면: 스크롤하기 전에 보이는 것",
+        "",
+        "```",
+        diagram(blocks, h),
+        "```",
+        "",
+    ]
+    use = fs.get("paste_box_and_button_without_scrolling")
+    if use is not None:
+        out += [
+            f"AI 답을 붙여 넣는 칸과 '제철 주말 찾기' 단추는 스크롤 없이 {'보입니다' if use else '보이지 않습니다'}. "
+            f"단추의 아래 끝이 위에서 {fs.get('find_button_bottom_px')}px이고 화면 높이는 {h}px입니다. "
+            "이 조건이 깨지면 실측 전체가 실패로 기록됩니다(`all_ok`).",
+            "",
+        ]
+    out += [
+        "| 구획 | 화면에 적힌 글 | 위에서 | 높이 | 위 구획과의 간격 | 왼쪽 여백 · 폭 | 글꼴 | 글자색 | 첫 화면 안 |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for b, gap in zip(blocks, gaps(blocks)):
+        inside = "통째로" if b.get("whole_in_first_view") else ("윗부분" if b.get("in_first_view") else "아래(스크롤)")
+        out.append(f"| {cell(b['block'])} | {cell(b.get('text', ''))} | {b['top']}px | {b['height']}px | {gap}px | "
+                   f"{b['left']}px · {b['width']}px | {cell(b['font'])} | `{b['color']}` | {inside} |")
+    facts = fs.get("facts", {})
+    out += [
+        "",
+        f"화면 폭 {w}px에서 좌우 여백은 {facts.get('좌우 여백', '20px')}씩이고 글이 놓이는 폭은 "
+        f"{max((b['width'] for b in blocks if b['left'] > 0), default=w)}px입니다. 받은 웹 글꼴: {facts.get('웹 글꼴(받은 것)', '')}.",
+        "",
+        "## 휴대폰과 PC에서 달라지는 것",
+        "",
+        "| 무엇 | 휴대폰 360px | PC 1280px |",
+        "|---|---|---|",
+    ]
+    out += [f"| {cell(r['what'])} | {cell(r['phone_360'])} | {cell(r['pc_1280'])} |" for r in report.get("responsive", [])]
+    out += [
+        "",
+        f"## {len(report['results'])}쪽을 모두 잰 결과",
+        "",
+        "| 쪽 | 가로 넘침 | 24px보다 작은 누르는 곳 | 12px보다 작은 글자 | 명암비 4.5:1 아래 | 가장 옅은 글자의 명암비 |",
+        "|---|---|---|---|---|---|",
+    ]
+    for r in report["results"]:
+        out.append(f"| {cell(r['page'])} | {r['overflow_px']}px | {len(r['targets_under_24px'])}곳 | {len(r['text_under_12px'])}곳 | "
+                   f"{len(r['text_low_contrast'])}곳 | {r.get('measured', {}).get('lowest_text_contrast') or ''} |")
+    out += [
+        "",
+        f"보이는 요소 {ds['elements']:,}개에서 그라데이션 {ds['gradients']}, 그림자 {ds['shadows']}, 흐림 효과 {ds['filters']}, "
+        f"둥근 상자 {len(ds['rounded_boxes'])}, 왼쪽 색 띠 {len(ds['left_color_bands'])}, 이모지 {ds['emoji']}. "
+        f"글꼴은 {', '.join(ds['fonts'])}. 글자색 {len(ds['text_colors'])}가지: {' '.join('`' + c + '`' for c in ds['text_colors'])}.",
+        "",
+        "## 이 배치를 정한 코드 (`static/style.css`)",
+        "",
+        "| 무엇 | 줄 | 그 줄 |",
+        "|---|---|---|",
+    ]
+    out += [f"| {label} | `static/style.css:{no}` | `{cell(line)}` |" for label, no, line in css_lines(css_text)]
+    out += [
+        "",
+        "첫 화면의 구획 순서는 `scripts/build.py`의 `index_page()`가 정합니다: 머리기사(`section.lead`) → AI 답 붙여 넣기(`section.paste`) → "
+        "10년 기록표(`section.evid`). `scripts/check_site.py`는 이 순서가 바뀌면 배포를 멈춥니다.",
+        "",
+    ]
+    return "\n".join(out)
+
+
+def main(argv):
+    src = pathlib.Path(argv[1]) if len(argv) > 1 else ROOT / "docs/screens/mobile-check.json"
+    dst = pathlib.Path(argv[2]) if len(argv) > 2 else ROOT / "docs/phone.md"
+    report = json.loads(src.read_text(encoding="utf-8"))
+    css = (ROOT / "static/style.css").read_text(encoding="utf-8")
+    dst.write_text(render(report, css), encoding="utf-8")
+    print(f"{dst} ({len(report['first_screen']['blocks'])}구획, {len(report['results'])}쪽)")
+
+
+if __name__ == "__main__":
+    main(sys.argv)

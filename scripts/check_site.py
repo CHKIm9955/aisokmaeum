@@ -68,6 +68,16 @@ def main() -> int:
         # 첫 화면은 머리기사(h1)도 5,000자 안에서 시작한다: 앞부분만 읽어도 무엇을 하는 화면인지 보이게
         if rel == "index.html" and not 0 <= html.find("<h1") < 5000:
             errors.append(f"index.html: 머리기사가 첫 HTML {html.find('<h1'):,}번째 글자에서 시작함 (5,000자 안이어야 함)")
+        # 첫 화면에서 바로 쓸 수 있게: 붙여 넣기 칸은 머리기사 바로 다음이고 10년 기록표보다 앞이다
+        if rel == "index.html":
+            at = {k: html.find(v) for k, v in (("h1", "<h1"), ("box", 'id="ans"'), ("go", 'id="ans-go"'), ("rec", 'id="rec"'), ("since", 'id="since"'))}
+            if not 0 <= at["h1"] < at["box"] < at["go"]:
+                errors.append("index.html: 붙여 넣기 칸과 '제철 주말 찾기' 단추가 머리기사 아래에 없음")
+            elif any(0 <= at[k] < at["box"] for k in ("rec", "since")):
+                errors.append("index.html: 붙여 넣기 칸이 10년 기록표나 '지난 판과 달라진 것'보다 아래에 있음")
+            demo = re.search(r'id="ex-out">(.*?)</p>', html, re.S)
+            if demo and len(re.findall(r"<b>\d{1,2}/\d{1,2}–", demo.group(1))) < 2:
+                errors.append("index.html: 붙여 넣기 칸 아래 예시 줄에 날짜가 붙은 곳이 두 곳 미만")
         if rel != "404.html":
             for label, seen, pat in (("제목", title_seen, r"<title>([^<]+)</title>"),
                                      ("설명", desc_seen, r'<meta name="description" content="([^"]+)"')):

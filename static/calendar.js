@@ -358,6 +358,13 @@
   }
   W.findPlaces = findPlaces;
 
+  // 붙여 넣은 글의 한 곳에 붙일 주말. 겨울 산행을 물은 글이라도, 눈꽃을 볼 수 있는 날이 드문 곳(가장 잦은 주말도 15% 미만)은
+  // 그곳의 제철 주말을 붙인다 (달력의 눈꽃 기준, build.py 의 example_demo 와 같다)
+  var WINTER_ASK = /눈꽃|설경|상고대|눈 ?산행|겨울/;
+  function bestOf(p, winterAsk) {
+    var snow = !!(winterAsk && p.YS && p.stop >= 15), arr = snow ? p.YS : p.Y;
+    return { snow: snow, arr: arr, i: bestIn(arr, arr.map(function (_, k) { return k; })) };
+  }
   function foundEl(p, winterAsk) {
     var li = el("li", "fd"), cb = el("div", "cb"), ct = el("p", "ct"), a = el("a", "pname", p.n);
     li.appendChild(thumbEl(p));
@@ -376,8 +383,7 @@
       li.appendChild(cb);
       return { li: li };
     }
-    // 겨울 산행을 물은 글이라도, 눈꽃을 볼 수 있는 날이 드문 곳(가장 잦은 주말도 15% 미만)은 그곳의 제철 주말을 붙인다 (달력의 눈꽃 기준과 같다)
-    var snow = winterAsk && p.YS && p.stop >= 15, arr = snow ? p.YS : p.Y, i = bestIn(arr, arr.map(function (_, k) { return k; })), k = snow ? "snow" : p.yk;
+    var best = bestOf(p, winterAsk), snow = best.snow, arr = best.arr, i = best.i, k = snow ? "snow" : p.yk;
     var b = el("p", "when", snow ? "눈꽃 제철 주말은 " : "제철 주말은 ");
     b.appendChild(el("b", "", W.wk(SATS[i])));
     holidayTag(b, SATS[i]);
@@ -399,7 +405,20 @@
     li.appendChild(cb);
     return { li: li, add: add };
   }
-  var box = $("#ans"), msg = $("#ans-msg"), list = $("#ans-list");
+  var box = $("#ans"), msg = $("#ans-msg"), list = $("#ans-list"), demo = $("#ex-demo"), demoOut = $("#ex-out");
+  // 붙여 넣기 칸 아래 예시 한 줄: 첫 HTML에 적힌 것을, 아래 '실제 AI 답으로 해 보기'가 낼 결과와 같은 규칙으로 다시 그린다
+  if (demoOut && D.ex) {
+    var demoRows = findPlaces(D.ex.t).filter(function (p) { return p.Y; }).slice(0, 3);
+    if (demoRows.length >= 2) {
+      demoOut.textContent = "";
+      demoRows.forEach(function (p, n) {
+        var best = bestOf(p, WINTER_ASK.test(D.ex.t)), sp = el("span", "", p.n + (best.snow ? " 눈꽃 " : " "));
+        sp.appendChild(el("b", "", W.wk(SATS[best.i])));
+        if (n) demoOut.appendChild(document.createTextNode(" · "));
+        demoOut.appendChild(sp);
+      });
+    }
+  }
   function look() {
     list.textContent = "";
     msg.classList.remove("ok");
@@ -409,7 +428,8 @@
       msg.textContent = W.fill(N.empty.paste_none, { n: D.places.length });
       return;
     }
-    var winterAsk = /눈꽃|설경|상고대|눈 ?산행|겨울/.test(box.value);
+    var winterAsk = WINTER_ASK.test(box.value);
+    if (demo) demo.hidden = true; // 내 답의 결과가 나오면 예시 한 줄은 접는다
     var rows = ps.slice(0, 15).map(function (p) { return foundEl(p, winterAsk); });
     var adds = rows.filter(function (r) { return r.add; });
     msg.classList.add("ok");

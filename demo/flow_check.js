@@ -41,6 +41,25 @@ const out = process.argv[3] || 'site/screens';
   const first = await names(pg);
   const filled = first.filter(Boolean).length;
 
+  // 설명을 읽지 않고 바로 쓸 수 있는가: 휴대폰 화면(390×844)을 열자마자 칸과 단추가 보이고, 그 아래 예시 한 줄이 무엇이 나오는지 알려 준다
+  let demoLine = '';
+  await step("첫 화면을 열면 스크롤 없이 붙여 넣기 칸과 '제철 주말 찾기'가 보이고, 예시 답에 붙는 날짜가 첫 HTML에도 같게 적혀 있다", async () => {
+    const r = await pg.evaluate(async () => {
+      const q = sel => document.querySelector(sel).getBoundingClientRect();
+      const norm = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+      let res = await fetch(location.pathname, { cache: 'no-store' });
+      for (let i = 1; !res.ok && i <= 3; i++) { await new Promise(ok => setTimeout(ok, 1500 * i)); res = await fetch(location.pathname, { cache: 'no-store' }); }
+      const raw = new DOMParser().parseFromString(await res.text(), 'text/html');
+      return { y: scrollY, vh: innerHeight, boxTop: Math.round(q('#ans').top), go: Math.round(q('#ans-go').bottom), ex: Math.round(q('#ans-ex').bottom),
+        order: [...document.querySelectorAll('main > section')].slice(0, 3).map(x => x.className.split(' ')[0]).join(' → '),
+        shown: norm(document.querySelector('#ex-out')), first: norm(raw.querySelector('#ex-out')), lead: norm(document.querySelector('#ex-demo')).slice(0, 60) };
+    });
+    need(r.y === 0 && r.boxTop > 0 && r.go <= r.vh && r.ex <= r.vh, '붙여 넣기 칸이나 단추가 첫 화면 밖: ' + JSON.stringify(r));
+    need(r.order === 'lead → paste → evid', '첫 화면 순서: ' + r.order);
+    need(r.shown && r.shown.split(' · ').length >= 2 && r.shown === r.first, '예시 줄이 첫 HTML과 다름: ' + r.first + ' / ' + r.shown);
+    demoLine = r.shown;
+    return `위에서 ${r.boxTop}px에 칸, 단추 아래 끝 ${r.go}px (화면 ${r.vh}px) · 순서 ${r.order} · 예시: ${r.shown}`;
+  });
   await step('빈 칸으로 누르면 안내', async () => {
     await pg.click('#ans-go');
     const m = await pg.textContent('#ans-msg');
@@ -61,6 +80,10 @@ const out = process.argv[3] || 'site/screens';
     await pg.click('#ans-go');
     const rows = await pg.$$eval('#ans-list li', ls => ls.map(li => li.querySelector('.pname').textContent + ' ' + ((li.querySelector('.when b') || {}).textContent || '실내')));
     need(rows.length >= 1, '찾은 곳 0');
+    // 첫 화면의 예시 한 줄은 여기서 나온 결과(야외 여행지 앞의 세 곳)와 같아야 하고, 결과가 나오면 접힌다
+    const want = rows.filter(x => !/ 실내$/.test(x)).slice(0, demoLine.split(' · ').length).join(' · ');
+    need(demoLine.replace(/ 눈꽃 /g, ' ') === want, '예시 줄과 실제 결과가 다름: ' + demoLine + ' / ' + want);
+    need(await pg.$eval('#ex-demo', x => x.hidden), '결과가 나왔는데 예시 줄이 남아 있음');
     return rows.join(', ');
   });
   await step('달력에 담으면 그 달에 들어가고 새로 열어도 남는다', async () => {

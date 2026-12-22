@@ -140,17 +140,24 @@ const out = process.argv[3] || 'site/screens';
       const px = (sel, prop) => { const el = document.querySelector(sel); return el ? Math.round(parseFloat(getComputedStyle(el)[prop]) * 10) / 10 : null; };
       const lines = sel => { const el = document.querySelector(sel); if (!el) return null; const st = getComputedStyle(el); return Math.round(el.getBoundingClientRect().height / parseFloat(st.lineHeight)); };
       const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['판 날짜와 출처 줄', '.folio'], ['머리기사', 'main h1'], ['머리기사 아래 설명', '.lead .sub'],
-        ['10년 기록표 두 장', '#rec .rec2'], ['AI 답 붙여 넣기', '#paste'], ['지난 판과 달라진 것', '#since'], ['이번 주 제철 소식', '#now'],
+        ['붙여 넣기 칸의 이름표', '#h-paste'], ['AI 답 붙여 넣기 칸', '#ans'], ["'제철 주말 찾기' 단추", '#ans-go'], ['예시 답에 붙는 날짜', '#ex-demo'],
+        ['10년 기록표 두 장', '#rec .rec2'], ['지난 판과 달라진 것', '#since'], ['이번 주 제철 소식', '#now'],
         ['2027년 연휴와 연차', '#holidays'], ['열두 달 여행 달력', '#cal']].map(([name, sel]) => {
         const el = document.querySelector(sel);
         if (!el || !el.getClientRects().length) return null;
         const r = el.getBoundingClientRect(), st = getComputedStyle(el);
-        return { block: name, top: Math.round(r.top + scrollY), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height),
-          font: fam(st) + ' ' + st.fontWeight + ' ' + Math.round(parseFloat(st.fontSize) * 10) / 10 + 'px', color: hex(st.color), in_first_view: r.top + scrollY < innerHeight };
+        const text = (el.matches('textarea, input') ? '(빈 칸) ' + (el.placeholder || '') : el.innerText || '').trim().replace(/\s+/g, ' ');
+        return { block: name, text: text.length > 70 ? text.slice(0, 70) + '…' : text, top: Math.round(r.top + scrollY), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height),
+          font: fam(st) + ' ' + st.fontWeight + ' ' + Math.round(parseFloat(st.fontSize) * 10) / 10 + 'px', color: hex(st.color), in_first_view: r.top + scrollY < innerHeight,
+          whole_in_first_view: r.bottom + scrollY <= innerHeight };
       }).filter(Boolean);
       const mast = document.querySelector('.mast');
       const rec = document.querySelector('#rec .recg') || document.querySelector('#rec .rec');
-      return { viewport: innerWidth + '×' + innerHeight, blocks,
+      // 설명을 읽지 않고 바로 쓸 수 있는가: 붙여 넣기 칸과 찾기 단추가 스크롤 없이 통째로 보여야 한다
+      const go = document.querySelector('#ans-go'), box = document.querySelector('#ans');
+      const use_now = !!(go && box) && go.getBoundingClientRect().bottom + scrollY <= innerHeight && box.getBoundingClientRect().top + scrollY > 0;
+      return { viewport: innerWidth + '×' + innerHeight, paste_box_and_button_without_scrolling: use_now,
+        find_button_bottom_px: go ? Math.round(go.getBoundingClientRect().bottom + scrollY) : null, blocks,
         facts: { '제호와 메뉴': mast ? (getComputedStyle(mast).flexDirection === 'column' ? '두 줄로 쌓음' : '한 줄에 나란히') : null,
           '본문 글자': px('body', 'fontSize') + 'px', '머리기사 글자': px('main h1', 'fontSize') + 'px', '머리기사 줄 수': lines('main h1') + '줄',
           '좌우 여백': px('main', 'paddingLeft') + 'px', '본문 폭': Math.round(document.querySelector('main').getBoundingClientRect().width) + 'px',
@@ -172,7 +179,7 @@ const out = process.argv[3] || 'site/screens';
     rounded_boxes: uni('rounded_boxes'), round_marks_under_16px: uni('round_marks_under_16px'), left_color_bands: uni('left_color_bands'), emoji: sum('emoji'),
     fonts: uni('fonts'), text_colors: uni('text_colors'), fill_colors: uni('fill_colors'), data_graphic_colors: uni('data_graphic_colors') };
   const report = { viewport: '360×740', checked_at: new Date().toISOString(),
-    all_ok: results.every(r => r.ok) && calendar.same_as_first_html && (!pasted || pasted.found > 0), calendar, pasted,
+    all_ok: results.every(r => r.ok) && calendar.same_as_first_html && (!pasted || pasted.found > 0) && phone.paste_box_and_button_without_scrolling, calendar, pasted,
     design_summary, first_screen: phone, responsive, results };
   fs.writeFileSync(out + '/mobile-check.json', JSON.stringify(report, null, 2));
   console.log((calendar.same_as_first_html ? '✓' : '✗') + ` 달력 ${calendar.filled}/${calendar.months}달, 첫 HTML과 ` + (calendar.same_as_first_html ? '같음' : '다름 ' + JSON.stringify(calendar.differs)));

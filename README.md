@@ -35,7 +35,7 @@ python scripts/enrich.py  # 2. 좌표와 주말 예보를 붙여 data/places.jso
 python scripts/build.py  # 3. 10년 기록으로 제철 주말을 세어 site/ 에 정적 사이트 생성
 python scripts/check_site.py  # 4. 배포 전 검사
 python -m http.server -d site 8000  # 5. http://localhost:8000 에서 확인
-python -m unittest discover tests  # 규칙 테스트 141개
+python -m unittest discover tests  # 규칙 테스트 145개
 ```
 
 키 없이 화면만 보려면 1·2번 대신 `python scripts/mock.py`(예시 데이터). 배포는 `.github/workflows/deploy.yml`이 매일 06:00와 금요일 17:00(KST)에 같은 순서로 돌려 GitHub Pages에 올립니다. 키는 저장소 Secret `GENRANK_API_KEY`에만 있고 브라우저로 가는 파일에는 없습니다.
@@ -187,12 +187,12 @@ PAGES = {
 주말판 신문 지면으로 정했습니다.
 
 - **색**: 종이색 `#f4f1e8`, 먹색 `#1c1b18`. 뜻이 있는 색은 판정 셋(좋음, 애매, 피하세요)과 눈꽃, 그리고 10년 기록표의 날씨 넷(비나 눈, 강풍, 추움, 더움)뿐입니다.
-- **순서**: 머리기사와 10년 기록표 → AI 답 붙여 넣기 → 지난 판과 달라진 것 → 이번 주 제철 소식 → 2027년 연휴와 연차 → 열두 달 달력 → 달별·질문별 보기.
+- **순서**: 머리기사 → AI 답 붙여 넣기(휴대폰에서도 스크롤 없이 보이는 자리) → 10년 기록표 → 지난 판과 달라진 것 → 이번 주 제철 소식 → 2027년 연휴와 연차 → 열두 달 달력 → 달별·질문별 보기.
 - **구획**: 괘선(겹줄, 먹선, 옅은 선)으로만 나눕니다. 그라데이션, 유리 효과, 그림자, 이모지, 색 띠 카드, 카드 격자가 없고, `check_site.py`가 `gradient(`·`backdrop-filter`·`box-shadow`와 이모지를 찾으면 배포를 멈춥니다.
 - **전수 검사**: `demo/mobile_check.js`가 11쪽의 보이는 요소 10,060개를 하나씩 보아 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 0, 왼쪽 색 띠 0, 이모지 0을 확인했습니다. 쓰인 글꼴은 Noto Serif KR과 Pretendard(코드 글자만 고정폭), 글자색 9가지, 면 색 9가지입니다([mobile-check.json](docs/screens/mobile-check.json)의 `design_summary`).
 - **그래프는 둘**: 앞으로 1년(주말 52개)을 초록 다섯 단계로 칠한 띠, 그리고 같은 주말의 10년을 날 하나하나로 보이는 기록표. 제철 주말만 먹색 테두리.
 
-배포마다 도는 검사는 다섯입니다. 규칙 테스트 141개(`tests/`)와 만든 쪽 전부를 보는 `check_site.py`는 어기면 배포를 멈춥니다. 휴대폰 실측(`demo/mobile_check.js`), 핵심 흐름(`demo/flow_check.js`), 모든 주소 확인(`demo/url_check.js`)은 결과를 공개하고 어긋나면 배포 기록에 경고를 남깁니다. 핵심 흐름은 실제 브라우저로 23단계를 눌러 봅니다([flow-check.json](docs/screens/flow-check.json)): 빈 칸과 모르는 글 안내, AI 답에 날짜 붙이기, 달력에 담기, 다른 곳으로 바꾸고 되돌리기, 캘린더 파일, 보낸 링크, 지난 받은 달력 안내, 출발지 바꾸기, 이번 주말 판의 날 바꾸기, 옛 링크 넘기기, 제철 소식, 다음 판 D-n, 다시 온 사람의 맨 위 한 줄, `?since=last` 미리 보기, 구독 파일, 연휴와 10년 기록표, 연차를 붙인 연휴의 규칙, 연차 계획표(줄마다 두 계획과 캘린더 파일, 고른 줄이 다시 열어도 남는지), 근거 쪽의 문장 수가 첫 화면과 같은지, 그리고 빈 결과·느린 응답·요청 실패 화면.
+배포마다 도는 검사는 다섯입니다. 규칙 테스트 145개(`tests/`)와 만든 쪽 전부를 보는 `check_site.py`는 어기면 배포를 멈춥니다. 휴대폰 실측(`demo/mobile_check.js`), 핵심 흐름(`demo/flow_check.js`), 모든 주소 확인(`demo/url_check.js`)은 결과를 공개하고 어긋나면 배포 기록에 경고를 남깁니다. 핵심 흐름은 실제 브라우저로 24단계를 눌러 봅니다([flow-check.json](docs/screens/flow-check.json)): 첫 화면에서 스크롤 없이 붙여 넣기 칸과 단추가 보이는지, 빈 칸과 모르는 글 안내, AI 답에 날짜 붙이기, 달력에 담기, 다른 곳으로 바꾸고 되돌리기, 캘린더 파일, 보낸 링크, 지난 받은 달력 안내, 출발지 바꾸기, 이번 주말 판의 날 바꾸기, 옛 링크 넘기기, 제철 소식, 다음 판 D-n, 다시 온 사람의 맨 위 한 줄, `?since=last` 미리 보기, 구독 파일, 연휴와 10년 기록표, 연차를 붙인 연휴의 규칙, 연차 계획표(줄마다 두 계획과 캘린더 파일, 고른 줄이 다시 열어도 남는지), 근거 쪽의 문장 수가 첫 화면과 같은지, 그리고 빈 결과·느린 응답·요청 실패 화면.
 
 ## 이번 주에 나온 발견
 
@@ -225,7 +225,7 @@ GenRank.com 2026-12-20 주 측정, 12/22 배포. 첫 화면에서 매일 다시 
 
 | 첫 화면 | AI 답 붙여 넣기 | 여행 달력 | 2027년 연휴 | 연차 계획표 |
 |---|---|---|---|---|
-| <img src="docs/screens/mobile-home.png" width="150" alt="휴대폰 첫 화면: 제호, 출처 줄, 머리기사, 10년 기록표"> | <img src="docs/screens/mobile-paste.png" width="150" alt="AI 답을 붙여 넣으면 장소마다 제철 주말"> | <img src="docs/screens/mobile-calendar.png" width="150" alt="열두 달 여행 달력"> | <img src="docs/screens/mobile-holidays.png" width="150" alt="2027년 연휴 10번과 그때 제철인 곳"> | <img src="docs/screens/mobile-leave.png" width="150" alt="2027년 연차 계획표: 연차 며칠이면 가장 길게 쉬는 날과 제철인 곳이 가장 많은 날"> |
+| <img src="docs/screens/mobile-home.png" width="150" alt="휴대폰 첫 화면: 제호, 출처 줄, 머리기사, AI 답 붙여 넣기 칸과 단추"> | <img src="docs/screens/mobile-paste.png" width="150" alt="AI 답을 붙여 넣으면 장소마다 제철 주말"> | <img src="docs/screens/mobile-calendar.png" width="150" alt="열두 달 여행 달력"> | <img src="docs/screens/mobile-holidays.png" width="150" alt="2027년 연휴 10번과 그때 제철인 곳"> | <img src="docs/screens/mobile-leave.png" width="150" alt="2027년 연차 계획표: 연차 며칠이면 가장 길게 쉬는 날과 제철인 곳이 가장 많은 날"> |
 
 | AI 답 문장 전부 | 문장마다 원문 링크 | 한 주 뒤 다시 온 사람 | 빈 결과 | PC 1280px |
 |---|---|---|---|---|

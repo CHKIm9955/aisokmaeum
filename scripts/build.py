@@ -912,8 +912,9 @@ def news_section(places, sat):
 
 
 def index_page(places, sat, sun):
-    """첫 화면: 머리기사(이맘때와 제철 주말의 차이)와 그 근거인 10년 기록표 → AI 답 붙여 넣기 → 지난 판과 달라진 것
-    → 이번 주 제철 소식 → 2027년 연휴 → 열두 달 여행 달력. 이번 주말 예보로 다시 보는 판은 weekend_page() 로 따로 낸다."""
+    """첫 화면: 머리기사(이맘때와 제철 주말의 차이) → AI 답 붙여 넣기(휴대폰에서도 스크롤 없이 보이는 자리, 예시 답에 날짜가 붙은 한 줄)
+    → 머리기사의 근거인 10년 기록표 → 지난 판과 달라진 것 → 이번 주 제철 소식 → 2027년 연휴와 연차 → 열두 달 여행 달력.
+    이번 주말 예보로 다시 보는 판은 weekend_page() 로 따로 낸다."""
     total = len(META.get("models", [])) or 6
     origin = ORIGINS["서울"]
     n_korea = sum(1 for p in places if p.get("korea") and p["w"])
@@ -962,6 +963,7 @@ def index_page(places, sat, sun):
     top_html = (f'<h3 class="yfh">AI가 가장 많이 추천한 세 곳, 이맘때와 제철 주말</h3>'
                 f'<ol class="swap3" aria-label="AI가 많이 추천한 곳의 이맘때와 제철 주말">{swap_rows}</ol>') if swap_rows else ""
     ex = example_answer(places)
+    ex_line = example_line(ex, example_demo(ex, ks, sat))
     ex_src = (f'<p class="hint exsrc">예시로 넣어 드리는 답은 {e(ex["m"])}이 “{e(ex["q"])}”에 한 답입니다. '
               f'<a class="src" href="{e(gr_question(ex["qs"]))}" rel="noopener">GenRank.com에서 이 질문의 답 원문 보기</a></p>') if ex and ex.get("qs") else ""
     n_out = sum(1 for p in ks if p.get("o"))
@@ -994,17 +996,20 @@ def index_page(places, sat, sun):
 <section class="lead">
 <h1>{headline}</h1>
 <p class="sub">{lead_sub}</p>
-{swap}
 <p class="status" id="status" role="status" aria-live="polite"></p>
 </section>
 <section class="paste" id="paste" aria-labelledby="h-paste">
 <h2 id="h-paste"><label for="ans">AI에게 받은 추천을 붙여 넣으면, 제철 주말을 붙여 드립니다</label></h2>
-<textarea id="ans" name="ans" rows="3" autocomplete="off" spellcheck="false" placeholder="예: 가을에는 내장산 단풍길, 아이와 함께라면 경포해변을 추천합니다…"></textarea>
+<textarea id="ans" name="ans" rows="2" autocomplete="off" spellcheck="false" placeholder="예: 가을에는 내장산 단풍길, 아이와 함께라면 경포해변을 추천합니다…"></textarea>
 <div class="pact"><button type="button" class="btn" id="ans-go">제철 주말 찾기</button><button type="button" class="btn ghost" id="ans-ex">실제 AI 답으로 해 보기</button></div>
-<p class="hint">ChatGPT, Claude, Gemini, 네이버 AI 무엇이든 됩니다. 붙여 넣은 글은 이 화면 안에서만 읽고 어디로도 보내지 않습니다.</p>
-{ex_src}
+{ex_line}
 <p class="status" id="ans-msg" role="status" aria-live="polite"></p>
 <ol class="found" id="ans-list"></ol>
+<p class="hint">ChatGPT, Claude, Gemini, 네이버 AI 무엇이든 됩니다. 붙여 넣은 글은 이 화면 안에서만 읽고 어디로도 보내지 않습니다.</p>
+{ex_src}
+</section>
+<section class="evid" aria-label="머리기사의 근거: 지난 10년 기록표">
+{swap}
 </section>
 {since_section(places, sat)}
 {news}
@@ -1285,6 +1290,47 @@ def example_answer(places):
         return None
     (model, question, slug), found = max(by_q.items(), key=lambda kv: (min(len(kv[1]), 5), kv[0]))
     return {"m": model, "q": question, "qs": slug, "t": "\n".join(list(dict.fromkeys(found.values()))[:5])}
+
+
+WINTER_ASK = re.compile(r"눈꽃|설경|상고대|눈 ?산행|겨울")
+SNOW_MIN = 15  # 눈꽃 주말을 붙이는 문턱: 눈꽃 볼 날이 가장 잦은 주말이 이 비율 이상 (static/calendar.js 의 bestOf 와 같다)
+
+
+def example_demo(ex, ks, sat, n=3):
+    """붙여 넣기 칸 바로 아래 한 줄: 예시 답에서 먼저 나온 n곳과 그곳에 붙는 날짜 [(장소, 눈꽃인가, 토요일)…].
+    화면 스크립트가 붙이는 날짜와 같은 규칙이다(calendar.js bestOf): 겨울 산행을 물은 글이고 눈꽃 볼 날이 SNOW_MIN% 이상인 주말이
+    있으면 눈꽃 주말을, 아니면 좋은 날이 가장 많은 주말을 붙인다. 스크립트가 켜지면 같은 줄을 findPlaces 로 다시 그린다."""
+    if not ex:
+        return []
+    text, sats = ex["t"], climate.saturdays(sat)
+    hits = sorted(((text.find(p["name"]), -len(p["name"]), i) for i, p in enumerate(ks)
+                   if p.get("o") and len(p["name"]) >= 2 and "," not in p["slug"] and p["name"] in text))
+    out, seen, end = [], set(), -1
+    for at, neg, i in hits:
+        p = ks[i]
+        if at < end or base_name(p["name"]) in seen:  # 더 긴 이름에 묻힌 이름, 같은 곳의 다른 이름은 건너뛴다
+            continue
+        seen.add(base_name(p["name"]))
+        end = at - neg
+        o = p["o"]
+        snow_pct = [min(99, v) for v in (o.get("snow") or {}).get("pct") or []]
+        snow = bool(WINTER_ASK.search(text)) and bool(snow_pct) and max(snow_pct) >= SNOW_MIN
+        pct = snow_pct if snow else [min(99, v) for v in o["pct"]]
+        out.append((p, snow, sats[pct.index(max(pct))]))
+        if len(out) == n:
+            break
+    return out
+
+
+def example_line(ex, demo):
+    """예시 답 한 줄과 거기에 붙는 날짜. 두 곳 이상 찾았을 때만 싣는다."""
+    if len(demo) < 2:
+        return ""
+    first = ex["t"].split("\n")[0].strip()
+    quote = first if len(first) <= 36 else first[:35].rstrip(" ,·:") + "…"
+    items = " · ".join(f'<span>{e(p["name"])} {"눈꽃 " if snow else ""}<b>{yearplan.wk(d)}</b></span>' for p, snow, d in demo)
+    return (f'<p class="exdemo" id="ex-demo">예: {e(ex["m"])}의 답 <q>{e(quote)}</q>에 붙는 날짜 '
+            f'<span class="exr" id="ex-out">{items}</span></p>')
 
 
 def question_links(places, depth=""):
@@ -1571,9 +1617,9 @@ def about_page():
 <p>AI 답은 GenRank.com이 매주 측정하고, 이 사이트는 매일 오전 6시와 금요일 오후 5시(KST)에 GenRank.com 응답과 예보를 다시 읽어 새로 만듭니다. 판정 규칙과 10년 기록을 세는 규칙은 <a href="{REPO}/tree/main/tests" rel="noopener">테스트</a>로 고정해 두었습니다.</p>
 <h2>배포할 때마다 스스로 재는 것</h2>
 <ul>
-<li><b>휴대폰 360px 실측</b> (<a href="screens/mobile-check.json">mobile-check.json</a>): 11쪽을 열어 가로 넘침, 누르는 곳 24px, 글자 12px, 명암비 4.5:1, 첫 HTML의 달력이 스크립트가 그린 달력과 같은지 잽니다. 같은 첫 화면을 1280px 폭으로도 열어 휴대폰에서 달라지는 배치(글자 크기, 단 수, 줄 수)를 나란히 적습니다.</li>
+<li><b>휴대폰 360px 실측</b> (<a href="screens/mobile-check.json">mobile-check.json</a>): 11쪽을 열어 가로 넘침, 누르는 곳 24px, 글자 12px, 명암비 4.5:1, 첫 HTML의 달력이 스크립트가 그린 달력과 같은지, 첫 화면에서 AI 답 붙여 넣기 칸과 ‘제철 주말 찾기’ 단추가 스크롤 없이 보이는지 잽니다. 같은 첫 화면을 1280px 폭으로도 열어 휴대폰에서 달라지는 배치(글자 크기, 단 수, 줄 수)를 나란히 적습니다.</li>
 <li><b>디자인 전수 검사</b> (같은 파일의 design_summary): 11쪽에서 보이는 요소 전부의 계산된 스타일을 읽어 그라데이션, 그림자, 흐림 효과, 모서리를 둥글린 상자, 한쪽에만 두른 색 띠, 이모지가 몇 개인지 세고, 실제로 쓰인 글꼴과 글자 색, 바탕색을 모두 적습니다.</li>
-<li><b>핵심 흐름 22단계</b> (<a href="screens/flow-check.json">flow-check.json</a>): 붙여 넣기, 담기, 바꾸기, 캘린더 파일, 보낸 링크, 다시 온 사람의 화면(<a href="screens/return-visit.png">그림</a>), 구독 파일, 연휴, 연차를 붙인 연휴, 근거 쪽을 실제 브라우저로 눌러 봅니다.</li>
+<li><b>핵심 흐름 24단계</b> (<a href="screens/flow-check.json">flow-check.json</a>): 첫 화면에서 스크롤 없이 붙여 넣기 칸과 단추가 보이는지, 붙여 넣기, 담기, 바꾸기, 캘린더 파일, 보낸 링크, 다시 온 사람의 화면(<a href="screens/return-visit.png">그림</a>), 구독 파일, 연휴, 연차를 붙인 연휴, 근거 쪽을 실제 브라우저로 눌러 봅니다.</li>
 <li><b>상태 안내</b>: 같은 검사가 빈 결과, 느린 응답, 요청 실패를 일부러 일으켜 화면에 뜬 문구를 적고 화면을 남깁니다. <a href="screens/state-empty.png">조건에 맞는 곳이 없을 때</a>, <a href="screens/state-slow.png">지도를 받는 동안</a>, <a href="screens/state-error.png">지도를 받지 못했을 때</a>.</li>
 <li><b>모든 주소</b> (<a href="screens/url-check.json">url-check.json</a>): sitemap.xml의 주소를 하나씩 요청해 200으로 열리는지, 쪽마다 제목·설명·공유 그림·출처 줄이 있는지 종류별(장소, 질문, 달, 테마, 근거)로 세고, 종류마다 실제 주소 하나와 그 쪽의 제목·설명·공유 그림 주소를 적습니다. 제목·설명·공유 그림이 쪽마다 다른지(서로 다른 값의 수)와 공유 그림 파일이 200으로 열리는지도 셉니다.</li>
 </ul>

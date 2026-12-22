@@ -380,3 +380,47 @@ class ModelFactTest(unittest.TestCase):
         text = build.fact_items(f, 6)[0]
         self.assertIn("20~25%", text)
         self.assertNotIn("A ", text.replace("AI ", ""))
+
+
+class ExampleDemoTest(unittest.TestCase):
+    """붙여 넣기 칸 아래 예시 한 줄(build.example_demo): 화면 스크립트가 붙이는 날짜와 같은 규칙인지."""
+    SAT = date(2026, 12, 26)
+
+    def place(self, name, best, snow_best=None, snow_top=0):
+        pct = [10] * 52
+        pct[best] = 80
+        o = {"pct": pct}
+        if snow_best is not None:
+            snow = [0] * 52
+            snow[snow_best] = snow_top
+            o["snow"] = {"pct": snow}
+        return {"slug": name, "name": name, "o": o}
+
+    def setUp(self):
+        import build
+        import climate
+        self.build, self.sats = build, climate.saturdays(self.SAT)
+
+    def test_winter_answer_gets_snow_weekend_only_where_snow_is_common(self):
+        ks = [self.place("태백산", 42, snow_best=3, snow_top=40), self.place("오대산", 22, snow_best=3, snow_top=10)]
+        ex = {"t": "겨울철 눈꽃 산행: 태백산, 오대산"}
+        rows = self.build.example_demo(ex, ks, self.SAT)
+        self.assertEqual([(p["name"], snow, d) for p, snow, d in rows],
+                         [("태백산", True, self.sats[3]), ("오대산", False, self.sats[22])])
+
+    def test_answer_that_is_not_about_winter_gets_the_best_weekend(self):
+        ks = [self.place("태백산", 42, snow_best=3, snow_top=40)]
+        rows = self.build.example_demo({"t": "철쭉이 좋은 태백산"}, ks, self.SAT)
+        self.assertEqual([(snow, d) for _, snow, d in rows], [(False, self.sats[42])])
+
+    def test_places_come_in_the_order_of_the_answer_and_a_longer_name_wins(self):
+        ks = [self.place("남산", 5), self.place("경주 남산", 6), self.place("설악산 국립공원", 7), self.place("설악산", 8), self.place("한라산", 9)]
+        ex = {"t": "한라산과 경주 남산, 그리고 설악산 국립공원과 설악산"}
+        rows = self.build.example_demo(ex, ks, self.SAT)
+        self.assertEqual([p["name"] for p, _, _ in rows], ["한라산", "경주 남산", "설악산 국립공원"])  # 묻힌 '남산', 같은 곳 '설악산'은 빠진다
+
+    def test_line_is_left_out_when_fewer_than_two_places_are_found(self):
+        ks = [self.place("한라산", 9)]
+        ex = {"t": "한라산", "m": "AI"}
+        self.assertEqual(self.build.example_line(ex, self.build.example_demo(ex, ks, self.SAT)), "")
+        self.assertEqual(self.build.example_demo(None, ks, self.SAT), [])
