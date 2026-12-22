@@ -1,6 +1,6 @@
 {
   "site": "https://chkim9955.github.io/aisokmaeum/",
-  "checked_at": "2026-12-22T07:56:25.269Z",
+  "checked_at": "2026-12-22T08:22:39.717Z",
   "sitemap_urls": 1836,
   "ok_200_with_title_description_og_image_source": 1836,
   "distinct": {
@@ -52,8 +52,8 @@
       "ok_200": 1,
       "example": {
         "url": "https://chkim9955.github.io/aisokmaeum/said.html",
-        "title": "AI가 여행지를 소개한 문장 216개, 몇 월을 말한 문장 0개 | AI 추천 여행지, 제철 주말은 따로 있습니다",
-        "description": "GenRank.com 2026-12-20 주 측정에서 AI 6곳이 국내 야외 여행지 123곳을 소개한 문장 216개 전부. 철을 말한 문장 28개, 몇 월을 말한 문장 0개. 장소마다 10년 관측 기록의 제철 주말을 함께 적었습니다.",
+        "title": "AI가 여행지를 소개한 문장 205개, 몇 월을 말한 문장 0개 | AI 추천 여행지, 제철 주말은 따로 있습니다",
+        "description": "GenRank.com 2026-12-20 주 측정에서 AI 6곳이 국내 야외 여행지 120곳을 소개한 문장 205개 전부. 철을 말한 문장 28개, 몇 월을 말한 문장 0개. 장소마다 10년 관측 기록의 제철 주말을 함께 적었습니다.",
         "og_image": "https://chkim9955.github.io/aisokmaeum/og/said.png"
       }
     },

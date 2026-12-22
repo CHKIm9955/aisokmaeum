@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-22T07:54:51.590Z",
+  "checked_at": "2026-12-22T08:21:10.795Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -14,7 +14,7 @@
   },
   "design_summary": {
     "pages": 11,
-    "elements": 10021,
+    "elements": 9934,
     "gradients": 0,
     "shadows": 0,
     "filters": 0,
@@ -883,7 +883,7 @@
       "path": "said.html",
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 2132,
+      "text_nodes": 2051,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -900,14 +900,14 @@
           "ink": "rgb(28, 27, 24)"
         },
         "sections": [
-          "AI가 국내 야외 여행지를 소개한 문장 21",
+          "AI가 국내 야외 여행지를 소개한 문장 20",
           "AI마다 센 결과 2026-12-20 주 측",
-          "문장 216개 전부 추천한 AI가 많은 곳부",
+          "문장 205개 전부 추천한 AI가 많은 곳부",
           "몇 월을 말한 문장은 어디에 있었나 세지 않"
         ]
       },
       "design": {
-        "elements": 2355,
+        "elements": 2268,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,

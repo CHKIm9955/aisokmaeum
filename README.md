@@ -20,8 +20,8 @@ AI에게 여행지를 물으면 **어디**인지는 말해 주지만 **언제**�
 배포한 뒤 `.github/workflows/demo.yml`이 실제 사이트를 브라우저로 열어 찍고 잽니다.
 
 - **휴대폰 배치(360×740 실측)**: 위에서부터 제호(Noto Serif KR 700 17.6px) → 메뉴 → 발행 줄(호수·판 날짜·출처) → 머리기사(Noto Serif KR 700 22.7px, 3줄) → 설명 → 10년 기록표 두 장(한 장 84px). PC 1280px에서는 제호와 메뉴가 한 줄, 머리기사 37.6px 2줄, 달력과 연휴 목록이 2단입니다. 11쪽 모두 가로 넘침 0px, 가장 작은 글자 12px, 명암비 4.9:1 이상([mobile-check.json](docs/screens/mobile-check.json)). 390×844 실캡처 12장(`mobile-*.png`), PC 1280×900 4장.
-- **디자인 전수 검사**: 주말판 신문 지면입니다. 맨 위에 제호와 겹줄, 그 아래 발행 줄 "제52호 12/26–27 주말판 · 다음 판 12/28(월) D-6", 명조 머리기사가 오고 카드 없이 괘선으로만 나눕니다. 11쪽의 요소 10,021개에서 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 0, 왼쪽 색 띠 0, 이모지 0. 글꼴은 Noto Serif KR(제목)과 Pretendard(본문) 둘, 종이색 `#f4f1e8`에 먹색 `#1c1b18`입니다.
-- **쪽마다 다른 주소·제목·설명·공유 그림**: sitemap의 1,836개가 모두 200이고 제목·설명·`og:image`가 각각 1,836가지이며 그림 파일도 모두 200입니다([url-check.json](docs/screens/url-check.json)). sitemap.xml에는 주소마다 그 쪽의 공유 그림 주소(`image:loc`)도 실려 있습니다. 예: `/p/제주.html`의 공유 그림은 `/og/p/제주.png`, 그 밖에 `/q/islands-visit-ko.html`, `/t/park.html`, `/m/1.html`, `/said.html`.
+- **디자인 전수 검사**: 주말판 신문 지면입니다. 맨 위에 제호와 겹줄, 그 아래 발행 줄 "제52호 12/26–27 주말판 · 다음 판 12/28(월) D-6", 명조 머리기사가 오고 카드 없이 괘선으로만 나눕니다. 11쪽의 요소 9,934개에서 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 0, 왼쪽 색 띠 0, 이모지 0. 글꼴은 Noto Serif KR(제목)과 Pretendard(본문) 둘, 종이색 `#f4f1e8`에 먹색 `#1c1b18`입니다.
+- **쪽마다 다른 주소·제목·설명·공유 그림**: sitemap의 1,836개가 모두 200이고 제목·설명·`og:image`가 각각 1,836가지이며 그림 파일도 모두 200입니다([url-check.json](docs/screens/url-check.json)). sitemap.xml에는 주소마다 그 쪽의 공유 그림 주소(`image:loc`)도 실려 있습니다. 예: `/p/제주.html`의 공유 그림은 `/og/p/제주.png`, 그 밖에 `/q/beaches-world-ko.html`, `/t/park.html`, `/m/1.html`, `/said.html`.
 - **GenRank.com 링크**: 첫 화면의 첫 HTML에 자료 옆 링크 64개(장소 `/e/` 23, 질문 `/q/` 31, 분야 `/c/` 10).
 - **빈 결과, 느린 응답, 오류**: 실제 화면 `state-empty.png`, `state-slow.png`, `state-error.png`와 그 문구([flow-check.json](docs/screens/flow-check.json)의 `states`).
 - **핵심 흐름 22단계**(붙여 넣기, 담기, 캘린더 파일, 보낸 링크, 다시 온 사람, 연휴와 연차, 근거 쪽)를 실제 브라우저로 눌러 본 결과(flow-check.json).
@@ -179,7 +179,7 @@ PAGES = {
 | 쪽 종류 | 쪽 수 | 실제로 연 주소 | 그 쪽의 공유 그림 (`og:image`) |
 |---|---|---|---|
 | 장소 | 1,783 | [`/p/제주.html`](https://chkim9955.github.io/aisokmaeum/p/%EC%A0%9C%EC%A3%BC.html) | [`/og/p/제주.png`](https://chkim9955.github.io/aisokmaeum/og/p/%EC%A0%9C%EC%A3%BC.png) |
-| 질문 | 30 | [`/q/islands-visit-ko.html`](https://chkim9955.github.io/aisokmaeum/q/islands-visit-ko.html) | [`/og/q/islands-visit-ko.png`](https://chkim9955.github.io/aisokmaeum/og/q/islands-visit-ko.png) |
+| 질문 | 30 | [`/q/beaches-world-ko.html`](https://chkim9955.github.io/aisokmaeum/q/beaches-world-ko.html) | [`/og/q/beaches-world-ko.png`](https://chkim9955.github.io/aisokmaeum/og/q/beaches-world-ko.png) |
 | 달 | 12 | [`/m/1.html`](https://chkim9955.github.io/aisokmaeum/m/1.html) | [`/og/m/1.png`](https://chkim9955.github.io/aisokmaeum/og/m/1.png) |
 | 테마 | 7 | [`/t/park.html`](https://chkim9955.github.io/aisokmaeum/t/park.html) | [`/og/t/park.png`](https://chkim9955.github.io/aisokmaeum/og/t/park.png) |
 | 근거 | 1 | [`/said.html`](https://chkim9955.github.io/aisokmaeum/said.html) | [`/og/said.png`](https://chkim9955.github.io/aisokmaeum/og/said.png) |
@@ -193,7 +193,7 @@ PAGES = {
 - **색**: 종이색 `#f4f1e8`, 먹색 `#1c1b18`. 뜻이 있는 색은 판정 셋(좋음, 애매, 피하세요)과 눈꽃, 그리고 10년 기록표의 날씨 넷(비나 눈, 강풍, 추움, 더움)뿐입니다.
 - **순서**: 머리기사와 10년 기록표 → AI 답 붙여 넣기 → 지난 판과 달라진 것 → 이번 주 제철 소식 → 2027년 연휴와 연차 → 열두 달 달력 → 달별·질문별 보기.
 - **구획**: 괘선(겹줄, 먹선, 옅은 선)으로만 나눕니다. 그라데이션, 유리 효과, 그림자, 이모지, 색 띠 카드, 카드 격자가 없고, `check_site.py`가 `gradient(`·`backdrop-filter`·`box-shadow`와 이모지를 찾으면 배포를 멈춥니다.
-- **전수 검사**: `demo/mobile_check.js`가 11쪽의 보이는 요소 10,021개를 하나씩 보아 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 0, 왼쪽 색 띠 0, 이모지 0을 확인했습니다. 쓰인 글꼴은 Noto Serif KR과 Pretendard(코드 글자만 고정폭), 글자색 9가지, 면 색 9가지입니다([mobile-check.json](docs/screens/mobile-check.json)의 `design_summary`).
+- **전수 검사**: `demo/mobile_check.js`가 11쪽의 보이는 요소 9,934개를 하나씩 보아 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 0, 왼쪽 색 띠 0, 이모지 0을 확인했습니다. 쓰인 글꼴은 Noto Serif KR과 Pretendard(코드 글자만 고정폭), 글자색 9가지, 면 색 9가지입니다([mobile-check.json](docs/screens/mobile-check.json)의 `design_summary`).
 - **그래프는 둘**: 앞으로 1년(주말 52개)을 초록 다섯 단계로 칠한 띠, 그리고 같은 주말의 10년을 날 하나하나로 보이는 기록표. 제철 주말만 먹색 테두리.
 
 배포마다 도는 검사는 다섯입니다. 규칙 테스트 138개(`tests/`)와 만든 쪽 전부를 보는 `check_site.py`는 어기면 배포를 멈춥니다. 휴대폰 실측(`demo/mobile_check.js`), 핵심 흐름(`demo/flow_check.js`), 모든 주소 확인(`demo/url_check.js`)은 결과를 공개하고 어긋나면 배포 기록에 경고를 남깁니다. 핵심 흐름은 실제 브라우저로 22단계를 눌러 봅니다([flow-check.json](docs/screens/flow-check.json)): 빈 칸과 모르는 글 안내, AI 답에 날짜 붙이기, 달력에 담기, 다른 곳으로 바꾸고 되돌리기, 캘린더 파일, 보낸 링크, 지난 받은 달력 안내, 출발지 바꾸기, 이번 주말 판의 날 바꾸기, 옛 링크 넘기기, 제철 소식, 다음 판 D-n, 다시 온 사람의 맨 위 한 줄, `?since=last` 미리 보기, 구독 파일, 연휴와 10년 기록표, 연차를 붙인 연휴의 규칙, 근거 쪽의 문장 수가 첫 화면과 같은지, 그리고 빈 결과·느린 응답·요청 실패 화면.
