@@ -1,6 +1,6 @@
 # 휴대폰 화면 배치도 (360×740 실측)
 
-실제 배포 사이트를 휴대폰 크기(360×740, Chromium)로 열어 `demo/mobile_check.js`가 잰 값을 옮긴 글입니다. 잰 때는 2026-12-23 19:33 KST이고, 이 파일은 `scripts/phone_doc.py`가 [mobile-check.json](screens/mobile-check.json)에서 만들었습니다. 같은 화면의 그림은 [mobile-home.png](screens/mobile-home.png)(390×844), 붙여 넣은 뒤는 [mobile-paste.png](screens/mobile-paste.png)입니다.
+실제 배포 사이트를 휴대폰 크기(360×740, Chromium)로 열어 `demo/mobile_check.js`가 잰 값을 옮긴 글입니다. 잰 때는 2026-12-24 00:51 KST이고, 이 파일은 `scripts/phone_doc.py`가 [mobile-check.json](screens/mobile-check.json)에서 만들었습니다. 같은 화면의 그림은 [mobile-home.png](screens/mobile-home.png)(390×844), 붙여 넣은 뒤는 [mobile-paste.png](screens/mobile-paste.png)입니다.
 
 ## 첫 화면: 스크롤하기 전에 보이는 것
 
@@ -33,13 +33,13 @@
 
 10년을 소리로 듣는 줄(단추 둘)과 그 아래 '캡처 올리기'·'실제 AI 답으로 해 보기' 단추는 스크롤 없이 통째로 보입니다. 듣기 줄의 아래 끝이 위에서 448px, 단추의 아래 끝이 551px이고 화면 높이는 740px입니다. 글로 붙여 넣는 칸은 그 아래에 있습니다. 이 조건이 깨지면 실측 전체가 실패로 기록됩니다(`all_ok`).
 
-쪽 전체 길이는 처음 열었을 때 2,184px로 화면 3장입니다. 구획 6개(#record, #since, #now, #holidays, #cal, #questions)를 제목과 한 줄 요약만 보이게 접어 두었기 때문이고, 모두 펼치면 13,140px입니다. 처음부터 펼쳐 둔 것은 붙여 넣기 칸(높이 71px)과 근거(큰 숫자와 10년 기록표)뿐입니다. 접은 채로 본문에 보이는 글은 716자입니다.
+쪽 전체 길이는 처음 열었을 때 2,184px로 화면 3장입니다. 구획 6개(#record, #since, #now, #holidays, #cal, #questions)를 제목과 한 줄 요약만 보이게 접어 두었기 때문이고, 모두 펼치면 13,117px입니다. 처음부터 펼쳐 둔 것은 붙여 넣기 칸(높이 71px)과 근거(큰 숫자와 10년 기록표)뿐입니다. 접은 채로 본문에 보이는 글은 716자입니다.
 
 | 구획 | 화면에 적힌 글 | 위에서 | 높이 | 위 구획과의 간격 | 왼쪽 여백 · 폭 | 글꼴 | 글자색 | 첫 화면 안 |
 |---|---|---|---|---|---|---|---|---|
 | 제호 | AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다 | 18px | 42px | 18px | 20px · 320px | Noto Serif KR 700 17.6px | `#1c1b18` | 통째로 |
 | 메뉴 | 여행 달력 떠나기 전 산 바다 섬 만든 방법 | 66px | 35px | 6px | 20px · 281px | Pretendard Variable 400 14.1px | `#1c1b18` | 통째로 |
-| 출처와 다음 판 줄 | 출처: GenRank.com · 12/20 주 측정 다음 판 12/28(월) D-5 | 116px | 31px | 15px | 0px · 360px | Pretendard Variable 400 12px | `#56524a` | 통째로 |
+| 출처와 다음 판 줄 | 출처: GenRank.com · 12/20 주 측정 다음 판 12/28(월) D-4 | 116px | 31px | 15px | 0px · 360px | Pretendard Variable 400 12px | `#56524a` | 통째로 |
 | 하는 일 한 줄(머리글, 칸의 이름표) | AI가 추천한 여행지, 그 주말의 지난 10년을 소리로 들려 드립니다 | 165px | 87px | 18px | 20px · 320px | Noto Serif KR 700 22.7px | `#1c1b18` | 통째로 |
 | 이번 주 답에서 센 것(부제) | 12/20 주 측정에서 AI 6곳이 여행지를 소개한 205문장에 몇 월에 가라는 말은 없었습니다. | 260px | 54px | 8px | 20px · 320px | Pretendard Variable 400 14.9px | `#3b3a35` | 통째로 |
 | 듣기 줄(AI 답 한 문장과 듣기 단추 둘, 10년을 소리로) | Claude Haiku 5.5 “여름: 주왕산은 계곡과 폭포 산행…” AI 6/6 ▶ AI가 말한 여름 6/5–6 ▶ 기록의 … | 328px | 121px | 14px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 통째로 |
@@ -95,7 +95,7 @@
 | 근거 페이지(AI 답 문장 전부) | 0px | 0곳 | 0곳 | 0곳 | 4.9:1 |
 | 방법 페이지 | 0px | 0곳 | 0곳 | 0곳 | 6.9:1 |
 
-보이는 요소 10,717개에서 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 1, 왼쪽 색 띠 0, 이모지 0. 글꼴은 Pretendard Variable, Noto Serif KR, monospace. 글자색 8가지: `#f4f1e8` `#1c1b18` `#56524a` `#b4432d` `#3b3a35` `#2f6b4f` `#84600f` `#d8d2c2`.
+보이는 요소 10,721개에서 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 1, 왼쪽 색 띠 0, 이모지 0. 글꼴은 Pretendard Variable, Noto Serif KR, monospace. 글자색 8가지: `#f4f1e8` `#1c1b18` `#56524a` `#b4432d` `#3b3a35` `#2f6b4f` `#84600f` `#d8d2c2`.
 
 ## 이 배치를 정한 코드 (`static/style.css`)
 

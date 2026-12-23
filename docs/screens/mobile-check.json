@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-23T10:33:22.528Z",
+  "checked_at": "2026-12-23T15:51:20.580Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -20,7 +20,7 @@
   },
   "design_summary": {
     "pages": 11,
-    "elements": 10717,
+    "elements": 10721,
     "gradients": 0,
     "shadows": 0,
     "filters": 0,
@@ -75,8 +75,8 @@
       "#1c1b18",
       "#84600f",
       "#b4432d",
-      "#2f6b4f 6%",
-      "#b4432d 7%"
+      "#b4432d 7%",
+      "#2f6b4f 6%"
     ]
   },
   "first_screen": {
@@ -96,7 +96,7 @@
       "closed_by_default": 6,
       "box_height_px": 71,
       "text_chars_folded": 716,
-      "all_open_px": 13140
+      "all_open_px": 13117
     },
     "find_button_bottom_px": 551,
     "listen_line_bottom_px": 448,
@@ -127,7 +127,7 @@
       },
       {
         "block": "출처와 다음 판 줄",
-        "text": "출처: GenRank.com · 12/20 주 측정 다음 판 12/28(월) D-5",
+        "text": "출처: GenRank.com · 12/20 주 측정 다음 판 12/28(월) D-4",
         "top": 116,
         "left": 0,
         "width": 360,
@@ -452,7 +452,7 @@
       "folds": 6,
       "closed_by_default": 6,
       "page_height_folded_px": 2184,
-      "page_height_all_open_px": 13140,
+      "page_height_all_open_px": 13117,
       "overflow_px": 0,
       "targets_under_24px": [],
       "text_nodes": 736,
@@ -536,7 +536,7 @@
       "folds": 6,
       "closed_by_default": 6,
       "page_height_folded_px": 4840,
-      "page_height_all_open_px": 15794,
+      "page_height_all_open_px": 15771,
       "overflow_px": 0,
       "targets_under_24px": [],
       "text_nodes": 813,
@@ -621,7 +621,7 @@
       "folds": 6,
       "closed_by_default": 5,
       "page_height_folded_px": 2691,
-      "page_height_all_open_px": 13221,
+      "page_height_all_open_px": 13198,
       "overflow_px": 0,
       "targets_under_24px": [],
       "text_nodes": 738,
@@ -645,7 +645,7 @@
           "paste",
           "이번 주 AI 답에 빨간 펜을 대 보니",
           "10년 날씨 기록, 하루씩 주왕산의 AI가 ",
-          "지난 방문 뒤 달라진 것 12/16 방문 ·",
+          "지난 방문 뒤 달라진 것 12/17 방문 ·",
           "이번 주 제철 소식 이번 주말 제철 4곳 ·",
           "2027년 연휴 10번, 그때 제철인 곳 연",
           "2027년 여행 달력 한 달에 한 곳 · 내",
@@ -704,11 +704,11 @@
       "path": "weekend.html",
       "folds": 1,
       "closed_by_default": 1,
-      "page_height_folded_px": 6991,
-      "page_height_all_open_px": 7163,
+      "page_height_folded_px": 7117,
+      "page_height_all_open_px": 7289,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 367,
+      "text_nodes": 371,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -734,7 +734,7 @@
         ]
       },
       "design": {
-        "elements": 665,
+        "elements": 669,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -756,7 +756,8 @@
           "#3b3a35",
           "#b4432d",
           "#2f6b4f",
-          "#d8d2c2"
+          "#d8d2c2",
+          "#84600f"
         ],
         "fill_colors": [
           "#1c1b18",
@@ -920,8 +921,8 @@
           "#3d6788",
           "#a0b4c3",
           "#c9d3da",
-          "#2f6b4f 6%",
-          "#b4432d 7%"
+          "#b4432d 7%",
+          "#2f6b4f 6%"
         ]
       },
       "ok": true
@@ -931,8 +932,8 @@
       "path": "q/travel-attractions-best-general.html",
       "folds": 0,
       "closed_by_default": 0,
-      "page_height_folded_px": 14197,
-      "page_height_all_open_px": 14197,
+      "page_height_folded_px": 14152,
+      "page_height_all_open_px": 14152,
       "overflow_px": 0,
       "targets_under_24px": [],
       "text_nodes": 743,
@@ -1054,8 +1055,8 @@
       "path": "t/mountain.html",
       "folds": 0,
       "closed_by_default": 0,
-      "page_height_folded_px": 13652,
-      "page_height_all_open_px": 13652,
+      "page_height_folded_px": 13562,
+      "page_height_all_open_px": 13562,
       "overflow_px": 0,
       "targets_under_24px": [],
       "text_nodes": 832,
