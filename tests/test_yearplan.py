@@ -399,7 +399,7 @@ class WhenSentenceTest(unittest.TestCase):
         ks = [mt("설악산", "2027-03-06", 6), mt("지리산", "2027-12-25", 6), mt("태백산", "2027-12-18", 5),
               mt("한라산", "2027-01-30", 6), mt("덕유산", "2027-01-16", 6)]
         text = re.sub(r"<[^>]+>", "", [t for t in build.year_fact(ks, 6) if "눈꽃" in t][0])
-        self.assertIn("눈꽃 기록을 센 산 5곳(", text)
+        self.assertIn("산 5곳 중", text)
         self.assertIn("1월에 가장 많았던 곳은 2곳", text)
         self.assertIn("설악산 3/6–7, 지리산 12/25–26", text)
         mostly_jan = [mt(f"산{i}", "2027-01-16", 6) for i in range(4)] + [mt("설악산", "2027-03-06", 6)]

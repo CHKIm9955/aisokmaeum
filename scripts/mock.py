@@ -57,14 +57,6 @@ def mock_photo(i, name):
     return f"mock/p{i}.jpg"
 
 
-# 예시 문장: 철을 말하지 않은 것, 철만 말한 것, 볼거리의 철을 말한 것, 눈꽃을 말한 것을 섞어 빨간 펜 판정이 갈래마다 나오게 한다
-SAY = ["{name}은(는) 사계절 내내 많은 사람이 찾는 곳으로, 특히 이맘때 풍경이 아름답습니다.",
-       "여름에는 {name}을(를) 추천합니다.",
-       "가을에 걷기 좋은 {name}.",
-       "{name}은(는) 겨울 눈꽃과 상고대로 유명합니다.",
-       "봄 벚꽃이 피면 {name}이(가) 좋습니다."]
-
-
 def main():
     today = date.today()
     places = []
@@ -93,7 +85,7 @@ def main():
             "questions": qs, "ai_count": n_ai, "mentions": sum(v["mentions"] for v in models.values()),
             "snow_question": any(q["snow"] for q in qs),
             "quotes": [{"model": qs[0]["models"][0] if qs[0]["models"] else MODELS[0],
-                        "text": SAY[len(places) % len(SAY)].format(name=name),
+                        "text": f"{name}은(는) 사계절 내내 많은 사람이 찾는 곳으로, 특히 이맘때 풍경이 아름답습니다.",
                         "question": qs[0]["text"], "question_slug": qs[0]["slug"], "week": "2026-12-13"}],
             "rank": {theme: {"rank": random.randint(1, 20), "prev": random.randint(1, 20)}},
             "lat": lat, "lng": lng, "elev": elev, "korea": korea, "days": days if korea else [],

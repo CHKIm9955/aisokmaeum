@@ -28,9 +28,8 @@ jobs:
           python-version: "3.12"
       - name: 한글 글꼴, Pillow 설치 (공유 이미지용)
         run: |
-          # 패키지 목록 받기가 저장소 한 곳에서 멈추면 20초 뒤 그곳은 건너뛰고 있는 목록으로 계속한다 (demo.yml 과 같게)
-          sudo timeout 180 apt-get update -qq -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=1 || echo "apt-get update 가 다 받지 못함: 있는 목록으로 계속"
-          sudo timeout 600 apt-get install -y -qq -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::Retries=2 fonts-noto-cjk
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
           pip install --quiet pillow
       - name: 규칙 테스트
         run: python -m unittest discover tests -v

@@ -31,7 +31,6 @@ const scale = +process.env.SHOT_SCALE || 2;
     { name: 'mobile-home', w: 390, h: 844, path: '' },
     { name: 'mobile-home-whole', w: 390, h: 844, path: '', full: true },  // 처음 열었을 때의 쪽 전체 (구획을 접은 채)
     { name: 'mobile-paste', w: 390, h: 844, path: '', click: '#ans-ex', go: '#paste' },
-    { name: 'mobile-sample', w: 390, h: 844, path: '', click: '#ans-ex', go: '#cap-out' },  // 견본 답을 캡처로 그려 빨간 펜으로 채점한 그림
     { name: 'mobile-calendar', w: 390, h: 844, path: '', go: '#cal' },
     { name: 'mobile-since', w: 390, h: 844, path: '?since=last', go: '#since' },
     { name: 'mobile-news', w: 390, h: 844, path: '', go: '#now' },
@@ -52,10 +51,7 @@ const scale = +process.env.SHOT_SCALE || 2;
     const ctx = await b.newContext({ viewport: { width: s.w, height: s.h }, deviceScaleFactor: scale, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
     const pg = await ctx.newPage();
     await pg.goto(base + s.path, { waitUntil: 'networkidle' });
-    if (s.click && await pg.$(s.click + ':not([hidden])')) {
-      await pg.click(s.click);
-      await pg.waitForFunction(() => { const m = document.querySelector('#cap-msg'); return m && m.classList.contains('ok'); }, null, { timeout: 8000 }).catch(() => {});
-    }
+    if (s.click && await pg.$(s.click + ':not([hidden])')) await pg.click(s.click);
     // 접어 둔 구획(<details class="fold">) 안을 찍을 때는 그 구획을 펼친 다음 그 자리로 간다
     if (s.go) await pg.evaluate(sel => {
       const el = document.querySelector(sel);
@@ -63,8 +59,6 @@ const scale = +process.env.SHOT_SCALE || 2;
       for (let d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
       window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 12);
     }, s.go);
-    // 첫 화면의 견본 답안지는 글꼴을 받은 뒤에 그려진다: 그려질 때까지 기다린다
-    await pg.waitForFunction(() => { const f = document.querySelector('#sample'); return !f || f.hidden || f.getAttribute('data-ready'); }, null, { timeout: 10000 }).catch(() => {});
     await pg.waitForTimeout(1500);
     await pg.screenshot({ path: `${out}/${s.name}.png`, fullPage: !!s.full });
     await ctx.close();

@@ -1,7 +1,6 @@
 // 핵심 흐름 검사: 배포 전에 실제 브라우저로 눌러 본다. 결과는 site/screens/flow-check.json 에 남는다.
 // 사용: node demo/flow_check.js <로컬 주소> <저장 폴더>
 //  0. 첫 화면: 붙여 넣기 칸이 스크롤 없이 보이고, 나머지 구획은 접혀 있다가 제목 줄·메뉴·주소의 #이름으로 펼쳐진다
-//  0-2. 캡처 올리기: 예시 답을 휴대폰 캡처처럼 찍어 올리면 그 그림 위에 총평과 갈 날짜가 적히고, 그림은 어디로도 보내지 않는다 / 저장 / 글자 없는 그림·도구를 못 받을 때의 안내
 //  1. AI 답 붙여 넣기 → 여행지를 찾아 날짜를 붙인다 / 빈 칸과 모르는 글에는 안내가 나온다 / 붙여 넣은 글이 날짜가 끼워진 채 돌아오고 복사된다
 //  2. 찾은 곳을 달력에 담으면 그 달에 '내가 담은 곳'으로 들어가고, 새로 열어도 남는다
 //  3. '다른 곳'을 누르면 그 달의 다음 후보로 바뀌고, '처음 달력으로 되돌리기'와 '되돌리기 취소'가 된다
@@ -47,43 +46,24 @@ const out = process.argv[3] || 'site/screens';
 
   // 설명을 읽지 않고 바로 쓸 수 있는가: 휴대폰 화면(390×844)을 열자마자 칸과 단추가 보이고, 그 아래 예시 한 줄이 무엇이 나오는지 알려 준다
   let demoLine = '';
-  await step("첫 화면을 열면 스크롤 없이 '캡처 올리기'와 '실제 AI 답으로 해 보기'가 보이고, 그 아래 글로 붙여 넣는 칸이 있고, 예시 답에 붙는 날짜가 첫 HTML에도 같게 적혀 있다", async () => {
+  await step("첫 화면을 열면 스크롤 없이 붙여 넣기 칸과 '제철 주말 찾기'가 보이고, 예시 답에 붙는 날짜가 첫 HTML에도 같게 적혀 있다", async () => {
     const r = await pg.evaluate(async () => {
       const q = sel => document.querySelector(sel).getBoundingClientRect();
       const norm = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
       let res = await fetch(location.pathname, { cache: 'no-store' });
       for (let i = 1; !res.ok && i <= 3; i++) { await new Promise(ok => setTimeout(ok, 1500 * i)); res = await fetch(location.pathname, { cache: 'no-store' }); }
       const raw = new DOMParser().parseFromString(await res.text(), 'text/html');
-      return { y: scrollY, vh: innerHeight, boxTop: Math.round(q('#ans').top), go: Math.round(q('#cap-go').bottom), ex: Math.round(q('#ans-ex').bottom), goTop: Math.round(q('#cap-go').top), textGo: document.querySelector('#ans-go').hidden,
+      return { y: scrollY, vh: innerHeight, boxTop: Math.round(q('#ans').top), go: Math.round(q('#ans-go').bottom), ex: Math.round(q('#ans-ex').bottom),
         order: [...document.querySelectorAll('main > section')].slice(0, 3).map(x => x.className.split(' ')[0]).join(' → '),
-        folds: [...document.querySelectorAll('main details.fold')].map(d => d.id + (d.open ? '(펼쳐짐)' : '')), pageH: document.documentElement.scrollHeight,
+        folds: [...document.querySelectorAll('main > details.fold')].map(d => d.id + (d.open ? '(펼쳐짐)' : '')), pageH: document.documentElement.scrollHeight,
         shown: norm(document.querySelector('#ex-out')), first: norm(raw.querySelector('#ex-out')), lead: norm(document.querySelector('#ex-demo')).slice(0, 60) };
     });
-    need(r.y === 0 && r.goTop > 0 && r.go <= r.vh && r.ex <= r.vh && r.boxTop > r.go, '단추가 첫 화면 밖이거나 글로 붙여 넣는 칸이 단추 아래에 없음: ' + JSON.stringify(r));
-    need(r.textGo, "글을 쓰기 전인데 '제철 주말 찾기' 단추가 보임");
+    need(r.y === 0 && r.boxTop > 0 && r.go <= r.vh && r.ex <= r.vh, '붙여 넣기 칸이나 단추가 첫 화면 밖: ' + JSON.stringify(r));
     need(r.order === 'lead → paste → evid', '첫 화면 순서: ' + r.order);
     need(r.folds.length >= 3 && !r.folds.some(x => /펼쳐짐/.test(x)), '접어 두어야 할 구획이 처음부터 펼쳐져 있음: ' + r.folds.join(', '));
     need(r.shown && r.shown.split(' · ').length >= 2 && r.shown === r.first, '예시 줄이 첫 HTML과 다름: ' + r.first + ' / ' + r.shown);
     demoLine = r.shown;
-    return `단추 아래 끝 ${r.go}px, 위에서 ${r.boxTop}px에 글로 붙여 넣는 칸 (화면 ${r.vh}px) · 순서 ${r.order} · 접어 둔 구획 ${r.folds.length}개(${r.folds.join(', ')}) · 쪽 전체 ${r.pageH}px(화면 ${(r.pageH / r.vh).toFixed(1)}장) · 예시: ${r.shown}`;
-  });
-  // 단추를 누르기 전에도 무엇이 돌아오는지 보이는가: 예시 줄 아래에 견본 답안지(고친 캡처의 윗부분)가 실제 결과와 같은 규칙으로 그려져 있다
-  await step('첫 화면에 견본 답안지가 단추를 누르지 않아도 그려져 있고, 맨 위 총평이 같은 답을 실제로 돌린 결과와 같다', async () => {
-    await pg.waitForFunction(() => { const f = document.querySelector('#sample'); return f && (f.hidden || f.getAttribute('data-ready')); }, null, { timeout: 10000 });
-    const r = await pg.evaluate(() => {
-      const f = document.querySelector('#sample'), c = document.querySelector('#sample-canvas'), b = c.getBoundingClientRect(), W = window.WD, ex = W.D.ex;
-      W.askCtx = ex.q || ''; const top = W.capMarks(ex.t).top; W.askCtx = '';
-      // 빨간 펜 화소: 손글씨가 실제로 그려졌는지 센다
-      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let red = 0;
-      for (let i = 0; i < d.length; i += 4) if (d[i] > 170 && d[i + 1] < 90 && d[i + 2] < 80) red++;
-      return { hidden: f.hidden, ready: f.getAttribute('data-ready'), mark: top && top.mark, line: top && top.line, label: c.getAttribute('aria-label') || '',
-        top: Math.round(b.top + scrollY), w: Math.round(b.width), h: Math.round(b.height), red, vh: innerHeight };
-    });
-    need(!r.hidden && r.ready, '견본 답안지가 그려지지 않음');
-    need(r.ready === r.mark && r.label.includes(r.line), '견본의 총평이 실제 결과와 다름: ' + r.ready + ' / ' + r.mark + ' / ' + r.line);
-    need(r.red > 800, '견본에 빨간 펜 자국이 없음: ' + r.red);
-    need(r.top < r.vh, '견본이 첫 화면에 걸치지 않음: 위에서 ' + r.top + 'px');
-    return `위에서 ${r.top}px(화면 ${r.vh}px)에 ${r.w}×${r.h}px · “${r.mark}” · ${r.line} · 빨간 펜 화소 ${r.red}개`;
+    return `위에서 ${r.boxTop}px에 칸, 단추 아래 끝 ${r.go}px (화면 ${r.vh}px) · 순서 ${r.order} · 접어 둔 구획 ${r.folds.length}개(${r.folds.join(', ')}) · 쪽 전체 ${r.pageH}px(화면 ${(r.pageH / r.vh).toFixed(1)}장) · 예시: ${r.shown}`;
   });
   await step('접어 둔 구획은 제목 줄을 누르면 펼쳐지고, 메뉴나 주소의 #이름으로 오면 스스로 펼쳐져 그 자리가 보인다', async () => {
     const state = sel => pg.$eval(sel, d => d.open);
@@ -106,10 +86,7 @@ const out = process.argv[3] || 'site/screens';
     await pg.goto(base, { waitUntil: 'load' });
     return "제목 줄로 펼치고 접기 · 메뉴 '여행 달력' → 달력이 위에서 " + calTop + 'px' + (leaveTop === null ? '' : ' · #leave 로 열면 연차 계획표가 위에서 ' + leaveTop + 'px');
   });
-  await step("글을 쓰면 '제철 주말 찾기' 단추가 나오고, 칸을 비우고 누르면 안내", async () => {
-    await pg.fill('#ans', '가');
-    need(await pg.isVisible('#ans-go'), "글을 써도 '제철 주말 찾기' 단추가 안 나옴");
-    await pg.fill('#ans', '');
+  await step('빈 칸으로 누르면 안내', async () => {
     await pg.click('#ans-go');
     const m = await pg.textContent('#ans-msg');
     need(/붙여 넣어 주세요/.test(m), m);
@@ -453,12 +430,10 @@ const out = process.argv[3] || 'site/screens';
     const lead = (await pg.$eval('#leave + .hint', el => el.textContent)).replace(/\s+/g, ' ').trim();
     return rows.length + '줄 · 가장 길게 ' + longs.join('/') + '일 · 제철인 곳 ' + seas.join('/') + '곳 · 다시 열어도 ' + kept.pressed + ' · ' + lead.slice(0, 110);
   });
-  await step("근거 쪽: 머리글 아래 부제의 문장 수를 누르면 AI 답 문장 전부와 AI마다 센 표가 있고, 숫자가 첫 화면과 같다", async () => {
+  await step("근거 쪽: 첫 화면의 숫자 옆 '문장 전부 보기'로 들어가면 AI 답 문장 전부와 AI마다 센 표가 있고, 숫자가 첫 화면과 같다", async () => {
     await pg.goto(base, { waitUntil: 'load' });
-    const link = await pg.$('.lead .sub[data-said] a[href="said.html"]');
-    const sub = link ? await link.evaluate(a => { const p = a.closest('.sub'); return { n: +p.dataset.said, when: +p.dataset.when, text: p.textContent.replace(/\s+/g, ' ').trim() }; }) : null;
-    const said = sub && sub.text;
-    need(!sub || await pg.isVisible('#why a[href="said.html"]'), '근거 구획에 문장 전부 보기 링크가 없음');
+    const link = await pg.$('#why .facts a[href="said.html"]');
+    const said = link ? (await link.evaluate(a => a.closest('div').textContent)).replace(/\s+/g, ' ').trim() : null;
     if (link) await Promise.all([pg.waitForNavigation({ waitUntil: 'load' }), link.click()]);
     else await pg.goto(new URL('said.html', base).href, { waitUntil: 'load' });
     const r = await pg.evaluate(() => {
@@ -472,145 +447,14 @@ const out = process.argv[3] || 'site/screens';
     need(r.rows === r.sum[0] && r.src === r.rows && r.best === r.places, '문장 수가 표와 다르거나 원문 링크·제철 주말이 빠짐: ' + JSON.stringify(r).slice(0, 200));
     need(!r.rows || (r.ais >= 2 && r.marked >= r.sum[1]), 'AI마다 센 표나 표시가 없음: ' + JSON.stringify(r).slice(0, 200));
     if (said) {
-      need(sub.n === r.sum[0] && sub.when === r.sum[2] && said.includes(sub.n + '문장') && /없었습니다/.test(said) === (sub.when === 0),
-        '첫 화면 "' + said + '"과 근거 쪽 합계 ' + r.sum.join('/') + '가 다름');
+      const m = said.match(/^(\d+)개.*?AI 답 (\d+)문장/);
+      need(m && +m[2] === r.sum[0] && +m[1] === r.sum[2], '첫 화면 "' + said + '"과 근거 쪽 합계 ' + r.sum.join('/') + '가 다름');
     }
     return r.h1 + ' · 장소 ' + r.places + '곳, AI ' + r.ais + '곳, 철을 말한 문장 ' + r.sum[1] + '개' + (said ? ' · 첫 화면: ' + said : ' · 첫 화면에는 문장이 적어 숫자를 싣지 않음');
   });
 
   // ---------------------------------------------------------------- 상태 안내: 실제로 일으켜 화면에 뜬 문구를 적고 화면을 남긴다
   const states = {};
-  // 캡처 올리기. 캡처로 쓸 그림은 예시 답을 휴대폰 화면(390px, 2배)에 채팅처럼 띄워 찍는다
-  const shot = async text => {
-    const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ko-KR' });
-    const p = await c2.newPage();
-    const esc = t => t.replace(/[&<]/g, ch => ({ '&': '&amp;', '<': '&lt;' })[ch]);
-    await p.setContent('<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff;font:16px/1.75 sans-serif;color:#111"><div style="padding:14px 18px;border-bottom:1px solid #e6e6e6;font-weight:700">AI 답</div><div style="padding:22px 18px;white-space:pre-wrap">' + esc(text) + '</div></body>');
-    const h = await p.evaluate(() => Math.ceil(document.body.getBoundingClientRect().height));
-    await p.setViewportSize({ width: 390, height: Math.min(1600, Math.max(240, h)) });
-    const buf = await p.screenshot();
-    await c2.close();
-    return buf;
-  };
-  const capDone = page => page.waitForFunction(() => { const m = document.querySelector('#cap-msg'); return m.classList.contains('ok') || /못했어요|없어요/.test(m.textContent); }, null, { timeout: 120000 });
-  let capPng = null;
-  states.capture = {};
-  await step('캡처를 올리면 그 그림 위에 빨간 펜으로 총평과 갈 날짜가 적히고, 그림은 어디로도 보내지 않는다', async () => {
-    const [octx, p2] = await fresh();
-    await p2.goto(base, { waitUntil: 'load' });
-    const ex = await p2.evaluate(() => JSON.parse(document.getElementById('data').textContent).ex);
-    need(ex && ex.t, '예시로 쓸 AI 답이 없음');
-    capPng = await shot(ex.t);
-    const sent = [];
-    p2.on('request', r => { if (r.method() !== 'GET') sent.push(r.method() + ' ' + new URL(r.url()).host); });
-    // 읽는 동안 뜨는 안내는 몇백 ms 사이에 바뀐다. 한 순간만 읽으면 실행마다 다른 문구가 잡히니, 바뀔 때마다 모아 둔다
-    await p2.evaluate(() => { const m = document.querySelector('#cap-msg'); window.__capSeen = [];
-      new MutationObserver(() => { const t = m.textContent.trim(); if (t && window.__capSeen[window.__capSeen.length - 1] !== t) window.__capSeen.push(t); }).observe(m, { childList: true, characterData: true, subtree: true }); });
-    const t0 = Date.now();
-    await p2.setInputFiles('#cap-file', { name: 'capture.png', mimeType: 'image/png', buffer: capPng });
-    await capDone(p2);
-    const loading = (await p2.evaluate(() => window.__capSeen)).filter(t => !/빨간 펜으로 적었습니다/.test(t)).join(' / ');
-    need(/중…/.test(loading), '읽는 동안의 안내가 보이지 않음: ' + loading);
-    const ms = Date.now() - t0;
-    const r = await p2.evaluate(() => { const c = document.querySelector('#cap-canvas'); return { msg: document.querySelector('#cap-msg').textContent.trim(), ok: document.querySelector('#cap-msg').classList.contains('ok'),
-      shown: !document.querySelector('#cap-out').hidden, w: c.width, h: c.height, aria: c.getAttribute('aria-label') || '', cap: document.querySelector('#cap-cap').textContent,
-      rows: [...document.querySelectorAll('#ans-list li .pname')].map(x => x.textContent), text: document.querySelector('#ans').value }; });
-    // 같은 글을 붙여 넣었을 때 찾는 곳 수와 견준다
-    const want = await p2.evaluate(t => window.WD.capMarks(t).rows.length, ex.t);
-    await p2.evaluate(() => document.querySelector('#cap-out').scrollIntoView({ block: 'start' }));
-    await p2.screenshot({ path: out + '/mobile-capture.png' });
-    need(r.ok && r.shown && /빨간 펜으로 적었습니다/.test(r.msg), r.msg);
-    need(r.rows.length >= 1 && r.rows.length === want, '캡처에서 읽은 곳 ' + r.rows.length + '곳, 같은 글을 붙여 넣으면 ' + want + '곳');
-    need(r.h > r.w * 0.3 && /몇 월에 가라는 말이 있는 곳 \d+곳/.test(r.aria) && r.rows.some(n => r.aria.includes(n)), '그림에 총평이나 이름이 없음: ' + r.aria.slice(0, 120));
-    need(!sent.length, '그림을 읽는 동안 밖으로 나간 요청이 있음: ' + sent.join(', '));
-    const [dl] = await Promise.all([p2.waitForEvent('download', { timeout: 8000 }), p2.click('#cap-save')]);
-    need(/\.png$/.test(dl.suggestedFilename()) && (await p2.textContent('#cap-save')) === '저장했어요', '저장이 안 됨: ' + dl.suggestedFilename());
-    states.capture.slow = loading;
-    states.capture.result = r.aria.slice(0, 400);
-    await octx.close();
-    return r.msg + ' · ' + r.rows.length + '곳(붙여 넣기와 같음) · ' + ms + 'ms · 밖으로 나간 요청 0건 · ' + r.aria.split('. ').slice(1, 3).join('. ') + ' · ' + dl.suggestedFilename() + ' 저장';
-  });
-  // PC에서 찍은 전체 화면 캡처: 옆에 채팅 목록이 있고 글자가 화면 폭에 견주어 작다 (1920×1080, 16px)
-  const shotPc = async text => {
-    const c2 = await b.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, locale: 'ko-KR' });
-    const p = await c2.newPage();
-    const esc = t => t.replace(/[&<]/g, ch => ({ '&': '&amp;', '<': '&lt;' })[ch]);
-    await p.setContent('<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff;color:#0d0d0d;font:16px/1.75 sans-serif;display:flex;min-height:100vh">' +
-      '<div style="width:260px;flex:none;background:#f9f9f9;padding:14px;font-size:14px;line-height:2.4">새 채팅<br>채팅 검색<br><br>오늘<br>회의록 정리<br>주간 보고 초안</div>' +
-      '<div style="flex:1;min-width:0"><div style="padding:14px 20px;font-size:18px;font-weight:600">AI 답</div><div style="max-width:768px;margin:0 auto;padding:20px 24px;white-space:pre-wrap">' + esc(text) + '</div></div></body>');
-    const buf = await p.screenshot();
-    await c2.close();
-    return buf;
-  };
-  await step('PC 전체 화면 캡처(1920×1080, 옆에 채팅 목록)를 복사해 Ctrl+V로 붙여도 같은 곳을 읽고 같은 판정을 적는다', async () => {
-    const [octx, p2] = await fresh();
-    await p2.goto(base, { waitUntil: 'load' });
-    const ex = await p2.evaluate(() => JSON.parse(document.getElementById('data').textContent).ex);
-    need(ex && ex.t, '예시로 쓸 AI 답이 없음');
-    // 파일을 고르지 않고, 화면을 찍어 복사한 그림을 쪽에 붙여 넣는다 (PC에서 가장 흔한 길)
-    await p2.evaluate(b64 => {
-      const bin = atob(b64), u = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      const dt = new DataTransfer();
-      dt.items.add(new File([u], 'pc.png', { type: 'image/png' }));
-      document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
-    }, (await shotPc(ex.t)).toString('base64'));
-    await capDone(p2);
-    const r = await p2.evaluate(t => { const c = document.querySelector('#cap-canvas'); return { msg: document.querySelector('#cap-msg').textContent.trim(), w: c.width, h: c.height, aria: c.getAttribute('aria-label') || '',
-      rows: [...document.querySelectorAll('#ans-list li .pname')].map(x => x.textContent), want: window.WD.capMarks(t).rows.map(x => ({ n: x.p.n, say: x.p.n + ' ' + x.say })), png: c.toDataURL('image/png') }; }, ex.t);
-    fs.writeFileSync(out + '/pc-capture.png', Buffer.from(r.png.split(',')[1], 'base64'));
-    await octx.close();
-    const miss = r.want.filter(x => !r.rows.includes(x.n)).map(x => x.n), off = r.want.filter(x => !r.aria.includes(x.say)).map(x => x.n);
-    need(/빨간 펜으로 적었습니다/.test(r.msg) && !miss.length, r.msg + (miss.length ? ' / 못 읽은 곳: ' + miss.join(', ') : ''));
-    need(!off.length, '붙여 넣었을 때와 판정이 다른 곳: ' + off.join(', '));
-    return r.rows.length + '곳(붙여 넣기와 같은 곳, 같은 판정) · 고친 그림 ' + r.w + '×' + r.h + 'px';
-  });
-  await step("캡처가 없으면 '실제 AI 답으로 해 보기'가 GenRank.com의 답을 캡처로 그려 같은 펜으로 채점하고, 적힌 날짜를 그 아래 단추로 내 달력에 담는다", async () => {
-    const [octx, p2] = await fresh();
-    await p2.goto(base, { waitUntil: 'load' });
-    await p2.click('#ans-ex');
-    await capDone(p2);
-    const r = await p2.evaluate(() => ({ msg: document.querySelector('#cap-msg').textContent.trim(), shown: !document.querySelector('#cap-out').hidden,
-      aria: document.querySelector('#cap-canvas').getAttribute('aria-label') || '', rows: document.querySelectorAll('#ans-list li').length }));
-    need(r.shown && /^견본입니다/.test(r.msg) && r.rows >= 1 && /몇 월에 가라는 말이 있는 곳/.test(r.aria), r.msg + ' / ' + r.aria.slice(0, 100));
-    // 고친 캡처 바로 아래 '날짜를 내 달력에 담기': 누르면 이 기기에 담기고, 다시 열면 맨 위 한 줄이 담아 둔 곳의 남은 주부터 알린다
-    need(await p2.isVisible('#cap-pin'), "고친 캡처 아래에 '날짜를 내 달력에 담기' 단추가 없음");
-    await p2.click('#cap-pin');
-    const pinned = await p2.evaluate(() => ({ n: ((JSON.parse(localStorage.getItem('weekend-cal') || '{}') || {}).pin || []).length,
-      btn: document.querySelector('#cap-pin').textContent, off: document.querySelector('#cap-pin').disabled, msg: document.querySelector('#cap-msg').textContent.trim() }));
-    need(pinned.n >= 1 && pinned.off && /담았/.test(pinned.btn) && /다시 열면/.test(pinned.msg), '담기지 않음: ' + JSON.stringify(pinned));
-    await p2.goto(base, { waitUntil: 'load' });
-    await p2.waitForSelector('#back:not([hidden])', { timeout: 5000 });
-    const back = (await p2.textContent('#back')).replace(/\s+/g, ' ').trim();
-    await octx.close();
-    need(/담아 둔/.test(back), '다시 열었는데 맨 위에 담아 둔 곳이 없음: ' + back);
-    return r.msg + ' · ' + r.aria.split('. ').slice(1, 3).join('. ') + ' · ' + pinned.n + '곳 담음 · 다시 열면: ' + back;
-  });
-  await step('글자가 없는 그림을 올리면 까닭과 대신 할 일을 알린다', async () => {
-    const [octx, p2] = await fresh();
-    await p2.goto(base, { waitUntil: 'load' });
-    await p2.setInputFiles('#cap-file', { name: 'blank.png', mimeType: 'image/png', buffer: await shot('') });
-    await capDone(p2);
-    const m = (await p2.textContent('#cap-msg')).trim();
-    await p2.evaluate(() => document.querySelector('#paste').scrollIntoView({ block: 'center' }));
-    await p2.screenshot({ path: out + '/state-capture-empty.png' });
-    await octx.close();
-    need(/읽지 못했어요/.test(m) && /붙여 넣어 주세요/.test(m), m);
-    states.capture.empty = m;
-    return m;
-  });
-  await step('글자 읽는 도구를 받지 못하면 무엇이 안 됐는지와 대신 할 일을 알린다', async () => {
-    const [octx, p2] = await fresh();
-    await p2.route(/vendor\/tesseract\//, r => r.abort());
-    await p2.goto(base, { waitUntil: 'load' });
-    await p2.setInputFiles('#cap-file', { name: 'capture.png', mimeType: 'image/png', buffer: capPng || await shot('태백산') });
-    await p2.waitForFunction(() => /받지 못했어요/.test(document.querySelector('#cap-msg').textContent), null, { timeout: 30000 });
-    const m = (await p2.textContent('#cap-msg')).trim();
-    await octx.close();
-    need(/다시 올리거나/.test(m), m);
-    states.capture.error = m;
-    return m;
-  });
   await step('빈 결과: 조건에 맞는 곳이 없으면 까닭을 알리고 넓히기 버튼을 준다', async () => {
     await pg.goto(new URL('weekend.html', base).href, { waitUntil: 'load' });
     const D = await pg.evaluate(() => { const d = JSON.parse(document.getElementById('data').textContent); return { origins: Object.keys(d.origins), themes: Object.keys(d.themes) }; });

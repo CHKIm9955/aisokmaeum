@@ -1,9 +1,5 @@
 """1단계: GenRank.com API에서 장소 분야의 질문·AI 답변·순위를 받아 data/genrank/ 에 저장한다.
 
-받은 응답은 data/genrank/ 에 저장해 두고 쓴다(배포 사이에는 Actions 캐시로 넘긴다). 매일 06:00 KST 배포 때 /runs 를
-한 번 물어, 새 측정 주가 나왔을 때만 전부 다시 받아 갱신하고 같은 주면 저장해 둔 응답을 그대로 쓴다(main()).
-받지 못하면 지난번 응답으로 만들고 까닭을 status.json 에 남긴다(한도를 다 썼을 때는 화면에도 알린다).
-
 쓰는 API (모두 GET, https://www.genrank.com/api/v2):
   /runs                              최근 측정 주
   /models                            질문한 AI 서비스 6곳
