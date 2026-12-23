@@ -917,11 +917,11 @@ def news_section(places, sat):
     # 첫 화면에 접지 않고 두는 한 줄: 이번 주말이 제철인 곳(지난 10년 기록). 매주 바뀌는 것이 접힌 구획에만 있다는 지적(12/23)에 꺼냈다.
     # 예보 판정은 이 줄에 싣지 않는다: 이 서비스가 하는 일은 곳마다의 제철 주말이고, 예보는 떠나기 전에 확인하는 것이다
     names = "·".join(e(p["name"]) for p, *_ in shown) + (" 등" if len(now) > len(shown) else "")
-    # 이 줄의 곳들도 AI 추천지이니 그 분야의 GenRank.com 순위 페이지로 가는 링크와 측정 주를 단다
+    # 이 줄의 곳들도 AI 추천지이니 'AI 추천지'라는 말에 그 분야의 GenRank.com 순위 페이지 링크를 단다(측정 주는 쪽 맨 위 한 줄에 있다)
     cat_of = META.get("category_of") or {}
     th = next((t for t in (shown[0][0].get("themes") or []) if t in cat_of), None) if shown else None
-    src = f'<a class="src" href="{e(gr_category(cat_of[th]) if th else GR)}" rel="noopener">GenRank.com {week_short()}</a>'
-    teaser = (f'<p class="weekline" id="weekline"><b>이번 주말 {e(yearplan.wk(sat))}이 제철인 곳</b> {names} ({src}). '
+    src = f'<a href="{e(gr_category(cat_of[th]) if th else GR)}" rel="noopener">AI 추천지</a>'
+    teaser = (f'<p class="weekline" id="weekline"><b>이번 주말 {e(yearplan.wk(sat))}이 제철인 {src}</b> {names}. '
               f'<a href="#now">매주 월요일 바뀝니다</a></p>') if now else ""
     html_text = f"""<details class="block news fold" id="now">
 <summary><h2 id="h-now">이번 주 제철 소식 <small>{hook} · 매주 월요일 새 판</small></h2></summary>
@@ -1014,36 +1014,46 @@ def index_page(places, sat, sun):
     said = said_rows(ks)
     pf = pen_facts(said, pen_checks(said, sat))
     facts = []
-    # 숫자마다 한 문장, 그 끝에 출처 하나. 뜻풀이와 출처를 작은 글씨 줄로 따로 두면 휴대폰에서 빽빽하다는 지적(12/23)에 한 문단으로 줄였다
-    gr_src = f'<a class="src" href="{GR}" rel="noopener">GenRank.com {week_short()}</a>'
-    # 하나: AI 답에 빠진 말. 문장 가운데 몇 월을 말한 문장 수(문장 전부는 said.html). 문장이 적으면 숫자를 말하지 않는다
-    if len(said) >= SAID_MIN:
-        n_when = sum(1 for r in said if r[3])
-        facts.append(f'<div><dt><b>{n_when}개</b></dt><dd>이번 주 AI 답 {len(said)}문장 가운데 몇 월에 가라고 말한 문장. '
-                     f'{gr_src} · <a href="said.html">문장 전부 보기</a></dd></div>')
-    # 둘: AI가 모두 추천한 곳의 이맘때와 제철 주말. 차이가 클 때만 싣는다
+    # 숫자마다 한 문장. 출처와 측정 주는 줄마다 되풀이하지 않고 구획 끝에 한 번만 적는다(휴대폰에서 같은 글이 세 번 이어져 빽빽하다는 지적, 12/23)
+    # 몇 월에 가라고 말한 문장 수는 이 구획이 아니라 머리글 바로 아래 부제에 적는다(아래 lead_sub). 문장 전부는 said.html
+    n_when = sum(1 for r in said if r[3]) if len(said) >= SAID_MIN else None
+    # 하나: AI가 모두 추천한 곳의 이맘때와 제철 주말. 차이가 클 때만 싣는다
     if g and g[2] - g[1] >= 20:
         facts.append(f'<div><dt><b class="dn">{g[1]}%</b> <span class="sr">에서</span><span aria-hidden="true">→</span> <b class="up">{g[2]}%</b></dt>'
-                     f'<dd>AI {total}곳이 모두 추천한 {g[0]}곳의 좋은 날, 이맘때와 제철 주말의 10년 평균. {gr_src}</dd></div>')
-    # 셋: 눈꽃 볼 날의 범위 (문장마다의 판정은 said.html). 말한 철과 기록이 가장 크게 벌어진 한 문장은 싣지 않는다: 캡처 맨 위 총평(capture.js topOf)이 맡는다
+                     f'<dd>AI {total}곳이 모두 추천한 {g[0]}곳의 좋은 날, 이맘때와 제철 주말</dd></div>')
+    # 둘: 눈꽃 볼 날의 범위 (문장마다의 판정은 said.html). 말한 철과 기록이 가장 크게 벌어진 한 문장은 싣지 않는다: 캡처 맨 위 총평(capture.js topOf)이 맡는다
     if pf["snow"]:
         n_ai, n_mt, lo, hi = pf["snow"]
+        cat_of = META.get("category_of") or {}
+        mt = f'<a href="{e(gr_category(cat_of["mountain"]))}" rel="noopener">산 {n_mt}곳</a>' if cat_of.get("mountain") else f"산 {n_mt}곳"
         facts.append(f'<div><dt><b class="dn">{lo if lo == hi else f"{lo}~{hi}"}%</b></dt>'
-                     f'<dd>AI {n_ai}곳이 눈꽃 산행으로 추천한 산 {n_mt}곳에서, 눈꽃 볼 날(눈 온 뒤 사흘 안의 맑고 추운 날)이 가장 잦던 주말의 비율. '
-                     f'{gr_src} · <a href="said.html#h-pen">{pf["said"]}문장 채점표</a></dd></div>')
-    facts_html = f'<dl class="facts">{"".join(facts)}</dl>' if facts else ""
+                     f'<dd>AI {n_ai}곳이 눈꽃 산행으로 추천한 {mt}에서, 눈꽃 볼 날(눈 온 뒤 사흘 안의 맑고 추운 날)이 가장 잦던 주말에도</dd></div>')
+    fnote = ""
+    if facts:
+        more = (f' · <a href="said.html">{len(said)}문장 전부 보기</a>' if n_when is not None else "") + \
+               (f' · <a href="said.html#h-pen">{pf["said"]}문장 채점표</a>' if pf["snow"] else "")
+        fnote = f'<p class="fnote"><a href="{GR}" rel="noopener">GenRank.com {week_short()}</a>, 지난 10년 평균{more}</p>'
+    facts_html = f'<dl class="facts">{"".join(facts)}</dl>{fnote}' if facts else ""
     headline = (f'AI에게 받은 <span class="nw">여행 추천 캡처를 올리면,</span> '
                 f'<span class="nw"><em>빨간 펜</em>으로</span> <span class="nw">갈 날짜를 적어 드립니다</span>')
-    lead_sub = '단톡방에서 받은 AI 추천에 빠진 <b>몇 월</b>을 맨 위에, 이름마다 10년 날씨 기록의 <b>제철 주말</b>을 적습니다. 글자는 이 기기에서만 읽습니다.'
+    # 부제: 이번 주 답에서 센 사실 하나(몇 월에 가라는 말이 몇 문장인가, 문장 전부는 said.html)와 펜이 하는 일. 문장이 적은 주에는 하는 일만 적는다
+    if n_when is not None:
+        gone = "에 <b>몇 월</b>에 가라는 말은 없었습니다" if not n_when else f" 가운데 <b>몇 월</b>에 가라고 말한 문장은 {n_when}개뿐입니다"
+        lead_sub = (f'이번 주 AI {total}곳이 여행지를 소개한 <a href="said.html">{len(said)}문장</a>{gone}. '
+                    f'그 빈칸에 10년 날씨 기록의 <b>제철 주말</b>을 적습니다.')
+        sub_attr = f' data-said="{len(said)}" data-when="{n_when}"'
+    else:
+        lead_sub, sub_attr = "단톡방에서 받은 AI 추천에 빠진 <b>몇 월</b>을 맨 위에, 이름마다 10년 날씨 기록의 <b>제철 주말</b>을 적습니다.", ""
     body = f"""
 <section class="lead">
 <h1 id="h-paste"><label for="ans">{headline}</label></h1>
-<p class="sub">{lead_sub}</p>
+<p class="sub"{sub_attr}>{lead_sub}</p>
 </section>
 <section class="paste" id="paste" aria-labelledby="h-paste">
-<textarea id="ans" name="ans" rows="4" autocomplete="off" spellcheck="false" placeholder="캡처가 없으면 AI 답을 글로 붙여 넣으세요…"></textarea>
-<div class="pact"><button class="btn" id="cap-go">캡처 올리기</button><button class="btn ghost" id="ans-ex">실제 AI 답으로 해 보기</button><button class="btn ghost" id="ans-go" hidden>제철 주말 찾기</button></div>
+<div class="pact"><button class="btn" id="cap-go">캡처 올리기</button><button class="btn ghost" id="ans-ex">실제 AI 답으로 해 보기</button></div>
 {ex_block}
+<textarea id="ans" name="ans" rows="4" autocomplete="off" spellcheck="false" placeholder="캡처가 없으면 단톡방에서 받은 AI 답을 글로 붙여 넣으세요…"></textarea>
+<button class="btn ghost" id="ans-go" hidden>제철 주말 찾기</button>
 <input type="file" id="cap-file" accept="image/*" hidden>
 <p class="status" id="ans-msg" role="status" aria-live="polite"></p>
 <p class="status" id="cap-msg" role="status" aria-live="polite"></p>
@@ -1060,7 +1070,7 @@ def index_page(places, sat, sun):
 <p class="pact" aria-live="polite"><button type="button" class="btn" id="ans-copy">날짜 붙인 답 복사</button><button type="button" class="btn ghost" id="ans-ask">AI에게 되물을 문장 복사</button></p>
 </div>
 <ol class="found" id="ans-list"></ol>
-<p class="hint">적힌 날짜를 내 달력에 담아 두면, 다시 열 때 남은 주와 그 주말 예보부터 보여 드립니다.<span class="pconly"> ChatGPT·Claude·Gemini·네이버 AI의 휴대폰·PC 캡처를 읽고, PC는 복사한 캡처를 Ctrl+V로 붙이거나 끌어다 놓아도 됩니다.</span></p>
+<p class="hint" id="back-why">적힌 날짜를 내 달력에 담아 두면, 다시 열 때 남은 주와 그 주말 예보부터 보여 드립니다. 캡처는 이 기기에서만 읽습니다.<span class="pconly"> ChatGPT·Claude·Gemini·네이버 AI의 휴대폰·PC 캡처를 읽고, PC는 복사한 캡처를 Ctrl+V로 붙이거나 끌어다 놓아도 됩니다.</span></p>
 <p class="status" id="status" role="status" aria-live="polite"></p>
 </section>
 <p class="backline" id="back" hidden></p>
@@ -1069,6 +1079,7 @@ def index_page(places, sat, sun):
 <h2 id="h-why">이번 주 AI 답에 <b>빨간 펜</b>을 대 보니</h2>
 {facts_html}{swap}
 </section>
+<div class="folds">
 {rec_fold}
 {since_section(places, sat)}
 {news}
@@ -1089,7 +1100,8 @@ def index_page(places, sat, sun):
 <summary><h2 id="h-q">질문별로 보기 <small>AI에게 매주 묻는 질문 {n_questions}개와 실제 답</small></h2></summary>
 {srcs if swap_rows else ""}
 <ul class="qlist">{question_links(places)}</ul>
-</details>"""
+</details>
+</div>"""
     return page_of("home", f"AI에게 받은 여행 추천 캡처를 올리면 그 그림 위에 빨간 펜으로 곳마다 갈 날짜를 적어 드립니다. "
                    f"AI {total}곳이 추천한 국내 여행지 {n_korea}곳의 제철 주말을 지난 10년 날씨 기록에서 찾았습니다.",
                    body, cal=cal_name, data_json=data_script(places, sat, sun))

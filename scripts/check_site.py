@@ -70,17 +70,18 @@ def main() -> int:
         # 첫 화면은 머리글(h1, 하는 일 한 줄)도 5,000자 안에서 시작한다: 앞부분만 읽어도 무엇을 하는 화면인지 보이게
         if rel == "index.html" and not 0 <= html.find("<h1") < 5000:
             errors.append(f"index.html: 머리글(h1)이 첫 HTML {html.find('<h1'):,}번째 글자에서 시작함 (5,000자 안이어야 함)")
-        # 첫 화면에서 바로 쓸 수 있게: 붙여 넣기 칸은 머리글 바로 다음이고 10년 기록표보다 앞이다
+        # 첫 화면에서 바로 쓸 수 있게: 머리글 다음이 단추 둘('캡처 올리기', '실제 AI 답으로 해 보기'), 그 아래 글로 붙여 넣는 칸. 모두 10년 기록표보다 앞이다
         if rel == "index.html":
-            at = {k: html.find(v) for k, v in (("h1", "<h1"), ("box", 'id="ans"'), ("go", 'id="ans-go"'), ("rec", 'id="rec"'), ("since", 'id="since"'))}
-            if not 0 <= at["h1"] < at["box"] < at["go"]:
-                errors.append("index.html: 붙여 넣기 칸과 '제철 주말 찾기' 단추가 머리글 아래에 없음")
-            elif any(0 <= at[k] < at["box"] for k in ("rec", "since")):
+            at = {k: html.find(v) for k, v in (("h1", "<h1"), ("cap", 'id="cap-go"'), ("ex", 'id="ans-ex"'), ("box", 'id="ans"'), ("go", 'id="ans-go"'),
+                                               ("rec", 'id="record"'), ("since", 'id="since"'))}
+            if not 0 <= at["h1"] < at["cap"] < at["ex"] < at["box"] < at["go"]:
+                errors.append("index.html: 머리글 아래에 단추 둘, 글로 붙여 넣는 칸, '제철 주말 찾기' 단추가 이 순서로 있지 않음")
+            elif any(0 <= at[k] < at["go"] for k in ("rec", "since")):
                 errors.append("index.html: 붙여 넣기 칸이 10년 기록표나 '지난 판과 달라진 것'보다 아래에 있음")
-            # 붙여 넣기 칸과 단추 둘은 첫 HTML 5,000자 안에서 끝난다: 앞부분만 읽어도 바로 쓰는 자리가 보이게
-            box_end = html.find("</button></div>", at["go"]) + len("</button></div>")
-            if 'id="ans-ex"' not in html or not at["go"] < box_end <= 5000:
-                errors.append(f"index.html: 붙여 넣기 칸과 단추가 첫 HTML {box_end:,}번째 글자에서 끝남 (5,000자 안이어야 함)")
+            # 단추 둘은 첫 HTML 5,000자 안에서 끝난다: 앞부분만 읽어도 바로 쓰는 자리가 보이게
+            box_end = html.find("</button></div>", at["ex"]) + len("</button></div>")
+            if not 0 <= at["ex"] < box_end <= 5000:
+                errors.append(f"index.html: 단추 둘이 첫 HTML {box_end:,}번째 글자에서 끝남 (5,000자 안이어야 함)")
             if not all(k in html for k in ('id="ans-text"', 'id="ans-copy"', 'id="ans-ask"', 'id="ans-ai"')):
                 errors.append("index.html: 날짜를 끼워 넣은 답을 보여 줄 자리나 복사 단추가 없음")
             # 첫 화면을 짧게: 긴 구획은 접힌 채(<details class="... fold">, open 없이)로 나가고, 붙여 넣기 칸은 네 줄 이상이다
@@ -154,12 +155,14 @@ def main() -> int:
         if n_li and body.count('rel="noopener">GenRank.com 원문</a>') < n_li:
             errors.append("said.html: GenRank.com 원문 링크가 없는 문장이 있음")
         home = (SITE / "index.html").read_text("utf-8")
-        # 근거 구획(#why)의 큰 숫자 "N개 / 이번 주 AI 답 M문장 가운데 몇 월에 가라고 말한 문장"은 said.html 의 합계와 같다
-        for said_m, said_n in re.findall(r'<dt><b>(\d+)개</b></dt><dd>이번 주 AI 답 (\d+)문장 가운데 몇 월에 가라고 말한 문장', home):
-            if total and (int(said_n), int(said_m)) != (int(total.group(1)), int(total.group(3))):
-                errors.append(f"index.html: 근거 구획의 문장 수({said_n}, {said_m})가 said.html({total.group(1)}, {total.group(3)})과 다름")
-        if total and int(total.group(1)) >= 50 and 'href="said.html">문장' not in home:  # 50 = build.SAID_MIN
-            errors.append("index.html: 근거 구획에 문장 수 줄(said.html 링크)이 없음")
+        # 머리글 아래 부제의 문장 수(data-said, data-when: 이번 주 AI 답 문장 수와 그 가운데 몇 월에 가라고 말한 문장 수)는 said.html 의 합계와 같다
+        sub = re.search(r'<p class="sub" data-said="(\d+)" data-when="(\d+)">(.*?)</p>', home, re.S)
+        if sub and total and (int(sub.group(1)), int(sub.group(2))) != (int(total.group(1)), int(total.group(3))):
+            errors.append(f"index.html: 부제의 문장 수({sub.group(1)}, {sub.group(2)})가 said.html({total.group(1)}, {total.group(3)})과 다름")
+        if sub and (f'href="said.html">{sub.group(1)}문장</a>' not in sub.group(3) or ("없었습니다" in sub.group(3)) != (sub.group(2) == "0")):
+            errors.append("index.html: 부제의 글이 문장 수(data-said, data-when)와 다름")
+        if total and int(total.group(1)) >= 50 and not sub:  # 50 = build.SAID_MIN
+            errors.append("index.html: 부제에 문장 수(said.html 링크)가 없음")
         brg = re.search(r'<ol class="swap3 hol3 brg">(.*?)</ol>', home, re.S)
         if brg and brg.group(1).count("<li>") != brg.group(1).count('class="lv"'):
             errors.append("index.html: 연차 목록에 연차 낼 날이 없는 줄이 있음")

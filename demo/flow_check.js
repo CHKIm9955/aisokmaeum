@@ -47,7 +47,7 @@ const out = process.argv[3] || 'site/screens';
 
   // 설명을 읽지 않고 바로 쓸 수 있는가: 휴대폰 화면(390×844)을 열자마자 칸과 단추가 보이고, 그 아래 예시 한 줄이 무엇이 나오는지 알려 준다
   let demoLine = '';
-  await step("첫 화면을 열면 스크롤 없이 '캡처 올리기'와 '실제 AI 답으로 해 보기', 글로 붙여 넣는 칸이 보이고, 예시 답에 붙는 날짜가 첫 HTML에도 같게 적혀 있다", async () => {
+  await step("첫 화면을 열면 스크롤 없이 '캡처 올리기'와 '실제 AI 답으로 해 보기'가 보이고, 그 아래 글로 붙여 넣는 칸이 있고, 예시 답에 붙는 날짜가 첫 HTML에도 같게 적혀 있다", async () => {
     const r = await pg.evaluate(async () => {
       const q = sel => document.querySelector(sel).getBoundingClientRect();
       const norm = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
@@ -56,16 +56,16 @@ const out = process.argv[3] || 'site/screens';
       const raw = new DOMParser().parseFromString(await res.text(), 'text/html');
       return { y: scrollY, vh: innerHeight, boxTop: Math.round(q('#ans').top), go: Math.round(q('#cap-go').bottom), ex: Math.round(q('#ans-ex').bottom), goTop: Math.round(q('#cap-go').top), textGo: document.querySelector('#ans-go').hidden,
         order: [...document.querySelectorAll('main > section')].slice(0, 3).map(x => x.className.split(' ')[0]).join(' → '),
-        folds: [...document.querySelectorAll('main > details.fold')].map(d => d.id + (d.open ? '(펼쳐짐)' : '')), pageH: document.documentElement.scrollHeight,
+        folds: [...document.querySelectorAll('main details.fold')].map(d => d.id + (d.open ? '(펼쳐짐)' : '')), pageH: document.documentElement.scrollHeight,
         shown: norm(document.querySelector('#ex-out')), first: norm(raw.querySelector('#ex-out')), lead: norm(document.querySelector('#ex-demo')).slice(0, 60) };
     });
-    need(r.y === 0 && r.boxTop > 0 && r.goTop > 0 && r.go <= r.vh && r.ex <= r.vh, '붙여 넣기 칸이나 단추가 첫 화면 밖: ' + JSON.stringify(r));
+    need(r.y === 0 && r.goTop > 0 && r.go <= r.vh && r.ex <= r.vh && r.boxTop > r.go, '단추가 첫 화면 밖이거나 글로 붙여 넣는 칸이 단추 아래에 없음: ' + JSON.stringify(r));
     need(r.textGo, "글을 쓰기 전인데 '제철 주말 찾기' 단추가 보임");
     need(r.order === 'lead → paste → evid', '첫 화면 순서: ' + r.order);
     need(r.folds.length >= 3 && !r.folds.some(x => /펼쳐짐/.test(x)), '접어 두어야 할 구획이 처음부터 펼쳐져 있음: ' + r.folds.join(', '));
     need(r.shown && r.shown.split(' · ').length >= 2 && r.shown === r.first, '예시 줄이 첫 HTML과 다름: ' + r.first + ' / ' + r.shown);
     demoLine = r.shown;
-    return `위에서 ${r.boxTop}px에 칸, 단추 아래 끝 ${r.go}px (화면 ${r.vh}px) · 순서 ${r.order} · 접어 둔 구획 ${r.folds.length}개(${r.folds.join(', ')}) · 쪽 전체 ${r.pageH}px(화면 ${(r.pageH / r.vh).toFixed(1)}장) · 예시: ${r.shown}`;
+    return `단추 아래 끝 ${r.go}px, 위에서 ${r.boxTop}px에 글로 붙여 넣는 칸 (화면 ${r.vh}px) · 순서 ${r.order} · 접어 둔 구획 ${r.folds.length}개(${r.folds.join(', ')}) · 쪽 전체 ${r.pageH}px(화면 ${(r.pageH / r.vh).toFixed(1)}장) · 예시: ${r.shown}`;
   });
   // 단추를 누르기 전에도 무엇이 돌아오는지 보이는가: 예시 줄 아래에 견본 답안지(고친 캡처의 윗부분)가 실제 결과와 같은 규칙으로 그려져 있다
   await step('첫 화면에 견본 답안지가 단추를 누르지 않아도 그려져 있고, 맨 위 총평이 같은 답을 실제로 돌린 결과와 같다', async () => {
@@ -453,10 +453,12 @@ const out = process.argv[3] || 'site/screens';
     const lead = (await pg.$eval('#leave + .hint', el => el.textContent)).replace(/\s+/g, ' ').trim();
     return rows.length + '줄 · 가장 길게 ' + longs.join('/') + '일 · 제철인 곳 ' + seas.join('/') + '곳 · 다시 열어도 ' + kept.pressed + ' · ' + lead.slice(0, 110);
   });
-  await step("근거 쪽: 첫 화면의 숫자 옆 '문장 전부 보기'로 들어가면 AI 답 문장 전부와 AI마다 센 표가 있고, 숫자가 첫 화면과 같다", async () => {
+  await step("근거 쪽: 머리글 아래 부제의 문장 수를 누르면 AI 답 문장 전부와 AI마다 센 표가 있고, 숫자가 첫 화면과 같다", async () => {
     await pg.goto(base, { waitUntil: 'load' });
-    const link = await pg.$('#why .facts a[href="said.html"]');
-    const said = link ? (await link.evaluate(a => a.closest('div').textContent)).replace(/\s+/g, ' ').trim() : null;
+    const link = await pg.$('.lead .sub[data-said] a[href="said.html"]');
+    const sub = link ? await link.evaluate(a => { const p = a.closest('.sub'); return { n: +p.dataset.said, when: +p.dataset.when, text: p.textContent.replace(/\s+/g, ' ').trim() }; }) : null;
+    const said = sub && sub.text;
+    need(!sub || await pg.isVisible('#why a[href="said.html"]'), '근거 구획에 문장 전부 보기 링크가 없음');
     if (link) await Promise.all([pg.waitForNavigation({ waitUntil: 'load' }), link.click()]);
     else await pg.goto(new URL('said.html', base).href, { waitUntil: 'load' });
     const r = await pg.evaluate(() => {
@@ -470,8 +472,8 @@ const out = process.argv[3] || 'site/screens';
     need(r.rows === r.sum[0] && r.src === r.rows && r.best === r.places, '문장 수가 표와 다르거나 원문 링크·제철 주말이 빠짐: ' + JSON.stringify(r).slice(0, 200));
     need(!r.rows || (r.ais >= 2 && r.marked >= r.sum[1]), 'AI마다 센 표나 표시가 없음: ' + JSON.stringify(r).slice(0, 200));
     if (said) {
-      const m = said.match(/^(\d+)개.*?AI 답 (\d+)문장/);
-      need(m && +m[2] === r.sum[0] && +m[1] === r.sum[2], '첫 화면 "' + said + '"과 근거 쪽 합계 ' + r.sum.join('/') + '가 다름');
+      need(sub.n === r.sum[0] && sub.when === r.sum[2] && said.includes(sub.n + '문장') && /없었습니다/.test(said) === (sub.when === 0),
+        '첫 화면 "' + said + '"과 근거 쪽 합계 ' + r.sum.join('/') + '가 다름');
     }
     return r.h1 + ' · 장소 ' + r.places + '곳, AI ' + r.ais + '곳, 철을 말한 문장 ' + r.sum[1] + '개' + (said ? ' · 첫 화면: ' + said : ' · 첫 화면에는 문장이 적어 숫자를 싣지 않음');
   });

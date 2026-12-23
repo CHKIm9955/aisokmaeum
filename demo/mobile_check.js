@@ -134,7 +134,7 @@ const out = process.argv[3] || 'site/screens';
         text_contrast: ratio(rgb(body.color), bgOf(document.body)) + ':1',
         lowest_text_contrast: (lowest === 99 ? null : lowest + ':1'),
         colors: { paper: body.backgroundColor, ink: body.color },
-        sections: [...document.querySelectorAll('main > section, main > details')].map(s => ((s.querySelector('h1, h2') || {}).textContent || s.id || '').trim().replace(/\s+/g, ' ').slice(0, 24)),
+        sections: [...document.querySelectorAll('main > section, main > details, main > .folds > details')].map(s => ((s.querySelector('h1, h2') || {}).textContent || s.id || '').trim().replace(/\s+/g, ' ').slice(0, 24)),
       };
       return { overflow_px: Math.max(0, overflow), targets_under_24px: small, text_nodes: texts, text_under_12px: [...tiny], text_low_contrast: [...faint], scroll_padding_top: sp, measured, design };
     });
@@ -153,9 +153,9 @@ const out = process.argv[3] || 'site/screens';
       const cols = sel => { const el = document.querySelector(sel); return el ? getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length : null; };
       const px = (sel, prop) => { const el = document.querySelector(sel); return el ? Math.round(parseFloat(getComputedStyle(el)[prop]) * 10) / 10 : null; };
       const lines = sel => { const el = document.querySelector(sel); if (!el) return null; const st = getComputedStyle(el); return Math.round(el.getBoundingClientRect().height / parseFloat(st.lineHeight)); };
-      const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['판 날짜와 출처 줄', '.folio'], ['하는 일 한 줄(머리글, 칸의 이름표)', 'main h1'], ['빨간 펜이 적는 것 한 줄', '.lead .sub'],
-        ['AI 답 붙여 넣기 칸', '#ans'], ["'캡처 올리기' 단추", '#cap-go'], ["'실제 AI 답으로 해 보기' 단추", '#ans-ex'], ['고친 답안지 그림(단추를 누르기 전에 보이는 고친 캡처)', '#sample-canvas'], ['예시 답에 붙는 날짜', '#ex-demo'],
-        ['이번 주말 한 줄(제철인 곳과 예보 판정)', '#weekline'], ['근거 구획의 제목', '#h-why'], ['근거: 큰 숫자와 그 뜻', '#why .facts'], ['접어 둔 구획: 한 곳의 10년 기록표', '#record'],
+      const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['출처와 다음 판 줄', '.folio'], ['하는 일 한 줄(머리글, 칸의 이름표)', 'main h1'], ['이번 주 답에서 센 것과 펜이 하는 일(부제)', '.lead .sub'],
+        ["'캡처 올리기' 단추", '#cap-go'], ["'실제 AI 답으로 해 보기' 단추", '#ans-ex'], ['고친 답안지 그림(단추를 누르기 전에 보이는 고친 캡처)', '#sample-canvas'], ['예시 답에 붙는 날짜', '#ex-demo'], ['AI 답 붙여 넣기 칸', '#ans'],
+        ['다시 올 이유 한 줄', '#back-why'], ['이번 주말 한 줄(이번 주말이 제철인 곳)', '#weekline'], ['근거 구획의 제목', '#h-why'], ['근거: 큰 숫자와 그 뜻', '#why .facts'], ['접어 둔 구획: 한 곳의 10년 기록표', '#record'],
         ['접어 둔 구획: 지난 판과 달라진 것', '#since'], ['접어 둔 구획: 이번 주 제철 소식', '#now'],
         ['접어 둔 구획: 2027년 연휴와 연차', '#holidays'], ['접어 둔 구획: 열두 달 여행 달력', '#cal'], ['접어 둔 구획: 질문별로 보기', '#questions']].map(([name, sel]) => {
         const el = document.querySelector(sel);
@@ -172,7 +172,7 @@ const out = process.argv[3] || 'site/screens';
       const go = document.querySelector('#cap-go'), box = document.querySelector('#ans');
       const use_now = !!(go && box) && go.getBoundingClientRect().bottom + scrollY <= innerHeight && box.getBoundingClientRect().top + scrollY > 0;
       // 쪽 길이: 처음 열었을 때(구획을 접은 채)와 모두 펼쳤을 때. 그 아래 치수는 펼친 채로 잰다
-      const folds = [...document.querySelectorAll('main > details.fold')], pageH = document.documentElement.scrollHeight;
+      const folds = [...document.querySelectorAll('main details.fold')], pageH = document.documentElement.scrollHeight;
       const length = { folded_px: pageH, folded_screens: Math.round(pageH / innerHeight * 10) / 10, folds: folds.map(d => d.id), closed_by_default: folds.filter(d => !d.open).length,
         box_height_px: box ? Math.round(box.getBoundingClientRect().height) : null, text_chars_folded: document.querySelector('main').innerText.length };
       folds.forEach(d => { d.open = true; });

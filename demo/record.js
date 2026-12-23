@@ -437,8 +437,9 @@ async function bestSetup(f) {
       if (!lines.length || rows + need <= 4) { lines.push(cut); rows += need; }
     });
     const top = document.querySelector('.swap3 .pname, #months .pname');
-    // 문장 수 줄: 몇 월에 가라고 말한 문장이 몇 개인가 (문장 전부는 said.html)
-    const sd = (facts.find((t) => /^\d+개/.test(t)) || '').match(/^(\d+)개.*?AI 답 ([\d,]+)문장/);
+    // 문장 수: 몇 월에 가라고 말한 문장이 몇 개인가 (머리글 아래 부제의 data-said, data-when. 문장 전부는 said.html)
+    const subEl = document.querySelector('.lead .sub[data-said]');
+    const sd = subEl && [null, subEl.dataset.when, subEl.dataset.said];
     return {
       said: sd && { n: sd[2], month: +sd[1] },
       places: D.places.length, total: D.total, week: D.weekShort,
