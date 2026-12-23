@@ -140,14 +140,13 @@ def issue_no(sat):
 
 
 def folio():
-    """모든 화면 맨 위 한 줄(신문의 발행 정보 줄): 호수와 이번 판, 다음 판까지 남은 날(D-n), 출처와 측정 주, 다음 측정 주.
+    """모든 화면 맨 위 한 줄: 출처와 측정 주, 다음 판까지 남은 날(D-n). 휴대폰에서도 한 줄에 들어오게 짧게 둔다.
     남은 날은 빌드한 날 기준으로 적고, 화면에서 since.js 가 보는 날 기준으로 다시 센다."""
-    nxt, wk_next = next_edition(), next_week()
+    nxt = next_edition()
     left = max(0, (nxt - TODAY).days)
-    more = f' · 다음 측정 주 {wk_next.month}/{wk_next.day}' if wk_next else ""
-    # 출처 줄을 HTML에서는 앞에 둔다 (첫 HTML을 앞부분만 읽어도 보이게). 화면에서는 .folio .ed{order:-1} 로 판 날짜가 먼저 온다
-    return (f'<p class="folio"><span><a href="{GR}" rel="noopener">출처: GenRank.com</a> · {week_short()}{more}</span>'
-            f'<span class="ed">제{issue_no(THIS_SAT)}호 {e(yearplan.wk(THIS_SAT))} 주말판 · 다음 판 <b id="next-ed" data-date="{nxt.isoformat()}">{nxt.month}/{nxt.day}(월) '
+    # 출처를 HTML에서 앞에 둔다 (첫 HTML을 앞부분만 읽어도 보이게)
+    return (f'<p class="folio"><span><a href="{GR}" rel="noopener">출처: GenRank.com</a> · {week_short()}</span>'
+            f'<span class="ed">다음 판 <b id="next-ed" data-date="{nxt.isoformat()}">{nxt.month}/{nxt.day}(월) '
             f'<span id="dday">D-{left}</span></b></span></p>')
 
 
@@ -930,9 +929,9 @@ def news_section(places, sat):
     # 이 줄의 곳들도 AI 추천지이니 그 분야의 GenRank.com 순위 페이지로 가는 링크와 측정 주를 단다
     cat_of = META.get("category_of") or {}
     th = next((t for t in (shown[0][0].get("themes") or []) if t in cat_of), None) if shown else None
-    src = f'<a class="src" href="{e(gr_category(cat_of[th]) if th else GR)}" rel="noopener">AI 추천: GenRank.com {week_short()}</a>'
-    teaser = (f'<p class="weekline" id="weekline"><b>이번 주말 {e(yearplan.wk(sat))}</b> 제철 {len(now)}곳({names}){verdict}. '
-              f'{src} · <a href="#now">매주 월요일 새 소식 · 캘린더 구독</a></p>') if now else ""
+    src = f'<a class="src" href="{e(gr_category(cat_of[th]) if th else GR)}" rel="noopener">GenRank.com {week_short()}</a>'
+    teaser = (f'<p class="weekline" id="weekline"><b>이번 주말 {e(yearplan.wk(sat))}이 제철인 곳</b> {names}{verdict}. '
+              f'<a href="#now">매주 월요일 바뀝니다</a> · {src}</p>') if now else ""
     html_text = f"""<details class="block news fold" id="now">
 <summary><h2 id="h-now">이번 주 제철 소식 <small>{hook} · 매주 월요일 새 판</small></h2></summary>
 <p class="hint">지난 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 주말을 제철로 봅니다. 한 주가 지나면 이 목록도 바뀝니다. AI 추천 수는 GenRank.com {week_short()}, 이번 주말 예보는 Open-Meteo.</p>
@@ -988,7 +987,7 @@ def index_page(places, sat, sun):
     cats = " · ".join(f'<a href="{e(gr_category(c))}" rel="noopener">{e(THEME_NAME.get(t, t))}</a>' for t, c in cat_of.items() if t in THEME_NAME)
     srcs = (f'<p class="srcs">AI 추천 원본: GenRank.com {week_short()}, 장소 분야 {len(cat_of)}개 순위 {cats}</p>') if cats else ""
     news, _, weekline = news_section(places, sat)
-    swap = srcs if swap_rows else ""
+    swap = ""  # 분야 순위 링크 줄(srcs)은 근거 구획 대신 '질문별로 보기' 구획 맨 위에 둔다
     # 10년 기록표 두 장은 제목 줄만 보이게 접어 둔다: 첫 화면 아래가 길고 빽빽하다는 지적(12/23)에, 근거의 큰 숫자 셋만 펼쳐 둔다
     rec_fold = (f'<details class="block fold recfold" id="record">\n<summary><h2 id="h-rec">한 곳의 10년 날씨 기록 '
                 f'<small>{e(f["name"])} · 이맘때와 제철 주말, 하루씩</small></h2></summary>\n{figure}\n</details>') if swap_rows and figure else ""
@@ -1000,11 +999,9 @@ def index_page(places, sat, sun):
     # 견본 답안지: 예시 답을 화면 스크립트(capture.js preview)가 실제 결과와 같은 펜으로 그린다. 단추를 누르기 전에 보인다.
     # 그림 자리는 canvas 크기로 미리 잡아 두고(그림이 들어와도 아래가 밀리지 않게), 스크립트가 꺼져 있으면 보이지 않는다.
     # 첫 HTML에서는 예시 줄(질문 쪽·장소 쪽 주소가 든 글)이 먼저 오고, 화면에서는 그림이 단추 바로 아래에 온다(.exwrap 의 order)
-    # 그림에 쓴 답의 원문(GenRank.com 의 그 질문 쪽)과 측정 주를 그림 바로 아래에 적는다
-    ex_src = (f'<a class="src" href="{e(gr_question(ex["qs"]))}" rel="noopener">GenRank.com {week_short()}</a>, ') if ex and ex.get("qs") else ""
+    # 그림의 설명은 따로 두지 않는다: 바로 아래 예시 줄(누구의 답인지, 측정 주와 GenRank.com 원문, 곳마다의 날짜)이 그 일을 한다
     ex_sample = (f'\n<figure class="pensample" id="sample" hidden>'
-                 f'<canvas id="sample-canvas" width="780" height="560" role="img" aria-label="고친 답안지: {e(ex["m"])}의 이번 주 답을 캡처처럼 그려 빨간 펜으로 고친 그림"></canvas>'
-                 f'<figcaption>{ex_src}{e(ex["m"])}의 답을 고친 모습입니다. 날짜는 앞으로 1년 안의 주말.</figcaption></figure>'
+                 f'<canvas id="sample-canvas" width="780" height="560" role="img" aria-label="고친 답안지: {e(ex["m"])}의 이번 주 답을 캡처처럼 그려 빨간 펜으로 고친 그림"></canvas></figure>'
                  # 스크립트가 켜져 있을 때만 자리를 잡고, 다 받은 뒤 6초가 지나도 그림이 없으면 자리를 접는다
                  f'<script>(function (f) {{ f.hidden = false; window.addEventListener("load", function () {{ setTimeout(function () {{ '
                  f'if (!f.getAttribute("data-ready")) f.hidden = true; }}, 6000); }}); }})(document.getElementById("sample"));</script>') if ex_line else ""
@@ -1026,24 +1023,23 @@ def index_page(places, sat, sun):
     said = said_rows(ks)
     pf = pen_facts(said, pen_checks(said, sat))
     facts = []
-    # 빨간 펜으로 맞춰 본 숫자 둘 (문장마다의 판정은 said.html): 눈꽃 볼 날의 범위, 말한 철과 기록이 가장 크게 어긋난 곳
-    if pf["snow"]:
-        n_ai, n_mt, lo, hi = pf["snow"]
-        # 줄 하나에 주장 하나, 뜻풀이와 출처는 그 아래 작은 줄(.fs)로: 한 문장에 비율·뜻·측정 주·출처가 겹쳐 휴대폰에서 빽빽했다
-        facts.append(f'<div><dt><b class="dn">{lo if lo == hi else f"{lo}~{hi}"}%</b></dt>'
-                     f'<dd>AI {n_ai}곳이 눈꽃 산행으로 추천한 산 {n_mt}곳, 눈꽃 볼 날이 가장 잦던 주말에도 이만큼입니다.</dd>'
-                     f'<dd class="fs">눈꽃 볼 날: 눈 온 뒤 사흘 안의 맑고 추운 날, 10년 기록 · <a class="src" href="{GR}" rel="noopener">GenRank.com {week_short()}</a> · '
-                     f'<a href="said.html#h-pen">{pf["said"]}문장 채점표</a></dd></div>')
-    # 말한 철과 기록이 가장 크게 벌어진 한 문장(한 AI의 한 문장)은 첫 화면에 싣지 않는다: 문장마다의 판정은 said.html, 캡처 맨 위 총평은 capture.js topOf
+    # 숫자마다 한 문장, 그 끝에 출처 하나. 뜻풀이와 출처를 작은 글씨 줄로 따로 두면 휴대폰에서 빽빽하다는 지적(12/23)에 한 문단으로 줄였다
+    gr_src = f'<a class="src" href="{GR}" rel="noopener">GenRank.com {week_short()}</a>'
+    # 하나: AI 답에 빠진 말. 문장 가운데 몇 월을 말한 문장 수(문장 전부는 said.html). 문장이 적으면 숫자를 말하지 않는다
     if len(said) >= SAID_MIN:
         n_when = sum(1 for r in said if r[3])
-        facts.append(f'<div><dt><b>{n_when}개</b></dt><dd>이번 주 AI 답 {len(said)}문장 가운데 몇 월에 가라고 말한 문장.</dd>'
-                     f'<dd class="fs"><a href="said.html">문장 {len(said)}개 전부 보기</a> · <a class="src" href="{GR}" rel="noopener">GenRank.com {week_short()}</a></dd></div>')
-    # 숫자 둘: AI가 모두 추천한 곳의 이맘때와 제철 주말. 차이가 클 때만 싣는다
+        facts.append(f'<div><dt><b>{n_when}개</b></dt><dd>이번 주 AI 답 {len(said)}문장 가운데 몇 월에 가라고 말한 문장. '
+                     f'{gr_src} · <a href="said.html">문장 전부 보기</a></dd></div>')
+    # 둘: AI가 모두 추천한 곳의 이맘때와 제철 주말. 차이가 클 때만 싣는다
     if g and g[2] - g[1] >= 20:
         facts.append(f'<div><dt><b class="dn">{g[1]}%</b> <span class="sr">에서</span><span aria-hidden="true">→</span> <b class="up">{g[2]}%</b></dt>'
-                     f'<dd>AI {total}곳이 모두 추천한 {g[0]}곳의 좋은 날, 이맘때와 제철 주말.</dd>'
-                     f'<dd class="fs">10년 기록 평균 · <a class="src" href="{GR}" rel="noopener">GenRank.com {week_short()}</a></dd></div>')
+                     f'<dd>AI {total}곳이 모두 추천한 {g[0]}곳의 좋은 날, 이맘때와 제철 주말의 10년 평균. {gr_src}</dd></div>')
+    # 셋: 눈꽃 볼 날의 범위 (문장마다의 판정은 said.html). 말한 철과 기록이 가장 크게 벌어진 한 문장은 싣지 않는다: 캡처 맨 위 총평(capture.js topOf)이 맡는다
+    if pf["snow"]:
+        n_ai, n_mt, lo, hi = pf["snow"]
+        facts.append(f'<div><dt><b class="dn">{lo if lo == hi else f"{lo}~{hi}"}%</b></dt>'
+                     f'<dd>AI {n_ai}곳이 눈꽃 산행으로 추천한 산 {n_mt}곳에서, 눈꽃 볼 날(눈 온 뒤 사흘 안의 맑고 추운 날)이 가장 잦던 주말의 비율. '
+                     f'{gr_src} · <a href="said.html#h-pen">{pf["said"]}문장 채점표</a></dd></div>')
     facts_html = f'<dl class="facts">{"".join(facts)}</dl>' if facts else ""
     headline = (f'AI에게 받은 <span class="nw">여행 추천 캡처를 올리면,</span> '
                 f'<span class="nw"><em>빨간 펜</em>으로</span> <span class="nw">갈 날짜를 적어 드립니다</span>')
@@ -1063,7 +1059,7 @@ def index_page(places, sat, sun):
 <figure class="capfig" id="cap-out" hidden>
 <canvas id="cap-canvas" role="img" aria-label="빨간 펜으로 고친 캡처"></canvas>
 <figcaption id="cap-cap"></figcaption>
-<p class="pact" aria-live="polite"><button type="button" class="btn" id="cap-save">고친 캡처 저장</button><button type="button" class="btn ghost" id="cap-share">고친 캡처 보내기</button></p>
+<p class="pact" aria-live="polite"><button type="button" class="btn" id="cap-save">고친 캡처 저장</button><button type="button" class="btn ghost" id="cap-share">고친 캡처 보내기</button><button type="button" class="btn ghost" id="cap-pin" hidden>날짜를 내 달력에 담기</button></p>
 </figure>
 <div class="anno" id="ans-anno" hidden>
 <h3 class="annoh" id="h-anno">받은 답 그대로, 여행지 이름 뒤에 제철 주말을 끼워 넣었습니다</h3>
@@ -1073,7 +1069,7 @@ def index_page(places, sat, sun):
 <p class="pact" aria-live="polite"><button type="button" class="btn" id="ans-copy">날짜 붙인 답 복사</button><button type="button" class="btn ghost" id="ans-ask">AI에게 되물을 문장 복사</button></p>
 </div>
 <ol class="found" id="ans-list"></ol>
-<p class="hint">ChatGPT, Claude, Gemini, 네이버 AI 답의 휴대폰·PC 캡처 모두 됩니다<span class="pconly">(PC는 복사한 캡처를 Ctrl+V로 붙이거나 끌어다 놓아도 됩니다)</span>. 없으면 <a href="#questions">실제 AI 답 {n_questions}개</a>에서 고르세요.</p>
+<p class="hint">적힌 날짜를 내 달력에 담아 두면, 다시 열 때 남은 주와 그 주말 예보부터 보여 드립니다.<span class="pconly"> ChatGPT·Claude·Gemini·네이버 AI의 휴대폰·PC 캡처를 읽고, PC는 복사한 캡처를 Ctrl+V로 붙이거나 끌어다 놓아도 됩니다.</span></p>
 <p class="status" id="status" role="status" aria-live="polite"></p>
 </section>
 <p class="backline" id="back" hidden></p>
@@ -1100,6 +1096,7 @@ def index_page(places, sat, sun):
 </details>
 <details class="block fold" id="questions">
 <summary><h2 id="h-q">질문별로 보기 <small>AI에게 매주 묻는 질문 {n_questions}개와 실제 답</small></h2></summary>
+{srcs if swap_rows else ""}
 <ul class="qlist">{question_links(places)}</ul>
 </details>"""
     return page_of("home", f"AI에게 받은 여행 추천 캡처를 올리면 그 그림 위에 빨간 펜으로 곳마다 갈 날짜를 적어 드립니다. "
@@ -1526,10 +1523,10 @@ def example_line(ex, demo):
         return ""
     # 이름은 그 장소 쪽으로, "…의 답"은 그 질문 쪽으로 간다. 주소는 읽히는 한글 그대로 적는다 (브라우저가 알아서 바꿔 보낸다)
     items = " · ".join(f'<span><a href="p/{e(fname(p["slug"]))}.html">{e(p["name"])}</a> {"눈꽃 " if snow else ""}<b>{yearplan.wk(d)}</b></span>' for p, snow, d in demo)
-    # GenRank.com 원문 링크는 날짜 뒤에 둔다: 첫 HTML 5,000자 안에 질문 쪽과 장소 쪽 주소가 먼저 오게
-    src = (f' <a class="src" href="{e(gr_question(ex["qs"]))}" rel="noopener">GenRank.com 원문</a>') if ex.get("qs") else ""
-    who = f'<a href="{qurl(ex["qs"])}">{e(ex["m"])}의 답</a>' if ex.get("qs") else f'{e(ex["m"])}의 답'
-    return (f'<p class="exdemo" id="ex-demo"><span class="exl">{who}에 적는 날짜</span> '
+    # GenRank.com 원문 링크(측정 주)는 날짜 뒤에 둔다: 첫 HTML 5,000자 안에 질문 쪽과 장소 쪽 주소가 먼저 오게
+    src = (f' <a class="src" href="{e(gr_question(ex["qs"]))}" rel="noopener">GenRank.com {week_short()}</a>') if ex.get("qs") else ""
+    who = f'<a href="{qurl(ex["qs"])}">{e(ex["m"])}의 이번 주 답</a>' if ex.get("qs") else f'{e(ex["m"])}의 이번 주 답'
+    return (f'<p class="exdemo" id="ex-demo"><span class="exl">{who}, 앞으로 1년 안의 제철 주말</span> '
             f'<span class="exr" id="ex-out">{items}</span>{src}</p>')
 
 
@@ -1771,7 +1768,7 @@ def about_page():
 <p>첫 화면 근거 구획과 장소 페이지의 격자 그림입니다. <b>칸 하나가 하루, 한 줄이 한 해</b>(위가 2015년, 아래가 2024년)이고, 그 주말과 앞뒤 일주일씩 16일을 늘어놓았습니다. 칸의 색은 그날이 좋은 날이었는지, 아니면 비·눈, 강풍, 추움, 더움 가운데 무엇 때문에 아니었는지입니다. 같은 곳의 이맘때와 제철 주말을 나란히 놓아, “160일 중 124일”이라는 숫자가 어떤 날들로 이루어졌는지 그대로 보입니다. 그 아래에는 그 주말 이틀이 모두 좋았던 해가 10년 중 몇 번이었는지와 어긋난 해의 까닭을 적습니다. 그림을 볼 수 없는 사람에게는 판정별 날 수를 글로 읽어 줍니다.</p>
 <h2>다시 올 이유: 무엇이 언제 바뀌나</h2>
 <ul>
-<li><b>매주 월요일 아침, 새 주말판.</b> 이번 주말이 제철인 곳과 4주 안에 제철을 맞는 곳이 바뀝니다. 모든 화면 맨 위 줄에 호수(그해 몇 번째 주말판인지, 1년에 52~53호), 다음 판까지 남은 날(D-n)과 GenRank.com의 다음 측정 주를 적습니다.</li>
+<li><b>매주 월요일 아침, 새 주말판.</b> 이번 주말이 제철인 곳과 4주 안에 제철을 맞는 곳이 바뀝니다. 모든 화면 맨 위 줄에 GenRank.com 측정 주와 다음 판까지 남은 날(D-n)을 적습니다.</li>
 <li><b>지난 방문 뒤 달라진 것.</b> 다시 열면 첫 화면 맨 위 한 줄로, 지난 방문 때 본 판과 견줘 새로 제철 소식에 오른 곳, 제철이 지나간 곳, 새 측정 주에 GenRank.com 분야 순위가 오른 곳이 몇 곳인지부터 알립니다. 지난 방문 기록(판 날짜, 측정 주, 그때 본 곳 이름)은 이 기기의 브라우저에만 두고 서버로 보내지 않습니다. 한 주 전에 다녀간 사람에게 어떻게 보이는지는 <a href="index.html?since=last#since">여기</a>에서 미리 볼 수 있습니다.</li>
 <li><b>담아 둔 곳.</b> 달력에 담은 제철 주말마다 몇 주 남았는지, 이번 주말이면 실제 예보 판정을 함께 먼저 보여 줍니다.</li>
 <li><b>제철 소식 캘린더 구독.</b> <a href="feed.ics">feed.ics</a>를 캘린더 앱에 구독해 두면 앞으로 8주의 주말마다 그 주말이 제철인 곳이 일정으로 들어오고, 사이트가 새로 만들어질 때마다 일정이 고쳐집니다. 사이트를 열지 않아도 소식이 먼저 갑니다.</li>

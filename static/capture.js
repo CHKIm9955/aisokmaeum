@@ -12,6 +12,13 @@
   var $ = W.$, el = W.el, N = W.N, D = W.D, SATS = P.SATS;
   var fileIn = $("#cap-file"), goBtn = $("#cap-go"), fig = $("#cap-out"), canvas = $("#cap-canvas"), cap = $("#cap-cap"), msg = $("#cap-msg");
   var saveBtn = $("#cap-save"), shareBtn = $("#cap-share"), box = $("#ans"), textBtn = $("#ans-go"), zone = $("#paste");
+  // 날짜를 내 달력에 담기: 붙여 넣기 쪽 목록의 '모두 담기'(곳이 하나면 그 곳의 담기)를 고친 캡처 바로 아래에서 누르게 한다
+  var pinBtn = $("#cap-pin"), pinTo = null;
+  if (pinBtn) pinBtn.addEventListener("click", function () {
+    if (!pinTo || pinBtn.disabled) return;
+    pinTo.click(); pinBtn.disabled = true; pinBtn.textContent = "담았어요";
+    say("날짜를 내 달력에 담았습니다. 다시 열면 남은 주부터, 그 주말에는 예보부터 보여 드립니다.", true);
+  });
   if (!fileIn || !canvas || !box) return;
   var BASE = new URL((window.ASSET_BASE || "static/") + "vendor/", location.href).href;
   var PEN = "#c8281c", PEN_DARK = "#ff6f61", PAPER = "#f4f1e8", INK = "#1c1b18", MUTED = "#56524a";
@@ -665,6 +672,10 @@
       cap.textContent = (r.top ? "맨 위의 “" + r.top.mark + "”는 " + r.top.why + "이라는 뜻입니다. " : "") + r.verdict + ". " + (r.agree ? "줄 끝의 AI n/" + D.total + "은 GenRank.com이 물은 AI " + D.total + "곳 중 그곳을 추천한 수입니다. " : "") + "빨간 날짜는 지난 10년 날씨 기록에서 좋은 날이 가장 많았던 주말이고, 동그라미는 AI가 말한 철이 기록과 같다는 표시, 줄을 그은 철은 기록과 다른 철입니다.";
       fig.hidden = false;
       saveBtn.textContent = saveBtn.getAttribute("data-label"); shareBtn.textContent = shareBtn.getAttribute("data-label");
+      if (pinBtn) {
+        pinTo = document.querySelector("#ans-msg button:not([disabled])") || document.querySelector("#ans-list .cact button:not([disabled])");
+        pinBtn.hidden = !pinTo; pinBtn.disabled = false; pinBtn.textContent = "날짜를 내 달력에 담기";
+      }
       say("캡처에서 여행지 " + m.rows.length + "곳을 읽어 빨간 펜으로 적었습니다.", true);
       fig.scrollIntoView({ behavior: "smooth", block: "nearest" });
       return true;

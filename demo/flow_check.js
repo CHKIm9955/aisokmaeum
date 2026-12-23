@@ -559,16 +559,26 @@ const out = process.argv[3] || 'site/screens';
     need(!off.length, '붙여 넣었을 때와 판정이 다른 곳: ' + off.join(', '));
     return r.rows.length + '곳(붙여 넣기와 같은 곳, 같은 판정) · 고친 그림 ' + r.w + '×' + r.h + 'px';
   });
-  await step("캡처가 없으면 '실제 AI 답으로 해 보기'가 GenRank.com의 답을 캡처로 그려 같은 펜으로 채점한다", async () => {
+  await step("캡처가 없으면 '실제 AI 답으로 해 보기'가 GenRank.com의 답을 캡처로 그려 같은 펜으로 채점하고, 적힌 날짜를 그 아래 단추로 내 달력에 담는다", async () => {
     const [octx, p2] = await fresh();
     await p2.goto(base, { waitUntil: 'load' });
     await p2.click('#ans-ex');
     await capDone(p2);
     const r = await p2.evaluate(() => ({ msg: document.querySelector('#cap-msg').textContent.trim(), shown: !document.querySelector('#cap-out').hidden,
       aria: document.querySelector('#cap-canvas').getAttribute('aria-label') || '', rows: document.querySelectorAll('#ans-list li').length }));
-    await octx.close();
     need(r.shown && /^견본입니다/.test(r.msg) && r.rows >= 1 && /몇 월에 가라는 말이 있는 곳/.test(r.aria), r.msg + ' / ' + r.aria.slice(0, 100));
-    return r.msg + ' · ' + r.aria.split('. ').slice(1, 3).join('. ');
+    // 고친 캡처 바로 아래 '날짜를 내 달력에 담기': 누르면 이 기기에 담기고, 다시 열면 맨 위 한 줄이 담아 둔 곳의 남은 주부터 알린다
+    need(await p2.isVisible('#cap-pin'), "고친 캡처 아래에 '날짜를 내 달력에 담기' 단추가 없음");
+    await p2.click('#cap-pin');
+    const pinned = await p2.evaluate(() => ({ n: ((JSON.parse(localStorage.getItem('weekend-cal') || '{}') || {}).pin || []).length,
+      btn: document.querySelector('#cap-pin').textContent, off: document.querySelector('#cap-pin').disabled, msg: document.querySelector('#cap-msg').textContent.trim() }));
+    need(pinned.n >= 1 && pinned.off && /담았/.test(pinned.btn) && /다시 열면/.test(pinned.msg), '담기지 않음: ' + JSON.stringify(pinned));
+    await p2.goto(base, { waitUntil: 'load' });
+    await p2.waitForSelector('#back:not([hidden])', { timeout: 5000 });
+    const back = (await p2.textContent('#back')).replace(/\s+/g, ' ').trim();
+    await octx.close();
+    need(/담아 둔/.test(back), '다시 열었는데 맨 위에 담아 둔 곳이 없음: ' + back);
+    return r.msg + ' · ' + r.aria.split('. ').slice(1, 3).join('. ') + ' · ' + pinned.n + '곳 담음 · 다시 열면: ' + back;
   });
   await step('글자가 없는 그림을 올리면 까닭과 대신 할 일을 알린다', async () => {
     const [octx, p2] = await fresh();

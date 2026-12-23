@@ -679,6 +679,7 @@
       var all = smallBtn(adds.length + "곳 모두 내 달력에 담기", function () {
         adds.forEach(function (r) { r.add(); });
         all.disabled = true; all.textContent = "모두 담았어요";
+        msg.appendChild(document.createTextNode(" 다시 열면 남은 주부터, 그 주말에는 예보부터 보여 드립니다."));
         unfold($("#cal"));
         $("#cal").scrollIntoView({ behavior: "smooth", block: "start" });
       });
