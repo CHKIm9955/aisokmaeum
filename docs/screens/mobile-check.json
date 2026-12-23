@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-23T09:32:46.609Z",
+  "checked_at": "2026-12-23T10:17:18.149Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -20,7 +20,7 @@
   },
   "design_summary": {
     "pages": 11,
-    "elements": 10545,
+    "elements": 10717,
     "gradients": 0,
     "shadows": 0,
     "filters": 0,
@@ -56,6 +56,7 @@
       "#2f6b4f",
       "#7d99b0",
       "#d5dadd",
+      "#dfa28f",
       "#ebe6d8",
       "#ffffff",
       "#3d6788",
@@ -82,8 +83,8 @@
     "viewport": "360×740",
     "listen_and_buttons_without_scrolling": true,
     "length": {
-      "folded_px": 2135,
-      "folded_screens": 2.9,
+      "folded_px": 2184,
+      "folded_screens": 3,
       "folds": [
         "record",
         "since",
@@ -94,11 +95,11 @@
       ],
       "closed_by_default": 6,
       "box_height_px": 71,
-      "text_chars_folded": 728,
-      "all_open_px": 12741
+      "text_chars_folded": 716,
+      "all_open_px": 13140
     },
-    "find_button_bottom_px": 502,
-    "listen_line_bottom_px": 449,
+    "find_button_bottom_px": 551,
+    "listen_line_bottom_px": 448,
     "blocks": [
       {
         "block": "제호",
@@ -149,33 +150,45 @@
         "whole_in_first_view": true
       },
       {
-        "block": "이번 주 답에서 센 것과 듣는 법(부제)",
-        "text": "12/20 주 측정에서 AI 6곳이 여행지를 소개한 205문장에 몇 월에 가라는 말은 없었습니다. 아래 단추를 누르면 한 해가…",
+        "block": "이번 주 답에서 센 것(부제)",
+        "text": "12/20 주 측정에서 AI 6곳이 여행지를 소개한 205문장에 몇 월에 가라는 말은 없었습니다.",
         "top": 260,
         "left": 20,
         "width": 320,
-        "height": 101,
+        "height": 54,
         "font": "Pretendard Variable 400 14.9px",
         "color": "#3b3a35",
         "in_first_view": true,
         "whole_in_first_view": true
       },
       {
-        "block": "듣기 줄(한 곳의 이맘때와 제철 주말, 10년을 소리로)",
-        "text": "불국사 AI 6/6 ▶ 이맘때 12/26–27 ▶ 제철 10/23–24",
-        "top": 375,
+        "block": "듣기 줄(AI 답 한 문장과 듣기 단추 둘, 10년을 소리로)",
+        "text": "Claude Haiku 5.5 “여름: 주왕산은 계곡과 폭포 산행…” AI 6/6 ▶ AI가 말한 여름 6/5–6 ▶ 기록의 …",
+        "top": 328,
         "left": 20,
         "width": 320,
-        "height": 73,
+        "height": 121,
         "font": "Pretendard Variable 400 15px",
         "color": "#1c1b18",
         "in_first_view": true,
         "whole_in_first_view": true
       },
       {
+        "block": "'받은 AI 답이 있다면' 이름표",
+        "text": "받은 AI 답이 있다면",
+        "top": 466,
+        "left": 20,
+        "width": 320,
+        "height": 35,
+        "font": "Pretendard Variable 600 13.8px",
+        "color": "#56524a",
+        "in_first_view": true,
+        "whole_in_first_view": true
+      },
+      {
         "block": "'캡처 올리기' 단추",
         "text": "캡처 올리기",
-        "top": 459,
+        "top": 507,
         "left": 20,
         "width": 124,
         "height": 44,
@@ -187,7 +200,7 @@
       {
         "block": "'실제 AI 답으로 해 보기' 단추",
         "text": "실제 AI 답으로 해 보기",
-        "top": 459,
+        "top": 507,
         "left": 152,
         "width": 188,
         "height": 44,
@@ -197,21 +210,9 @@
         "whole_in_first_view": true
       },
       {
-        "block": "예시 답에 붙는 날짜",
-        "text": "네이버 AI탭의 이번 주 답, 앞으로 1년 안의 제철 주말 태백산 눈꽃 12/18–19 AI 6/6 소백산 눈꽃 12/18–1…",
-        "top": 510,
-        "left": 20,
-        "width": 320,
-        "height": 123,
-        "font": "Pretendard Variable 400 14.1px",
-        "color": "#56524a",
-        "in_first_view": true,
-        "whole_in_first_view": true
-      },
-      {
         "block": "AI 답 붙여 넣기 칸",
-        "text": "(빈 칸) 캡처가 없으면 단톡방에서 받은 AI 답을 글로 붙여 넣으세요…",
-        "top": 645,
+        "text": "(빈 칸) 받은 답을 글로 붙여 넣어도 됩니다…",
+        "top": 559,
         "left": 20,
         "width": 320,
         "height": 71,
@@ -221,21 +222,33 @@
         "whole_in_first_view": true
       },
       {
-        "block": "다시 올 이유 한 줄",
-        "text": "적힌 날짜를 내 달력에 담아 두면, 다시 열 때 남은 주와 그 주말 예보부터 보여 드립니다. 캡처는 이 기기에서만 읽습니다.",
-        "top": 724,
+        "block": "예시 답에 붙는 날짜",
+        "text": "네이버 AI탭의 이번 주 답 태백산 눈꽃 12/18–19 AI 6/6 소백산 눈꽃 12/18–19 AI 6/6 GenRank.…",
+        "top": 636,
         "left": 20,
         "width": 320,
-        "height": 72,
-        "font": "Pretendard Variable 400 15px",
+        "height": 123,
+        "font": "Pretendard Variable 400 14.1px",
         "color": "#56524a",
         "in_first_view": true,
         "whole_in_first_view": false
       },
       {
+        "block": "다시 올 이유 한 줄",
+        "text": "적힌 날짜를 내 달력에 담아 두면, 다시 열 때 남은 주와 그 주말 예보부터 보여 드립니다. 캡처는 이 기기에서만 읽습니다.",
+        "top": 773,
+        "left": 20,
+        "width": 320,
+        "height": 72,
+        "font": "Pretendard Variable 400 15px",
+        "color": "#56524a",
+        "in_first_view": false,
+        "whole_in_first_view": false
+      },
+      {
         "block": "이번 주말 한 줄(이번 주말이 제철인 곳)",
         "text": "이번 주말 12/26–27이 제철인 AI 추천지 지리산·소백산·태백산·함백산. 매주 월요일 바뀝니다",
-        "top": 840,
+        "top": 889,
         "left": 20,
         "width": 320,
         "height": 80,
@@ -247,7 +260,7 @@
       {
         "block": "근거 구획의 제목",
         "text": "이번 주 AI 답에 빨간 펜을 대 보니",
-        "top": 941,
+        "top": 990,
         "left": 20,
         "width": 320,
         "height": 27,
@@ -259,7 +272,7 @@
       {
         "block": "근거: 큰 숫자와 그 뜻",
         "text": "2% 에서 → 82% AI 6곳이 모두 추천한 31곳의 좋은 날, 이맘때와 제철 주말 18~32% AI 5곳이 눈꽃 산행으로 …",
-        "top": 978,
+        "top": 1027,
         "left": 20,
         "width": 320,
         "height": 210,
@@ -271,7 +284,7 @@
       {
         "block": "근거: 고친 답안지 그림(견본)",
         "text": "",
-        "top": 1264,
+        "top": 1312,
         "left": 20,
         "width": 320,
         "height": 225,
@@ -282,8 +295,8 @@
       },
       {
         "block": "접어 둔 구획: 한 곳의 10년 기록표",
-        "text": "한 곳의 10년 날씨 기록",
-        "top": 1538,
+        "text": "10년 날씨 기록, 하루씩",
+        "top": 1586,
         "left": 20,
         "width": 156,
         "height": 62,
@@ -295,7 +308,7 @@
       {
         "block": "접어 둔 구획: 지난 판과 달라진 것",
         "text": "지난 판과 달라진 것",
-        "top": 1538,
+        "top": 1586,
         "left": 184,
         "width": 156,
         "height": 62,
@@ -307,7 +320,7 @@
       {
         "block": "접어 둔 구획: 이번 주 제철 소식",
         "text": "이번 주 제철 소식",
-        "top": 1608,
+        "top": 1657,
         "left": 20,
         "width": 156,
         "height": 84,
@@ -319,7 +332,7 @@
       {
         "block": "접어 둔 구획: 2027년 연휴와 연차",
         "text": "2027년 연휴 10번, 그때 제철인 곳",
-        "top": 1608,
+        "top": 1657,
         "left": 184,
         "width": 156,
         "height": 84,
@@ -331,7 +344,7 @@
       {
         "block": "접어 둔 구획: 열두 달 여행 달력",
         "text": "2027년 여행 달력",
-        "top": 1700,
+        "top": 1748,
         "left": 20,
         "width": 156,
         "height": 62,
@@ -343,7 +356,7 @@
       {
         "block": "접어 둔 구획: 질문별로 보기",
         "text": "질문별로 보기",
-        "top": 1700,
+        "top": 1748,
         "left": 184,
         "width": 156,
         "height": 62,
@@ -359,7 +372,7 @@
       "머리글 글자": "22.7px",
       "머리글 줄 수": "3줄",
       "붙여 넣기 칸 높이": "71px",
-      "쪽 전체 길이(구획을 접은 채)": "2135px",
+      "쪽 전체 길이(구획을 접은 채)": "2184px",
       "좌우 여백": "20px",
       "본문 폭": "360px",
       "10년 기록표 한 장 높이": "84px",
@@ -398,8 +411,8 @@
     },
     {
       "what": "쪽 전체 길이(구획을 접은 채)",
-      "phone_360": "2135px",
-      "pc_1280": "1709px"
+      "phone_360": "2184px",
+      "pc_1280": "1764px"
     },
     {
       "what": "본문 폭",
@@ -438,11 +451,11 @@
       "path": "",
       "folds": 6,
       "closed_by_default": 6,
-      "page_height_folded_px": 2135,
-      "page_height_all_open_px": 12741,
+      "page_height_folded_px": 2184,
+      "page_height_all_open_px": 13140,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 710,
+      "text_nodes": 736,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -462,7 +475,7 @@
           "AI가 추천한 여행지, 그 주말의 지난 10",
           "paste",
           "이번 주 AI 답에 빨간 펜을 대 보니",
-          "한 곳의 10년 날씨 기록 불국사 · 이맘때",
+          "10년 날씨 기록, 하루씩 주왕산의 AI가 ",
           "지난 판과 달라진 것 12/19–20 판 →",
           "이번 주 제철 소식 이번 주말 제철 4곳 ·",
           "2027년 연휴 10번, 그때 제철인 곳 연",
@@ -471,7 +484,7 @@
         ]
       },
       "design": {
-        "elements": 1110,
+        "elements": 1153,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -500,6 +513,7 @@
           "#2f6b4f",
           "#7d99b0",
           "#d5dadd",
+          "#dfa28f",
           "#ebe6d8"
         ],
         "data_graphic_colors": [
@@ -521,11 +535,11 @@
       "path": "",
       "folds": 6,
       "closed_by_default": 6,
-      "page_height_folded_px": 4797,
-      "page_height_all_open_px": 15401,
+      "page_height_folded_px": 4840,
+      "page_height_all_open_px": 15794,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 786,
+      "text_nodes": 813,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -545,7 +559,7 @@
           "AI가 추천한 여행지, 그 주말의 지난 10",
           "paste",
           "이번 주 AI 답에 빨간 펜을 대 보니",
-          "한 곳의 10년 날씨 기록 불국사 · 이맘때",
+          "10년 날씨 기록, 하루씩 주왕산의 AI가 ",
           "지난 판과 달라진 것 12/19–20 판 →",
           "이번 주 제철 소식 이번 주말 제철 4곳 ·",
           "2027년 연휴 10번, 그때 제철인 곳 연",
@@ -554,7 +568,7 @@
         ]
       },
       "design": {
-        "elements": 1340,
+        "elements": 1383,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -584,6 +598,7 @@
           "#2f6b4f",
           "#7d99b0",
           "#d5dadd",
+          "#dfa28f",
           "#f4f1e8"
         ],
         "data_graphic_colors": [
@@ -605,11 +620,11 @@
       "path": "?since=last",
       "folds": 6,
       "closed_by_default": 5,
-      "page_height_folded_px": 2642,
-      "page_height_all_open_px": 12822,
+      "page_height_folded_px": 2691,
+      "page_height_all_open_px": 13221,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 712,
+      "text_nodes": 738,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -629,7 +644,7 @@
           "AI가 추천한 여행지, 그 주말의 지난 10",
           "paste",
           "이번 주 AI 답에 빨간 펜을 대 보니",
-          "한 곳의 10년 날씨 기록 불국사 · 이맘때",
+          "10년 날씨 기록, 하루씩 주왕산의 AI가 ",
           "지난 방문 뒤 달라진 것 12/16 방문 ·",
           "이번 주 제철 소식 이번 주말 제철 4곳 ·",
           "2027년 연휴 10번, 그때 제철인 곳 연",
@@ -638,7 +653,7 @@
         ]
       },
       "design": {
-        "elements": 1112,
+        "elements": 1155,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -667,7 +682,8 @@
           "#f4f1e8",
           "#2f6b4f",
           "#7d99b0",
-          "#d5dadd"
+          "#d5dadd",
+          "#dfa28f"
         ],
         "data_graphic_colors": [
           "#6a8aa4",
@@ -1101,11 +1117,11 @@
       "path": "said.html",
       "folds": 0,
       "closed_by_default": 0,
-      "page_height_folded_px": 47735,
-      "page_height_all_open_px": 47735,
+      "page_height_folded_px": 49022,
+      "page_height_all_open_px": 49022,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 2312,
+      "text_nodes": 2337,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -1130,7 +1146,7 @@
         ]
       },
       "design": {
-        "elements": 2518,
+        "elements": 2561,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,

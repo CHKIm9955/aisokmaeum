@@ -1,6 +1,6 @@
 {
   "site": "http://localhost:8000/",
-  "checked_at": "2026-12-23T09:33:26.238Z",
+  "checked_at": "2026-12-23T10:17:54.289Z",
   "sitemap_urls": 1836,
   "ok_200_with_title_description_og_image_source": 1836,
   "distinct": {
@@ -23,7 +23,7 @@
       "example": {
         "url": "https://chkim9955.github.io/aisokmaeum/",
         "title": "AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다 | 제철 주말 2027년 여행 달력",
-        "description": "AI가 추천한 여행지의 그 주말, 지난 10년 날씨를 소리로 듣습니다. 비 온 해는 빗소리, 좋았던 해는 새소리. AI 6곳이 추천한 국내 466곳의 제철 주말.",
+        "description": "AI가 추천한 여행지의 그 주말, 지난 10년 날씨를 소리로 듣습니다. 비 온 해는 빗소리, 좋았던 해는 새소리. 국내 466곳의 제철 주말.",
         "og_image": "https://chkim9955.github.io/aisokmaeum/og/index.png"
       }
     },

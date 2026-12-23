@@ -662,6 +662,9 @@ button.hear.said{border:1px solid var(--ink);padding:6px 10px;min-height:36px}
 button.hear.said:hover{background:var(--paper2)}
 .hearline .btn{flex:0 1 auto;text-align:center}
 @media (max-width:600px){.hearline .src{flex:1 1 70%}.hearline .btn{flex:1 1 34%;padding-left:8px;padding-right:8px}}
+/* 휴대폰에서는 듣기 단추의 날짜를 둘째 줄에(글자 안의 줄바꿈을 살린다): 날짜가 가운데에서 끊기지 않게 */
+@media (max-width:600px){#hero .btn{white-space:pre-line}}
+.sub b,.hq a{white-space:nowrap}
 button.hear:not(.btn){font:inherit;font-size:.86rem;font-weight:600;color:var(--ink);background:none;cursor:pointer}
 .rec button.hear{display:block;margin:6px 0 0;border:1px solid var(--ink);padding:6px 10px;min-height:36px}
 .rec button.hear:hover{background:var(--paper2)}

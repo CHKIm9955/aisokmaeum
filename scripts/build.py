@@ -1113,8 +1113,8 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
         figure = said_fig + figure
         hero = (f'<p class="hearline" id="hero"><span class="hq">{e(ko_model(hq["model"]))} “{e(clause)}” '
                 f'<a class="src" href="{e(gr_entity_short(hp["slug"]))}">AI {hp["ai_count"]}/{total}</a></span>'
-                f'<button class="btn hear" data-hear-for="hs-said">▶ AI가 말한 {hc["season"]} {yearplan.wk(hc["in_day"])}</button>'
-                f'<button class="btn ghost hear" data-hear-for="hs-best">▶ 기록의 제철 {yearplan.wk(h_best)}</button></p>')
+                f'<button class="btn hear" data-hear-for="hs-said">▶ AI가 말한 {hc["season"]}\n{yearplan.wk(hc["in_day"])}</button>'
+                f'<button class="btn ghost hear" data-hear-for="hs-best">▶ 기록의 제철\n{yearplan.wk(h_best)}</button></p>')
         rec_fold = (f'<details class="block fold recfold" id="record">\n<summary><h2 id="h-rec">10년 날씨 기록, 하루씩 '
                     f'<small>{e(hp["name"])}의 AI가 말한 철과 제철 · {e(f["name"])}의 이맘때와 제철</small></h2></summary>\n{figure}\n</details>') if swap_rows else rec_fold
     facts = []

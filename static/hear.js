@@ -271,7 +271,10 @@
   // 다 들은 뒤의 다음 할 일: 방금 들은 제철 주말을 내 달력에 담는다 (달력 calendar.js 와 같은 자리 localStorage 'weekend-cal' 에, 같은 꼴로)
   function pinBtn(v, pin) {
     if (!pin || !pin.s || !pin.d) return;
-    var md = pin.d.slice(5).split("-"), b = el("button", "hearpin", +md[0] + "/" + +md[1] + " 주말 " + (pin.n || "이곳") + "을(를) 내 달력에 담기");
+    // 이름 끝 글자에 받침이 있으면 "을", 없으면 "를" (한글이 아니면 "을(를)")
+    var name = pin.n || "이곳", last = name.charCodeAt(name.length - 1);
+    var eul = last >= 0xAC00 && last <= 0xD7A3 ? ((last - 0xAC00) % 28 ? "을" : "를") : "을(를)";
+    var md = pin.d.slice(5).split("-"), b = el("button", "hearpin", +md[0] + "/" + +md[1] + " 주말 " + name + eul + " 내 달력에 담기");
     b.type = "button";
     b.addEventListener("click", function () {
       if (b.getAttribute("data-on")) { location.href = (document.getElementById("cal") ? "" : "../index.html") + "#cal"; return; }
