@@ -833,7 +833,7 @@
         var cut = Math.min(s.src.height, Math.round(y1 + 26));
         pvCanvas.width = off.width; pvCanvas.height = r.topH + cut;
         pvCanvas.getContext("2d").drawImage(off, 0, 0);
-        pvCanvas.setAttribute("aria-label", "견본 답안지: " + x.m + "의 답을 캡처처럼 그려 빨간 펜으로 고친 그림. 맨 위에 “" + r.top.mark + "”(" + r.top.why + ")와 “" + r.top.line + "”. " +
+        pvCanvas.setAttribute("aria-label", "고친 답안지: " + x.m + "의 이번 주 답을 캡처처럼 그려 빨간 펜으로 고친 그림. 맨 위에 “" + r.top.mark + "”(" + r.top.why + ")와 “" + r.top.line + "”. " +
           m.rows.slice(0, 6).map(function (q) { return q.p.n + " 위에 " + q.note; }).join(", "));
         pvFig.setAttribute("data-ready", r.top.mark);
       });
@@ -844,7 +844,7 @@
     var pctx = pvCanvas.getContext("2d");
     pctx.fillStyle = PAPER; pctx.fillRect(0, 0, pvCanvas.width, pvCanvas.height);
     pctx.fillStyle = MUTED; pctx.font = "500 30px " + SANS; pctx.textAlign = "center";
-    pctx.fillText("견본 답안지를 그리는 중…", pvCanvas.width / 2, pvCanvas.height / 2);
+    pctx.fillText("고친 답안지를 그리는 중…", pvCanvas.width / 2, pvCanvas.height / 2);
     preview();
   }
 
