@@ -16,6 +16,8 @@
   var BASE = new URL((window.ASSET_BASE || "static/") + "vendor/", location.href).href;
   var PEN = "#c8281c", PEN_DARK = "#ff6f61", PAPER = "#f4f1e8", INK = "#1c1b18", MUTED = "#56524a";
   var HAND = '"Nanum Pen Script", "Nanum Brush Script", cursive', SANS = '"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+  // 손글씨로 쓰는 글자: 글꼴은 이 글자가 든 조각만 받는다 (총평 한 줄의 글자는 그때그때 더한다)
+  var PEN_GLYPHS = "0123456789/–~%·○?:→() 볼날기록은봄여름가을겨울실내여행지곳에갈날짜를적었습니다눈꽃몇월가장잦은도번면한두세네다섯여일곱덟아홉열말철이과같의제중주";
   var MAX_PIX = 6e6, MIN_W = 700;   // 큰 캡처는 넓이 600만 화소까지만. 폭으로 줄이면 PC 전체 화면 캡처의 글자가 12px 아래로 작아져 못 읽는다
 
   // ------------------------------------------------ 알림
@@ -503,7 +505,9 @@
     return c;
   }
   // src: 캡처를 그려 둔 캔버스. 그 위에 표시를 하고 아래에 근거 띠를 붙여 canvas 에 낸다
-  function paint(src, doc, m, credit) {
+  // target: 다른 캔버스에 그릴 때 (첫 화면의 견본 답안지)
+  function paint(src, doc, m, credit, target) {
+    var out = target || canvas;
     var w = src.width, h = src.height, sctx = src.getContext("2d"), bg = bgOf(sctx, w, h);
     var ch = glyphH(doc) || w / 24, lw = Math.max(2, ch * 0.075), size = Math.round(ch * 1.32), pen = bg.dark ? PEN_DARK : PEN;
     // 띠의 글자 크기: 휴대폰 캡처는 폭의 1/100. PC 전체 화면 캡처처럼 글자에 견주어 폭이 넓으면 캡처 속 글자 크기를 따라 줄인다
@@ -527,7 +531,7 @@
     var allN = uniq.filter(function (r) { return r.p.a >= T; }).length, soloN = uniq.filter(function (r) { return r.p.a === 1; }).length;
     var agree = !uniq.length ? "" : allN || soloN ? [allN ? "AI " + T + "곳이 모두 추천한 곳 " + allN + "곳" : "", soloN ? "한 곳만 추천한 곳 " + soloN + "곳" : ""].filter(Boolean).join(" · ")
       : "AI " + T + "곳 가운데 추천한 수는 줄 끝에";
-    var ctx = canvas.getContext("2d");
+    var ctx = out.getContext("2d");
     var host = (document.querySelector('link[rel="canonical"]') || {}).href || location.href;
     host = host.replace(/^https?:\/\//, "").replace(/(index\.html)?([?#].*)?$/, "").replace(/\/$/, "");
     var notes = ["빨간 글씨: 지난 10년(2015~2024) 관측 기록에서 좋은 날이 가장 많았던 주말" + (m.rows.some(function (r) { return r.kind === "snow"; }) ? ". 눈꽃 볼 날은 눈 온 뒤 사흘 안의 맑고 추운 날" : ""),
@@ -546,8 +550,8 @@
       lineRows = wrapTo(ctx, top.line, room).slice(0, 2);
       topH = Math.round(room === w - u * 8 ? u * 17 + lineRows.length * lineSz * 1.05 + small * 2.2 : Math.max(u * 19, u * 6 + lineRows.length * lineSz * 1.05 + small * 2.6));
     }
-    canvas.width = w; canvas.height = topH + h + footH;
-    ctx = canvas.getContext("2d");
+    out.width = w; out.height = topH + h + footH;
+    ctx = out.getContext("2d");
     if (top) {
       ctx.fillStyle = PAPER; ctx.fillRect(0, 0, w, topH);
       ctx.fillStyle = INK; ctx.fillRect(0, topH - Math.max(2, u * 0.35), w, Math.max(2, u * 0.35)); ctx.fillRect(0, topH - u * 0.9 - Math.max(1, u * 0.15), w, Math.max(1, u * 0.15));
@@ -617,7 +621,7 @@
     ctx.font = "500 " + small + "px " + SANS; ctx.fillStyle = MUTED;
     y += lh * 0.5;
     smallLines.forEach(function (t) { y += small * 1.6; ctx.fillText(t, x0, y); });
-    return { head: head, verdict: verdict, agree: agree, top: top, wide: w / ch > 40, show: Math.round(w * 18 / ch) };   // wide: PC 화면 캡처처럼 글자에 견주어 폭이 넓은 그림. show: 캡처 글자가 본문 글자쯤으로 보이는 폭(넓은 화면에서 손글씨가 깨알이 되지 않게)
+    return { head: head, verdict: verdict, agree: agree, top: top, topH: topH, wide: w / ch > 40, show: Math.round(w * 18 / ch) };   // wide: PC 화면 캡처처럼 글자에 견주어 폭이 넓은 그림. show: 캡처 글자가 본문 글자쯤으로 보이는 폭(넓은 화면에서 손글씨가 깨알이 되지 않게)
   }
   function wrapTo(ctx, text, max) {
     var out = [], cur = "";
@@ -652,8 +656,7 @@
     if (cut) { src = cut; t = textOf(doc); m = marksOf(t.text, t.at); }
     var roomy = !listed && spread(src, doc, m);   // 견본은 줄 사이를 넉넉히 그려 두었다
     if (roomy) { src = roomy; t = textOf(doc); m = marksOf(t.text, t.at); }
-    var sample = "0123456789/–~%·○?:→() 볼날기록은봄여름가을겨울실내여행지곳에갈날짜를적었습니다눈꽃몇월가장잦은도번면한두세네다섯여일곱덟아홉열말철이과같의제중주" + (m.top ? m.top.line : "");
-    return penFont(sample).then(function () {
+    return penFont(PEN_GLYPHS + (m.top ? m.top.line : "")).then(function () {
       var r = paint(src, doc, m, credit);
       fig.classList.toggle("wide", !!r.wide);
       canvas.style.maxWidth = r.wide ? "" : Math.max(420, r.show) + "px";
@@ -728,14 +731,15 @@
   });
   // PC(넓은 화면에 마우스)에서는 칸의 안내 글을 끌어다 놓기와 Ctrl+V로 바꾼다. 휴대폰은 첫 HTML의 글 그대로
   if (window.matchMedia && window.matchMedia("(min-width:601px) and (pointer:fine)").matches) {
-    box.placeholder = "AI 답 캡처를 여기에 끌어다 놓거나 Ctrl+V로 붙이세요. 글로 붙여 넣어도 됩니다. 예: 가을엔 내장산 단풍길…";
+    box.placeholder = "AI 답 캡처를 여기에 끌어다 놓거나 Ctrl+V로 붙이세요. 글로 붙여 넣어도 됩니다…";
   }
   // 글로 쓰면 '제철 주말 찾기' 단추가 나온다 (붙여 넣으면 단추 없이 바로 찾는다)
   // 글로 붙여 넣는 사람에게만 '제철 주말 찾기' 단추를 보인다 (한 번 보이면 칸을 비워도 남아, 빈 칸으로 누르면 안내가 나온다)
   if (textBtn) box.addEventListener("input", function () { if (box.value.trim()) textBtn.hidden = false; });
 
   // ------------------------------------------------ 견본: GenRank.com 이 받은 실제 AI 답을 캡처처럼 그려 같은 펜으로 고친다 (글자 자리를 알고 그리므로 바로 나온다)
-  function sample(x) {
+  // bare: 질문 말풍선 없이 (첫 화면의 견본 답안지는 답만 보인다)
+  function sample(x, bare) {
     var w = 780, pad = 36, fs = 31, lh = 66, c = document.createElement("canvas"), ctx = c.getContext("2d"), lines = [], y = 0;
     function wrap(text, font, max) {
       ctx.font = font;
@@ -756,7 +760,7 @@
       return out.filter(function (l, i, a) { return l.t || (i && a[i - 1].t); });
     }
     var bodyFont = "400 " + fs + "px " + SANS, body = wrap(x.t, bodyFont, w - pad * 2), q = wrap(x.q || "국내 여행지 추천해 줘", "400 27px " + SANS, w * 0.62);
-    var qh = q.length * 40 + 30, h = 96 + 28 + qh + 34 + body.length * lh + 40;
+    var qh = bare ? 0 : q.length * 40 + 30, h = 96 + 28 + qh + 34 + body.length * lh + 40;
     c.width = w; c.height = h;
     ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = "#111111"; ctx.font = "700 30px " + SANS; ctx.textBaseline = "alphabetic";
@@ -765,11 +769,13 @@
     var qw = 0;
     ctx.font = "400 27px " + SANS;
     q.forEach(function (l) { qw = Math.max(qw, ctx.measureText(l.t).width); });
-    ctx.fillStyle = "#f0f0f0";
     var bx = w - pad - qw - 44, by = 96 + 28;
-    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(bx, by, qw + 44, qh, 26); ctx.fill(); } else ctx.fillRect(bx, by, qw + 44, qh);
+    if (!bare) {
+      ctx.fillStyle = "#f0f0f0";
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(bx, by, qw + 44, qh, 26); ctx.fill(); } else ctx.fillRect(bx, by, qw + 44, qh);
+      q.forEach(function (l, i) { ctx.fillStyle = "#111111"; ctx.fillText(l.t, bx + 22, by + 44 + i * 40); });
+    }
     ctx.fillStyle = "#111111";
-    q.forEach(function (l, i) { ctx.fillText(l.t, bx + 22, by + 44 + i * 40); });
     y = by + qh + 34;
     ctx.font = bodyFont;
     body.forEach(function (l, i) {
@@ -799,6 +805,48 @@
       });
     });
   });
+
+  // ------------------------------------------------ 첫 화면의 견본 답안지
+  // 단추를 누르기 전에, 이번 주 실제 AI 답 하나를 위와 같은 규칙·같은 펜으로 고친 그림의 윗부분(총평 띠와 답의 앞 몇 줄)을 보여 준다.
+  // 자리는 첫 HTML의 canvas 크기로 미리 잡혀 있어 그림이 들어와도 아래 글이 밀리지 않는다. 내 결과가 나오면 접힌다 (calendar.js look)
+  var pvFig = $("#sample"), pvCanvas = $("#sample-canvas"), PV_LINES = 4;
+  function preview() {
+    var x = D.ex;
+    if (!pvFig || !pvCanvas) return;
+    if (!x) { pvFig.hidden = true; return; }
+    // 답의 글자는 본문 글꼴로 그린다: 그 글자 조각이 올 때까지만 기다린다 (손글씨 글꼴은 아래에서, 쓸 글자만)
+    var wait = new Promise(function (ok) { setTimeout(ok, 2500); });
+    var body = document.fonts && document.fonts.load
+      ? Promise.all([document.fonts.load('400 31px "Pretendard Variable"', x.t), document.fonts.load('700 30px "Pretendard Variable"', x.m)]).catch(function () { /* 기기 글꼴로 */ })
+      : Promise.resolve();
+    Promise.race([wait, body]).then(function () {
+      var s = sample(x, true), t = textOf(s.doc);
+      W.askCtx = x.q || "";   // 견본 그림의 글에는 질문이 없다 (위 '견본'과 같다)
+      var m = marksOf(t.text, t.at);
+      W.askCtx = "";
+      if (!m.rows.length || !m.top) { pvFig.hidden = true; return; }
+      return penFont(PEN_GLYPHS + m.top.line).then(function () {
+        var off = document.createElement("canvas"), r = paint(s.src, s.doc, m, "", off);
+        // 답이 길면 앞의 몇 줄까지만: 줄과 줄 사이에서 자른다 (한 줄만 남기고 자르지는 않는다)
+        var lines = s.doc.lines, n = lines.length > PV_LINES + 1 ? PV_LINES : lines.length, y1 = 0;
+        lines[n - 1].chars.forEach(function (c) { if (c.y1 > y1) y1 = c.y1; });
+        var cut = Math.min(s.src.height, Math.round(y1 + 26));
+        pvCanvas.width = off.width; pvCanvas.height = r.topH + cut;
+        pvCanvas.getContext("2d").drawImage(off, 0, 0);
+        pvCanvas.setAttribute("aria-label", "견본 답안지: " + x.m + "의 답을 캡처처럼 그려 빨간 펜으로 고친 그림. 맨 위에 “" + r.top.mark + "”(" + r.top.why + ")와 “" + r.top.line + "”. " +
+          m.rows.slice(0, 6).map(function (q) { return q.p.n + " 위에 " + q.note; }).join(", "));
+        pvFig.setAttribute("data-ready", r.top.mark);
+      });
+    }).catch(function () { pvFig.hidden = true; });
+  }
+  if (pvFig && pvCanvas && !pvFig.hidden) {
+    // 그리기 전의 빈 자리에는 종이 바탕과 한 줄 안내
+    var pctx = pvCanvas.getContext("2d");
+    pctx.fillStyle = PAPER; pctx.fillRect(0, 0, pvCanvas.width, pvCanvas.height);
+    pctx.fillStyle = MUTED; pctx.font = "500 30px " + SANS; pctx.textAlign = "center";
+    pctx.fillText("견본 답안지를 그리는 중…", pvCanvas.width / 2, pvCanvas.height / 2);
+    preview();
+  }
 
   // ------------------------------------------------ 저장 · 보내기
   function blob() { return new Promise(function (ok) { canvas.toBlob(ok, "image/png"); }); }

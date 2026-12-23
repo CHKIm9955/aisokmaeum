@@ -67,6 +67,24 @@ const out = process.argv[3] || 'site/screens';
     demoLine = r.shown;
     return `위에서 ${r.boxTop}px에 칸, 단추 아래 끝 ${r.go}px (화면 ${r.vh}px) · 순서 ${r.order} · 접어 둔 구획 ${r.folds.length}개(${r.folds.join(', ')}) · 쪽 전체 ${r.pageH}px(화면 ${(r.pageH / r.vh).toFixed(1)}장) · 예시: ${r.shown}`;
   });
+  // 단추를 누르기 전에도 무엇이 돌아오는지 보이는가: 예시 줄 아래에 견본 답안지(고친 캡처의 윗부분)가 실제 결과와 같은 규칙으로 그려져 있다
+  await step('첫 화면에 견본 답안지가 단추를 누르지 않아도 그려져 있고, 맨 위 총평이 같은 답을 실제로 돌린 결과와 같다', async () => {
+    await pg.waitForFunction(() => { const f = document.querySelector('#sample'); return f && (f.hidden || f.getAttribute('data-ready')); }, null, { timeout: 10000 });
+    const r = await pg.evaluate(() => {
+      const f = document.querySelector('#sample'), c = document.querySelector('#sample-canvas'), b = c.getBoundingClientRect(), W = window.WD, ex = W.D.ex;
+      W.askCtx = ex.q || ''; const top = W.capMarks(ex.t).top; W.askCtx = '';
+      // 빨간 펜 화소: 손글씨가 실제로 그려졌는지 센다
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let red = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] > 170 && d[i + 1] < 90 && d[i + 2] < 80) red++;
+      return { hidden: f.hidden, ready: f.getAttribute('data-ready'), mark: top && top.mark, line: top && top.line, label: c.getAttribute('aria-label') || '',
+        top: Math.round(b.top + scrollY), w: Math.round(b.width), h: Math.round(b.height), red, vh: innerHeight };
+    });
+    need(!r.hidden && r.ready, '견본 답안지가 그려지지 않음');
+    need(r.ready === r.mark && r.label.includes(r.line), '견본의 총평이 실제 결과와 다름: ' + r.ready + ' / ' + r.mark + ' / ' + r.line);
+    need(r.red > 800, '견본에 빨간 펜 자국이 없음: ' + r.red);
+    need(r.top < r.vh, '견본이 첫 화면에 걸치지 않음: 위에서 ' + r.top + 'px');
+    return `위에서 ${r.top}px(화면 ${r.vh}px)에 ${r.w}×${r.h}px · “${r.mark}” · ${r.line} · 빨간 펜 화소 ${r.red}개`;
+  });
   await step('접어 둔 구획은 제목 줄을 누르면 펼쳐지고, 메뉴나 주소의 #이름으로 오면 스스로 펼쳐져 그 자리가 보인다', async () => {
     const state = sel => pg.$eval(sel, d => d.open);
     await pg.click('#now > summary');

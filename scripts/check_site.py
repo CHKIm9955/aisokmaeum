@@ -89,6 +89,8 @@ def main() -> int:
                 errors.append(f"index.html: 접어 둘 구획이 {len(folds)}개뿐이거나 펼쳐진 채 나감 ({', '.join(i + o for i, o in folds)})")
             if not re.search(r'<textarea id="ans"[^>]* rows="[4-9]"', html):
                 errors.append("index.html: 붙여 넣기 칸이 네 줄보다 낮음")
+            if 'id="ex-demo"' in html and 'id="sample-canvas"' not in html:
+                errors.append("index.html: 예시 줄은 있는데 그 아래 견본 답안지의 자리가 없음")
             demo = re.search(r'id="ex-out">(.*?)</p>', html, re.S)
             if demo and len(re.findall(r"<b>\d{1,2}/\d{1,2}–", demo.group(1))) < 2:
                 errors.append("index.html: 붙여 넣기 칸 아래 예시 줄에 날짜가 붙은 곳이 두 곳 미만")

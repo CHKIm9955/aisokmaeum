@@ -143,6 +143,8 @@ const out = process.argv[3] || 'site/screens';
   // 첫 화면 배치: 같은 쪽을 휴대폰(360×740)과 PC(1280×800)로 열어 구획의 자리와 글꼴을 재고, 달라지는 것을 나란히 적는다
   const layoutOf = async (page) => {
     await page.goto(base, { waitUntil: 'load' });
+    // 견본 답안지가 그려진 뒤에 잰다 (그림 높이가 미리 잡아 둔 자리와 몇 px 다를 수 있다)
+    await page.waitForFunction(() => { const f = document.querySelector('#sample'); return !f || f.hidden || f.getAttribute('data-ready'); }, null, { timeout: 10000 }).catch(() => {});
     await page.waitForTimeout(300);
     return page.evaluate(() => {
       const fam = st => st.fontFamily.split(',')[0].replace(/["']/g, '').trim();
@@ -152,7 +154,7 @@ const out = process.argv[3] || 'site/screens';
       const px = (sel, prop) => { const el = document.querySelector(sel); return el ? Math.round(parseFloat(getComputedStyle(el)[prop]) * 10) / 10 : null; };
       const lines = sel => { const el = document.querySelector(sel); if (!el) return null; const st = getComputedStyle(el); return Math.round(el.getBoundingClientRect().height / parseFloat(st.lineHeight)); };
       const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['판 날짜와 출처 줄', '.folio'], ['하는 일 한 줄(머리글, 칸의 이름표)', 'main h1'], ['빨간 펜이 적는 것 한 줄', '.lead .sub'],
-        ['AI 답 붙여 넣기 칸', '#ans'], ["'캡처 올리기' 단추", '#cap-go'], ["'실제 AI 답으로 해 보기' 단추", '#ans-ex'], ['예시 답에 붙는 날짜', '#ex-demo'],
+        ['AI 답 붙여 넣기 칸', '#ans'], ["'캡처 올리기' 단추", '#cap-go'], ["'실제 AI 답으로 해 보기' 단추", '#ans-ex'], ['견본 답안지(단추를 누르기 전에 보이는 고친 캡처)', '#sample'], ['예시 답에 붙는 날짜', '#ex-demo'],
         ['이번 주말 한 줄(제철인 곳과 예보 판정)', '#weekline'], ['근거 구획의 제목', '#h-why'], ['근거: 큰 숫자와 그 뜻', '#why .facts'], ['접어 둔 구획: 한 곳의 10년 기록표', '#record'],
         ['접어 둔 구획: 지난 판과 달라진 것', '#since'], ['접어 둔 구획: 이번 주 제철 소식', '#now'],
         ['접어 둔 구획: 2027년 연휴와 연차', '#holidays'], ['접어 둔 구획: 열두 달 여행 달력', '#cal'], ['접어 둔 구획: 질문별로 보기', '#questions']].map(([name, sel]) => {

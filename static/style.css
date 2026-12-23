@@ -617,3 +617,9 @@ h2{word-break:keep-all}
 .recfold .recpair{margin-top:0;border-top:0;padding-top:0}
 .weekline{margin:18px 0 0;padding:10px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);font-size:.92rem;line-height:1.55;max-width:40em}
 .weekline a{display:inline-block;padding:3px 0}
+/* 첫 화면의 견본 답안지: 단추를 누르기 전에 보이는, 고친 캡처의 윗부분. 자리는 canvas 의 width·height 로 미리 잡는다 */
+.exwrap{display:flex;flex-direction:column}
+.exwrap .pensample{order:-1}
+.pensample{margin:2px 0 10px;max-width:420px}
+.pensample canvas{display:block;width:100%;height:auto;border:1px solid var(--ink);background:var(--paper)}
+.pensample figcaption{margin:6px 0 0;font-size:.85rem;color:var(--muted)}

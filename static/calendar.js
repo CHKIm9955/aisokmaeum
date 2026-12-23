@@ -669,6 +669,7 @@
     hits.forEach(function (h) { h.w = winterAt(box.value, h.s, h.e); h.sn = seasonAt(box.value, h.s, h.e); });
     annotate(box.value, hits);
     if (demo) demo.hidden = true; // 내 답의 결과가 나오면 예시 한 줄은 접는다
+    if ($("#sample")) $("#sample").hidden = true; // 그 아래 견본 답안지도
     var rows = hits.slice(0, 15).map(function (h) { return foundEl(h.p, h.w, h.sn); });
     var adds = rows.filter(function (r) { return r.add; });
     msg.classList.add("ok");

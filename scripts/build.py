@@ -997,6 +997,16 @@ def index_page(places, sat, sun):
                 f'<ol class="swap3" aria-label="AI가 많이 추천한 곳의 이맘때와 제철 주말">{swap_rows}</ol>') if swap_rows else ""
     ex = example_answer(places, sat)
     ex_line = example_line(ex, example_demo(ex, ks, sat))
+    # 견본 답안지: 예시 답을 화면 스크립트(capture.js preview)가 실제 결과와 같은 펜으로 그린다. 단추를 누르기 전에 보인다.
+    # 그림 자리는 canvas 크기로 미리 잡아 두고(그림이 들어와도 아래가 밀리지 않게), 스크립트가 꺼져 있으면 보이지 않는다.
+    # 첫 HTML에서는 예시 줄(질문 쪽·장소 쪽 주소가 든 글)이 먼저 오고, 화면에서는 그림이 단추 바로 아래에 온다(.exwrap 의 order)
+    ex_sample = (f'\n<figure class="pensample" id="sample" hidden>'
+                 f'<canvas id="sample-canvas" width="780" height="560" role="img" aria-label="견본 답안지: {e(ex["m"])}의 답을 캡처처럼 그려 빨간 펜으로 고친 그림"></canvas>'
+                 f'<figcaption>견본: 이번 주 실제 AI 답을 캡처처럼 그려 고친 모습</figcaption></figure>'
+                 # 스크립트가 켜져 있을 때만 자리를 잡고, 다 받은 뒤 6초가 지나도 그림이 없으면 자리를 접는다
+                 f'<script>(function (f) {{ f.hidden = false; window.addEventListener("load", function () {{ setTimeout(function () {{ '
+                 f'if (!f.getAttribute("data-ready")) f.hidden = true; }}, 6000); }}); }})(document.getElementById("sample"));</script>') if ex_line else ""
+    ex_block = f'<div class="exwrap">{ex_line}{ex_sample}\n</div>' if ex_line else ""
     n_questions = len({q["slug"] for p in places for q in p["questions"]})
     n_out = sum(1 for p in ks if p.get("o"))
     opts = "".join(f'<option value="{e(c)}"{" selected" if c == "서울" else ""}>{e(c)}</option>' for c in ORIGINS)
@@ -1044,7 +1054,7 @@ def index_page(places, sat, sun):
 <section class="paste" id="paste" aria-labelledby="h-paste">
 <textarea id="ans" name="ans" rows="4" autocomplete="off" spellcheck="false" placeholder="캡처가 없으면 AI 답을 글로 붙여 넣으세요…"></textarea>
 <div class="pact"><button class="btn" id="cap-go">캡처 올리기</button><button class="btn ghost" id="ans-ex">실제 AI 답으로 해 보기</button><button class="btn ghost" id="ans-go" hidden>제철 주말 찾기</button></div>
-{ex_line}
+{ex_block}
 <input type="file" id="cap-file" accept="image/*" hidden>
 <p class="status" id="ans-msg" role="status" aria-live="polite"></p>
 <p class="status" id="cap-msg" role="status" aria-live="polite"></p>

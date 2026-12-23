@@ -63,6 +63,8 @@ const scale = +process.env.SHOT_SCALE || 2;
       for (let d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
       window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 12);
     }, s.go);
+    // 첫 화면의 견본 답안지는 글꼴을 받은 뒤에 그려진다: 그려질 때까지 기다린다
+    await pg.waitForFunction(() => { const f = document.querySelector('#sample'); return !f || f.hidden || f.getAttribute('data-ready'); }, null, { timeout: 10000 }).catch(() => {});
     await pg.waitForTimeout(1500);
     await pg.screenshot({ path: `${out}/${s.name}.png`, fullPage: !!s.full });
     await ctx.close();
