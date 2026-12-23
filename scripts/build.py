@@ -1551,7 +1551,8 @@ def example_line(ex, demo):
     total = len(META.get("models", [])) or 6
     # 이름은 그 장소 쪽으로, "…의 답"은 그 질문 쪽으로 간다. 주소는 읽히는 한글 그대로 적는다 (브라우저가 알아서 바꿔 보낸다)
     # 날짜 뒤의 "AI n/6"은 GenRank.com 의 그 장소 쪽으로 간다 (아래 목록의 src_badge 와 같은 뜻). 첫 HTML 자리를 아끼려고 class·rel 없이 적는다
-    items = " · ".join(f'<span><a href="p/{e(fname(p["slug"]))}.html">{e(p["name"])}</a> {"눈꽃 " if snow else ""}<b>{yearplan.wk(d)}</b>'
+    # 곳 사이의 가운뎃점은 <i> 에 담는다: 휴대폰에서는 한 곳이 한 줄이라 점을 감춘다 (style.css .exr i)
+    items = "<i> · </i>".join(f'<span><a href="p/{e(fname(p["slug"]))}.html">{e(p["name"])}</a> {"눈꽃 " if snow else ""}<b>{yearplan.wk(d)}</b>'
                        f' <a href="{e(gr_entity_short(p["slug"]))}">AI {p["ai_count"]}/{total}</a></span>' for p, snow, d in demo)
     # GenRank.com 원문 링크(측정 주)는 날짜 뒤에 둔다: 첫 HTML 5,000자 안에 질문 쪽과 장소 쪽 주소가 먼저 오게
     src = (f' <a class="src" href="{e(gr_question(ex["qs"]))}">GenRank.com {week_short()}</a>') if ex.get("qs") else ""

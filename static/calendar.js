@@ -575,7 +575,7 @@
         ai.href = "https://www.genrank.com/ko-kr/e/" + encodeURIComponent(p.s);
         sp.appendChild(document.createTextNode(" "));
         sp.appendChild(ai);
-        if (n) demoOut.appendChild(document.createTextNode(" · "));
+        if (n) demoOut.appendChild(el("i", "", " · "));
         demoOut.appendChild(sp);
       });
     }
