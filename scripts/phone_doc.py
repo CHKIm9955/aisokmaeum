@@ -96,10 +96,13 @@ def render(report, css_text, screens="screens"):
         "",
     ]
     use = fs.get("buttons_and_sample_without_scrolling", fs.get("paste_box_and_button_without_scrolling"))
+    # 단추의 아래 끝은 위 배치도와 같은 셈(구획의 위치 + 높이)으로 적는다: 따로 반올림한 값은 1px 어긋날 수 있다
+    go = next((b for b in blocks if "캡처 올리기" in b["block"]), None)
+    go_end = go["top"] + go["height"] if go else fs.get("find_button_bottom_px")
     if use is not None:
         out += [
             f"'캡처 올리기'·'실제 AI 답으로 해 보기' 단추와 그 아래 고친 답안지 그림은 스크롤 없이 통째로 {'보입니다' if use else '보이지 않습니다'}. "
-            f"단추의 아래 끝이 위에서 {fs.get('find_button_bottom_px')}px이고 화면 높이는 {h}px입니다. 글로 붙여 넣는 칸은 그 아래에 있습니다. "
+            f"단추의 아래 끝이 위에서 {go_end}px이고 화면 높이는 {h}px입니다. 글로 붙여 넣는 칸은 그 아래에 있습니다. "
             "이 조건이 깨지면 실측 전체가 실패로 기록됩니다(`all_ok`).",
             "",
         ]

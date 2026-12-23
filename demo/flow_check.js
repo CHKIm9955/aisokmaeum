@@ -503,10 +503,14 @@ const out = process.argv[3] || 'site/screens';
     capPng = await shot(ex.t);
     const sent = [];
     p2.on('request', r => { if (r.method() !== 'GET') sent.push(r.method() + ' ' + new URL(r.url()).host); });
+    // 읽는 동안 뜨는 안내는 몇백 ms 사이에 바뀐다. 한 순간만 읽으면 실행마다 다른 문구가 잡히니, 바뀔 때마다 모아 둔다
+    await p2.evaluate(() => { const m = document.querySelector('#cap-msg'); window.__capSeen = [];
+      new MutationObserver(() => { const t = m.textContent.trim(); if (t && window.__capSeen[window.__capSeen.length - 1] !== t) window.__capSeen.push(t); }).observe(m, { childList: true, characterData: true, subtree: true }); });
     const t0 = Date.now();
     await p2.setInputFiles('#cap-file', { name: 'capture.png', mimeType: 'image/png', buffer: capPng });
-    const loading = (await p2.textContent('#cap-msg')).trim();
     await capDone(p2);
+    const loading = (await p2.evaluate(() => window.__capSeen)).filter(t => !/빨간 펜으로 적었습니다/.test(t)).join(' / ');
+    need(/중…/.test(loading), '읽는 동안의 안내가 보이지 않음: ' + loading);
     const ms = Date.now() - t0;
     const r = await p2.evaluate(() => { const c = document.querySelector('#cap-canvas'); return { msg: document.querySelector('#cap-msg').textContent.trim(), ok: document.querySelector('#cap-msg').classList.contains('ok'),
       shown: !document.querySelector('#cap-out').hidden, w: c.width, h: c.height, aria: c.getAttribute('aria-label') || '', cap: document.querySelector('#cap-cap').textContent,

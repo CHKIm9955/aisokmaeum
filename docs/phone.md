@@ -1,6 +1,6 @@
 # 휴대폰 화면 배치도 (360×740 실측)
 
-실제 배포 사이트를 휴대폰 크기(360×740, Chromium)로 열어 `demo/mobile_check.js`가 잰 값을 옮긴 글입니다. 잰 때는 2026-12-23 12:31 KST이고, 이 파일은 `scripts/phone_doc.py`가 [mobile-check.json](screens/mobile-check.json)에서 만들었습니다. 같은 화면의 그림은 [mobile-home.png](screens/mobile-home.png)(390×844), 붙여 넣은 뒤는 [mobile-paste.png](screens/mobile-paste.png)입니다.
+실제 배포 사이트를 휴대폰 크기(360×740, Chromium)로 열어 `demo/mobile_check.js`가 잰 값을 옮긴 글입니다. 잰 때는 2026-12-23 12:43 KST이고, 이 파일은 `scripts/phone_doc.py`가 [mobile-check.json](screens/mobile-check.json)에서 만들었습니다. 같은 화면의 그림은 [mobile-home.png](screens/mobile-home.png)(390×844), 붙여 넣은 뒤는 [mobile-paste.png](screens/mobile-paste.png)입니다.
 
 ## 첫 화면: 스크롤하기 전에 보이는 것
 
@@ -29,7 +29,7 @@
   1571px ┆ 접어 둔 구획: 질문별로 보기 (높이 62px, 아래 끝 1633px)
 ```
 
-'캡처 올리기'·'실제 AI 답으로 해 보기' 단추와 그 아래 고친 답안지 그림은 스크롤 없이 통째로 보입니다. 단추의 아래 끝이 위에서 411px이고 화면 높이는 740px입니다. 글로 붙여 넣는 칸은 그 아래에 있습니다. 이 조건이 깨지면 실측 전체가 실패로 기록됩니다(`all_ok`).
+'캡처 올리기'·'실제 AI 답으로 해 보기' 단추와 그 아래 고친 답안지 그림은 스크롤 없이 통째로 보입니다. 단추의 아래 끝이 위에서 412px이고 화면 높이는 740px입니다. 글로 붙여 넣는 칸은 그 아래에 있습니다. 이 조건이 깨지면 실측 전체가 실패로 기록됩니다(`all_ok`).
 
 쪽 전체 길이는 처음 열었을 때 2,006px로 화면 2.7장입니다. 구획 6개(#record, #since, #now, #holidays, #cal, #questions)를 제목과 한 줄 요약만 보이게 접어 두었기 때문이고, 모두 펼치면 12,570px입니다. 처음부터 펼쳐 둔 것은 붙여 넣기 칸(높이 71px)과 근거(큰 숫자와 10년 기록표)뿐입니다. 접은 채로 본문에 보이는 글은 668자입니다.
 

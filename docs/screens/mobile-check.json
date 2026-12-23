@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-23T03:31:19.736Z",
+  "checked_at": "2026-12-23T03:43:53.770Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -80,7 +80,7 @@
   },
   "first_screen": {
     "viewport": "360×740",
-    "paste_box_and_button_without_scrolling": true,
+    "buttons_and_sample_without_scrolling": true,
     "length": {
       "folded_px": 2006,
       "folded_screens": 2.7,
