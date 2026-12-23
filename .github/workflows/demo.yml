@@ -2,6 +2,11 @@ name: 데모 영상 녹화
 
 on:
   workflow_dispatch:
+    inputs:
+      preview:
+        description: "배포된 사이트 대신 이 브랜치를 실제 자료로 지어 그 화면을 찍는다 (main 에 합치기 전 미리 보기, 결과는 demo-preview 브랜치)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -9,7 +14,7 @@ permissions:
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,12 +22,65 @@ jobs:
           node-version: "20"
       - name: 한글 글꼴, Playwright 설치
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-noto-cjk ffmpeg
+          # 패키지 목록 받기가 저장소 한 곳에서 멈추면(12/23 새벽에 두 번, 13분 넘게) 20초 뒤 그곳은 건너뛰고 있는 목록으로 계속한다
+          sudo timeout 180 apt-get update -qq -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=1 || echo "apt-get update 가 다 받지 못함: 있는 목록으로 계속"
+          sudo timeout 600 apt-get install -y -qq -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::Retries=2 fonts-noto-cjk ffmpeg
           npm i --no-save playwright@1
           npx playwright install --with-deps chromium
+      # 미리 보기: 배포(deploy.yml)와 같은 순서로 이 브랜치의 사이트를 짓고 이 기계에서 연다
+      - uses: actions/setup-python@v5
+        if: inputs.preview
+        with:
+          python-version: "3.12"
+      - name: (미리 보기) 좌표 캐시 불러오기
+        if: inputs.preview
+        uses: actions/cache/restore@v4
+        with:
+          path: data/coords.json
+          key: preview-none
+          restore-keys: coords-v4-
+      - name: (미리 보기) 사진 정보 캐시 불러오기
+        if: inputs.preview
+        uses: actions/cache/restore@v4
+        with:
+          path: data/photos.json
+          key: preview-none
+          restore-keys: photos-v1-
+      - name: (미리 보기) 최근 예보 캐시 불러오기
+        if: inputs.preview
+        uses: actions/cache/restore@v4
+        with:
+          path: data/forecasts.json
+          key: preview-none
+          restore-keys: forecasts-v1-
+      - name: (미리 보기) 지난번 GenRank 자료 캐시 불러오기
+        if: inputs.preview
+        uses: actions/cache/restore@v4
+        with:
+          path: data/genrank
+          key: preview-none
+          restore-keys: genrank-v1-
+      - name: (미리 보기) 이 브랜치를 실제 자료로 짓고 열기
+        if: inputs.preview
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://chkim9955.github.io/aisokmaeum' }}
+        run: |
+          pip install --quiet pillow
+          python -m unittest discover tests
+          if [ ! -f data/genrank/results.json ]; then
+            mkdir -p data
+            curl -fsSL "$SITE_URL/data/places.json" -o data/prev_places.json || echo "지난 배포 자료 없음"
+          fi
+          python scripts/fetch.py
+          python scripts/enrich.py
+          python scripts/build.py
+          python scripts/check_site.py || echo "::warning::배포 전 검사에서 고칠 곳이 나왔습니다"
+          nohup python -m http.server -d site 8000 > /dev/null 2>&1 &
+          sleep 1
+          curl -fsS -o /dev/null http://localhost:8000/index.html
       - name: 녹화
-        run: node demo/record.js "${{ vars.SITE_URL || 'https://chkim9955.github.io/aisokmaeum' }}/"
+        run: node demo/record.js "${{ inputs.preview && 'http://localhost:8000' || vars.SITE_URL || 'https://chkim9955.github.io/aisokmaeum' }}/"
       - name: 내레이션과 배경음악을 입히고(demo/mix.py) 확인용 장면 뽑기
         run: |
           f=$(ls demo/out/*.webm | head -1)
@@ -36,7 +94,7 @@ jobs:
         continue-on-error: true
         env:
           SHOT_SCALE: "1"
-          SITE: ${{ vars.SITE_URL || 'https://chkim9955.github.io/aisokmaeum' }}
+          SITE: ${{ inputs.preview && 'http://localhost:8000' || vars.SITE_URL || 'https://chkim9955.github.io/aisokmaeum' }}
         run: |
           mkdir -p docs/screens
           node demo/screens.js "$SITE/" docs/screens
@@ -47,8 +105,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan demo-video
+          to=${{ inputs.preview && 'demo-preview' || 'demo-video' }}
+          git checkout --orphan "$to"
           git read-tree --empty   # 색인을 비움. main에 이미 있는 docs/screens가 새로 찍혀 바뀌어 있어도 멈추지 않음
           git add -f demo/demo.mp4 demo/voice.mp3 demo/demo.ko.srt demo/cues.json demo/frames docs/screens
+          # 미리 보기는 지은 첫 화면·근거 쪽·주소 목록과 그때 쓴 자료도 함께 남긴다 (숫자 대조용)
+          if [ "$to" = demo-preview ]; then git add -f site/index.html site/said.html site/about.html site/sitemap.xml data/places.json; fi
           git commit -qm "데모 영상 ($(date -u +%F))"
-          git push -f origin demo-video
+          git push -f origin "$to"

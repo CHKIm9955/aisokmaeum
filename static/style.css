@@ -339,7 +339,10 @@ footer p{margin:4px 0}
 h1 label{cursor:pointer}
 .paste textarea{display:block;width:100%;max-width:40em;min-height:118px;font:16px/1.55 var(--sans);color:var(--ink);background:#fbf9f3;border:1.5px solid var(--ink);border-radius:0;padding:9px 12px;resize:vertical}
 .exdemo{margin:0 0 6px;max-width:40em;font-size:.88rem;color:var(--muted)}
-.exr{display:block;color:var(--ink);font-size:.95rem;font-variant-numeric:tabular-nums}
+@media (max-width:600px){.pconly{display:none}}   /* PC에서만 쓰는 붙여 넣기 안내는 휴대폰에서 접는다 */
+.exl{display:block}
+.exl a{display:inline-block;padding:3px 0}
+.exr{color:var(--ink);font-size:.95rem;font-variant-numeric:tabular-nums}
 .exr span{white-space:nowrap}
 .exr b{color:var(--good)}
 /* 날짜를 끼워 넣은 답: 붙여 넣은 글 그대로, 이름 뒤에 끼운 날짜만 굵은 초록. 길면 이 상자 안에서 넘겨 본다 */
@@ -357,9 +360,10 @@ h1 label{cursor:pointer}
 .facts dt .dn{color:var(--bad)}
 .facts dt .up{color:var(--good)}
 .facts dt span[aria-hidden]{font:400 1rem var(--sans);color:var(--muted)}
-.facts dd{margin:0;font-size:.94rem;color:#3b3a35}
+.facts dd{margin:0;font-size:.94rem;color:#3b3a35;grid-column:2}
+.facts dd.fs{font-size:.82rem;color:var(--muted)}
 .facts dd a{display:inline-block;padding:4px 0}
-@media (max-width:600px){.facts div{grid-template-columns:1fr;gap:2px}}
+@media (max-width:600px){.facts div{grid-template-columns:1fr;gap:2px}.facts dd{grid-column:1}}
 .exdemo .src{display:inline-block;padding:5px 0;font-size:inherit}
 /* 접는 구획: 첫 화면을 짧게. 제목과 한 줄 요약만 보이고, 누르면 펼쳐진다. 주소의 #이름이 안쪽을 가리키면 calendar.js 가 펼친다 */
 details.fold{padding:0}
@@ -378,9 +382,20 @@ details.fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:2
 .paste textarea::placeholder{color:var(--muted);opacity:1}
 .pact{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 8px}
 .btn{cursor:pointer;min-height:40px}
+.btn[hidden]{display:none}
 .btn:disabled{opacity:.45;cursor:default}
 .paste .status{color:var(--bad);font-size:.92rem;font-weight:600;margin:10px 0 0}
 .paste .status.ok{color:var(--ink)}
+/* 캡처에 빨간 펜: 고친 그림은 휴대폰 캡처 폭(최대 420px)으로 보여 주고, 저장하면 원래 크기 */
+.capfig{margin:12px 0 8px;max-width:40em}
+.capfig canvas{display:block;width:100%;max-width:420px;height:auto;border:1px solid var(--ink);background:#fff}
+.anno.fromcap .annoh,.anno.fromcap blockquote,.anno.fromcap #ans-copy{display:none}
+.capfig.wide{max-width:none}
+.capfig.wide canvas{max-width:100%}
+.capfig.wide figcaption{max-width:40em}
+.capfig figcaption{margin:8px 0 0;font-size:.88rem;color:var(--muted)}
+.capfig .pact{margin-bottom:0}
+.paste.over textarea{outline:2px dashed var(--bad);outline-offset:2px}
 .status button,.cact button,.cact a{font:inherit;font-size:.86rem;font-weight:600;color:var(--ink);background:none;border:0;padding:6px 0;min-height:36px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .status button{border:1px solid var(--ink);padding:5px 10px;text-decoration:none;margin-left:2px}
 .status button:hover,.cact button:hover{background:var(--paper2)}
@@ -584,6 +599,10 @@ h2{word-break:keep-all}
 .said mark,.saidl mark{background:none;color:inherit;font-weight:600;text-decoration:underline .4em #e9b53c66;text-underline-offset:-.2em;text-decoration-skip-ink:none}
 .tag{display:inline-block;margin-top:2px;padding:0 6px;border:1px solid var(--rule);font-size:.76rem;color:var(--muted);white-space:nowrap}
 .tag.on{border-color:var(--ink);color:var(--ink);font-weight:600}
+.tag.pen{border-color:var(--bad);color:var(--bad);font-weight:600}
+.tag.pen.same{border-radius:1em}
+.penn{display:block;margin-top:3px;font-size:.86rem;color:var(--bad)}
+.pencases{margin-top:12px}
 /* 제철 소식 구독 */
 .feed{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--rule)}
 .feed .hint{flex-basis:100%;margin:0}
@@ -595,3 +614,33 @@ h2{word-break:keep-all}
   .hol h3 small{display:block;margin:2px 0 0}
   .hd{font-size:12px}
 }
+.recfold .recpair{margin-top:0;border-top:0;padding-top:0}
+.weekline{margin:18px 0 0;padding:10px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);font-size:.92rem;line-height:1.55;max-width:40em}
+.weekline a{display:inline-block;padding:3px 0}
+/* 첫 화면의 견본 답안지: 단추를 누르기 전에 보이는, 고친 캡처의 윗부분. 자리는 canvas 의 width·height 로 미리 잡는다 */
+.exwrap{display:flex;flex-direction:column}
+.exwrap .pensample{order:-1}
+.pensample{margin:2px 0 10px;max-width:420px}
+.pensample canvas{display:block;width:100%;height:auto;border:1px solid var(--ink);background:var(--paper)}
+/* 그림의 설명은 바로 아래 예시 줄(.exdemo)이 맡는다 */
+.pensample{margin-bottom:8px}
+/* 휴대폰에서는 글로 붙여 넣는 칸을 두 줄로 줄여, 단추 아래의 고친 답안지가 첫 화면(360×740)에 통째로 들어오게 한다 */
+@media (max-width:600px){.paste textarea{min-height:0;height:71px}}
+/* 휴대폰: 출처·측정 주와 다음 판을 한 줄에 (360px에서 두 줄로 갈리지 않게 글자와 사이를 조금 줄인다) */
+@media (max-width:600px){.folio{font-size:.75rem;gap:0 6px;letter-spacing:-.01em}}
+/* 첫 화면을 덜어 낸 배치(12/23): 부제의 문장 수 링크, 그림 아래의 글 칸, 근거 구획의 출처 한 줄 */
+.lead .sub a{display:inline-block;padding:3px 0;color:inherit;font-weight:700}
+.paste>#ans{margin-top:6px}
+.paste>#ans-go{margin-top:8px}
+.fnote{margin:0;max-width:40em;font-size:.86rem;color:var(--muted)}
+.fnote a{display:inline-block;padding:4px 0}
+/* 접어 둔 구획 여섯: 닫혀 있을 때는 제목만 적힌 작은 단추로 나란히(휴대폰 두 칸, PC 세 칸), 펼치면 그 자리에서 쪽 너비로 */
+.folds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:18px 0 8px;border-top:1px solid var(--ink)}
+.folds>*{grid-column:1/-1;min-width:0}
+.folds>details.fold:not([open]){grid-column:auto;border:1px solid var(--ink);padding:0}
+.folds>details.fold:not([open])>summary{height:100%;min-height:56px;padding:9px 12px;gap:0 8px}
+.folds>details.fold:not([open])>summary h2{font-size:.98rem;line-height:1.35}
+.folds>details.fold:not([open])>summary h2 small{display:none}
+.folds>details.fold:not([open])>summary::after{content:"+";border:0;padding:0;font-size:1.2rem;font-weight:400;line-height:1}
+.folds>details.fold[open]{border-top:1px solid var(--rule);padding-top:0}
+@media (max-width:600px){.folds{grid-template-columns:repeat(2,minmax(0,1fr))}}
