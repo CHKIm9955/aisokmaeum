@@ -924,6 +924,11 @@ def news_section(places, sat):
         hook += ", 예보로는 모두 미루기"
     elif n_bad:
         hook += f", 예보로는 {n_bad}곳 미루기"
+    # 첫 화면에 접지 않고 두는 한 줄: 이번 주말이 제철인 곳과 예보로 본 판정. 매주 바뀌는 것이 접힌 구획에만 있다는 지적(12/23)에 꺼냈다
+    names = "·".join(e(p["name"]) for p, *_ in shown) + (" 등" if len(now) > len(shown) else "")
+    verdict = (", 예보로는 모두 미루기" if n_bad and n_bad == len(shown) == len(now) and n_bad > 1 else f", 예보로는 {n_bad}곳 미루기" if n_bad else "")
+    teaser = (f'<p class="weekline" id="weekline"><b>이번 주말 {e(yearplan.wk(sat))}</b> 제철 {len(now)}곳({names}){verdict}. '
+              f'<a href="#now">매주 월요일 새 소식 · 캘린더 구독</a></p>') if now else ""
     html_text = f"""<details class="block news fold" id="now">
 <summary><h2 id="h-now">이번 주 제철 소식 <small>{hook} · 매주 월요일 새 판</small></h2></summary>
 <p class="hint">지난 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 주말을 제철로 봅니다. 한 주가 지나면 이 목록도 바뀝니다. AI 추천 수는 GenRank.com {week_short()}, 이번 주말 예보는 Open-Meteo.</p>
@@ -935,7 +940,7 @@ def news_section(places, sat):
 <p class="hint">구독하면 주말마다 그 주말이 제철인 곳이 일정으로 들어오고, 매일 아침 새로 고쳐집니다. 구글 캘린더는 복사한 주소를 '다른 캘린더 추가 → URL로 추가'에 붙여 넣으세요.</p>
 <p class="status" id="feed-msg" role="status" aria-live="polite"></p></div>
 </details>"""
-    return html_text, len(now)
+    return html_text, len(now), teaser
 
 
 def index_page(places, sat, sun):
@@ -978,7 +983,7 @@ def index_page(places, sat, sun):
     cat_of = META.get("category_of") or {}
     cats = " · ".join(f'<a href="{e(gr_category(c))}" rel="noopener">{e(THEME_NAME.get(t, t))}</a>' for t, c in cat_of.items() if t in THEME_NAME)
     srcs = (f'<p class="srcs">AI 추천 원본: GenRank.com {week_short()}, 장소 분야 {len(cat_of)}개 순위 {cats}</p>') if cats else ""
-    news, _ = news_section(places, sat)
+    news, _, weekline = news_section(places, sat)
     swap = srcs if swap_rows else ""
     # 10년 기록표 두 장은 제목 줄만 보이게 접어 둔다: 첫 화면 아래가 길고 빽빽하다는 지적(12/23)에, 근거의 큰 숫자 셋만 펼쳐 둔다
     rec_fold = (f'<details class="block fold recfold" id="record">\n<summary><h2 id="h-rec">한 곳의 10년 날씨 기록 '
@@ -1052,10 +1057,11 @@ def index_page(places, sat, sun):
 <p class="pact" aria-live="polite"><button type="button" class="btn" id="ans-copy">날짜 붙인 답 복사</button><button type="button" class="btn ghost" id="ans-ask">AI에게 되물을 문장 복사</button></p>
 </div>
 <ol class="found" id="ans-list"></ol>
-<p class="hint">ChatGPT, Claude, Gemini, 네이버 AI 답의 휴대폰·PC 캡처 모두 됩니다<span class="pconly">(PC는 복사한 캡처를 Ctrl+V로 붙이거나 끌어다 놓아도 됩니다)</span>. 받은 답이 없으면 <a href="#questions">AI에게 매주 묻는 질문 {n_questions}개의 실제 답</a>에서 골라 보세요.</p>
+<p class="hint">ChatGPT, Claude, Gemini, 네이버 AI 답의 휴대폰·PC 캡처 모두 됩니다<span class="pconly">(PC는 복사한 캡처를 Ctrl+V로 붙이거나 끌어다 놓아도 됩니다)</span>. 없으면 <a href="#questions">실제 AI 답 {n_questions}개</a>에서 고르세요.</p>
 <p class="status" id="status" role="status" aria-live="polite"></p>
 </section>
 <p class="backline" id="back" hidden></p>
+{weekline}
 <section class="evid" id="why" aria-labelledby="h-why">
 <h2 id="h-why">이번 주 AI 답에 <b>빨간 펜</b>을 대 보니</h2>
 {facts_html}{swap}
