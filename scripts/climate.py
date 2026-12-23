@@ -173,9 +173,8 @@ def snow_said(place):
     return False
 
 
-def outlook(place, this_sat, runs=()):
-    """장소 하나의 1년: 주말마다 좋은 날 비율, 가장 좋은 주말, 이번 주말의 비율, 그 둘의 10년 기록표. 계산할 수 없으면 None.
-    runs 는 연휴 [(첫날, 날 수)]: 연휴마다의 비율을 "runs" 에 같은 순서로 넣는다."""
+def site_of(place):
+    """장소의 관측소와 기온 보정: (분야, 관측소, 거리 km, 높이, 정상 높이의 기온 차이, 좋은 날 판정에 쓰는 보정). 계산할 수 없으면 None."""
     kind = kind_of(place)
     if not kind or place.get("lat") is None:
         return None
@@ -183,6 +182,28 @@ def outlook(place, this_sat, runs=()):
     st, dist = nearest(place["lat"], place["lng"], elev if elev is not None else 0)
     top = -(elev - st["elev"]) * LAPSE if elev is not None else 0  # 장소(산이면 정상) 높이의 기온 차이
     shift = top / 2 if kind == "mountain" and top < 0 else top
+    return kind, st, dist, elev, top, shift
+
+
+def weekend(place, saturday):
+    """장소 하나의 아무 주말(그 주말과 앞뒤 일주일)의 10년: 좋은 날 비율과 기록표. outlook() 과 같은 관측소, 같은 보정이라
+    제철 주말을 넣으면 outlook() 의 grid 와 같다. AI가 말한 철 안의 가장 좋은 주말을 기록표와 소리로 보일 때 쓴다. 계산할 수 없으면 None."""
+    site = site_of(place)
+    if not site:
+        return None
+    kind, st, _, _, _, shift = site
+    pct, good, seen = share(good_days(st, shift, SPAN[kind]), saturday)
+    return {"kind": kind, "day": saturday.isoformat(), "pct": pct, "good": good, "seen": seen,
+            "grid": window_rows(day_codes(st, shift, SPAN[kind]), saturday)}
+
+
+def outlook(place, this_sat, runs=()):
+    """장소 하나의 1년: 주말마다 좋은 날 비율, 가장 좋은 주말, 이번 주말의 비율, 그 둘의 10년 기록표. 계산할 수 없으면 None.
+    runs 는 연휴 [(첫날, 날 수)]: 연휴마다의 비율을 "runs" 에 같은 순서로 넣는다."""
+    site = site_of(place)
+    if not site:
+        return None
+    kind, st, dist, elev, top, shift = site
     sats = saturdays(this_sat)
 
     def series(flags, kd, codes):

@@ -95,14 +95,15 @@ def render(report, css_text, screens="screens"):
         "```",
         "",
     ]
-    use = fs.get("buttons_and_sample_without_scrolling", fs.get("paste_box_and_button_without_scrolling"))
+    use = fs.get("listen_and_buttons_without_scrolling", fs.get("buttons_and_sample_without_scrolling"))
+    hear_end = fs.get("listen_line_bottom_px")
     # 단추의 아래 끝은 위 배치도와 같은 셈(구획의 위치 + 높이)으로 적는다: 따로 반올림한 값은 1px 어긋날 수 있다
     go = next((b for b in blocks if "캡처 올리기" in b["block"]), None)
     go_end = go["top"] + go["height"] if go else fs.get("find_button_bottom_px")
     if use is not None:
         out += [
-            f"'캡처 올리기'·'실제 AI 답으로 해 보기' 단추와 그 아래 고친 답안지 그림은 스크롤 없이 통째로 {'보입니다' if use else '보이지 않습니다'}. "
-            f"단추의 아래 끝이 위에서 {go_end}px이고 화면 높이는 {h}px입니다. 글로 붙여 넣는 칸은 그 아래에 있습니다. "
+            f"10년을 소리로 듣는 줄(단추 둘)과 그 아래 '캡처 올리기'·'실제 AI 답으로 해 보기' 단추는 스크롤 없이 통째로 {'보입니다' if use else '보이지 않습니다'}. "
+            f"듣기 줄의 아래 끝이 위에서 {hear_end}px, 단추의 아래 끝이 {go_end}px이고 화면 높이는 {h}px입니다. 글로 붙여 넣는 칸은 그 아래에 있습니다. "
             "이 조건이 깨지면 실측 전체가 실패로 기록됩니다(`all_ok`).",
             "",
         ]
@@ -160,7 +161,8 @@ def render(report, css_text, screens="screens"):
     out += [
         "",
         "첫 화면의 구획 순서는 `scripts/build.py`의 `index_page()`가 정합니다: 하는 일 한 줄(`section.lead`의 h1)과 이번 주 답에서 센 것 한 줄(부제) → "
-        "단추 둘과 고친 답안지 그림, 글로 붙여 넣는 칸(`section.paste`) → 이번 주말 한 줄 → 근거(`section.evid`: 큰 숫자 둘과 출처 한 줄) → "
+        "10년을 소리로 듣는 줄(`p#hero`: 그 주 AI 답 한 문장과 `▶ AI가 말한 철`·`▶ 기록의 제철`), 이름표 \"받은 AI 답이 있다면\", 단추 둘, 글로 붙여 넣는 칸, 예시 한 줄(`section.paste`) → 이번 주말 한 줄 → "
+        "근거(`section.evid`: 큰 숫자 둘과 출처 한 줄, 고친 답안지 그림) → "
         "접어 둔 구획 여섯(`div.folds` 안의 `details.fold`: 한 곳의 10년 기록표, 지난 판과 달라진 것, 이번 주 제철 소식, 2027년 연휴와 연차, 열두 달 여행 달력, 질문별로 보기. "
         "닫혀 있을 때는 제목만 적힌 작은 단추로 휴대폰 두 칸·PC 세 칸에 나란히 놓이고, 누르면 그 자리에서 쪽 너비로 펼쳐집니다). "
         "`scripts/check_site.py`는 이 순서가 바뀌거나 접어 둘 구획이 펼쳐진 채 나가면 배포를 멈춥니다.",

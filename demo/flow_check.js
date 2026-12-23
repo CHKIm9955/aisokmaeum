@@ -73,8 +73,56 @@ const out = process.argv[3] || 'site/screens';
     demoLinks = r.links;
     return `단추 아래 끝 ${r.go}px, 위에서 ${r.boxTop}px에 글로 붙여 넣는 칸 (화면 ${r.vh}px) · 순서 ${r.order} · 접어 둔 구획 ${r.folds.length}개(${r.folds.join(', ')}) · 쪽 전체 ${r.pageH}px(화면 ${(r.pageH / r.vh).toFixed(1)}장) · 예시: ${r.shown}`;
   });
-  // 단추를 누르기 전에도 무엇이 돌아오는지 보이는가: 예시 줄 아래에 견본 답안지(고친 캡처의 윗부분)가 실제 결과와 같은 규칙으로 그려져 있다
-  await step('첫 화면에 견본 답안지가 단추를 누르지 않아도 그려져 있고, 맨 위 총평이 같은 답을 실제로 돌린 결과와 같다', async () => {
+  // 10년을 소리로 듣기: 첫 화면의 듣기 줄. 단추를 누르면 해마다 막대와 글자가 차례로 지나가고(소리를 못 내는 기기에서도), 끝나면 그 기록표의 날 수를 센 한 줄이 남는다
+  await step('첫 화면의 듣기 단추를 누르면 그 주말의 지난 10년이 한 해씩 지나가고, 끝나면 날 수를 센 한 줄이 남는다', async () => {
+    const r0 = await pg.evaluate(() => {
+      const h = document.querySelector('#hero'), bs = [...h.querySelectorAll('button')], b = h.getBoundingClientRect();
+      return { bottom: Math.round(b.bottom), vh: innerHeight, labels: bs.map(x => x.textContent), refs: bs.map(x => { const s = document.getElementById(x.getAttribute('data-hear-for')); return s ? s.getAttribute('data-hear') : ''; }),
+        gr: h.querySelector('a.src').href, ids: bs.map(x => x.getAttribute('data-hear-for')), quote: (h.querySelector('.hq') || {}).textContent || '' };
+    });
+    need(r0.bottom <= r0.vh, '듣기 줄이 첫 화면 밖: 아래 끝 ' + r0.bottom + 'px');
+    need(r0.refs.length === 2 && r0.refs.every(x => /^[grwchn]{160}$/.test(x)) && r0.refs[0] !== r0.refs[1], '듣기 단추 둘의 기록표가 없거나 같음');
+    need(/genrank\.com\/ko-kr\/e\//.test(r0.gr), '듣기 줄에 GenRank.com 장소 링크가 없음');
+    // 듣기 줄이 AI 답 한 문장이면(말한 철과 기록이 벌어진 문장이 있는 주): 그 문장이 근거 쪽(said.html)의 AI 답 원문에 있고, 첫 단추는 그 문장이 말한 철이다
+    if (r0.quote) {
+      const q = (r0.quote.match(/“([^”…]+)/) || [])[1] || '';
+      const src = await (await pg.request.get(new URL('said.html', pg.url()).href)).text();
+      need(q.length >= 6 && src.replace(/<[^>]+>/g, '').includes(q), '듣기 줄의 AI 답 인용이 근거 쪽의 답 원문에 없음: ' + q);
+      need(/AI가 말한 (봄|여름|가을|겨울|단풍철)/.test(r0.labels[0]) && r0.quote.includes((r0.labels[0].match(/AI가 말한 (\S+)/) || [])[1].replace('철', '')), '첫 단추가 인용한 문장의 철이 아님: ' + r0.labels[0] + ' / ' + r0.quote);
+    }
+    const [idA, idB] = r0.ids, btnA = `#hero button[data-hear-for="${idA}"]`, btnB = `#hero button[data-hear-for="${idB}"]`;
+    await pg.click(btnB);
+    await pg.waitForFunction(() => /^20\d\d년 /.test((document.querySelector('#hero + .hearviz .hearcap') || {}).textContent || ''), null, { timeout: 5000 });
+    const mid = await pg.evaluate(sel => ({ cap: document.querySelector('#hero + .hearviz .hearcap').textContent, bars: document.querySelectorAll('#hero + .hearviz .hb').length,
+      on: document.querySelectorAll('#hero + .hearviz .hb.on').length, btn: document.querySelector(sel).textContent, playing: window.Hear.playing() }), btnB);
+    need(mid.bars === 10 && mid.on === 1 && mid.playing && /멈추기/.test(mid.btn), '트는 동안 막대 10개 중 하나가 켜지지 않음: ' + JSON.stringify(mid));
+    // 다른 단추를 누르면 앞의 것은 멈추고 그것이 튼다. 다시 누르면 멈춘다
+    await pg.click(btnA);
+    await pg.waitForTimeout(300);
+    const sw = await pg.evaluate(() => [...document.querySelectorAll('#hero button')].map(x => x.textContent));
+    need(/멈추기/.test(sw[0]) && !/멈추기/.test(sw[1]), '다른 단추를 눌렀는데 앞의 것이 멈추지 않음: ' + sw.join(' | '));
+    await pg.click(btnA);
+    need(!(await pg.evaluate(() => window.Hear.playing())), '다시 눌렀는데 멈추지 않음');
+    // 끝까지 듣는다 (10년 × 1.15초)
+    await pg.click(btnB);
+    await pg.waitForFunction(() => (document.querySelector('#hero + .hearviz') || { getAttribute() {} }).getAttribute('data-state') === 'done', null, { timeout: 20000 });
+    const end = await pg.evaluate(id => { const t = document.getElementById(id).getAttribute('data-hear'); return { cap: document.querySelector('#hero + .hearviz .hearcap').textContent, good: (t.match(/g/g) || []).length, seen: t.replace(/n/g, '').length, playing: window.Hear.playing(),
+      keep: (document.querySelector('#hero + .hearviz .hearkeep') || {}).textContent || '' }; }, idB);
+    need(/소리 파일/.test(end.keep), '다 들은 뒤 소리 파일로 보내기·저장 단추가 없음');
+    need(!end.playing && end.cap.includes('기록이 있는 ' + end.seen + '일') && end.cap.includes('새소리(좋은 날) ' + end.good + '일'), '끝난 뒤의 한 줄이 기록표와 다름: ' + end.cap);
+    // 같은 기록표는 늘 같은 소리: 화면 밖에서 두 번 만들어 견준다 (녹음 파일이 아니라 기록표에서 만든 소리)
+    const wav = await pg.evaluate(async ([ia, ib]) => { const t = document.getElementById(ib).getAttribute('data-hear'), n = document.getElementById(ia).getAttribute('data-hear');
+      const a = await window.Hear.render(t), b = await window.Hear.render(t), c = await window.Hear.render(n);
+      // 표본 값의 가장 큰 차이(16비트 눈금): 같은 기록표를 두 번 만들면 반올림 한 눈금 안에서 같고, 다른 기록표와는 크게 다르다
+      const pcm = w => { const s = atob(w), o = new Int16Array((s.length - 44) / 2); for (let i = 0; i < o.length; i++) o[i] = (s.charCodeAt(44 + i * 2) | (s.charCodeAt(45 + i * 2) << 8)) << 16 >> 16; return o; };
+      const gap = (x, y) => { let m = 0; for (let i = 0; i < x.length; i++) { const d = Math.abs(x[i] - y[i]); if (d > m) m = d; } return m; };
+      const A = pcm(a.wav), B = pcm(b.wav), C = pcm(c.wav);
+      return { same: gap(A, B), other: gap(A, C), seconds: a.seconds, peak: Math.max(a.peak, c.peak), kb: Math.round(a.wav.length * 3 / 4 / 1024) }; }, [idA, idB]);
+    need(wav.same <= 2 && wav.other > 1000 && wav.peak > 0.1 && wav.peak <= 1, '소리가 기록표대로 만들어지지 않음: ' + JSON.stringify(wav));
+    return `듣기 줄 아래 끝 ${r0.bottom}px(화면 ${r0.vh}px)${r0.quote ? ' · ' + r0.quote.trim() : ''} · 단추 ${r0.labels.join(' / ')} · 트는 중 “${mid.cap}” · 끝난 뒤 “${end.cap}” · 소리 ${wav.seconds}초, 같은 기록표는 같은 소리(두 번 만들어 표본 차이 ${wav.same} 눈금, 다른 단추의 기록표와는 ${wav.other} 눈금), 가장 큰 진폭 ${wav.peak.toFixed(2)}`;
+  });
+  // 견본 답안지(고친 캡처의 윗부분)는 근거 구획에 실제 결과와 같은 규칙으로 그려져 있다
+  await step('근거 구획에 견본 답안지가 단추를 누르지 않아도 그려져 있고, 맨 위 총평이 같은 답을 실제로 돌린 결과와 같다', async () => {
     await pg.waitForFunction(() => { const f = document.querySelector('#sample'); return f && (f.hidden || f.getAttribute('data-ready')); }, null, { timeout: 10000 });
     const r = await pg.evaluate(() => {
       const f = document.querySelector('#sample'), c = document.querySelector('#sample-canvas'), b = c.getBoundingClientRect(), W = window.WD, ex = W.D.ex;
@@ -88,7 +136,6 @@ const out = process.argv[3] || 'site/screens';
     need(!r.hidden && r.ready, '견본 답안지가 그려지지 않음');
     need(r.ready === r.mark && r.label.includes(r.line), '견본의 총평이 실제 결과와 다름: ' + r.ready + ' / ' + r.mark + ' / ' + r.line);
     need(r.red > 800, '견본에 빨간 펜 자국이 없음: ' + r.red);
-    need(r.top < r.vh, '견본이 첫 화면에 걸치지 않음: 위에서 ' + r.top + 'px');
     return `위에서 ${r.top}px(화면 ${r.vh}px)에 ${r.w}×${r.h}px · “${r.mark}” · ${r.line} · 빨간 펜 화소 ${r.red}개`;
   });
   await step('접어 둔 구획은 제목 줄을 누르면 펼쳐지고, 메뉴나 주소의 #이름으로 오면 스스로 펼쳐져 그 자리가 보인다', async () => {

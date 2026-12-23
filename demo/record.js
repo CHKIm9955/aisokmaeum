@@ -11,7 +11,7 @@ const path = require('path');
 const BASE = (process.argv[2] || 'https://chkim9955.github.io/aisokmaeum/').replace(/\/?$/, '/');
 const W = 1920, H = 1080;
 const PHONE = { z: 1.5 }, DESK = { z: 1.2 };  // 틀 안 화면: 휴대폰 390×668 을 1.5배, PC 960×600 을 1.2배
-const TITLE = 'AI 추천 여행지, 제철 주말은 따로 있습니다';
+const TITLE = 'AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다';
 const CHAPTERS = ['캡처에 빨간 펜', '여행 달력', '제철 소식', '떠나기 전 확인'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -161,8 +161,8 @@ ${[0, 1, 2].map((i) => `<div class="dev phone off" id="d${i}"><div class="bar"><
 <iframe id="p"></iframe>
 <div id="prog" style="opacity:0">${CHAPTERS.map((c, i) => `<span>0${i + 1} ${c}</span>`).join('')}</div>
 <div id="copy"><div id="ch"></div><div id="k"></div><div id="t"></div><div id="s"></div><div id="x"></div></div>
-<div id="foot"><b>제철 주말</b><span>출처: GenRank.com · 날씨 기록: NOAA · 예보: Open-Meteo</span></div>
-<div id="card"></div><div id="cc"></div><div id="wipe"><b>제철 주말</b></div>
+<div id="foot"><b>10년을 소리로</b><span>출처: GenRank.com · 날씨 기록: NOAA · 예보: Open-Meteo</span></div>
+<div id="card"></div><div id="cc"></div><div id="wipe"><b>10년을 소리로</b></div>
 </body></html>`;
 
 // 무대 쪽 동작 (무대 페이지 안에서 돈다). 글은 모두 textContent 나 esc() 를 거쳐 넣는다
@@ -277,7 +277,7 @@ function stageInit(chapters) {
 
   S.brand = (places) => {
     card.innerHTML = '<div class="brand"><p class="bk anim">GenRank.com AI 추천 데이터 × 지난 10년 날씨 기록</p>' +
-      '<h1><span class="anim" style="--d:.15s">AI 추천 여행지,</span><span class="anim" style="--d:.4s"><em>제철 주말</em>은 따로 있습니다</span></h1>' +
+      '<h1><span class="anim" style="--d:.15s">AI 추천 여행지,</span><span class="anim" style="--d:.4s"><em>그 주말의 10년</em>을 소리로 듣습니다</span></h1>' +
       '<div class="eq"><div><b>' + esc(places) + '곳</b><span>AI가 추천한 국내 여행지</span></div><i>×</i><div><b>10년</b><span>기상관측소 48곳의 날씨 기록</span></div><i>=</i>' +
       '<div class="res"><b>제철 주말</b><span>좋은 날이 가장 많았던 주말</span></div></div></div>';
   };
@@ -289,7 +289,7 @@ function stageInit(chapters) {
       '</div><p class="sf anim" style="--d:.9s">출처: GenRank.com API · NOAA 관측 기록(GSOD) · Open-Meteo 예보</p></div>';
   };
   S.end = (title, url) => {
-    card.innerHTML = '<div class="end"><p class="tag"><span class="anim" style="--d:.2s">어디로 갈지는 AI에게,</span><span class="anim" style="--d:2s"><em>언제</em> 갈지는 제철 주말에서.</span></p>' +
+    card.innerHTML = '<div class="end"><p class="tag"><span class="anim" style="--d:.2s">어디로 갈지는 AI에게,</span><span class="anim" style="--d:2s"><em>언제</em> 갈지는 지난 10년의 소리로</span></p>' +
       '<div class="sig"><h2>' + esc(title) + '</h2><p class="url">' + esc(url) + '</p>' +
       '<p class="cred">AI 추천: GenRank.com API · 날씨 기록: NOAA GSOD 2015~2024 · 예보: Open-Meteo · 좌표: Wikidata · 지도: OpenStreetMap<br>' +
       '코드·문구·디자인: Claude(Claude Code) · 내레이션: ElevenLabs AI 음성 · 음악: Suno</p></div></div>';
@@ -405,7 +405,7 @@ async function bestSetup(f) {
     return st('hl', { x: x0 * Z, y: y0 * Z, w: (x1 - x0) * Z, h: (y1 - y0) * Z });
   };
   // 내레이션: 앞 문장이 끝난 뒤에 시작하고, 시작한 시각을 적어 둔다
-  const cues = [];
+  const cues = [], sounds = [];
   let until = 0;
   const rest = async (extra = 0) => { const gap = until - Date.now() + extra; if (gap > 0) await sleep(gap); };
   const voice = async (id) => {
@@ -528,9 +528,58 @@ async function bestSetup(f) {
   await to(f, '#rec', 10);
   await spot(f, '#rec .rec2, #rec');
   await rest(300);
-  if (LINE.n05b && await has(f, '#rec')) {
+  if (LINE.n05b && !LINE.n05s && await has(f, '#rec')) {
     await st('say', null, '10년 기록표: 칸 하나가 하루, 한 줄이 한 해', await voice('n05b'));
     await rest(400);
+  }
+  // 10년을 소리로: 기록표 두 장의 듣기 단추를 차례로 눌러 다섯 해씩 듣는다.
+  // 화면에서 나는 소리는 녹화에 담기지 않는다. 그래서 같은 기록표로 같은 소리를 파일로 만들어 두고(Hear.render → demo/out/hear-*.wav),
+  // 단추를 누른 시각과 멈춘 시각을 cues.json 의 sounds 에 적어 mix.py 가 그 자리에 놓는다 (녹음한 효과음이 아니라 사이트가 내는 그 소리)
+  if (await has(f, '#rec button.hear')) {
+    const saidPair = await has(f, '#rec-said #hs-said');
+    if (saidPair) { await to(f, '#rec-said', 10); await spot(f, '#rec-said .rec2, #rec-said'); await rest(200); }
+    if (LINE.n05s) { await st('say', '10년을 소리로', saidPair ? 'AI가 말한 철과 기록의 제철, 한 해가 1초' : '한 줄이 한 해, 한 해가 1초', await voice('n05s')); await rest(250); }
+    // AI 답 한 문장의 기록표 두 장(#rec-said: AI가 말한 철, 기록의 제철)이 있으면 그것을, 없는 주에는 한 곳의 이맘때와 제철 주말을 듣는다
+    const heard = saidPair
+      ? await f.evaluate(() => ['hs-said', 'hs-best'].map((i) => [i, ((document.getElementById(i).closest('figure').querySelector('figcaption span') || {}).textContent || '').replace(/\s+/g, ' ').trim() + '의 10년']))
+      : [['hr-now', '이맘때의 10년: 추운 해는 찬 바람 소리'], ['hr-best', '제철 주말의 10년: 좋았던 해는 새소리']];
+    // 오른쪽 숫자도 이 두 장의 것으로 바꾼다: 기록표 위에 적힌 "136일 중 32일", "150일 중 138일" (좋은 날 수)
+    if (saidPair) {
+      const pair = await f.evaluate(() => ['hs-said', 'hs-best'].map((i) => {
+        const fig = document.getElementById(i).closest('figure');
+        const m = ((fig.querySelector('figcaption strong') || {}).textContent || '').match(/(\d+)일 중 (\d+)일/);
+        const name = ((fig.querySelector('figcaption span') || {}).textContent || '').replace(/\s+/g, ' ').replace(/ 무렵$/, '').trim();
+        return m ? { seen: +m[1], good: +m[2], name } : null;
+      }));
+      if (pair[0] && pair[1]) {
+        await st('extra', `<div class="vs"><div class="was"><b><span data-to="${pair[0].good}">0</span><small>일</small></b><span>${pair[0].name}, ${pair[0].seen}일 중 좋은 날</span></div><i>→</i>` +
+          `<div class="best"><b><span data-to="${pair[1].good}">0</span><small>일</small></b><span>${pair[1].name}, ${pair[1].seen}일 중</span></div></div>` +
+          `<p class="vsn">같은 곳, 지난 10년 그 주말 무렵의 날씨 기록</p>`);
+        await sleep(200);
+        await st('count');
+      }
+    }
+    for (const [id, title] of heard) {
+      const made = await f.evaluate(async (i) => {
+        const b = document.getElementById(i);
+        if (!b || !window.Hear) return null;
+        const r = await window.Hear.render(b.getAttribute('data-hear'));
+        return { wav: r.wav, year: window.Hear.YEAR };
+      }, id).catch(() => null);
+      if (!made) continue;
+      fs.writeFileSync('demo/out/' + id + '.wav', Buffer.from(made.wav, 'base64'));
+      await st('say', '10년을 소리로', title, '');
+      await spot(f, '#' + id);
+      await sleep(350);
+      await tap(f, '#' + id);
+      const at = +((Date.now() - t00) / 1000).toFixed(2);
+      await sleep(Math.round(made.year * 5 * 1000) - 400);  // 다섯 해 (tap 은 0.48초 뒤에 누른다)
+      await tap(f, '#' + id);                                 // 다시 누르면 멈춘다
+      sounds.push({ file: id + '.wav', at: at + 0.08, sec: +(made.year * 5).toFixed(2) });
+      until = Date.now() + 300;
+      await rest();
+    }
+    await spot(f, saidPair ? '#rec-said .rec2, #rec-said' : '#rec .rec2, #rec');
   }
 
   // 1장. AI 답 캡처에 빨간 펜: 그날의 실제 AI 답을 찍은 캡처를 올리면, 그 그림 위에 총평과 갈 날짜가 적혀 돌아온다
@@ -783,6 +832,6 @@ async function bestSetup(f) {
   const end = Date.now();
   await ctx.close();
   await browser.close();
-  fs.writeFileSync('demo/out/cues.json', JSON.stringify({ trim: +((start - t00) / 1000).toFixed(2), duration: +((end - t00) / 1000).toFixed(2), cues }, null, 1) + '\n');
+  fs.writeFileSync('demo/out/cues.json', JSON.stringify({ trim: +((start - t00) / 1000).toFixed(2), duration: +((end - t00) / 1000).toFixed(2), cues, sounds }, null, 1) + '\n');
   console.log('문장 ' + cues.length + '개, ' + ((end - start) / 1000).toFixed(1) + '초 (앞 ' + ((start - t00) / 1000).toFixed(1) + '초는 잘라 낸다)');
 })();

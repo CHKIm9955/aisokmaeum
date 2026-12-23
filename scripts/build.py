@@ -30,7 +30,7 @@ SITE = ROOT / "site"
 SITE_URL = os.environ.get("SITE_URL", "https://chkim9955.github.io/aisokmaeum").rstrip("/")
 REPO = "https://github.com/" + os.environ.get("GITHUB_REPOSITORY", "CHKIm9955/aisokmaeum")
 GR = "https://www.genrank.com/ko-kr"
-NAME = "AI 추천 여행지, 제철 주말은 따로 있습니다"
+NAME = "AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다"
 e = html.escape
 RANGES = {"near": ("가까운 곳 60km", 60), "day": ("당일치기 150km", 150), "any": ("거리 상관없이", 99999)}
 
@@ -39,7 +39,7 @@ RANGES = {"near": ("가까운 곳 60km", 60), "day": ("당일치기 150km", 150)
 # 빠지거나 두 쪽이 같은 제목·설명·그림을 쓰면 check_site.py 가 배포를 멈춘다.
 PAGES = {
     # 종류       주소              제목                                               공유 그림
-    "home":     ("",              "{site} | AI 답 캡처에 빨간 펜으로 갈 날짜를 적는 {cal}", "og/index.png"),
+    "home":     ("",              "{site} | 제철 주말 {cal}", "og/index.png"),
     "place":    ("p/{id}.html",   "{name} {what} | {site}",                           "og/p/{id}.png"),
     "month":    ("m/{id}.html",   "{id}월에 가기 좋은 AI 추천 여행지 {n}곳 | {site}",    "og/m/{id}.png"),
     "question": ("q/{id}.html",   "“{name}” AI 답 속 여행지의 제철 주말 | {site}",       "og/q/{id}.png"),
@@ -76,10 +76,15 @@ def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
     # 그래서 구조화 데이터(JSON-LD, ld_tag)는 본문 끝에 넣는다 (검색 엔진은 <body> 의 JSON-LD 도 읽는다)
     ver = asset_ver()
     canon = f"{SITE_URL}/{path}"
+    # 공유 설명(og:description)은 첫 화면에서만 설명의 첫 문장으로 줄인다: 첫 HTML 5,000자 안에 예시 줄의 GenRank.com 링크까지 들어오게
+    og_desc = desc.split(". ")[0].rstrip(".") + "." if path == "" and ". " in desc else desc
+    og_title = title.split(" | ")[0] if path == "" else title
     # 지도 CSS 는 지도가 있는 쪽(이번 주말 판, 장소 쪽)에만 넣는다
     leaflet = f'<link rel="stylesheet" href="{depth}static/vendor/leaflet/leaflet.css">\n' if re.search(r'minimap|id="map|mapwrap', body) else ""
     # 캡처에 빨간 펜: 캡처 올리기 칸이 있는 쪽(첫 화면)에만 싣는다
     capture = f'<script src="{depth}static/capture.js?v={ver}" defer></script>' if 'id="cap-file"' in body else ""
+    # 10년 기록표를 소리로: 듣기 단추가 있는 쪽에만 싣는다 (첫 화면은 붙여 넣기 결과의 줄마다도 단추가 붙는다)
+    hear = f'<script src="{depth}static/hear.js?v={ver}" defer></script>' if 'data-hear' in body or 'id="cap-file"' in body else ""
     mock = META.get("mock")
     banner = '<p class="mockbar">예시 데이터로 만든 화면입니다. 실제 수치가 아닙니다.</p>' if mock else ""
     return f"""<!doctype html>
@@ -89,7 +94,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{e(canon)}">
 <meta property="og:type" content="website">
-<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
+<meta property="og:title" content="{e(og_title)}"><meta property="og:description" content="{e(og_desc)}">
 <meta property="og:url" content="{e(canon)}"><meta property="og:image" content="{SITE_URL}/{og_path}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f4f1e8">
@@ -100,7 +105,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
 {leaflet}<link rel="stylesheet" href="{depth}static/style.css?v={ver}">
 </head><body>
 <a class="skip" href="#top">본문으로 건너뛰기</a>
-<header class="mast"><a class="brand" href="{depth}index.html">AI 추천 여행지, <em>제철 주말</em>은 따로 있습니다</a>
+<header class="mast"><a class="brand" href="{depth}index.html">AI 추천 여행지, <em>그 주말의 10년</em>을 소리로 듣습니다</a>
 <nav><a href="{depth}index.html#cal">여행 달력</a><a href="{depth}weekend.html">떠나기 전</a><a href="{depth}t/mountain.html">산</a><a href="{depth}t/beach.html">바다</a><a href="{depth}t/island.html">섬</a><a href="{depth}about.html">만든 방법</a></nav></header>
 {folio()}
 {banner}<main id="top">{body}</main>
@@ -116,7 +121,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
 <script src="{depth}static/app.js?v={ver}" defer></script>
 <script src="{depth}static/calendar.js?v={ver}" defer></script>
 <script src="{depth}static/since.js?v={ver}" defer></script>
-{capture}
+{capture}{hear}
 </body></html>"""
 
 
@@ -165,7 +170,7 @@ def gr_entity_short(slug):
 
 
 # 첫 화면 예시 줄의 GenRank.com 링크가 끝나야 하는 자리(첫 HTML의 글자 수). 심사 기록은 첫 5,000자만 본다
-EX_LINK_BUDGET = 4900
+EX_LINK_BUDGET = 4940
 
 
 def ex_links_end(doc):
@@ -486,7 +491,61 @@ def rec_svg(rows, length=2):
             + f'<path class="gl" d="{grid}"/><rect class="pk" x="{climate.AROUND}" y="0" width="{length}" height="{h}"/></svg>')
 
 
-def rec_fig(x, sat, title, now=False):
+def hear_text(rows):
+    """기록표를 소리로 트는 단추에 싣는 글: 해마다 16글자를 이어 붙인 160글자 (static/hear.js 가 16글자씩 끊어 한 해로 듣는다)."""
+    return "".join(r for _, r in rows)
+
+
+def hear_btn(rows, what, hid="", label="▶ 10년 듣기", cls="hear", pin=None):
+    """기록표 아래의 '10년 듣기' 단추. what 은 다 듣고 난 뒤 글머리에 적는 이름("불국사 10/23–24 무렵").
+    기록표 그림 없이 문장 옆에 놓는 단추(said.html)는 cls 를 "hear said" 로 준다.
+    pin=(장소 slug, 그 토요일, 분야)를 주면 다 들은 자리에 '그 주말을 내 달력에 담기' 단추가 나온다(static/hear.js pinBtn)."""
+    ident = f' id="{hid}"' if hid else ""
+    keep = f' data-pin="{e(pin[0])}" data-pin-date="{pin[1]}" data-pin-kind="{pin[2]}" data-pin-name="{e(pin[3])}"' if pin else ""
+    return (f'<button type="button" class="{cls}"{ident} data-hear="{hear_text(rows)}" data-y0="{rows[0][0]}" '
+            f'data-what="{e(what)}"{keep}>{label}</button>')
+
+
+def said_clause(text, name, limit=24):
+    """AI 답 문장에서 장소 이름이 놓인 구절만, 길면 줄여서: "여름: 주왕산은 계곡과 폭포 산행…" (듣기 줄과 기록표 제목에 쓴다).
+    구절(쉼표까지)에 철을 말한 낱말이 함께 있으면 구절을, 없으면 문장을 쓴다."""
+    s, e_ = redpen.name_span(text, (name, base_name(name)))
+    whole = redpen.part_at(text, s, e_, redpen.SENTENCE).strip()
+    part = redpen.part_at(text, s, e_, redpen.CLAUSE).strip()
+    if not TIME_WORD.search(part):
+        part = whole
+    cut = part if len(part) <= limit else part[:limit].rstrip(" ,·")
+    return cut + ("…" if len(cut) < len(whole) else "")
+
+
+def said_hear(pf):
+    """듣기 줄에 올릴 AI 답 한 문장: 말한 철과 기록의 제철이 가장 크게 벌어진 문장(pen_facts 의 gap 맨 앞)과,
+    AI가 말한 철 안에서 가장 좋았던 주말의 10년 기록표. (장소, 인용, 판정, 그 주말의 기록) 또는 None."""
+    for p, q, c in pf["gap"]:
+        x = climate.weekend(p, c["in_day"])
+        if x and c["pct"] - c["in_pct"] >= 20:
+            return p, q, c, x
+    return None
+
+
+def hear_data(places):
+    """붙여 넣은 답에서 찾은 곳마다 '그 주말 10년 듣기'를 틀 기록표 (site/data/hear.json, 단추를 처음 누를 때 받는다).
+    곳마다 best(제철 주말 무렵 16일 × 10년), d(그 주말), 눈꽃 산은 snow 와 sd."""
+    out, y0 = {}, None
+    for p in places:
+        o = p.get("o")
+        if not o:
+            continue
+        y0 = y0 or o["grid"][0][0]
+        row = {"best": hear_text(o["grid"]), "d": yearplan.wk(date.fromisoformat(o["day"]))}
+        if o.get("snow"):
+            row["snow"] = hear_text(o["snow"]["grid"])
+            row["sd"] = yearplan.wk(date.fromisoformat(o["snow"]["day"]))
+        out[p["slug"]] = row
+    return {"y0": y0 or 2015, "places": out}
+
+
+def rec_fig(x, sat, title, now=False, hid="", who="", pin=None):
     """기록표 하나: 제목, '160일 중 124일', 그림, 날짜 눈금. x 는 climate.outlook() 의 본 기록이나 눈꽃 기록.
     now=True 면 이번 주말 무렵의 기록표(grid_now)를 그린다. 그림을 못 보는 사람에게는 판정별 날 수를 읽어 준다."""
     rows = x["grid_now"] if now else x["grid"]
@@ -500,7 +559,8 @@ def rec_fig(x, sat, title, now=False):
             f'<strong>{seen}일 중 {good}일</strong></figcaption>'
             f'<div class="recw" role="img" aria-label="{e(label)}"><span class="recy" aria-hidden="true"><i>{rows[0][0]}</i><i>{rows[-1][0]}</i></span>'
             f'<div class="recb">{rec_svg(rows)}<p class="recx" aria-hidden="true"><span>{d0.month}/{d0.day}</span><span>{yearplan.wk(sat)}</span>'
-            f'<span>{d1.month}/{d1.day}</span></p></div></div></figure>')
+            f'<span>{d1.month}/{d1.day}</span></p></div></div>'
+            f'{hear_btn(rows, f"{who} {title} {yearplan.wk(sat)} 무렵".strip(), hid, pin=pin)}</figure>')
 
 
 def rec_legend(*grids):
@@ -624,7 +684,7 @@ def asset_ver():
     """style.css 와 화면 스크립트 내용으로 만든 짧은 판 번호. 배포 직후에도 브라우저·CDN이 옛 파일을 쓰지 않게 주소에 붙인다."""
     import hashlib
     h = hashlib.sha1()
-    for n in ("style.css", "app.js", "calendar.js", "since.js", "capture.js"):
+    for n in ("style.css", "app.js", "calendar.js", "since.js", "capture.js", "hear.js"):
         h.update((ROOT / "static" / n).read_bytes())
     h.update(json.dumps(NOTICES, ensure_ascii=False).encode())
     return h.hexdigest()[:8]
@@ -955,7 +1015,7 @@ def news_section(places, sat):
     return html_text, len(now), teaser
 
 
-def index_page(places, sat, sun, ex_n=3):
+def index_page(places, sat, sun, ex_n=3, said_line=True):
     """첫 화면: 하는 일 한 줄(h1, 붙여 넣기 칸의 이름표) → AI 답 붙여 넣기 칸과 단추 둘, 예시 답에 날짜가 붙은 한 줄
     (여기까지가 휴대폰 첫 화면) → 근거(#why: 큰 숫자 두 줄과 10년 기록표) → 접어 둔 구획 다섯(details.fold: 지난 판과 달라진 것,
     이번 주 제철 소식, 2027년 연휴와 연차, 열두 달 여행 달력, 질문별로 보기)과 달별로 보기. 접어 둔 구획의 글도 첫 HTML 에 그대로 있다.
@@ -979,7 +1039,7 @@ def index_page(places, sat, sun, ex_n=3):
     swap_rows = "".join(swap_row(p) for p in top3)
     # 근거 구획의 그림: 한 곳의 지난 10년을 이맘때와 제철 주말 두 장으로. AI가 모두 추천한 야외 장소(근거 구획의 숫자에서 평균을 낸 곳들)
     # 가운데 제철 주말 이틀이 모두 좋았던 해가 가장 많은 곳을 싣고(같으면 이맘때와의 차이가 큰 곳), 그렇게 골랐다고 적는다
-    figure = ""
+    figure = hero = ""
     if top3:
         every = [p for p in ks if p["ai_count"] >= total and p.get("o")]
         f = max(every, key=lambda p: (rec_years(p["o"])[0], max(p["o"]["pct"]) - p["o"]["now"], p["mentions"])) if len(every) >= 2 else top3[0]
@@ -990,8 +1050,14 @@ def index_page(places, sat, sun, ex_n=3):
         figure = (f'<div class="recpair" id="rec"><p class="rect"><a class="pname" href="{purl(f["slug"])}">{e(f["name"])}</a>의 지난 10년 실제 날씨 '
                   f'<span><a class="src" href="{e(gr_entity(f["slug"]))}" rel="noopener">AI {total}곳 중 {f["ai_count"]}곳 추천 (GenRank.com {week_short()})</a> · '
                   f'{yearplan.wk(best_day)} 이틀이 모두 좋았던 해가 10년 중 {hit}번.{picked}</span></p>'
-                  f'<div class="rec2">{rec_fig(fo, sat, "이맘때", now=True)}{rec_fig(fo, best_day, "제철 주말")}</div>'
+                  f'<div class="rec2">{rec_fig(fo, sat, "이맘때", now=True, hid="hr-now", who=f["name"])}{rec_fig(fo, best_day, "제철 주말", hid="hr-best", who=f["name"], pin=(f["slug"], best_day.isoformat(), fo["kind"], f["name"]))}</div>'
                   f'{rec_legend(fo["grid_now"], fo["grid"])}</div>')
+        # 첫 화면의 듣기 줄: 같은 곳의 이맘때와 제철 주말을 번갈아 들어 본다. 기록표(160글자)는 아래 접어 둔 기록표의 단추 것을 쓴다(data-hear-for)
+        # 글자를 아낀다(첫 HTML 5,000자): 주소의 한글은 그대로, 단추의 type 은 적지 않는다(이 쪽에는 form 이 없다)
+        hero = (f'<p class="hearline" id="hero"><a class="pname" href="p/{e(fname(f["slug"]))}.html">{e(f["name"])}</a> '
+                f'<a class="src" href="{e(gr_entity_short(f["slug"]))}">AI {f["ai_count"]}/{total}</a>'
+                f'<button class="btn hear" data-hear-for="hr-now">▶ 이맘때 {yearplan.wk(sat)}</button>'
+                f'<button class="btn ghost hear" data-hear-for="hr-best">▶ 제철 {yearplan.wk(best_day)}</button></p>')
     cat_of = META.get("category_of") or {}
     cats = " · ".join(f'<a href="{e(gr_category(c))}" rel="noopener">{e(THEME_NAME.get(t, t))}</a>' for t, c in cat_of.items() if t in THEME_NAME)
     srcs = (f'<p class="srcs">AI 추천 원본: GenRank.com {week_short()}, 장소 분야 {len(cat_of)}개 순위 {cats}</p>') if cats else ""
@@ -1014,7 +1080,7 @@ def index_page(places, sat, sun, ex_n=3):
                  # 스크립트가 켜져 있을 때만 자리를 잡고, 다 받은 뒤 6초가 지나도 그림이 없으면 자리를 접는다
                  f'<script>(function (f) {{ f.hidden = false; window.addEventListener("load", function () {{ setTimeout(function () {{ '
                  f'if (!f.getAttribute("data-ready")) f.hidden = true; }}, 6000); }}); }})(document.getElementById("sample"));</script>') if ex_line else ""
-    ex_block = f'<div class="exwrap">{ex_line}{ex_sample}\n</div>' if ex_line else ""
+    ex_block = f'<div class="exwrap">{ex_line}\n</div>' if ex_line else ""
     n_questions = len({q["slug"] for p in places for q in p["questions"]})
     n_out = sum(1 for p in ks if p.get("o"))
     opts = "".join(f'<option value="{e(c)}"{" selected" if c == "서울" else ""}>{e(c)}</option>' for c in ORIGINS)
@@ -1031,6 +1097,26 @@ def index_page(places, sat, sun, ex_n=3):
     # 숫자 하나: AI 답 문장 가운데 몇 월을 말한 문장 수(문장 전부는 said.html). 문장이 적으면 숫자를 말하지 않는다
     said = said_rows(ks)
     pf = pen_facts(said, pen_checks(said, sat))
+    # 듣기 줄은 AI의 답 한 문장으로: AI가 말한 철과 기록의 제철을 번갈아 듣는다. 무엇을 들려줄지(곳, 어느 AI의 어떤 문장, 말한 철)를
+    # GenRank.com 답 원문이 정한다. 그런 문장이 없는 주에는 위에서 만든 줄(AI가 모두 추천한 곳의 이맘때와 제철 주말)을 그대로 쓴다
+    sh = said_hear(pf) if said_line else None
+    if sh and hero:
+        hp, hq, hc, hx = sh
+        h_best = date.fromisoformat(hp["o"]["day"])
+        clause = said_clause(hq["text"], hp["name"])
+        said_fig = (f'<div class="recpair" id="rec-said"><p class="rect"><a class="pname" href="{purl(hp["slug"])}">{e(hp["name"])}</a>: '
+                    f'AI가 말한 {hc["season"]}과 기록의 제철 <span>{e(ko_model(hq["model"]))}의 답 “{e(clause)}” · '
+                    f'<a class="src" href="{e(gr_question(hq["question_slug"]))}" rel="noopener">GenRank.com {week_short()} 원문</a></span></p>'
+                    f'<div class="rec2">{rec_fig(hx, hc["in_day"], "AI가 말한 " + hc["season"], hid="hs-said", who=hp["name"])}'
+                    f'{rec_fig(hp["o"], h_best, "기록의 제철", hid="hs-best", who=hp["name"], pin=(hp["slug"], h_best.isoformat(), hp["o"]["kind"], hp["name"]))}</div>'
+                    f'{rec_legend(hx["grid"], hp["o"]["grid"])}</div>')
+        figure = said_fig + figure
+        hero = (f'<p class="hearline" id="hero"><span class="hq">{e(ko_model(hq["model"]))} “{e(clause)}” '
+                f'<a class="src" href="{e(gr_entity_short(hp["slug"]))}">AI {hp["ai_count"]}/{total}</a></span>'
+                f'<button class="btn hear" data-hear-for="hs-said">▶ AI가 말한 {hc["season"]}\n{yearplan.wk(hc["in_day"])}</button>'
+                f'<button class="btn ghost hear" data-hear-for="hs-best">▶ 기록의 제철\n{yearplan.wk(h_best)}</button></p>')
+        rec_fold = (f'<details class="block fold recfold" id="record">\n<summary><h2 id="h-rec">10년 날씨 기록, 하루씩 '
+                    f'<small>{e(hp["name"])}의 AI가 말한 철과 제철 · {e(f["name"])}의 이맘때와 제철</small></h2></summary>\n{figure}\n</details>') if swap_rows else rec_fold
     facts = []
     # 숫자마다 한 문장. 출처와 측정 주는 줄마다 되풀이하지 않고 구획 끝에 한 번만 적는다(휴대폰에서 같은 글이 세 번 이어져 빽빽하다는 지적, 12/23)
     # 몇 월에 가라고 말한 문장 수는 이 구획이 아니라 머리글 바로 아래 부제에 적는다(아래 lead_sub). 문장 전부는 said.html
@@ -1052,26 +1138,28 @@ def index_page(places, sat, sun, ex_n=3):
                (f' · <a href="said.html#h-pen">{pf["said"]}문장 채점표</a>' if pf["snow"] else "")
         fnote = f'<p class="fnote"><a href="{GR}" rel="noopener">GenRank.com {week_short()}</a>, 지난 10년 평균{more}</p>'
     facts_html = f'<dl class="facts">{"".join(facts)}</dl>{fnote}' if facts else ""
-    headline = (f'AI에게 받은 <span class="nw">여행 추천 캡처를 올리면,</span> '
-                f'<span class="nw"><em>빨간 펜</em>으로</span> <span class="nw">갈 날짜를 적어 드립니다</span>')
+    headline = ('AI가 추천한 여행지, <span class="nw">그 주말의 지난 10년을</span> '
+                '<span class="nw"><em>소리</em>로 들려 드립니다</span>')
     # 부제: 이번 주 답에서 센 사실 하나(몇 월에 가라는 말이 몇 문장인가, 문장 전부는 said.html)와 펜이 하는 일. 문장이 적은 주에는 하는 일만 적는다
     if n_when is not None:
         gone = "에 <b>몇 월</b>에 가라는 말은 없었습니다" if not n_when else f" 가운데 <b>몇 월</b>에 가라고 말한 문장은 {n_when}개뿐입니다"
         # 숫자 바로 앞에 측정 주를 적는다 ("12/20 주 측정에서 AI 6곳이…"): 데이터 옆의 측정 주 (9차 심사에서 6명 중 1명이 깎은 조건)
         lead_sub = (f'{week_short()}에서 AI {total}곳이 여행지를 소개한 <a href="said.html">{len(said)}문장</a>{gone}. '
-                    f'그 빈칸에 10년 날씨 기록의 <b>제철 주말</b>을 적습니다.')
+                    + ('' if sh else '아래 단추를 누르면 한 해가 1초씩, 비 온 해는 빗소리, 좋았던 해는 새소리로 들립니다.')).strip()
         sub_attr = f' data-said="{len(said)}" data-when="{n_when}"'
     else:
-        lead_sub, sub_attr = "단톡방에서 받은 AI 추천에 빠진 <b>몇 월</b>을 맨 위에, 이름마다 10년 날씨 기록의 <b>제철 주말</b>을 적습니다.", ""
+        lead_sub, sub_attr = "AI 추천에 빠진 <b>몇 월</b>을 적고, 그 주말의 10년을 들려 드립니다. 비 온 해는 빗소리, 좋았던 해는 새소리. 한 해가 1초입니다.", ""
     body = f"""
 <section class="lead">
 <h1 id="h-paste"><label for="ans">{headline}</label></h1>
 <p class="sub"{sub_attr}>{lead_sub}</p>
 </section>
 <section class="paste" id="paste" aria-labelledby="h-paste">
+{hero}
+<p class="mine">받은 AI 답이 있다면</p>
 <div class="pact"><button class="btn" id="cap-go">캡처 올리기</button><button class="btn ghost" id="ans-ex">실제 AI 답으로 해 보기</button></div>
+<textarea id="ans" name="ans" rows="4" autocomplete="off" spellcheck="false" placeholder="받은 답을 글로 붙여 넣어도 됩니다…"></textarea>
 {ex_block}
-<textarea id="ans" name="ans" rows="4" autocomplete="off" spellcheck="false" placeholder="캡처가 없으면 단톡방에서 받은 AI 답을 글로 붙여 넣으세요…"></textarea>
 <button class="btn ghost" id="ans-go" hidden>제철 주말 찾기</button>
 <input type="file" id="cap-file" accept="image/*" hidden>
 <p class="status" id="ans-msg" role="status" aria-live="polite"></p>
@@ -1096,7 +1184,7 @@ def index_page(places, sat, sun, ex_n=3):
 {weekline}
 <section class="evid" id="why" aria-labelledby="h-why">
 <h2 id="h-why">이번 주 AI 답에 <b>빨간 펜</b>을 대 보니</h2>
-{facts_html}{swap}
+{facts_html}{swap}{ex_sample}
 </section>
 <div class="folds">
 {rec_fold}
@@ -1122,13 +1210,16 @@ def index_page(places, sat, sun, ex_n=3):
 </details>
 </div>"""
     # 설명은 짧게: 첫 HTML 5,000자 안에 예시 줄의 GenRank.com 질문 링크가 끝까지 들어가야 한다 (check_site.py 가 지킨다)
-    page = page_of("home", f"AI 여행 추천 캡처를 올리면 빨간 펜으로 갈 날짜를 적어 드립니다. "
-                   f"AI {total}곳이 추천한 국내 여행지 {n_korea}곳의 제철 주말, 10년 날씨 기록.",
+    page = page_of("home", f"AI가 추천한 여행지의 그 주말, 지난 10년 날씨를 소리로 듣습니다. 비 온 해는 빗소리, 좋았던 해는 새소리. "
+                   f"국내 {n_korea}곳의 제철 주말.",
                    body, cal=cal_name, data_json=data_script(places, sat, sun))
     # 예시 줄의 GenRank.com 링크(곳마다의 장소 쪽, 끝의 질문 쪽)는 첫 HTML 5,000자 안에서 끝나야 한다.
     # 새 측정 주에 이름이 길어져 밀리면 한 곳을 덜어 다시 짓는다 (두 곳으로도 넘치면 check_site.py 가 배포를 멈춘다)
     if ex_n > 2 and ex_links_end(page) > EX_LINK_BUDGET:
-        return index_page(places, sat, sun, ex_n - 1)
+        return index_page(places, sat, sun, ex_n - 1, said_line)
+    # 두 곳으로도 넘치면 듣기 줄에서 AI 답 인용을 빼고 곳 이름만 적는 줄로 다시 짓는다
+    if said_line and ex_links_end(page) > EX_LINK_BUDGET:
+        return index_page(places, sat, sun, ex_n, False)
     return page
 
 
@@ -1342,6 +1433,19 @@ def pen_note(c):
             f'기록의 제철은 {c["rec"]}, {wk(c["day"])} {c["pct"]}%')
 
 
+def said_btns(p, c):
+    """채점한 문장 아래의 듣기 단추: AI가 말한 철 안에서 가장 좋았던 주말의 10년과 기록의 제철 주말의 10년(눈꽃을 말한 문장은 눈꽃 볼 날).
+    문장이 말한 철(GenRank.com 답 원문)이 무엇을 들려줄지를 정한다."""
+    o, wk, name = p["o"], yearplan.wk, p["name"]
+    if c["kind"] == "snow":
+        return (f'<span class="hearline sl">{hear_btn(o["snow"]["grid"], f"{name} 눈꽃 {wk(c["day"])} 무렵", label=f"▶ 눈꽃 {wk(c["day"])}의 10년", cls="hear said")}</span>'
+                if o.get("snow") else "")
+    best = hear_btn(o["grid"], f'{name} 기록의 제철 {wk(c["day"])} 무렵', label=f'▶ 기록의 제철 {wk(c["day"])}', cls="hear said")
+    x = climate.weekend(p, c["in_day"]) if c.get("si") is not None and c["si"] != c["i"] else None
+    said = hear_btn(x["grid"], f'{name} AI가 말한 {c["season"]} {wk(c["in_day"])} 무렵', label=f'▶ AI가 말한 {c["season"]} {wk(c["in_day"])}', cls="hear said") if x else ""
+    return f'<span class="hearline sl">{said}{best}</span>'
+
+
 def said_page(places, sat):
     """근거 쪽: AI가 국내 야외 여행지를 소개한 문장 전부와, 문장마다 '언제'를 말했는지, 철을 말한 문장은 10년 기록과 맞춰 본 빨간 펜 판정."""
     total = len(META.get("models", [])) or 6
@@ -1391,7 +1495,7 @@ def said_page(places, sat):
     def case(p, q, c):
         return (f'<li><q>{mark_when(q["text"])}</q> <cite>{e(q["model"])} · <a href="{purl(p["slug"])}">{e(p["name"])}</a> · '
                 f'<a class="src" href="{e(gr_question(q["question_slug"]))}" rel="noopener">GenRank.com 원문</a></cite> '
-                f'<span class="penn">{e(pen_note(c))}</span></li>')
+                f'<span class="penn">{e(pen_note(c))}</span>{said_btns(p, c)}</li>')
 
     snow_rows = sorted(((r[0], r[1], c) for r, c in zip(rows, checks) if c and c["kind"] == "snow"), key=lambda x: (-x[2]["pct"], x[0]["name"]))
     cases = "".join(case(*x) for x in pf["gap"]) + "".join(case(*x) for x in snow_rows)
@@ -1558,7 +1662,7 @@ def example_line(ex, demo):
     # GenRank.com 원문 링크(측정 주)는 날짜 뒤에 둔다: 첫 HTML 5,000자 안에 질문 쪽과 장소 쪽 주소가 먼저 오게
     src = (f' <a class="src" href="{e(gr_question(ex["qs"]))}">GenRank.com {week_short()}</a>') if ex.get("qs") else ""
     who = f'<a href="{qurl(ex["qs"])}">{e(ex["m"])}의 이번 주 답</a>' if ex.get("qs") else f'{e(ex["m"])}의 이번 주 답'
-    return (f'<p class="exdemo" id="ex-demo"><span class="exl">{who}, 앞으로 1년 안의 제철 주말</span> '
+    return (f'<p class="exdemo" id="ex-demo"><span class="exl">{who}</span> '
             f'<span class="exr" id="ex-out">{items}</span>{src}</p>')
 
 
@@ -1600,7 +1704,7 @@ def when_section(p, sat):
         return (f'<p class="wbest">{"눈꽃은" if snow else "제철 주말은"} <b>{yearplan.wk(d)}</b> '
                 f'<span>지난 10년 이 무렵 {x["seen"]}일 중 {x["good"]}일이 {climate.SPAN_WORD[kind]}이었습니다. 이번 주말 무렵은 {x["now"]}%.</span></p>'
                 f'{year_strip(x["pct"], x["best"], snow)}<div class="ticks" aria-hidden="true">{ticks}</div>'
-                f'<div class="rec2">{rec_fig(x, d, "눈꽃 제철" if snow else "제철 주말")}{rec_fig(x, sat, "이번 주말", now=True)}</div>'
+                f'<div class="rec2">{rec_fig(x, d, "눈꽃 제철" if snow else "제철 주말", who=p["name"])}{rec_fig(x, sat, "이번 주말", now=True, who=p["name"])}</div>'
                 f'{rec_legend(x["grid"], x["grid_now"])}<p class="recs">{years}</p>'
                 f'<button type="button" class="btn ghost" data-act="pin" data-slug="{e(p["slug"])}" data-date="{x["day"]}" data-kind="{kind}">'
                 f'{yearplan.wk(d)}을 내 여행 달력에 담기</button>')
@@ -1798,6 +1902,9 @@ def about_page():
 <p><b>쓰는 장면.</b> 1월 초, 올해 연차 계획을 내야 하는 직장인이 AI에게 “올해 꼭 가 볼 국내 여행지”를 물어 목록을 받았습니다. 목록에는 날짜가 없어 연차를 어느 주에 붙일지 정할 수 없습니다. 받은 답을 <a href="index.html#paste">첫 화면</a>에 붙여 넣으면 곳마다 제철 주말이 붙고, <a href="index.html#holidays">2027년 연휴 {len(yearplan.HOLIDAYS)}번</a>마다 그때 제철인 곳이 따로 나옵니다. 고른 주말은 캘린더에 넣어 두고, 떠나기 전날 알림을 눌러 실제 예보를 확인합니다.</p>
 <h2>10년 기록표: 비율이 아니라 날 하나하나</h2>
 <p>첫 화면 근거 구획과 장소 페이지의 격자 그림입니다. <b>칸 하나가 하루, 한 줄이 한 해</b>(위가 2015년, 아래가 2024년)이고, 그 주말과 앞뒤 일주일씩 16일을 늘어놓았습니다. 칸의 색은 그날이 좋은 날이었는지, 아니면 비·눈, 강풍, 추움, 더움 가운데 무엇 때문에 아니었는지입니다. 같은 곳의 이맘때와 제철 주말을 나란히 놓아, “160일 중 124일”이라는 숫자가 어떤 날들로 이루어졌는지 그대로 보입니다. 그 아래에는 그 주말 이틀이 모두 좋았던 해가 10년 중 몇 번이었는지와 어긋난 해의 까닭을 적습니다. 그림을 볼 수 없는 사람에게는 판정별 날 수를 글로 읽어 줍니다.</p>
+<h2>10년을 소리로: 기록표를 귀로 듣는 법</h2>
+<p>기록표 아래 <b>▶ 10년 듣기</b>를 누르면 위에서부터 <b>한 줄(한 해)이 1.15초</b>씩, 10년이 12초로 지나갑니다. 그해 16일 가운데 판정별 날 수만큼 소리가 섞입니다: 좋은 날은 새소리(날이 많을수록 자주 웁니다), 비나 눈은 빗소리, 강풍은 센 바람, 추운 날은 휘파람 같은 찬 바람, 더운 날은 매미, 눈꽃 날은 맑은 종, 기록이 없는 날은 조용함. 그래서 12월의 불국사는 10년 내내 찬 바람이고, 10월 넷째 주말은 새소리로 들립니다.</p>
+<p><b>녹음한 소리는 하나도 없습니다.</b> 소리는 모두 브라우저의 Web Audio로 그 자리에서 만듭니다(<code>static/hear.js</code>: 걸러 낸 잡음과 짧은 음). 같은 기록표는 언제 들어도 같은 소리이고, 다른 기록표는 다른 소리입니다(배포마다 두 번 만들어 견줍니다). 소리를 내지 못하는 기기나 소리를 꺼 둔 때에는 같은 박자로 해마다의 막대와 글자(“2019년 새소리 14일 · 빗소리 2일”)가 지나가고, 화면을 읽어 주는 도구는 그 글자를 읽습니다. 다 들은 뒤에는 그 12초를 소리 파일(WAV)로 보내거나 저장할 수 있습니다. 숫자 “82%”를 읽는 대신 듣게 한 것이고, 숫자와 기록표는 그대로 함께 둡니다.</p>
 <h2>다시 올 이유: 무엇이 언제 바뀌나</h2>
 <ul>
 <li><b>매주 월요일 아침, 새 주말판.</b> 이번 주말이 제철인 곳과 4주 안에 제철을 맞는 곳이 바뀝니다. 모든 화면 맨 위 줄에 GenRank.com 측정 주와 다음 판까지 남은 날(D-n)을 적습니다.</li>
@@ -1889,6 +1996,7 @@ def build(today: date | None = None):
         "// scripts/notices.py 에서 만든 파일: 빈 결과·느림·오류 안내 문구\nwindow.NOTICES=" + json.dumps(NOTICES, ensure_ascii=False) + ";\n", "utf-8")
     total = len(meta.get("models", [])) or 6
 
+    (SITE / "data" / "hear.json").write_text(json.dumps(hear_data(places), ensure_ascii=False, separators=(",", ":")), "utf-8")
     (SITE / "index.html").write_text(index_page(places, sat, sun), "utf-8")
     (SITE / "weekend.html").write_text(weekend_page(places, sat, sun), "utf-8")
     (SITE / "about.html").write_text(about_page(), "utf-8")

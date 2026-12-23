@@ -27,6 +27,26 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(mix.plan({}, LINES, lambda cid: True), [])
 
 
+class SoundsTest(unittest.TestCase):
+    """사이트가 낸 소리(10년 듣기)를 놓는 자리: cues.json 의 sounds."""
+
+    def test_누른_시각에서_잘라_낸_앞부분을_빼고_파일이_있는_것만_놓는다(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "hr-now.wav").write_bytes(b"RIFF")
+            spec = {"trim": 2.0, "sounds": [{"file": "hr-now.wav", "at": 30.58, "sec": 5.75}, {"file": "hr-best.wav", "at": 40.0, "sec": 5.75}]}
+            self.assertEqual(mix.sounds_of(spec, Path(d)), [(Path(d) / "hr-now.wav", 28.58, 5.75)])
+
+    def test_소리가_없는_기록이면_놓을_것이_없다(self):
+        self.assertEqual(mix.sounds_of({"trim": 1.0, "cues": []}, Path(".")), [])
+
+    def test_길이가_0인_소리는_뺀다(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "a.wav").write_bytes(b"RIFF")
+            self.assertEqual(mix.sounds_of({"sounds": [{"file": "a.wav", "at": 3.0, "sec": 0}]}, Path(d)), [])
+
+
 class SrtTest(unittest.TestCase):
     def test_문장_길이만큼_자막을_띄운다(self):
         out = mix.srt([("n01", 0.5), ("n02", 6.0)], LINES)
