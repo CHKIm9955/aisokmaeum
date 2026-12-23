@@ -339,15 +339,18 @@ footer p{margin:4px 0}
 .paste{padding:6px 0 16px}
 h1 label{cursor:pointer}
 .paste textarea{display:block;width:100%;max-width:40em;min-height:118px;font:16px/1.55 var(--sans);color:var(--ink);background:#fbf9f3;border:1.5px solid var(--ink);border-radius:0;padding:9px 12px;resize:vertical}
-.exdemo{margin:0 0 6px;max-width:40em;font-size:.88rem;color:var(--muted)}
+.mine{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--rule);font-size:.86rem;font-weight:600;color:var(--muted)}
+.mine+.pact{margin-top:6px}
+.exdemo{margin:6px 0 6px;max-width:40em;font-size:.88rem;color:var(--muted)}
 @media (max-width:600px){.pconly{display:none}}   /* PC에서만 쓰는 붙여 넣기 안내는 휴대폰에서 접는다 */
-.exl{display:block}
+.exl{display:inline}
 .exl a{display:inline-block;padding:3px 0}
 .exr{color:var(--ink);font-size:.95rem;font-variant-numeric:tabular-nums}
 .exr span{white-space:nowrap}
 .exr b{color:var(--good)}
 .exr b+a{display:inline-block;padding:5px 0;color:var(--muted);font-size:.86em}
 .exr i{font-style:normal}
+.exl::after{content:":"}
 @media (max-width:600px){.exr span{display:block}.exr i{display:none}}
 /* 날짜를 끼워 넣은 답: 붙여 넣은 글 그대로, 이름 뒤에 끼운 날짜만 굵은 초록. 길면 이 상자 안에서 넘겨 본다 */
 .anno{margin:10px 0 6px;max-width:40em}
@@ -674,6 +677,8 @@ button.hear[aria-pressed=true],button.hear[aria-pressed=true]:hover{background:v
 .hb .g{background:var(--good)}.hb .r{background:#7d99b0}.hb .w{background:#c9a24a}.hb .c{background:#d5dadd}.hb .h{background:#dfa28f}.hb .n{background:var(--paper2)}.hb .s{background:var(--snow)}.hb .x{background:#e4dfd0}
 .hearcap{margin:6px 0 0;min-height:2.9em;font-size:.9rem;line-height:1.45;font-variant-numeric:tabular-nums}
 .hearkeep{font:inherit;font-size:.86rem;font-weight:600;color:var(--ink);background:none;border:0;padding:6px 0;min-height:36px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.hearpin{display:block;font:inherit;font-size:.9rem;font-weight:600;color:var(--paper);background:var(--ink);border:1px solid var(--ink);padding:8px 12px;min-height:40px;margin:8px 0 2px;cursor:pointer}
+.hearpin[data-on]{background:none;color:var(--good);border-color:var(--good)}
 .hearkeep:disabled{color:var(--good);text-decoration:none;cursor:default}
 .rec2+.hearviz{margin-top:10px}
 @media (prefers-reduced-motion:reduce){.hb{transition:none}}

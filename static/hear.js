@@ -206,13 +206,12 @@
       if (ctx.state === "suspended") ctx.resume();
     } catch (e) { /* 소리 없이 글자로 */ }
   }
-  function play(btn, text, y0, what) {
+  function play(btn, text, y0, what, pin) {
     stop();
     var rows = rowsOf(text), v = vizFor(btn), cap = v.lastChild, silent = false, t0, master = null;
     if (!rows.length) return;
     drawBars(v, rows, y0);
-    var kept = v.querySelector(".hearkeep");
-    if (kept) kept.remove();
+    [].forEach.call(v.querySelectorAll(".hearkeep, .hearpin"), function (x) { x.remove(); });
     try {
       unlock();
       t0 = ctx.currentTime + 0.08;
@@ -234,6 +233,7 @@
         cap.textContent = summary(text, what) + (silent ? " 이 브라우저는 소리를 내지 못해 글자로 보여 드렸습니다." : "");
         v.setAttribute("data-state", "done");
         keepBtn(v, text, what);
+        pinBtn(v, pin);
       }
     }, 60);
     cap.textContent = (what ? what + ": " : "") + "한 해가 1초쯤입니다. 소리가 꺼져 있어도 글자로 지나갑니다.";
@@ -268,6 +268,25 @@
     v.appendChild(b);
   }
 
+  // 다 들은 뒤의 다음 할 일: 방금 들은 제철 주말을 내 달력에 담는다 (달력 calendar.js 와 같은 자리 localStorage 'weekend-cal' 에, 같은 꼴로)
+  function pinBtn(v, pin) {
+    if (!pin || !pin.s || !pin.d) return;
+    var md = pin.d.slice(5).split("-"), b = el("button", "hearpin", +md[0] + "/" + +md[1] + " 주말 " + (pin.n || "이곳") + "을(를) 내 달력에 담기");
+    b.type = "button";
+    b.addEventListener("click", function () {
+      if (b.getAttribute("data-on")) { location.href = (document.getElementById("cal") ? "" : "../index.html") + "#cal"; return; }
+      try {
+        var o = JSON.parse(localStorage.getItem("weekend-cal") || "{}") || {};
+        if (!Array.isArray(o.pin)) o.pin = [];
+        if (!o.pin.some(function (x) { return x.s === pin.s && x.d === pin.d; })) o.pin.push({ s: pin.s, d: pin.d, k: pin.k });
+        o.pin = o.pin.slice(-40);
+        localStorage.setItem("weekend-cal", JSON.stringify(o));
+        b.textContent = "담았어요. 내 달력 보기"; b.setAttribute("data-on", "1");
+      } catch (e) { b.textContent = "이 브라우저에는 담아 둘 수 없어요"; b.disabled = true; }
+    });
+    v.insertBefore(b, v.querySelector(".hearkeep"));
+  }
+
   var grids = null; // data/hear.json: {y0: 2015, places: {slug: {best: "…160글자", d: "10/23–24", snow: "…", sd: "1/9–10"}}}
   function loadGrids(base) {
     if (!grids) grids = fetch(base + "data/hear.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -281,7 +300,8 @@
     var src = btn;
     if (btn.hasAttribute("data-hear-for")) src = document.getElementById(btn.getAttribute("data-hear-for")) || btn;
     if (src.hasAttribute("data-hear")) {
-      play(btn, src.getAttribute("data-hear"), +(src.getAttribute("data-y0") || 2015), btn.getAttribute("data-what") || src.getAttribute("data-what") || "");
+      play(btn, src.getAttribute("data-hear"), +(src.getAttribute("data-y0") || 2015), btn.getAttribute("data-what") || src.getAttribute("data-what") || "",
+        src.getAttribute("data-pin") ? { s: src.getAttribute("data-pin"), d: src.getAttribute("data-pin-date"), k: src.getAttribute("data-pin-kind"), n: src.getAttribute("data-pin-name") } : null);
       return;
     }
     var slug = btn.getAttribute("data-hear-slug"), pick = btn.getAttribute("data-hear-pick") || "best";
