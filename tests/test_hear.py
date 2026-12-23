@@ -77,3 +77,41 @@ class HearDataTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SaidHearTest(unittest.TestCase):
+    """AI가 말한 철을 소리로: 아무 주말의 기록표(climate.weekend), 듣기 줄에 올리는 인용(said_clause), 문장 옆 단추(said_btns)."""
+
+    def place(self):
+        return {"name": "주왕산", "slug": "주왕산", "themes": ["mountain"], "lat": 36.39, "lng": 129.17, "elev": 720, "korea": True}
+
+    def test_weekend_matches_outlook_on_best_weekend(self):
+        from datetime import date
+        p, sat = self.place(), date(2026, 12, 26)
+        o = climate.outlook(p, sat)
+        w = climate.weekend(p, date.fromisoformat(o["day"]))
+        self.assertEqual(w["grid"], o["grid"])
+        self.assertEqual((w["pct"], w["good"], w["seen"]), (o["pct"][o["best"]], o["good"], o["seen"]))
+
+    def test_weekend_grid_is_ten_years_of_sixteen_days(self):
+        from datetime import date
+        w = climate.weekend(self.place(), date(2027, 6, 5))
+        self.assertEqual(len(w["grid"]), 10)
+        self.assertTrue(all(len(r) == 16 and set(r) <= set("grwchn") for _, r in w["grid"]))
+        self.assertEqual(sum(r.count("g") for _, r in w["grid"]), w["good"])
+
+    def test_weekend_none_without_place(self):
+        from datetime import date
+        self.assertIsNone(climate.weekend({"name": "x", "themes": ["indoor"]}, date(2027, 6, 5)))
+
+    def test_said_clause_keeps_the_season_and_cuts_at_the_comma(self):
+        self.assertEqual(build.said_clause("여름: 주왕산은 계곡과 폭포 산행, 월출산은 암릉과 능선 조망으로 알려져 있습니다.", "주왕산"),
+                         "여름: 주왕산은 계곡과 폭포 산행…")
+
+    def test_said_clause_short_sentence_whole(self):
+        self.assertEqual(build.said_clause("가을 단풍은 내장산", "내장산"), "가을 단풍은 내장산")
+
+    def test_hear_btn_label_and_class(self):
+        b = build.hear_btn([(2015 + i, "g" * 16) for i in range(10)], "주왕산 AI가 말한 여름 6/5–6 무렵", label="▶ AI가 말한 여름 6/5–6", cls="hear said")
+        self.assertIn('class="hear said"', b)
+        self.assertIn(">▶ AI가 말한 여름 6/5–6</button>", b)

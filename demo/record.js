@@ -536,8 +536,14 @@ async function bestSetup(f) {
   // 화면에서 나는 소리는 녹화에 담기지 않는다. 그래서 같은 기록표로 같은 소리를 파일로 만들어 두고(Hear.render → demo/out/hear-*.wav),
   // 단추를 누른 시각과 멈춘 시각을 cues.json 의 sounds 에 적어 mix.py 가 그 자리에 놓는다 (녹음한 효과음이 아니라 사이트가 내는 그 소리)
   if (await has(f, '#rec button.hear')) {
-    if (LINE.n05s) { await st('say', '10년을 소리로', '한 줄이 한 해, 한 해가 1초', await voice('n05s')); await rest(250); }
-    for (const [id, title] of [['hr-now', '이맘때의 10년: 추운 해는 찬 바람 소리'], ['hr-best', '제철 주말의 10년: 좋았던 해는 새소리']]) {
+    const saidPair = await has(f, '#rec-said #hs-said');
+    if (saidPair) { await to(f, '#rec-said', 10); await spot(f, '#rec-said .rec2, #rec-said'); await rest(200); }
+    if (LINE.n05s) { await st('say', '10년을 소리로', saidPair ? 'AI가 말한 철과 기록의 제철, 한 해가 1초' : '한 줄이 한 해, 한 해가 1초', await voice('n05s')); await rest(250); }
+    // AI 답 한 문장의 기록표 두 장(#rec-said: AI가 말한 철, 기록의 제철)이 있으면 그것을, 없는 주에는 한 곳의 이맘때와 제철 주말을 듣는다
+    const heard = saidPair
+      ? await f.evaluate(() => ['hs-said', 'hs-best'].map((i) => [i, ((document.getElementById(i).closest('figure').querySelector('figcaption span') || {}).textContent || '').replace(/\s+/g, ' ').trim() + '의 10년']))
+      : [['hr-now', '이맘때의 10년: 추운 해는 찬 바람 소리'], ['hr-best', '제철 주말의 10년: 좋았던 해는 새소리']];
+    for (const [id, title] of heard) {
       const made = await f.evaluate(async (i) => {
         const b = document.getElementById(i);
         if (!b || !window.Hear) return null;
@@ -557,7 +563,7 @@ async function bestSetup(f) {
       until = Date.now() + 300;
       await rest();
     }
-    await spot(f, '#rec .rec2, #rec');
+    await spot(f, saidPair ? '#rec-said .rec2, #rec-said' : '#rec .rec2, #rec');
   }
 
   // 1장. AI 답 캡처에 빨간 펜: 그날의 실제 AI 답을 찍은 캡처를 올리면, 그 그림 위에 총평과 갈 날짜가 적혀 돌아온다
