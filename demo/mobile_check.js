@@ -153,8 +153,8 @@ const out = process.argv[3] || 'site/screens';
       const cols = sel => { const el = document.querySelector(sel); return el ? getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length : null; };
       const px = (sel, prop) => { const el = document.querySelector(sel); return el ? Math.round(parseFloat(getComputedStyle(el)[prop]) * 10) / 10 : null; };
       const lines = sel => { const el = document.querySelector(sel); if (!el) return null; const st = getComputedStyle(el); return Math.round(el.getBoundingClientRect().height / parseFloat(st.lineHeight)); };
-      const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['출처와 다음 판 줄', '.folio'], ['하는 일 한 줄(머리글, 칸의 이름표)', 'main h1'], ['이번 주 답에서 센 것과 듣는 법(부제)', '.lead .sub'], ['듣기 줄(한 곳의 이맘때와 제철 주말, 10년을 소리로)', '#hero'],
-        ["'캡처 올리기' 단추", '#cap-go'], ["'실제 AI 답으로 해 보기' 단추", '#ans-ex'], ['예시 답에 붙는 날짜', '#ex-demo'], ['AI 답 붙여 넣기 칸', '#ans'],
+      const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['출처와 다음 판 줄', '.folio'], ['하는 일 한 줄(머리글, 칸의 이름표)', 'main h1'], ['이번 주 답에서 센 것(부제)', '.lead .sub'], ['듣기 줄(AI 답 한 문장과 듣기 단추 둘, 10년을 소리로)', '#hero'], ["'받은 AI 답이 있다면' 이름표", '.mine'],
+        ["'캡처 올리기' 단추", '#cap-go'], ["'실제 AI 답으로 해 보기' 단추", '#ans-ex'], ['AI 답 붙여 넣기 칸', '#ans'], ['예시 답에 붙는 날짜', '#ex-demo'],
         ['다시 올 이유 한 줄', '#back-why'], ['이번 주말 한 줄(이번 주말이 제철인 곳)', '#weekline'], ['근거 구획의 제목', '#h-why'], ['근거: 큰 숫자와 그 뜻', '#why .facts'], ['근거: 고친 답안지 그림(견본)', '#sample-canvas'], ['접어 둔 구획: 한 곳의 10년 기록표', '#record'],
         ['접어 둔 구획: 지난 판과 달라진 것', '#since'], ['접어 둔 구획: 이번 주 제철 소식', '#now'],
         ['접어 둔 구획: 2027년 연휴와 연차', '#holidays'], ['접어 둔 구획: 열두 달 여행 달력', '#cal'], ['접어 둔 구획: 질문별로 보기', '#questions']].map(([name, sel]) => {
