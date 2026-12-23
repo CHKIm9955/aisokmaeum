@@ -553,6 +553,11 @@
       }
     }
     tools.appendChild(btn);
+    // 그 주말의 지난 10년을 소리로 (static/hear.js 가 data/hear.json 에서 그곳의 기록표를 받아 튼다)
+    var hb = smallBtn("▶ 그 주말 10년 듣기", function () {});
+    hb.className += " hear";
+    hb.setAttribute("data-hear-slug", p.s); hb.setAttribute("data-hear-pick", snow ? "snow" : "best"); hb.setAttribute("data-name", p.n);
+    tools.appendChild(hb);
     cb.appendChild(tools);
     li.appendChild(cb);
     return { li: li, add: add };

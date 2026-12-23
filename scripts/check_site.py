@@ -110,6 +110,21 @@ def main() -> int:
                 errors.append("index.html: 붙여 넣기 칸이 네 줄보다 낮음")
             if 'id="ex-demo"' in html and 'id="sample-canvas"' not in html:
                 errors.append("index.html: 예시 줄은 있는데 그 아래 견본 답안지의 자리가 없음")
+            # 10년을 소리로 듣기: 첫 화면의 듣기 줄은 단추 둘이 접어 둔 기록표의 단추(160글자)를 가리키고, 그 줄의 GenRank.com 장소 링크는 첫 5,000자 안에서 끝난다
+            hero = re.search(r'<p class="hearline" id="hero">(.*?)</p>', html, re.S)
+            if not hero:
+                errors.append("index.html: 첫 화면에 10년을 소리로 듣는 줄(#hero)이 없음")
+            else:
+                for ref in re.findall(r'data-hear-for="([\w-]+)"', hero.group(1)) or [""]:
+                    if not re.search(rf'<button[^>]* id="{ref}" data-hear="[grwchnsx]{{160}}"', html):
+                        errors.append(f"index.html: 듣기 줄의 단추가 가리키는 기록표 단추(#{ref})가 없거나 160글자가 아님")
+                if len(re.findall(r"<button", hero.group(1))) != 2:
+                    errors.append("index.html: 듣기 줄의 단추가 둘이 아님 (이맘때와 제철 주말)")
+                gr = re.search(r'href="(https://www\.genrank\.com/ko-kr/e/[^"]+)"', hero.group(1))
+                if not gr or hero.start(1) + gr.end() > 4950:
+                    errors.append("index.html: 듣기 줄에 GenRank.com 장소 링크가 없거나 첫 HTML 4,950자 밖에서 끝남")
+                if "static/hear.js" not in html:
+                    errors.append("index.html: 듣기 줄은 있는데 hear.js 를 싣지 않음")
             demo = re.search(r'id="ex-out">(.*?)</p>', html, re.S)
             if demo and len(re.findall(r"<b>\d{1,2}/\d{1,2}–", demo.group(1))) < 2:
                 errors.append("index.html: 붙여 넣기 칸 아래 예시 줄에 날짜가 붙은 곳이 두 곳 미만")
@@ -121,6 +136,14 @@ def main() -> int:
                     errors.append(f"{rel}: {label}이 {seen[got.group(1)]} 와 같음")
                 elif got:
                     seen[got.group(1)] = rel
+        # 듣기 단추: 기록표마다 하나, 싣는 글은 해마다 16글자 × 10년
+        hears = re.findall(r'data-hear="([^"]*)"', html)
+        if any(not re.fullmatch(r"[grwchnsx]{160}", h) for h in hears):
+            errors.append(f"{rel}: 듣기 단추의 기록표가 160글자(판정 글자)가 아님")
+        if html.count('class="recw"') != len(hears):
+            errors.append(f"{rel}: 10년 기록표 {html.count(chr(34) + 'recw' + chr(34))}개에 듣기 단추 {len(hears)}개")
+        if hears and "static/hear.js" not in html:
+            errors.append(f"{rel}: 듣기 단추는 있는데 hear.js 를 싣지 않음")
         m = re.search(r'<meta property="og:image" content="https://[^/]+/[^/]+/([^"]+)"', html)
         if m and not (SITE / unquote(m.group(1))).exists():
             errors.append(f"{rel}: og 이미지 파일 없음 ({m.group(1)})")
@@ -150,6 +173,17 @@ def main() -> int:
                 errors.append(f"{rel}: 첫 HTML에 10년 기록표가 둘 있어야 함 ({first.count(chr(34) + 'recw' + chr(34))}개)")
             if 'id="since"' not in first or 'id="back"' not in first:
                 errors.append(f"{rel}: '지난 판과 달라진 것' 구획이 없음")
+    # 찾은 곳 줄의 '그 주말 10년 듣기'가 받는 기록표: 10년 기록이 있는 곳마다 160글자와 그 주말
+    hear = SITE / "data" / "hear.json"
+    if not hear.exists():
+        errors.append("data/hear.json: 없음")
+    else:
+        hd = json.loads(hear.read_text("utf-8"))
+        rows = hd.get("places") or {}
+        bad = [s for s, r in rows.items() if not re.fullmatch(r"[grwchn]{160}", r.get("best", "")) or not re.fullmatch(r"\d{1,2}/\d{1,2}–[\d/]+", r.get("d", ""))
+               or ("snow" in r and (not re.fullmatch(r"[sxn]{160}", r["snow"]) or not r.get("sd")))]
+        if len(rows) < 100 or bad or not isinstance(hd.get("y0"), int):
+            errors.append(f"data/hear.json: 곳 {len(rows)}개, 꼴이 틀린 곳 {len(bad)}개 ({', '.join(bad[:3])})")
     said = SITE / "said.html"
     if not said.exists():
         errors.append("said.html: 없음")

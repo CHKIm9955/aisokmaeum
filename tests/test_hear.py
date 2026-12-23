@@ -1,0 +1,79 @@
+"""10년 기록표를 소리로 듣는 단추와 자료(scripts/build.py 의 hear_text, hear_btn, hear_data). 실행: python -m unittest discover -s tests
+
+소리 자체는 화면 스크립트(static/hear.js)가 만든다. 여기서는 그 스크립트가 받는 글의 꼴을 지킨다:
+해마다 16글자(그 주말과 앞뒤 일주일) × 10년 = 160글자, 글자는 climate.py 의 판정 글자.
+"""
+import re
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+import build  # noqa: E402
+import climate  # noqa: E402
+
+ROWS = [(2015 + i, ("g" * 10 + "r" * 3 + "c" * 2 + "n") if i % 2 else ("c" * 12 + "w" * 2 + "h" + "g")) for i in range(10)]
+SNOW = [(2015 + i, "x" * 12 + "s" * 3 + "n") for i in range(10)]
+
+
+class HearTextTest(unittest.TestCase):
+    def test_해마다_16글자를_위에서부터_이어_붙인다(self):
+        text = build.hear_text(ROWS)
+        self.assertEqual(len(text), 160)
+        self.assertEqual(text[:16], ROWS[0][1])
+        self.assertEqual(text[-16:], ROWS[-1][1])
+
+    def test_한_해의_칸_수는_기록표와_같다(self):
+        self.assertEqual(len(ROWS[0][1]), 2 * climate.AROUND + 2)
+
+    def test_화면_스크립트의_소리_표에_판정_글자가_모두_있다(self):
+        js = (Path(build.ROOT) / "static" / "hear.js").read_text("utf-8")
+        sound = re.search(r"var SOUND = \{([^}]*)\}", js).group(1)
+        keys = set(re.findall(r"(\w): \"", sound))
+        self.assertEqual(keys, set(climate.CODE_WORD), "hear.js 의 SOUND 와 climate.CODE_WORD 의 글자가 다름")
+        self.assertIn("DAYS = 16", js)
+
+
+class HearBtnTest(unittest.TestCase):
+    def test_단추에_기록표와_첫_해와_이름이_실린다(self):
+        html = build.hear_btn(ROWS, "불국사 제철 주말 10/23–24 무렵", "hr-best")
+        self.assertIn(f'data-hear="{build.hear_text(ROWS)}"', html)
+        self.assertIn('data-y0="2015"', html)
+        self.assertIn('id="hr-best"', html)
+        self.assertIn('data-what="불국사 제철 주말 10/23–24 무렵"', html)
+        self.assertTrue(html.startswith('<button type="button" class="hear"'))
+
+    def test_이름의_따옴표는_속성을_깨지_않는다(self):
+        html = build.hear_btn(ROWS, '"따옴표" <산>')
+        self.assertNotIn('"따옴표"', html)
+        self.assertNotIn("<산>", html)
+
+    def test_id를_주지_않으면_id가_없다(self):
+        self.assertNotIn(" id=", build.hear_btn(ROWS, "x"))
+
+
+class HearDataTest(unittest.TestCase):
+    def place(self, slug, snow=False, record=True):
+        o = {"grid": ROWS, "day": "2027-10-23"} if record else None
+        if o and snow:
+            o["snow"] = {"grid": SNOW, "day": "2027-01-09"}
+        return {"slug": slug, "o": o}
+
+    def test_기록이_있는_곳만_제철_주말과_함께_싣는다(self):
+        d = build.hear_data([self.place("불국사"), self.place("실내 박물관", record=False)])
+        self.assertEqual(d["y0"], 2015)
+        self.assertEqual(list(d["places"]), ["불국사"])
+        self.assertEqual(d["places"]["불국사"], {"best": build.hear_text(ROWS), "d": "10/23–24"})
+
+    def test_눈꽃_산은_눈꽃_기록표와_그_주말도_싣는다(self):
+        row = build.hear_data([self.place("태백산", snow=True)])["places"]["태백산"]
+        self.assertEqual(row["snow"], build.hear_text(SNOW))
+        self.assertEqual(row["sd"], "1/9–10")
+
+    def test_곳이_없으면_빈_표(self):
+        self.assertEqual(build.hear_data([]), {"y0": 2015, "places": {}})
+
+
+if __name__ == "__main__":
+    unittest.main()
