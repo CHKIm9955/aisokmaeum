@@ -543,6 +543,22 @@ async function bestSetup(f) {
     const heard = saidPair
       ? await f.evaluate(() => ['hs-said', 'hs-best'].map((i) => [i, ((document.getElementById(i).closest('figure').querySelector('figcaption span') || {}).textContent || '').replace(/\s+/g, ' ').trim() + '의 10년']))
       : [['hr-now', '이맘때의 10년: 추운 해는 찬 바람 소리'], ['hr-best', '제철 주말의 10년: 좋았던 해는 새소리']];
+    // 오른쪽 숫자도 이 두 장의 것으로 바꾼다: 기록표 위에 적힌 "136일 중 32일", "150일 중 138일" (좋은 날 수)
+    if (saidPair) {
+      const pair = await f.evaluate(() => ['hs-said', 'hs-best'].map((i) => {
+        const fig = document.getElementById(i).closest('figure');
+        const m = ((fig.querySelector('figcaption strong') || {}).textContent || '').match(/(\d+)일 중 (\d+)일/);
+        const name = ((fig.querySelector('figcaption span') || {}).textContent || '').replace(/\s+/g, ' ').replace(/ 무렵$/, '').trim();
+        return m ? { seen: +m[1], good: +m[2], name } : null;
+      }));
+      if (pair[0] && pair[1]) {
+        await st('extra', `<div class="vs"><div class="was"><b><span data-to="${pair[0].good}">0</span><small>일</small></b><span>${pair[0].name}, ${pair[0].seen}일 중 좋은 날</span></div><i>→</i>` +
+          `<div class="best"><b><span data-to="${pair[1].good}">0</span><small>일</small></b><span>${pair[1].name}, ${pair[1].seen}일 중</span></div></div>` +
+          `<p class="vsn">같은 곳, 지난 10년 그 주말 무렵의 날씨 기록</p>`);
+        await sleep(200);
+        await st('count');
+      }
+    }
     for (const [id, title] of heard) {
       const made = await f.evaluate(async (i) => {
         const b = document.getElementById(i);
