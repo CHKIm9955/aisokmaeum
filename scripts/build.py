@@ -918,8 +918,14 @@ def news_section(places, sat):
                     f'제철인 주말에도 <a href="weekend.html">떠나기 전</a>에 예보를 한 번 더 보는 까닭입니다.</p>')
 
     n_all = sum(1 for p in ks_all(places) if p["w"])
+    # 제목 줄(접힌 채로 보이는 한 줄): 제철 몇 곳인지와, 이번 주말 예보로는 어떻게 나왔는지. 예보가 바뀌면 이 줄도 바뀐다
+    hook = f"이번 주말 제철 {len(now)}곳"
+    if n_bad and n_bad == len(shown) == len(now) and n_bad > 1:
+        hook += ", 예보로는 모두 미루기"
+    elif n_bad:
+        hook += f", 예보로는 {n_bad}곳 미루기"
     html_text = f"""<details class="block news fold" id="now">
-<summary><h2 id="h-now">이번 주 제철 소식 <small>이번 주말 제철 {len(now)}곳 · 매주 월요일 새 판</small></h2></summary>
+<summary><h2 id="h-now">이번 주 제철 소식 <small>{hook} · 매주 월요일 새 판</small></h2></summary>
 <p class="hint">지난 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 주말을 제철로 봅니다. 한 주가 지나면 이 목록도 바뀝니다. AI 추천 수는 GenRank.com {week_short()}, 이번 주말 예보는 Open-Meteo.</p>
 {block("이번 주말이 제철인 곳", now, NOTICES["empty"]["news_now"], two_step)}
 {block("앞으로 4주 안에 제철을 맞는 곳", soon, NOTICES["empty"]["news_soon"])}
@@ -973,7 +979,10 @@ def index_page(places, sat, sun):
     cats = " · ".join(f'<a href="{e(gr_category(c))}" rel="noopener">{e(THEME_NAME.get(t, t))}</a>' for t, c in cat_of.items() if t in THEME_NAME)
     srcs = (f'<p class="srcs">AI 추천 원본: GenRank.com {week_short()}, 장소 분야 {len(cat_of)}개 순위 {cats}</p>') if cats else ""
     news, _ = news_section(places, sat)
-    swap = f'{figure}{srcs}' if swap_rows else ""
+    swap = srcs if swap_rows else ""
+    # 10년 기록표 두 장은 제목 줄만 보이게 접어 둔다: 첫 화면 아래가 길고 빽빽하다는 지적(12/23)에, 근거의 큰 숫자 셋만 펼쳐 둔다
+    rec_fold = (f'<details class="block fold recfold" id="record">\n<summary><h2 id="h-rec">한 곳의 10년 날씨 기록 '
+                f'<small>{e(f["name"])} · 이맘때와 제철 주말, 하루씩</small></h2></summary>\n{figure}\n</details>') if swap_rows and figure else ""
     # AI가 가장 많이 추천한 세 곳의 이맘때와 제철 주말은 달력 아래 '찾은 것'에 싣는다
     top_html = (f'<h3 class="yfh">AI가 가장 많이 추천한 세 곳, 이맘때와 제철 주말</h3>'
                 f'<ol class="swap3" aria-label="AI가 많이 추천한 곳의 이맘때와 제철 주말">{swap_rows}</ol>') if swap_rows else ""
@@ -1051,6 +1060,7 @@ def index_page(places, sat, sun):
 <h2 id="h-why">이번 주 AI 답에 <b>빨간 펜</b>을 대 보니</h2>
 {facts_html}{swap}
 </section>
+{rec_fold}
 {since_section(places, sat)}
 {news}
 {holiday_section(places)}
@@ -1064,8 +1074,8 @@ def index_page(places, sat, sun):
 <p class="hint">캘린더에 넣으면 떠나기 전날인 금요일 저녁 8시에 알림이 오고, 누르면 그 주말의 실제 예보가 열립니다. 비가 온다면 가까운 다른 곳도 함께 보여 드립니다.</p>
 {yfact_html}
 {top_html}
+<h3 class="yfh">달별로 보기</h3><p class="mlinks">{"".join(f'<a href="m/{m}.html">{m}월</a>' for m in range(1, 13))}</p>
 </details>
-<section class="block"><h2>달별로 보기</h2><p class="mlinks">{"".join(f'<a href="m/{m}.html">{m}월</a>' for m in range(1, 13))}</p></section>
 <details class="block fold" id="questions">
 <summary><h2 id="h-q">질문별로 보기 <small>AI에게 매주 묻는 질문 {n_questions}개와 실제 답</small></h2></summary>
 <ul class="qlist">{question_links(places)}</ul>

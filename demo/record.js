@@ -510,6 +510,7 @@ async function bestSetup(f) {
   await wipe(async () => {
     await st('cc', '');
     await st('cardOn', false);
+    await unfold(f, '#record');  // 10년 기록표는 접어 둔 구획이라 화면 밖에서 미리 펼친다
     await to(f, '#why', 10, false);
     await st('swap', 0, 'phone', null, '지난 10년 날씨 기록', '같은 곳, 다른 주말', '');
   });
