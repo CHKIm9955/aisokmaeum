@@ -1,6 +1,6 @@
 {
-  "site": "http://localhost:8000/",
-  "checked_at": "2026-12-23T03:54:17.532Z",
+  "site": "https://chkim9955.github.io/aisokmaeum/",
+  "checked_at": "2026-12-23T04:34:51.713Z",
   "sitemap_urls": 1836,
   "ok_200_with_title_description_og_image_source": 1836,
   "distinct": {
@@ -14,7 +14,7 @@
     "ok_200_image": 1836,
     "not_ok": []
   },
-  "retried_after_429": 0,
+  "retried_after_429": 1,
   "all_ok": true,
   "by_kind": {
     "첫 화면": {
