@@ -927,8 +927,12 @@ def news_section(places, sat):
     # 첫 화면에 접지 않고 두는 한 줄: 이번 주말이 제철인 곳과 예보로 본 판정. 매주 바뀌는 것이 접힌 구획에만 있다는 지적(12/23)에 꺼냈다
     names = "·".join(e(p["name"]) for p, *_ in shown) + (" 등" if len(now) > len(shown) else "")
     verdict = (", 예보로는 모두 미루기" if n_bad and n_bad == len(shown) == len(now) and n_bad > 1 else f", 예보로는 {n_bad}곳 미루기" if n_bad else "")
+    # 이 줄의 곳들도 AI 추천지이니 그 분야의 GenRank.com 순위 페이지로 가는 링크와 측정 주를 단다
+    cat_of = META.get("category_of") or {}
+    th = next((t for t in (shown[0][0].get("themes") or []) if t in cat_of), None) if shown else None
+    src = f'<a class="src" href="{e(gr_category(cat_of[th]) if th else GR)}" rel="noopener">AI 추천: GenRank.com {week_short()}</a>'
     teaser = (f'<p class="weekline" id="weekline"><b>이번 주말 {e(yearplan.wk(sat))}</b> 제철 {len(now)}곳({names}){verdict}. '
-              f'<a href="#now">매주 월요일 새 소식 · 캘린더 구독</a></p>') if now else ""
+              f'{src} · <a href="#now">매주 월요일 새 소식 · 캘린더 구독</a></p>') if now else ""
     html_text = f"""<details class="block news fold" id="now">
 <summary><h2 id="h-now">이번 주 제철 소식 <small>{hook} · 매주 월요일 새 판</small></h2></summary>
 <p class="hint">지난 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 주말을 제철로 봅니다. 한 주가 지나면 이 목록도 바뀝니다. AI 추천 수는 GenRank.com {week_short()}, 이번 주말 예보는 Open-Meteo.</p>
@@ -1031,14 +1035,14 @@ def index_page(places, sat, sun):
     facts_html = f'<dl class="facts">{"".join(facts)}</dl>' if facts else ""
     headline = (f'AI에게 받은 <span class="nw">여행 추천 캡처를 올리면,</span> '
                 f'<span class="nw"><em>빨간 펜</em>으로</span> <span class="nw">갈 날짜를 적어 드립니다</span>')
-    lead_sub = 'AI 답에 빠진 <b>몇 월</b>을 세어 맨 위에 적고, 이름마다 지난 10년 날씨 기록의 <b>제철 주말</b>을 적습니다. 글자는 이 기기 안에서만 읽습니다.'
+    lead_sub = '단톡방에서 받은 AI 추천에 빠진 <b>몇 월</b>을 맨 위에, 이름마다 10년 날씨 기록의 <b>제철 주말</b>을 적습니다. 글자는 이 기기에서만 읽습니다.'
     body = f"""
 <section class="lead">
 <h1 id="h-paste"><label for="ans">{headline}</label></h1>
 <p class="sub">{lead_sub}</p>
 </section>
 <section class="paste" id="paste" aria-labelledby="h-paste">
-<textarea id="ans" name="ans" rows="4" autocomplete="off" spellcheck="false" placeholder="캡처가 없으면 AI 답을 글로 붙여 넣으세요. 예: 가을엔 내장산 단풍길…"></textarea>
+<textarea id="ans" name="ans" rows="4" autocomplete="off" spellcheck="false" placeholder="캡처가 없으면 AI 답을 글로 붙여 넣으세요…"></textarea>
 <div class="pact"><button class="btn" id="cap-go">캡처 올리기</button><button class="btn ghost" id="ans-ex">실제 AI 답으로 해 보기</button><button class="btn ghost" id="ans-go" hidden>제철 주말 찾기</button></div>
 {ex_line}
 <input type="file" id="cap-file" accept="image/*" hidden>
