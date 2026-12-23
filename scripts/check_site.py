@@ -78,6 +78,16 @@ def main() -> int:
             if not src_ends or src_ends[0] > 4900:
                 where = f"{src_ends[0]:,}번째 글자에서 끝남" if src_ends else "없음"
                 errors.append(f"index.html: GenRank.com 질문·분야·장소 링크가 첫 HTML {where} (4,900자 안에서 끝나야 함)")
+            # 예시 줄(#ex-demo)은 데이터 옆의 링크를 맡는다: 곳마다 GenRank.com 장소 쪽("AI n/6"), 끝에 질문 쪽(측정 주).
+            # 두 가지가 모두 있고, 마지막 주소가 4,950자 안에서 끝나야 한다 (그 뒤 꼬리표까지 5,000자 안에 들어오게)
+            exm = re.search(r'<p class="exdemo" id="ex-demo">.*?</p>', html, re.S)
+            if exm:
+                ex_links = [(k.group(1), exm.start() + k.end())
+                            for k in re.finditer(r'href="https://www\.genrank\.com/ko-kr/(q|e)/[^"]+"', exm.group(0))]
+                if {k for k, _ in ex_links} != {"q", "e"}:
+                    errors.append("index.html: 예시 줄에 GenRank.com 장소 링크와 질문 링크가 함께 있어야 함")
+                elif max(end for _, end in ex_links) > 4950:
+                    errors.append(f"index.html: 예시 줄의 GenRank.com 링크가 첫 HTML {max(end for _, end in ex_links):,}번째 글자에서 끝남 (4,950자 안이어야 함)")
         # 첫 화면에서 바로 쓸 수 있게: 머리글 다음이 단추 둘('캡처 올리기', '실제 AI 답으로 해 보기'), 그 아래 글로 붙여 넣는 칸. 모두 10년 기록표보다 앞이다
         if rel == "index.html":
             at = {k: html.find(v) for k, v in (("h1", "<h1"), ("cap", 'id="cap-go"'), ("ex", 'id="ans-ex"'), ("box", 'id="ans"'), ("go", 'id="ans-go"'),

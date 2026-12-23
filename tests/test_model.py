@@ -432,6 +432,19 @@ class ExampleDemoTest(unittest.TestCase):
         self.assertEqual(self.build.example_line(ex, self.build.example_demo(ex, ks, self.SAT)), "")
         self.assertEqual(self.build.example_demo(None, ks, self.SAT), [])
 
+    def test_each_place_in_the_line_links_to_its_genrank_page_next_to_the_date(self):
+        ks = [dict(self.place("태백산", 42), ai_count=6), dict(self.place("경주 남산", 6), ai_count=4), dict(self.place("한라산", 9), ai_count=5)]
+        ex = {"t": "태백산과 경주 남산, 한라산", "m": "어느 AI", "qs": "mountains-hiking-ko"}
+        line = self.build.example_line(ex, self.build.example_demo(ex, ks, self.SAT, 2))
+        self.assertEqual(line.count("<span><a href="), 2)  # 두 곳만 실으라고 하면 두 곳
+        self.assertRegex(line, r'<b>[\d/–]+</b> <a href="https://www\.genrank\.com/ko-kr/e/태백산">AI 6/\d</a></span>')
+        self.assertIn('href="https://www.genrank.com/ko-kr/e/경주%20남산">AI 4/', line)  # 한글은 그대로, 빈칸만 바꾼다
+        self.assertIn('href="https://www.genrank.com/ko-kr/q/mountains-hiking-ko"', line)
+        # 예시 줄의 GenRank.com 링크 가운데 마지막(질문 쪽)이 끝나는 자리를 잰다
+        doc = "x" * 100 + line
+        self.assertEqual(self.build.ex_links_end(doc), 100 + line.index('mountains-hiking-ko"', line.index("genrank.com/ko-kr/q/")) + len('mountains-hiking-ko"'))
+        self.assertEqual(self.build.ex_links_end("<p>예시 줄 없음</p>"), 0)
+
 
 class SourceBadgeTest(unittest.TestCase):
     """연휴 목록과 연차 계획표: 장소가 나오는 줄마다 그 장소의 GenRank.com 쪽으로 가는 링크(build.src_badge)가 붙는지."""
