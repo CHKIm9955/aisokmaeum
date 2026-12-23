@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-23T01:11:30.368Z",
+  "checked_at": "2026-12-23T01:27:14.643Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -20,7 +20,7 @@
   },
   "design_summary": {
     "pages": 11,
-    "elements": 10533,
+    "elements": 10535,
     "gradients": 0,
     "shadows": 0,
     "filters": 0,
@@ -82,8 +82,8 @@
     "viewport": "360×740",
     "paste_box_and_button_without_scrolling": true,
     "length": {
-      "folded_px": 2633,
-      "folded_screens": 3.6,
+      "folded_px": 2585,
+      "folded_screens": 3.5,
       "folds": [
         "record",
         "since",
@@ -93,11 +93,11 @@
         "questions"
       ],
       "closed_by_default": 6,
-      "box_height_px": 119,
-      "text_chars_folded": 1092,
-      "all_open_px": 12816
+      "box_height_px": 71,
+      "text_chars_folded": 1111,
+      "all_open_px": 12768
     },
-    "find_button_bottom_px": 546,
+    "find_button_bottom_px": 498,
     "blocks": [
       {
         "block": "제호",
@@ -165,7 +165,7 @@
         "top": 373,
         "left": 20,
         "width": 320,
-        "height": 119,
+        "height": 71,
         "font": "Pretendard Variable 400 16px",
         "color": "#1c1b18",
         "in_first_view": true,
@@ -174,7 +174,7 @@
       {
         "block": "'캡처 올리기' 단추",
         "text": "캡처 올리기",
-        "top": 502,
+        "top": 454,
         "left": 20,
         "width": 124,
         "height": 44,
@@ -186,7 +186,7 @@
       {
         "block": "'실제 AI 답으로 해 보기' 단추",
         "text": "실제 AI 답으로 해 보기",
-        "top": 502,
+        "top": 454,
         "left": 152,
         "width": 188,
         "height": 44,
@@ -196,21 +196,21 @@
         "whole_in_first_view": true
       },
       {
-        "block": "견본 답안지(단추를 누르기 전에 보이는 고친 캡처)",
-        "text": "네이버 AI탭의 이번 주 답을 고친 모습입니다. 날짜는 앞으로 1년 안의 주말.",
-        "top": 556,
+        "block": "고친 답안지 그림(단추를 누르기 전에 보이는 고친 캡처)",
+        "text": "",
+        "top": 508,
         "left": 20,
         "width": 320,
-        "height": 275,
+        "height": 225,
         "font": "Pretendard Variable 400 15px",
         "color": "#1c1b18",
         "in_first_view": true,
-        "whole_in_first_view": false
+        "whole_in_first_view": true
       },
       {
         "block": "예시 답에 붙는 날짜",
         "text": "네이버 AI탭의 답에 적는 날짜 태백산 눈꽃 12/18–19 · 소백산 눈꽃 12/18–19 · 오대산 눈꽃 2/27–28 G…",
-        "top": 841,
+        "top": 792,
         "left": 20,
         "width": 320,
         "height": 85,
@@ -222,7 +222,7 @@
       {
         "block": "이번 주말 한 줄(제철인 곳과 예보 판정)",
         "text": "이번 주말 12/26–27 제철 4곳(지리산·소백산·태백산·함백산), 예보로는 3곳 미루기. AI 추천: GenRank.com…",
-        "top": 1056,
+        "top": 1008,
         "left": 20,
         "width": 320,
         "height": 122,
@@ -234,7 +234,7 @@
       {
         "block": "근거 구획의 제목",
         "text": "이번 주 AI 답에 빨간 펜을 대 보니",
-        "top": 1199,
+        "top": 1151,
         "left": 20,
         "width": 320,
         "height": 27,
@@ -246,7 +246,7 @@
       {
         "block": "근거: 큰 숫자와 그 뜻",
         "text": "18~32% AI 5곳이 눈꽃 산행으로 추천한 산 7곳, 눈꽃 볼 날이 가장 잦던 주말에도 이만큼입니다. 눈꽃 볼 날: 눈 온…",
-        "top": 1236,
+        "top": 1188,
         "left": 20,
         "width": 320,
         "height": 417,
@@ -258,7 +258,7 @@
       {
         "block": "접어 둔 구획: 한 곳의 10년 기록표",
         "text": "한 곳의 10년 날씨 기록 불국사 · 이맘때와 제철 주말, 하루씩",
-        "top": 1741,
+        "top": 1693,
         "left": 20,
         "width": 320,
         "height": 80,
@@ -270,7 +270,7 @@
       {
         "block": "접어 둔 구획: 지난 판과 달라진 것",
         "text": "지난 판과 달라진 것 12/19–20 판 → 12/26–27 판",
-        "top": 1821,
+        "top": 1773,
         "left": 20,
         "width": 320,
         "height": 80,
@@ -282,7 +282,7 @@
       {
         "block": "접어 둔 구획: 이번 주 제철 소식",
         "text": "이번 주 제철 소식 이번 주말 제철 4곳, 예보로는 3곳 미루기 · 매주 월요일 새 판",
-        "top": 1901,
+        "top": 1853,
         "left": 20,
         "width": 320,
         "height": 99,
@@ -294,7 +294,7 @@
       {
         "block": "접어 둔 구획: 2027년 연휴와 연차",
         "text": "2027년 연휴 10번, 그때 제철인 곳 연휴마다 제철인 AI 추천지 · 연차 계획표",
-        "top": 2001,
+        "top": 1952,
         "left": 20,
         "width": 320,
         "height": 105,
@@ -306,7 +306,7 @@
       {
         "block": "접어 둔 구획: 열두 달 여행 달력",
         "text": "2027년 여행 달력 한 달에 한 곳 · 내 캘린더에 넣기",
-        "top": 2105,
+        "top": 2057,
         "left": 20,
         "width": 320,
         "height": 82,
@@ -318,7 +318,7 @@
       {
         "block": "접어 둔 구획: 질문별로 보기",
         "text": "질문별로 보기 AI에게 매주 묻는 질문 30개와 실제 답",
-        "top": 2188,
+        "top": 2139,
         "left": 20,
         "width": 320,
         "height": 80,
@@ -333,8 +333,8 @@
       "본문 글자": "15px",
       "머리글 글자": "22.7px",
       "머리글 줄 수": "4줄",
-      "붙여 넣기 칸 높이": "119px",
-      "쪽 전체 길이(구획을 접은 채)": "2633px",
+      "붙여 넣기 칸 높이": "71px",
+      "쪽 전체 길이(구획을 접은 채)": "2585px",
       "좌우 여백": "20px",
       "본문 폭": "360px",
       "10년 기록표 한 장 높이": "84px",
@@ -367,9 +367,14 @@
       "pc_1280": "2줄"
     },
     {
+      "what": "붙여 넣기 칸 높이",
+      "phone_360": "71px",
+      "pc_1280": "119px"
+    },
+    {
       "what": "쪽 전체 길이(구획을 접은 채)",
-      "phone_360": "2633px",
-      "pc_1280": "2203px"
+      "phone_360": "2585px",
+      "pc_1280": "2225px"
     },
     {
       "what": "본문 폭",
@@ -408,11 +413,11 @@
       "path": "",
       "folds": 6,
       "closed_by_default": 6,
-      "page_height_folded_px": 2633,
-      "page_height_all_open_px": 12816,
+      "page_height_folded_px": 2585,
+      "page_height_all_open_px": 12768,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 717,
+      "text_nodes": 718,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -441,7 +446,7 @@
         ]
       },
       "design": {
-        "elements": 1113,
+        "elements": 1114,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -491,8 +496,8 @@
       "path": "",
       "folds": 6,
       "closed_by_default": 6,
-      "page_height_folded_px": 5325,
-      "page_height_all_open_px": 15506,
+      "page_height_folded_px": 5276,
+      "page_height_all_open_px": 15458,
       "overflow_px": 0,
       "targets_under_24px": [],
       "text_nodes": 781,
@@ -575,11 +580,11 @@
       "path": "?since=last",
       "folds": 6,
       "closed_by_default": 5,
-      "page_height_folded_px": 3054,
-      "page_height_all_open_px": 12899,
+      "page_height_folded_px": 3006,
+      "page_height_all_open_px": 12850,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 719,
+      "text_nodes": 720,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -608,7 +613,7 @@
         ]
       },
       "design": {
-        "elements": 1115,
+        "elements": 1116,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
