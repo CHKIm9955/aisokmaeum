@@ -46,25 +46,31 @@ const out = process.argv[3] || 'site/screens';
   const filled = first.filter(Boolean).length;
 
   // 설명을 읽지 않고 바로 쓸 수 있는가: 휴대폰 화면(390×844)을 열자마자 칸과 단추가 보이고, 그 아래 예시 한 줄이 무엇이 나오는지 알려 준다
-  let demoLine = '';
+  let demoLine = '', demoLinks = [];
   await step("첫 화면을 열면 스크롤 없이 '캡처 올리기'와 '실제 AI 답으로 해 보기'가 보이고, 그 아래 글로 붙여 넣는 칸이 있고, 예시 답에 붙는 날짜가 첫 HTML에도 같게 적혀 있다", async () => {
     const r = await pg.evaluate(async () => {
       const q = sel => document.querySelector(sel).getBoundingClientRect();
       const norm = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+      const gr = doc => [...doc.querySelectorAll('#ex-out a[href^="https://www.genrank.com/"]')].map(a => new URL(a.getAttribute('href')).href);
       let res = await fetch(location.pathname, { cache: 'no-store' });
       for (let i = 1; !res.ok && i <= 3; i++) { await new Promise(ok => setTimeout(ok, 1500 * i)); res = await fetch(location.pathname, { cache: 'no-store' }); }
       const raw = new DOMParser().parseFromString(await res.text(), 'text/html');
       return { y: scrollY, vh: innerHeight, boxTop: Math.round(q('#ans').top), go: Math.round(q('#cap-go').bottom), ex: Math.round(q('#ans-ex').bottom), goTop: Math.round(q('#cap-go').top), textGo: document.querySelector('#ans-go').hidden,
         order: [...document.querySelectorAll('main > section')].slice(0, 3).map(x => x.className.split(' ')[0]).join(' → '),
         folds: [...document.querySelectorAll('main details.fold')].map(d => d.id + (d.open ? '(펼쳐짐)' : '')), pageH: document.documentElement.scrollHeight,
-        shown: norm(document.querySelector('#ex-out')), first: norm(raw.querySelector('#ex-out')), lead: norm(document.querySelector('#ex-demo')).slice(0, 60) };
+        shown: norm(document.querySelector('#ex-out')), first: norm(raw.querySelector('#ex-out')), lead: norm(document.querySelector('#ex-demo')).slice(0, 60),
+        // 예시 줄의 곳마다 붙는 GenRank.com 장소 쪽 링크: 화면에 그려진 것과 첫 HTML에 적힌 것 (한글 주소는 같은 꼴로 바꿔 견준다)
+        links: gr(document), firstLinks: gr(raw) };
     });
     need(r.y === 0 && r.goTop > 0 && r.go <= r.vh && r.ex <= r.vh && r.boxTop > r.go, '단추가 첫 화면 밖이거나 글로 붙여 넣는 칸이 단추 아래에 없음: ' + JSON.stringify(r));
     need(r.textGo, "글을 쓰기 전인데 '제철 주말 찾기' 단추가 보임");
     need(r.order === 'lead → paste → evid', '첫 화면 순서: ' + r.order);
     need(r.folds.length >= 3 && !r.folds.some(x => /펼쳐짐/.test(x)), '접어 두어야 할 구획이 처음부터 펼쳐져 있음: ' + r.folds.join(', '));
     need(r.shown && r.shown.split(' · ').length >= 2 && r.shown === r.first, '예시 줄이 첫 HTML과 다름: ' + r.first + ' / ' + r.shown);
+    need(r.links.length === r.shown.split(' · ').length && r.links.every(u => /\/ko-kr\/e\//.test(u)) && JSON.stringify(r.links) === JSON.stringify(r.firstLinks),
+      '예시 줄의 곳마다 GenRank.com 장소 링크가 없거나 첫 HTML과 다름: ' + r.firstLinks.join(' ') + ' / ' + r.links.join(' '));
     demoLine = r.shown;
+    demoLinks = r.links;
     return `단추 아래 끝 ${r.go}px, 위에서 ${r.boxTop}px에 글로 붙여 넣는 칸 (화면 ${r.vh}px) · 순서 ${r.order} · 접어 둔 구획 ${r.folds.length}개(${r.folds.join(', ')}) · 쪽 전체 ${r.pageH}px(화면 ${(r.pageH / r.vh).toFixed(1)}장) · 예시: ${r.shown}`;
   });
   // 단추를 누르기 전에도 무엇이 돌아오는지 보이는가: 예시 줄 아래에 견본 답안지(고친 캡처의 윗부분)가 실제 결과와 같은 규칙으로 그려져 있다
@@ -127,11 +133,16 @@ const out = process.argv[3] || 'site/screens';
     need(ex && ex.t, '예시로 쓸 AI 답이 없음');
     await pg.fill('#ans', ex.t);
     await pg.click('#ans-go');
-    const rows = await pg.$$eval('#ans-list li', ls => ls.map(li => li.querySelector('.pname').textContent + ' ' + ((li.querySelector('.when b') || {}).textContent || '실내')));
+    const found = await pg.$$eval('#ans-list li', ls => ls.map(li => ({ row: li.querySelector('.pname').textContent + ' ' + ((li.querySelector('.when b') || {}).textContent || '실내'),
+      ai: (li.querySelector('.ct .src') || {}).textContent || '', gr: (li.querySelector('.ct .src') || {}).href || '' })));
+    const rows = found.map(x => x.row);
     need(rows.length >= 1, '찾은 곳 0');
-    // 첫 화면의 예시 한 줄은 여기서 나온 결과(야외 여행지 앞의 세 곳)와 같아야 하고, 결과가 나오면 접힌다
-    const want = rows.filter(x => !/ 실내$/.test(x)).slice(0, demoLine.split(' · ').length).join(' · ');
+    // 첫 화면의 예시 한 줄은 여기서 나온 결과(야외 여행지 앞의 두세 곳)와 같아야 하고, 결과가 나오면 접힌다.
+    // 예시 줄은 곳마다 날짜 뒤에 "AI n/6"(GenRank.com 의 그 장소 쪽 링크)을 단다: 결과 목록의 같은 곳 숫자·주소와 같아야 한다
+    const outdoor = found.filter(x => !/ 실내$/.test(x.row)).slice(0, demoLine.split(' · ').length);
+    const want = outdoor.map(x => x.row + ' ' + x.ai).join(' · ');
     need(demoLine.replace(/ 눈꽃 /g, ' ') === want, '예시 줄과 실제 결과가 다름: ' + demoLine + ' / ' + want);
+    need(JSON.stringify(demoLinks) === JSON.stringify(outdoor.map(x => x.gr)), '예시 줄의 GenRank.com 장소 링크가 결과 목록과 다름: ' + demoLinks.join(' ') + ' / ' + outdoor.map(x => x.gr).join(' '));
     need(await pg.$eval('#ex-demo', x => x.hidden), '결과가 나왔는데 예시 줄이 남아 있음');
     return rows.join(', ');
   });

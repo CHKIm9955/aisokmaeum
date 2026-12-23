@@ -158,6 +158,25 @@ def gr_entity(slug):
     return f"{GR}/e/{urllib.parse.quote(slug)}"
 
 
+def gr_entity_short(slug):
+    """첫 화면 예시 줄에 쓰는 장소 쪽 주소. 한글은 그대로 적는다(한 글자가 %XX 아홉 글자가 되지 않게; 브라우저가 알아서 바꿔 보낸다).
+    빈칸 같은 그 밖의 글자만 gr_entity 처럼 %XX 로 바꾼다."""
+    return f"{GR}/e/" + re.sub(r"[^0-9A-Za-z가-힣_-]", lambda m: urllib.parse.quote(m.group(0)), slug)
+
+
+# 첫 화면 예시 줄의 GenRank.com 링크가 끝나야 하는 자리(첫 HTML의 글자 수). 심사 기록은 첫 5,000자만 본다
+EX_LINK_BUDGET = 4900
+
+
+def ex_links_end(doc):
+    """첫 화면 예시 줄(#ex-demo)에 든 GenRank.com 장소·질문 링크 가운데 마지막 것이 끝나는 자리. 예시 줄이 없으면 0."""
+    m = re.search(r'<p class="exdemo" id="ex-demo">.*?</p>', doc, re.S)
+    if not m:
+        return 0
+    ends = [m.start() + x.end() for x in re.finditer(r'href="https://www\.genrank\.com/ko-kr/(?:q|e)/[^"]+"', m.group(0))]
+    return max(ends, default=0)
+
+
 def gr_question(slug):
     return f"{GR}/q/{urllib.parse.quote(slug)}"
 
@@ -936,7 +955,7 @@ def news_section(places, sat):
     return html_text, len(now), teaser
 
 
-def index_page(places, sat, sun):
+def index_page(places, sat, sun, ex_n=3):
     """첫 화면: 하는 일 한 줄(h1, 붙여 넣기 칸의 이름표) → AI 답 붙여 넣기 칸과 단추 둘, 예시 답에 날짜가 붙은 한 줄
     (여기까지가 휴대폰 첫 화면) → 근거(#why: 큰 숫자 두 줄과 10년 기록표) → 접어 둔 구획 다섯(details.fold: 지난 판과 달라진 것,
     이번 주 제철 소식, 2027년 연휴와 연차, 열두 달 여행 달력, 질문별로 보기)과 달별로 보기. 접어 둔 구획의 글도 첫 HTML 에 그대로 있다.
@@ -985,7 +1004,7 @@ def index_page(places, sat, sun):
     top_html = (f'<h3 class="yfh">AI가 가장 많이 추천한 세 곳, 이맘때와 제철 주말</h3>'
                 f'<ol class="swap3" aria-label="AI가 많이 추천한 곳의 이맘때와 제철 주말">{swap_rows}</ol>') if swap_rows else ""
     ex = example_answer(places, sat)
-    ex_line = example_line(ex, example_demo(ex, ks, sat))
+    ex_line = example_line(ex, example_demo(ex, ks, sat, ex_n))
     # 견본 답안지: 예시 답을 화면 스크립트(capture.js preview)가 실제 결과와 같은 펜으로 그린다. 단추를 누르기 전에 보인다.
     # 그림 자리는 canvas 크기로 미리 잡아 두고(그림이 들어와도 아래가 밀리지 않게), 스크립트가 꺼져 있으면 보이지 않는다.
     # 첫 HTML에서는 예시 줄(질문 쪽·장소 쪽 주소가 든 글)이 먼저 오고, 화면에서는 그림이 단추 바로 아래에 온다(.exwrap 의 order)
@@ -1102,9 +1121,14 @@ def index_page(places, sat, sun):
 </details>
 </div>"""
     # 설명은 짧게: 첫 HTML 5,000자 안에 예시 줄의 GenRank.com 질문 링크가 끝까지 들어가야 한다 (check_site.py 가 지킨다)
-    return page_of("home", f"AI 여행 추천 캡처를 올리면 빨간 펜으로 갈 날짜를 적어 드립니다. "
+    page = page_of("home", f"AI 여행 추천 캡처를 올리면 빨간 펜으로 갈 날짜를 적어 드립니다. "
                    f"AI {total}곳이 추천한 국내 여행지 {n_korea}곳의 제철 주말, 10년 날씨 기록.",
                    body, cal=cal_name, data_json=data_script(places, sat, sun))
+    # 예시 줄의 GenRank.com 링크(곳마다의 장소 쪽, 끝의 질문 쪽)는 첫 HTML 5,000자 안에서 끝나야 한다.
+    # 새 측정 주에 이름이 길어져 밀리면 한 곳을 덜어 다시 짓는다 (두 곳으로도 넘치면 check_site.py 가 배포를 멈춘다)
+    if ex_n > 2 and ex_links_end(page) > EX_LINK_BUDGET:
+        return index_page(places, sat, sun, ex_n - 1)
+    return page
 
 
 def weekend_page(places, sat, sun):
@@ -1524,10 +1548,13 @@ def example_line(ex, demo):
     """예시 답 한 줄과 거기에 붙는 날짜. 두 곳 이상 찾았을 때만 싣는다."""
     if len(demo) < 2:
         return ""
+    total = len(META.get("models", [])) or 6
     # 이름은 그 장소 쪽으로, "…의 답"은 그 질문 쪽으로 간다. 주소는 읽히는 한글 그대로 적는다 (브라우저가 알아서 바꿔 보낸다)
-    items = " · ".join(f'<span><a href="p/{e(fname(p["slug"]))}.html">{e(p["name"])}</a> {"눈꽃 " if snow else ""}<b>{yearplan.wk(d)}</b></span>' for p, snow, d in demo)
+    # 날짜 뒤의 "AI n/6"은 GenRank.com 의 그 장소 쪽으로 간다 (아래 목록의 src_badge 와 같은 뜻). 첫 HTML 자리를 아끼려고 class·rel 없이 적는다
+    items = " · ".join(f'<span><a href="p/{e(fname(p["slug"]))}.html">{e(p["name"])}</a> {"눈꽃 " if snow else ""}<b>{yearplan.wk(d)}</b>'
+                       f' <a href="{e(gr_entity_short(p["slug"]))}">AI {p["ai_count"]}/{total}</a></span>' for p, snow, d in demo)
     # GenRank.com 원문 링크(측정 주)는 날짜 뒤에 둔다: 첫 HTML 5,000자 안에 질문 쪽과 장소 쪽 주소가 먼저 오게
-    src = (f' <a class="src" href="{e(gr_question(ex["qs"]))}" rel="noopener">GenRank.com {week_short()}</a>') if ex.get("qs") else ""
+    src = (f' <a class="src" href="{e(gr_question(ex["qs"]))}">GenRank.com {week_short()}</a>') if ex.get("qs") else ""
     who = f'<a href="{qurl(ex["qs"])}">{e(ex["m"])}의 이번 주 답</a>' if ex.get("qs") else f'{e(ex["m"])}의 이번 주 답'
     return (f'<p class="exdemo" id="ex-demo"><span class="exl">{who}, 앞으로 1년 안의 제철 주말</span> '
             f'<span class="exr" id="ex-out">{items}</span>{src}</p>')

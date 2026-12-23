@@ -560,7 +560,8 @@
   var box = $("#ans"), msg = $("#ans-msg"), list = $("#ans-list"), demo = $("#ex-demo"), demoOut = $("#ex-out");
   // 붙여 넣기 칸 아래 예시 한 줄: 첫 HTML에 적힌 것을, 아래 '실제 AI 답으로 해 보기'가 낼 결과와 같은 규칙으로 다시 그린다
   if (demoOut && D.ex) {
-    var demoRows = findHits(D.ex.t).filter(function (h) { return h.p.Y; }).slice(0, 3);
+    // 곳 수는 첫 HTML에 실린 만큼 (build.py 가 첫 5,000자에 맞춰 세 곳이나 두 곳을 싣는다)
+    var demoRows = findHits(D.ex.t).filter(function (h) { return h.p.Y; }).slice(0, demoOut.querySelectorAll("span").length || 3);
     if (demoRows.length >= 2) {
       demoOut.textContent = "";
       demoRows.forEach(function (h, n) {
@@ -569,6 +570,11 @@
         sp.appendChild(a);
         sp.appendChild(document.createTextNode(best.snow ? " 눈꽃 " : " "));
         sp.appendChild(el("b", "", W.wk(SATS[best.i])));
+        // 날짜 뒤의 AI n/6: GenRank.com 의 그 장소 쪽으로 (첫 HTML의 예시 줄과 같게, class 없이)
+        var ai = el("a", "", "AI " + p.a + "/" + D.total);
+        ai.href = "https://www.genrank.com/ko-kr/e/" + encodeURIComponent(p.s);
+        sp.appendChild(document.createTextNode(" "));
+        sp.appendChild(ai);
         if (n) demoOut.appendChild(document.createTextNode(" · "));
         demoOut.appendChild(sp);
       });

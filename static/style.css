@@ -36,8 +36,8 @@ main,.mast,.folio,footer{max-width:880px;margin:0 auto;padding-left:20px;padding
 h1{text-wrap:balance;font:700 var(--h1)/1.28 var(--serif);margin:0 0 var(--h1-gap);letter-spacing:-.04em}
 .sub{margin:0;font-size:var(--sub);color:#3b3a35;max-width:40em}
 h1 em{font-style:normal;color:var(--bad)}
-h1 em.up{color:var(--good)}
 /* ==== 여기까지 첫 HTML에도 넣는다 (scripts/build.py critical_css) ==== */
+h1 em.up{color:var(--good)}
 /* 달력 한 줄과 10년 기록표의 치수 (PC 값 → 휴대폰 600px 아래 → 넓은 화면 900px 위). 첫 화면 위쪽에는 쓰이지 않아 첫 HTML의 <style>에는 넣지 않는다 */
 :root{--cm-cols:52px 96px minmax(0,1fr); --cm-gap:10px 16px; --cm-pad:14px 0; --rec-h:108px; --rec-gap:24px; --months-cols:1fr}
 @media (max-width:600px){
@@ -345,6 +345,7 @@ h1 label{cursor:pointer}
 .exr{color:var(--ink);font-size:.95rem;font-variant-numeric:tabular-nums}
 .exr span{white-space:nowrap}
 .exr b{color:var(--good)}
+.exr b+a{display:inline-block;padding:5px 0;color:var(--muted);font-size:.86em}
 /* 날짜를 끼워 넣은 답: 붙여 넣은 글 그대로, 이름 뒤에 끼운 날짜만 굵은 초록. 길면 이 상자 안에서 넘겨 본다 */
 .anno{margin:10px 0 6px;max-width:40em}
 .annoh{margin:0 0 6px;font:600 .88rem/1.5 var(--sans);color:var(--muted)}
