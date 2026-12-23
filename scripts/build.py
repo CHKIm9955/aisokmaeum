@@ -1000,9 +1000,11 @@ def index_page(places, sat, sun):
     # 견본 답안지: 예시 답을 화면 스크립트(capture.js preview)가 실제 결과와 같은 펜으로 그린다. 단추를 누르기 전에 보인다.
     # 그림 자리는 canvas 크기로 미리 잡아 두고(그림이 들어와도 아래가 밀리지 않게), 스크립트가 꺼져 있으면 보이지 않는다.
     # 첫 HTML에서는 예시 줄(질문 쪽·장소 쪽 주소가 든 글)이 먼저 오고, 화면에서는 그림이 단추 바로 아래에 온다(.exwrap 의 order)
+    # 그림에 쓴 답의 원문(GenRank.com 의 그 질문 쪽)과 측정 주를 그림 바로 아래에 적는다
+    ex_src = (f'<a class="src" href="{e(gr_question(ex["qs"]))}" rel="noopener">GenRank.com {week_short()}</a>, ') if ex and ex.get("qs") else ""
     ex_sample = (f'\n<figure class="pensample" id="sample" hidden>'
                  f'<canvas id="sample-canvas" width="780" height="560" role="img" aria-label="고친 답안지: {e(ex["m"])}의 이번 주 답을 캡처처럼 그려 빨간 펜으로 고친 그림"></canvas>'
-                 f'<figcaption>{e(ex["m"])}의 이번 주 답을 고친 모습입니다. 날짜는 앞으로 1년 안의 주말.</figcaption></figure>'
+                 f'<figcaption>{ex_src}{e(ex["m"])}의 답을 고친 모습입니다. 날짜는 앞으로 1년 안의 주말.</figcaption></figure>'
                  # 스크립트가 켜져 있을 때만 자리를 잡고, 다 받은 뒤 6초가 지나도 그림이 없으면 자리를 접는다
                  f'<script>(function (f) {{ f.hidden = false; window.addEventListener("load", function () {{ setTimeout(function () {{ '
                  f'if (!f.getAttribute("data-ready")) f.hidden = true; }}, 6000); }}); }})(document.getElementById("sample"));</script>') if ex_line else ""

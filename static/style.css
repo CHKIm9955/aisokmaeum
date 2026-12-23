@@ -623,3 +623,6 @@ h2{word-break:keep-all}
 .pensample{margin:2px 0 10px;max-width:420px}
 .pensample canvas{display:block;width:100%;height:auto;border:1px solid var(--ink);background:var(--paper)}
 .pensample figcaption{margin:6px 0 0;font-size:.85rem;color:var(--muted)}
+.pensample figcaption .src{font-size:inherit}
+/* 휴대폰에서는 글로 붙여 넣는 칸을 두 줄로 줄여, 단추 아래의 고친 답안지가 첫 화면(360×740)에 통째로 들어오게 한다 */
+@media (max-width:600px){.paste textarea{min-height:0;height:71px}}
