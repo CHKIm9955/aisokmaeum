@@ -37,7 +37,7 @@ const out = process.argv[3] || 'site/screens';
     return { months: now.length, filled: now.filter(x => x.length > 8).length, same_as_first_html: JSON.stringify(first) === JSON.stringify(now),
       differs: first.map((x, i) => x === now[i] ? null : x + ' → ' + now[i]).filter(Boolean) };
   });
-  const pages = [['첫 화면', ''], ['첫 화면, AI 답을 붙여 넣은 뒤', '', '#ans-ex'], ['첫 화면, 한 주 전에 다녀간 사람', '?since=last'],
+  const pages = [['첫 화면', ''], ['첫 화면, 견본 답을 빨간 펜으로 채점한 뒤', '', '#ans-ex'], ['첫 화면, 한 주 전에 다녀간 사람', '?since=last'],
     ['이번 주말 판', 'weekend.html'], ['이번 주말 판 지도', 'weekend.html?view=map']];
   if (place) pages.push(['장소 페이지', place]);
   if (q) pages.push(['질문 페이지', q]);
@@ -49,8 +49,13 @@ const out = process.argv[3] || 'site/screens';
     await pg.waitForTimeout(300);
     if (click && await pg.$(click + ':not([hidden])')) {
       await pg.click(click);
+      // 견본 답을 캡처로 그려 빨간 펜으로 채점한 그림이 나올 때까지 기다린 다음 잰다
+      await pg.waitForFunction(() => { const m = document.querySelector('#cap-msg'); return m && m.classList.contains('ok'); }, null, { timeout: 8000 }).catch(() => {});
       await pg.waitForTimeout(200);
-      pasted = await pg.evaluate(() => ({ found: document.querySelectorAll('#ans-list li').length, message: document.querySelector('#ans-msg').textContent.slice(0, 120) }));
+      pasted = await pg.evaluate(() => { const c = document.querySelector('#cap-canvas'), f = document.querySelector('#cap-out');
+        return { found: document.querySelectorAll('#ans-list li').length, message: document.querySelector('#ans-msg').textContent.slice(0, 120),
+          capture: f && !f.hidden ? { message: document.querySelector('#cap-msg').textContent.slice(0, 120), drawn_px: c.width + '×' + c.height, shown_width_px: Math.round(c.getBoundingClientRect().width),
+            read_aloud: (c.getAttribute('aria-label') || '').slice(0, 200) } : null }; });
     }
     // 접어 둔 구획(<details>)은 모두 펼쳐서 잰다: 접힌 채로는 그 안의 글과 누르는 곳이 검사에서 빠진다. 접힌 채의 길이는 따로 적는다
     const folded = await pg.evaluate(() => {
@@ -129,7 +134,7 @@ const out = process.argv[3] || 'site/screens';
         text_contrast: ratio(rgb(body.color), bgOf(document.body)) + ':1',
         lowest_text_contrast: (lowest === 99 ? null : lowest + ':1'),
         colors: { paper: body.backgroundColor, ink: body.color },
-        sections: [...document.querySelectorAll('main > section, main > details')].map(s => ((s.querySelector('h1, h2') || {}).textContent || s.id || '').trim().replace(/\s+/g, ' ').slice(0, 24)),
+        sections: [...document.querySelectorAll('main > section, main > details, main > .folds > details')].map(s => ((s.querySelector('h1, h2') || {}).textContent || s.id || '').trim().replace(/\s+/g, ' ').slice(0, 24)),
       };
       return { overflow_px: Math.max(0, overflow), targets_under_24px: small, text_nodes: texts, text_under_12px: [...tiny], text_low_contrast: [...faint], scroll_padding_top: sp, measured, design };
     });
@@ -138,6 +143,8 @@ const out = process.argv[3] || 'site/screens';
   // 첫 화면 배치: 같은 쪽을 휴대폰(360×740)과 PC(1280×800)로 열어 구획의 자리와 글꼴을 재고, 달라지는 것을 나란히 적는다
   const layoutOf = async (page) => {
     await page.goto(base, { waitUntil: 'load' });
+    // 견본 답안지가 그려진 뒤에 잰다 (그림 높이가 미리 잡아 둔 자리와 몇 px 다를 수 있다)
+    await page.waitForFunction(() => { const f = document.querySelector('#sample'); return !f || f.hidden || f.getAttribute('data-ready'); }, null, { timeout: 10000 }).catch(() => {});
     await page.waitForTimeout(300);
     return page.evaluate(() => {
       const fam = st => st.fontFamily.split(',')[0].replace(/["']/g, '').trim();
@@ -146,11 +153,11 @@ const out = process.argv[3] || 'site/screens';
       const cols = sel => { const el = document.querySelector(sel); return el ? getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length : null; };
       const px = (sel, prop) => { const el = document.querySelector(sel); return el ? Math.round(parseFloat(getComputedStyle(el)[prop]) * 10) / 10 : null; };
       const lines = sel => { const el = document.querySelector(sel); if (!el) return null; const st = getComputedStyle(el); return Math.round(el.getBoundingClientRect().height / parseFloat(st.lineHeight)); };
-      const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['판 날짜와 출처 줄', '.folio'], ['하는 일 한 줄(머리글, 칸의 이름표)', 'main h1'], ["'제철 주말'의 뜻 한 줄", '.lead .sub'],
-        ['AI 답 붙여 넣기 칸', '#ans'], ["'제철 주말 찾기' 단추", '#ans-go'], ["'실제 AI 답으로 해 보기' 단추", '#ans-ex'], ['예시 답에 붙는 날짜', '#ex-demo'],
-        ['근거 구획의 제목', '#h-why'], ['근거: 큰 숫자와 그 뜻', '#why .facts'], ['10년 기록표 두 장', '#rec .rec2'],
+      const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['출처와 다음 판 줄', '.folio'], ['하는 일 한 줄(머리글, 칸의 이름표)', 'main h1'], ['이번 주 답에서 센 것과 펜이 하는 일(부제)', '.lead .sub'],
+        ["'캡처 올리기' 단추", '#cap-go'], ["'실제 AI 답으로 해 보기' 단추", '#ans-ex'], ['고친 답안지 그림(단추를 누르기 전에 보이는 고친 캡처)', '#sample-canvas'], ['예시 답에 붙는 날짜', '#ex-demo'], ['AI 답 붙여 넣기 칸', '#ans'],
+        ['다시 올 이유 한 줄', '#back-why'], ['이번 주말 한 줄(이번 주말이 제철인 곳)', '#weekline'], ['근거 구획의 제목', '#h-why'], ['근거: 큰 숫자와 그 뜻', '#why .facts'], ['접어 둔 구획: 한 곳의 10년 기록표', '#record'],
         ['접어 둔 구획: 지난 판과 달라진 것', '#since'], ['접어 둔 구획: 이번 주 제철 소식', '#now'],
-        ['접어 둔 구획: 2027년 연휴와 연차', '#holidays'], ['접어 둔 구획: 열두 달 여행 달력', '#cal'], ['달별로 보기', '.mlinks'], ['접어 둔 구획: 질문별로 보기', '#questions']].map(([name, sel]) => {
+        ['접어 둔 구획: 2027년 연휴와 연차', '#holidays'], ['접어 둔 구획: 열두 달 여행 달력', '#cal'], ['접어 둔 구획: 질문별로 보기', '#questions']].map(([name, sel]) => {
         const el = document.querySelector(sel);
         if (!el || !el.getClientRects().length) return null;
         const r = el.getBoundingClientRect(), st = getComputedStyle(el);
@@ -161,16 +168,17 @@ const out = process.argv[3] || 'site/screens';
       }).filter(Boolean);
       const mast = document.querySelector('.mast');
       const rec = document.querySelector('#rec .recg') || document.querySelector('#rec .rec');
-      // 설명을 읽지 않고 바로 쓸 수 있는가: 붙여 넣기 칸과 찾기 단추가 스크롤 없이 통째로 보여야 한다
-      const go = document.querySelector('#ans-go'), box = document.querySelector('#ans');
-      const use_now = !!(go && box) && go.getBoundingClientRect().bottom + scrollY <= innerHeight && box.getBoundingClientRect().top + scrollY > 0;
+      // 설명을 읽지 않고 바로 쓸 수 있는가: 단추 둘과 그 아래 고친 답안지 그림이 스크롤 없이 통째로 보여야 한다 (글로 붙여 넣는 칸은 그 아래)
+      const go = document.querySelector('#cap-go'), exb = document.querySelector('#ans-ex'), box = document.querySelector('#ans'), smp = document.querySelector('#sample-canvas');
+      const bot = el => el.getBoundingClientRect().bottom + scrollY;
+      const use_now = !!(go && exb && box) && bot(go) <= innerHeight && bot(exb) <= innerHeight && (!smp || !smp.getClientRects().length || bot(smp) <= innerHeight) && box.getBoundingClientRect().top + scrollY > bot(go);
       // 쪽 길이: 처음 열었을 때(구획을 접은 채)와 모두 펼쳤을 때. 그 아래 치수는 펼친 채로 잰다
-      const folds = [...document.querySelectorAll('main > details.fold')], pageH = document.documentElement.scrollHeight;
+      const folds = [...document.querySelectorAll('main details.fold')], pageH = document.documentElement.scrollHeight;
       const length = { folded_px: pageH, folded_screens: Math.round(pageH / innerHeight * 10) / 10, folds: folds.map(d => d.id), closed_by_default: folds.filter(d => !d.open).length,
         box_height_px: box ? Math.round(box.getBoundingClientRect().height) : null, text_chars_folded: document.querySelector('main').innerText.length };
       folds.forEach(d => { d.open = true; });
       length.all_open_px = document.documentElement.scrollHeight;
-      return { viewport: innerWidth + '×' + innerHeight, paste_box_and_button_without_scrolling: use_now, length,
+      return { viewport: innerWidth + '×' + innerHeight, buttons_and_sample_without_scrolling: use_now, length,
         find_button_bottom_px: go ? Math.round(go.getBoundingClientRect().bottom + scrollY) : null, blocks,
         facts: { '제호와 메뉴': mast ? (getComputedStyle(mast).flexDirection === 'column' ? '두 줄로 쌓음' : '한 줄에 나란히') : null,
           '본문 글자': px('body', 'fontSize') + 'px', '머리글 글자': px('main h1', 'fontSize') + 'px', '머리글 줄 수': lines('main h1') + '줄',
@@ -194,7 +202,7 @@ const out = process.argv[3] || 'site/screens';
     rounded_boxes: uni('rounded_boxes'), round_marks_under_16px: uni('round_marks_under_16px'), left_color_bands: uni('left_color_bands'), emoji: sum('emoji'),
     fonts: uni('fonts'), text_colors: uni('text_colors'), fill_colors: uni('fill_colors'), data_graphic_colors: uni('data_graphic_colors') };
   const report = { viewport: '360×740', checked_at: new Date().toISOString(),
-    all_ok: results.every(r => r.ok) && calendar.same_as_first_html && (!pasted || pasted.found > 0) && phone.paste_box_and_button_without_scrolling, calendar, pasted,
+    all_ok: results.every(r => r.ok) && calendar.same_as_first_html && (!pasted || pasted.found > 0) && phone.buttons_and_sample_without_scrolling, calendar, pasted,
     design_summary, first_screen: phone, responsive, results };
   fs.writeFileSync(out + '/mobile-check.json', JSON.stringify(report, null, 2));
   console.log((calendar.same_as_first_html ? '✓' : '✗') + ` 달력 ${calendar.filled}/${calendar.months}달, 첫 HTML과 ` + (calendar.same_as_first_html ? '같음' : '다름 ' + JSON.stringify(calendar.differs)));

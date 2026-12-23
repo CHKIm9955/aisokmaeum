@@ -256,10 +256,12 @@ def _openmeteo(url):
 
 FC_CACHE = ROOT / "data" / "forecasts.json"
 FC_MAX_AGE = 3 * 3600  # 같은 날 여러 번 배포해도 3시간 안에 받은 예보는 다시 쓴다 (Open-Meteo 하루 한도 아끼기)
+FC_STALE_MAX = 30 * 3600  # 새로 받지 못한 곳은 30시간 안에 받은 지난번 예보로 채운다 (12/23 아침: 466곳 중 250곳이 응답 없이 빠져 첫 화면 예시까지 바뀌었다)
+FC_OLDEST = None  # 지난번 예보로 채운 곳이 있을 때, 그 가운데 가장 오래된 예보를 받은 시각: 화면의 '예보 … 기준'에 이 시각을 적는다
 
 
 def forecasts(points):
-    """3시간 안에 받은 예보가 있으면 쓰고, 나머지만 Open-Meteo에 묻는다."""
+    """3시간 안에 받은 예보가 있으면 쓰고, 나머지만 Open-Meteo에 묻는다. 끝내 못 받은 곳은 30시간 안의 지난번 예보로 채운다."""
     now = time.time()
     try:
         cache = json.loads(FC_CACHE.read_text("utf-8")) if FC_CACHE.exists() else {}
@@ -269,9 +271,18 @@ def forecasts(points):
     fresh = {k: v for k, v in cache.items() if now - v.get("t", 0) < FC_MAX_AGE}
     todo = [p for p in points if key(p) not in fresh]
     print(f"예보: {len(points)}곳 중 {len(points) - len(todo)}곳은 3시간 안에 받은 것 사용, {len(todo)}곳 새로 요청", flush=True)
+    global FC_OLDEST
+    stale = []
     for p, fc in zip(todo, _forecasts(todo)):
         if fc:
             fresh[key(p)] = {"t": now, "fc": fc}
+        elif now - (cache.get(key(p)) or {}).get("t", 0) < FC_STALE_MAX:
+            fresh[key(p)] = cache[key(p)]  # 받은 시각은 그대로 둔다: 다음 실행에서 다시 묻는다
+            stale.append(cache[key(p)]["t"])
+    if stale:
+        FC_OLDEST = min(stale)
+        print(f"::warning title=지난번 예보 사용::{len(stale)}곳은 새로 받지 못해 지난번 예보를 실음 "
+              f"(가장 오래된 것 {datetime.fromtimestamp(FC_OLDEST, KST):%m/%d %H:%M} 기준)", flush=True)
     FC_CACHE.parent.mkdir(parents=True, exist_ok=True)
     FC_CACHE.write_text(json.dumps(fresh, ensure_ascii=False), "utf-8")
     return [(fresh.get(key(p)) or {}).get("fc") for p in points]
@@ -432,7 +443,9 @@ def finish(places, cache, meta):
         if fc and fc.get("elevation") is not None:
             p["elev"] = fc["elevation"]  # 예보 지점의 높이(m): 관측소와의 높이 차이로 10년 기록의 기온을 고친다
 
-    meta = {"built_at": datetime.now(KST).isoformat(timespec="minutes"), **meta}
+    meta = {"built_at": datetime.now(KST).isoformat(timespec="minutes"), **{k: v for k, v in meta.items() if k != "fc_at"}}
+    if FC_OLDEST:  # 지난번 예보로 채운 곳이 있으면 화면의 '예보 기준'은 그 예보를 받은 시각
+        meta["fc_at"] = datetime.fromtimestamp(FC_OLDEST, KST).isoformat(timespec="minutes")
     # 최근 4주 동안 한 번도 추천되지 않은 곳(답 본문의 곁가지 언급)은 뺀다
     out = {"meta": meta, "places": sorted((p for p in places.values() if p["ai_count"] > 0),
                                           key=lambda p: -p["mentions"])}

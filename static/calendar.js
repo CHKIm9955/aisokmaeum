@@ -348,6 +348,7 @@
   var REGION = /^(서울|부산|인천|대구|대전|광주|울산|세종|제주도?|강원도?|경기도?|경주|전주|여수|통영|강릉|속초|안동|목포|순천|남해|거제|포항|춘천|공주|부여|단양|양양|태안|서귀포|충북|충남|전북|전남|경북|경남)\s+/;
   var AFTER = /[은는이가을를도에의와과로만랑,]/;  // 두 글자 이름 뒤에 올 수 있는 조사
   var AFTER2 = /^(까지|부터|처럼|보다|하고|으로|라면)/;  // 두 글자 조사 ('우도까지', '부산으로')
+  var REGION_HEAD = new RegExp(REGION.source.replace(/\\s\+$/, ""));  // 띄어쓰기 없이 시작만 본다: '(서울/경기)', '(제주도)'
   var TAIL = /\s*(해수욕장|해변|국립공원|도립공원|군립공원)$/;  // '해운대 해수욕장'은 '해운대', '설악산국립공원'은 '설악산'이라고도 부른다
   var TAILS = ["해수욕장", "해변", "국립공원", "도립공원", "군립공원"];
   var VAGUE = /^(해수욕장|해변|한옥마을|역사유적지구|아쿠아리움|피크닉|후원|강원도|송도)$/;  // 지역 이름이나 괄호를 떼고 남은 말이 이러면 어느 곳인지 알 수 없다 ('속초 해수욕장'의 '해수욕장')
@@ -364,6 +365,14 @@
       if (p.n === "N서울타워") names.push("남산타워", "서울타워", "남산서울타워");
       var area = p.n.match(/^(\S+) 역사유적지구$/);  // '경주 역사유적지구'는 AI 답에서 그냥 '경주'다
       if (area) names.push(area[1]);
+      // '강원 속초해수욕장'에서 꼬리를 떼면 '강원 속초'인데, 그 말은 해수욕장이 아니라 속초다: 지역 이름만 남은 별명은 버린다
+      names = names.filter(function (n) { var rest = n.replace(REGION, ""); return n === p.n || rest === n || !REGION.test(rest + " "); });
+      // '인천 (소야도)', '제주 (우도)': 앞이 시·도 이름이고 괄호 안이 그곳의 이름이면 '인천'이 아니라 '소야도'로 읽는다 ('남해 (섬)'의 괄호는 설명이라 그대로)
+      var par = p.n.match(/^(\S+)\s*\(([^()]+)\)$/);
+      if (par && (par[1] + " ").replace(REGION, "") === "" && !/^(섬|지역|장소)$/.test(par[2])) {
+        names = names.filter(function (n) { return n === p.n || n.replace(/\s+/g, "") !== par[1]; });
+        names.push(par[2]);
+      }
       names.map(function (n) { return n.replace(/\s+/g, ""); })
         .filter(function (n, i, a) { return n.length >= 2 && a.indexOf(n) === i && (n === own || !VAGUE.test(n)); })
         .forEach(function (n) { out.push({ n: n, p: p, own: n === own ? 1 : 0 }); });
@@ -387,9 +396,9 @@
   // 글에서 찾은 여행지와 그 이름이 놓인 자리 [{p: 장소, s: 이름 첫 글자, e: 이름 끝 다음 글자}…] (글자 번호는 Array.from 기준). 글에 나온 차례대로.
   function findHits(text) {
     NAMES = NAMES || aliases();
-    var chars = [], at = [];
-    Array.from(text).forEach(function (ch, i) { if (!/\s/.test(ch)) { chars.push(ch); at.push(i); } });
-    var flat = chars.join(""), used = [], hits = {};
+    var chars = [], at = [], cps = Array.from(text);
+    cps.forEach(function (ch, i) { if (!/\s/.test(ch)) { chars.push(ch); at.push(i); } });
+    var flat = chars.join(""), used = [], hits = {}, occ = [];
     if (flat.length !== chars.length) flat = chars.map(function (c) { return c.length > 1 ? "■" : c; }).join("");
     NAMES.forEach(function (x) {
       for (var i = flat.indexOf(x.n); i >= 0; i = flat.indexOf(x.n, i + 1)) {
@@ -405,9 +414,32 @@
           if (glued || (x.n.length === 2 && !ext && /[가-힣]/.test(tail) && !AFTER.test(tail) && !AFTER2.test(flat.substr(nx, 2)) && !orEnd)) continue;
         }
         for (var k = i; k < nx + ext; k++) used[k] = 1;
-        var b = W.base(x.p.n);
-        if (!hits[b] || i < hits[b].at) hits[b] = { p: hits[b] && hits[b].p.a > x.p.a ? hits[b].p : x.p, at: i, s: at[i], e: at[nx + ext - 1] + 1 };
+        occ.push({ p: x.p, n: x.n, at: i, end: nx + ext });
       }
+    });
+    // 지역과 장소가 붙은 말('서울 아차산', '제주 만장굴', '부산 영도')은 뒤의 한 곳을 말한 것이다: 앞의 지역 이름에는 날짜를 붙이지 않는다.
+    // 앞이 시·도 이름이고 뒤는 아닐 때, 둘 사이가 띄어쓰기 한 칸 이하일 때만 ('제주 부산'처럼 지역을 늘어놓은 말, 줄이 바뀐 말은 그대로 둔다)
+    function region(o) { return REGION.test(o.n + " "); }
+    var inOrder = occ.slice().sort(function (a, b) { return a.at - b.at; });
+    inOrder.forEach(function (o, i) {
+      var nx = inOrder[i + 1];
+      if (!nx || nx.at !== o.end || nx.p === o.p || !region(o) || region(nx)) return;
+      var gap = cps.slice(at[o.end - 1] + 1, at[nx.at]).join("");
+      if (gap === "" || gap === " ") o.lead = true;
+    });
+    // 장소 뒤 괄호에 적은 소재지('소백산(충북 단양·경북 영주)', '북한산 (서울/경기)', '국립중앙박물관 (서울 용산구)')도 가 보라는 곳이 아니다:
+    // 괄호가 장소 이름 바로 뒤에서 시·도 이름으로 시작하면 그 안의 이름에는 날짜를 붙이지 않는다 ('설악산 (공룡능선 & 대청봉)'은 그대로 둔다)
+    inOrder.forEach(function (o) {
+      var k = at[o.at] - 1;
+      while (k >= 0 && cps[k] !== "(" && cps[k] !== ")" && cps[k] !== "\n") k--;
+      if (k < 0 || cps[k] !== "(" || !REGION_HEAD.test(cps.slice(k + 1, k + 6).join(""))) return;
+      var before = cps[k - 1] === " " ? k - 1 : k;  // 괄호 앞의 띄어쓰기 한 칸까지
+      if (inOrder.some(function (x) { return x !== o && !x.lead && at[x.end - 1] + 1 === before; })) o.lead = true;
+    });
+    occ.forEach(function (o) {
+      if (o.lead) return;
+      var b = W.base(o.p.n);
+      if (!hits[b] || o.at < hits[b].at) hits[b] = { p: hits[b] && hits[b].p.a > o.p.a ? hits[b].p : o.p, at: o.at, s: at[o.at], e: at[o.end - 1] + 1 };
     });
     return Object.keys(hits).map(function (b) { return hits[b]; }).sort(function (a, b) { return a.at - b.at; });
   }
@@ -427,12 +459,23 @@
     while (b < cps.length && !stop.test(cps[b])) b++;
     return cps.slice(a, b).join("");
   }
+  // 글 전체가 겨울 산행 이야기인가: 겨울을 말한 문장 가운데 여행지 이름이 없는 것이 있다 ('겨울 눈꽃 산행하기 좋은 산 어디야?' 같은 질문이나 머리말).
+  // 겨울 말이 다른 곳을 소개한 문장에만 있으면('덕유산: 겨울철 설경으로 인기') 그 곳 이야기일 뿐이다: 철을 말하지 않은 다른 줄('지리산 (3도에 걸침)')에는 눈꽃 날짜를 붙이지 않는다.
+  // 견본 답은 질문이 글에 없으니 W.askCtx 로 받는다. build.py 는 한 곳을 소개한 문장 하나씩 보므로 이 구분이 필요 없다
+  var talkKey = null, talk = false;
+  function winterTalk(text) {
+    var key = (W.askCtx || "") + "\u0001" + text;
+    if (key === talkKey) return talk;
+    talkKey = key;
+    talk = WINTER_ASK.test(W.askCtx || "") || text.split(/[\n.!?]/).some(function (sent) { return WINTER_ASK.test(sent) && !findHits(sent).length; });
+    return talk;
+  }
   function winterAt(text, s, e) {
-    if (!WINTER_ASK.test(text)) return false;
+    if (!WINTER_ASK.test(text) && !WINTER_ASK.test(W.askCtx || "")) return false;
     var part = partAt(text, s, e, /[\n.!?,;]/), sent = partAt(text, s, e, /[\n.!?]/);
     if (WINTER_ASK.test(part)) return true;
     if (OTHER_SEASON.test(part)) return false;
-    return WINTER_ASK.test(sent) || !OTHER_SEASON.test(sent);
+    return WINTER_ASK.test(sent) || (!OTHER_SEASON.test(sent) && winterTalk(text));
   }
   // AI가 철만 말한 문장('봄에는 청산도'): 한 해의 제철 주말 앞에, 그 철 안에서 좋은 날이 가장 많았던 주말도 함께 붙인다.
   // 이름이 놓인 구절(쉼표까지)에 철이 하나면 그 철, 구절에 철이 없으면 문장에서 찾는다. 철이 둘 이상이면 붙이지 않는다
@@ -521,7 +564,10 @@
     if (demoRows.length >= 2) {
       demoOut.textContent = "";
       demoRows.forEach(function (h, n) {
-        var p = h.p, best = bestOf(p, winterAt(D.ex.t, h.s, h.e)), sp = el("span", "", p.n + (best.snow ? " 눈꽃 " : " "));
+        var p = h.p, best = bestOf(p, winterAt(D.ex.t, h.s, h.e)), sp = el("span"), a = el("a", "", p.n);
+        a.href = p.u; // 이름은 그 장소 쪽으로 (첫 HTML의 예시 줄과 같게)
+        sp.appendChild(a);
+        sp.appendChild(document.createTextNode(best.snow ? " 눈꽃 " : " "));
         sp.appendChild(el("b", "", W.wk(SATS[best.i])));
         if (n) demoOut.appendChild(document.createTextNode(" · "));
         demoOut.appendChild(sp);
@@ -588,6 +634,7 @@
     askBtn.hidden = !askPlain;
     copyBtn.textContent = copyBtn.getAttribute("data-label");
     askBtn.textContent = askBtn.getAttribute("data-label");
+    anno.classList.remove("fromcap");   // 캡처에서 읽은 글일 때만 capture.js 가 다시 붙인다
     anno.hidden = false;
     annoText.scrollTop = 0;
   }
@@ -622,6 +669,7 @@
     hits.forEach(function (h) { h.w = winterAt(box.value, h.s, h.e); h.sn = seasonAt(box.value, h.s, h.e); });
     annotate(box.value, hits);
     if (demo) demo.hidden = true; // 내 답의 결과가 나오면 예시 한 줄은 접는다
+    if ($("#sample")) $("#sample").hidden = true; // 그 아래 견본 답안지도
     var rows = hits.slice(0, 15).map(function (h) { return foundEl(h.p, h.w, h.sn); });
     var adds = rows.filter(function (r) { return r.add; });
     msg.classList.add("ok");
@@ -631,6 +679,7 @@
       var all = smallBtn(adds.length + "곳 모두 내 달력에 담기", function () {
         adds.forEach(function (r) { r.add(); });
         all.disabled = true; all.textContent = "모두 담았어요";
+        msg.appendChild(document.createTextNode(" 다시 열면 남은 주부터, 그 주말에는 예보부터 보여 드립니다."));
         unfold($("#cal"));
         $("#cal").scrollIntoView({ behavior: "smooth", block: "start" });
       });
@@ -651,11 +700,14 @@
   $("#ans-ex").addEventListener("click", function () {
     var x = exs[exAt % exs.length];
     exAt += 1;
-    box.value = x.t;
-    look();
+    box.value = x.t; W.lastEx = x;
+    W.askCtx = x.q; look(); W.askCtx = "";  // 이 답을 받은 질문이 겨울 산행을 물었으면 그 답의 산에는 눈꽃 날짜를 붙인다
     msg.insertBefore(document.createTextNode(x.m + " 답에서 가져온 문장입니다 (질문: “" + x.q + "”). "), msg.firstChild);
     if (exs.length > 1) this.textContent = "다른 AI 답으로 해 보기";
   });
+  // 캡처에 빨간 펜(capture.js)이 같은 규칙으로 읽는다
+  W.paste = { findHits: findHits, winterAt: winterAt, seasonAt: seasonAt, bestOf: bestOf, look: look, SATS: SATS,
+    names: function () { NAMES = NAMES || aliases(); return NAMES.map(function (x) { return x.n; }); } };
   // 받은 달력 링크로 왔으면 달력을 펼쳐 두고, 주소에 #이름이 있으면 그 구획을 펼쳐 그 자리로 간다
   if (shared) unfold($("#cal"));
   goHash();

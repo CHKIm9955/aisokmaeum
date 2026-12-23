@@ -164,6 +164,23 @@ class RecordTest(unittest.TestCase):
         high = {"name": "설악산", "themes": ["mountain"], "lat": 38.1194, "lng": 128.4656, "elev": 1690}
         self.assertNotIn("snow", climate.outlook(high, SAT))
 
+    def test_mountain_called_a_snow_hike_in_an_answer_gets_a_snow_series(self):
+        """질문은 눈꽃을 묻지 않았어도 AI 답 문장이 그 산을 눈꽃 산행지로 부르면 눈꽃 기록을 센다.
+        "겨울철 눈꽃과 능선 산행: 태백산, 소백산, 오대산"의 오대산에 5월 말 날짜만 적히던 것을 막는다."""
+        said = {"name": "오대산", "themes": ["mountain"], "lat": 37.7942, "lng": 128.5433, "elev": 1532,
+                "quotes": [{"text": "겨울철 눈꽃과 능선 산행: 태백산, 소백산, 오대산"}]}
+        self.assertTrue(climate.snow_said(said))
+        self.assertIn("snow", climate.outlook(said, SAT))
+
+    def test_other_season_clause_or_no_name_is_not_a_snow_hike(self):
+        fall = {"name": "내장산", "themes": ["mountain"], "lat": 35.4833, "lng": 126.8833, "elev": 763,
+                "quotes": [{"text": "겨울 눈꽃은 덕유산, 가을 단풍은 내장산이 좋습니다."}]}
+        self.assertFalse(climate.snow_said(fall))
+        self.assertNotIn("snow", climate.outlook(fall, SAT))
+        other = {"name": "오대산", "themes": ["mountain"], "lat": 37.7942, "lng": 128.5433, "elev": 1532,
+                 "quotes": [{"text": "선재길 단풍을 천천히 즐기기 좋아요."}, {"text": "겨울엔 태백산 눈꽃이 유명합니다."}]}
+        self.assertFalse(climate.snow_said(other))
+
 
 class RecordGridTest(unittest.TestCase):
     """10년 기록표: 비율을 센 바로 그 날들을 해마다 한 줄로 보여 준다."""
