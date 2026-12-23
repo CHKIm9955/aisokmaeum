@@ -134,11 +134,6 @@ def next_week():
         return None
 
 
-def issue_no(sat):
-    """호수: 그 토요일이 그해의 몇 번째 주말인지 (1~53). 주말판 신문처럼 판마다 번호가 하나씩 오른다."""
-    return (sat.timetuple().tm_yday - 1) // 7 + 1
-
-
 def folio():
     """모든 화면 맨 위 한 줄: 출처와 측정 주, 다음 판까지 남은 날(D-n). 휴대폰에서도 한 줄에 들어오게 짧게 둔다.
     남은 날은 빌드한 날 기준으로 적고, 화면에서 since.js 가 보는 날 기준으로 다시 센다."""
@@ -917,21 +912,17 @@ def news_section(places, sat):
                     f'제철인 주말에도 <a href="weekend.html">떠나기 전</a>에 예보를 한 번 더 보는 까닭입니다.</p>')
 
     n_all = sum(1 for p in ks_all(places) if p["w"])
-    # 제목 줄(접힌 채로 보이는 한 줄): 제철 몇 곳인지와, 이번 주말 예보로는 어떻게 나왔는지. 예보가 바뀌면 이 줄도 바뀐다
+    # 제목 줄(접힌 채로 보이는 한 줄): 이번 주말이 제철인 곳이 몇 곳인지. 예보 판정은 펼친 목록의 줄마다 적는다
     hook = f"이번 주말 제철 {len(now)}곳"
-    if n_bad and n_bad == len(shown) == len(now) and n_bad > 1:
-        hook += ", 예보로는 모두 미루기"
-    elif n_bad:
-        hook += f", 예보로는 {n_bad}곳 미루기"
-    # 첫 화면에 접지 않고 두는 한 줄: 이번 주말이 제철인 곳과 예보로 본 판정. 매주 바뀌는 것이 접힌 구획에만 있다는 지적(12/23)에 꺼냈다
+    # 첫 화면에 접지 않고 두는 한 줄: 이번 주말이 제철인 곳(지난 10년 기록). 매주 바뀌는 것이 접힌 구획에만 있다는 지적(12/23)에 꺼냈다.
+    # 예보 판정은 이 줄에 싣지 않는다: 이 서비스가 하는 일은 곳마다의 제철 주말이고, 예보는 떠나기 전에 확인하는 것이다
     names = "·".join(e(p["name"]) for p, *_ in shown) + (" 등" if len(now) > len(shown) else "")
-    verdict = (", 예보로는 모두 미루기" if n_bad and n_bad == len(shown) == len(now) and n_bad > 1 else f", 예보로는 {n_bad}곳 미루기" if n_bad else "")
     # 이 줄의 곳들도 AI 추천지이니 그 분야의 GenRank.com 순위 페이지로 가는 링크와 측정 주를 단다
     cat_of = META.get("category_of") or {}
     th = next((t for t in (shown[0][0].get("themes") or []) if t in cat_of), None) if shown else None
     src = f'<a class="src" href="{e(gr_category(cat_of[th]) if th else GR)}" rel="noopener">GenRank.com {week_short()}</a>'
-    teaser = (f'<p class="weekline" id="weekline"><b>이번 주말 {e(yearplan.wk(sat))}이 제철인 곳</b> {names}{verdict}. '
-              f'<a href="#now">매주 월요일 바뀝니다</a> · {src}</p>') if now else ""
+    teaser = (f'<p class="weekline" id="weekline"><b>이번 주말 {e(yearplan.wk(sat))}이 제철인 곳</b> {names} ({src}). '
+              f'<a href="#now">매주 월요일 바뀝니다</a></p>') if now else ""
     html_text = f"""<details class="block news fold" id="now">
 <summary><h2 id="h-now">이번 주 제철 소식 <small>{hook} · 매주 월요일 새 판</small></h2></summary>
 <p class="hint">지난 10년 기록에서 좋은 날이 그곳 1년 최고에 가까운 주말을 제철로 봅니다. 한 주가 지나면 이 목록도 바뀝니다. AI 추천 수는 GenRank.com {week_short()}, 이번 주말 예보는 Open-Meteo.</p>
