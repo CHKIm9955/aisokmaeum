@@ -95,11 +95,11 @@ def render(report, css_text, screens="screens"):
         "```",
         "",
     ]
-    use = fs.get("paste_box_and_button_without_scrolling")
+    use = fs.get("buttons_and_sample_without_scrolling", fs.get("paste_box_and_button_without_scrolling"))
     if use is not None:
         out += [
-            f"AI 답을 붙여 넣는 칸과 '제철 주말 찾기' 단추는 스크롤 없이 {'보입니다' if use else '보이지 않습니다'}. "
-            f"단추의 아래 끝이 위에서 {fs.get('find_button_bottom_px')}px이고 화면 높이는 {h}px입니다. "
+            f"'캡처 올리기'·'실제 AI 답으로 해 보기' 단추와 그 아래 고친 답안지 그림은 스크롤 없이 통째로 {'보입니다' if use else '보이지 않습니다'}. "
+            f"단추의 아래 끝이 위에서 {fs.get('find_button_bottom_px')}px이고 화면 높이는 {h}px입니다. 글로 붙여 넣는 칸은 그 아래에 있습니다. "
             "이 조건이 깨지면 실측 전체가 실패로 기록됩니다(`all_ok`).",
             "",
         ]
