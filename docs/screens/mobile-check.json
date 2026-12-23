@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-23T00:29:59.270Z",
+  "checked_at": "2026-12-23T01:11:30.368Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -20,7 +20,7 @@
   },
   "design_summary": {
     "pages": 11,
-    "elements": 10529,
+    "elements": 10533,
     "gradients": 0,
     "shadows": 0,
     "filters": 0,
@@ -46,17 +46,17 @@
       "#b4432d",
       "#3b3a35",
       "#2f6b4f",
-      "#d8d2c2",
-      "#84600f"
+      "#84600f",
+      "#d8d2c2"
     ],
     "fill_colors": [
       "#1c1b18",
       "#fbf9f3",
+      "#f4f1e8",
       "#2f6b4f",
       "#7d99b0",
       "#d5dadd",
       "#ebe6d8",
-      "#f4f1e8",
       "#ffffff",
       "#3d6788",
       "#e4dfd0"
@@ -82,8 +82,8 @@
     "viewport": "360×740",
     "paste_box_and_button_without_scrolling": true,
     "length": {
-      "folded_px": 2340,
-      "folded_screens": 3.2,
+      "folded_px": 2633,
+      "folded_screens": 3.6,
       "folds": [
         "record",
         "since",
@@ -94,8 +94,8 @@
       ],
       "closed_by_default": 6,
       "box_height_px": 119,
-      "text_chars_folded": 1046,
-      "all_open_px": 12548
+      "text_chars_folded": 1092,
+      "all_open_px": 12816
     },
     "find_button_bottom_px": 546,
     "blocks": [
@@ -196,21 +196,33 @@
         "whole_in_first_view": true
       },
       {
+        "block": "견본 답안지(단추를 누르기 전에 보이는 고친 캡처)",
+        "text": "네이버 AI탭의 이번 주 답을 고친 모습입니다. 날짜는 앞으로 1년 안의 주말.",
+        "top": 556,
+        "left": 20,
+        "width": 320,
+        "height": 275,
+        "font": "Pretendard Variable 400 15px",
+        "color": "#1c1b18",
+        "in_first_view": true,
+        "whole_in_first_view": false
+      },
+      {
         "block": "예시 답에 붙는 날짜",
         "text": "네이버 AI탭의 답에 적는 날짜 태백산 눈꽃 12/18–19 · 소백산 눈꽃 12/18–19 · 오대산 눈꽃 2/27–28 G…",
-        "top": 554,
+        "top": 841,
         "left": 20,
         "width": 320,
         "height": 85,
         "font": "Pretendard Variable 400 14.1px",
         "color": "#56524a",
-        "in_first_view": true,
-        "whole_in_first_view": true
+        "in_first_view": false,
+        "whole_in_first_view": false
       },
       {
         "block": "이번 주말 한 줄(제철인 곳과 예보 판정)",
-        "text": "이번 주말 12/26–27 제철 4곳(지리산·소백산·태백산·함백산), 예보로는 모두 미루기. AI 추천: GenRank.com…",
-        "top": 764,
+        "text": "이번 주말 12/26–27 제철 4곳(지리산·소백산·태백산·함백산), 예보로는 3곳 미루기. AI 추천: GenRank.com…",
+        "top": 1056,
         "left": 20,
         "width": 320,
         "height": 122,
@@ -222,7 +234,7 @@
       {
         "block": "근거 구획의 제목",
         "text": "이번 주 AI 답에 빨간 펜을 대 보니",
-        "top": 907,
+        "top": 1199,
         "left": 20,
         "width": 320,
         "height": 27,
@@ -234,7 +246,7 @@
       {
         "block": "근거: 큰 숫자와 그 뜻",
         "text": "18~32% AI 5곳이 눈꽃 산행으로 추천한 산 7곳, 눈꽃 볼 날이 가장 잦던 주말에도 이만큼입니다. 눈꽃 볼 날: 눈 온…",
-        "top": 944,
+        "top": 1236,
         "left": 20,
         "width": 320,
         "height": 417,
@@ -246,7 +258,7 @@
       {
         "block": "접어 둔 구획: 한 곳의 10년 기록표",
         "text": "한 곳의 10년 날씨 기록 불국사 · 이맘때와 제철 주말, 하루씩",
-        "top": 1449,
+        "top": 1741,
         "left": 20,
         "width": 320,
         "height": 80,
@@ -258,7 +270,7 @@
       {
         "block": "접어 둔 구획: 지난 판과 달라진 것",
         "text": "지난 판과 달라진 것 12/19–20 판 → 12/26–27 판",
-        "top": 1529,
+        "top": 1821,
         "left": 20,
         "width": 320,
         "height": 80,
@@ -269,8 +281,8 @@
       },
       {
         "block": "접어 둔 구획: 이번 주 제철 소식",
-        "text": "이번 주 제철 소식 이번 주말 제철 4곳, 예보로는 모두 미루기 · 매주 월요일 새 판",
-        "top": 1609,
+        "text": "이번 주 제철 소식 이번 주말 제철 4곳, 예보로는 3곳 미루기 · 매주 월요일 새 판",
+        "top": 1901,
         "left": 20,
         "width": 320,
         "height": 99,
@@ -282,7 +294,7 @@
       {
         "block": "접어 둔 구획: 2027년 연휴와 연차",
         "text": "2027년 연휴 10번, 그때 제철인 곳 연휴마다 제철인 AI 추천지 · 연차 계획표",
-        "top": 1708,
+        "top": 2001,
         "left": 20,
         "width": 320,
         "height": 105,
@@ -294,7 +306,7 @@
       {
         "block": "접어 둔 구획: 열두 달 여행 달력",
         "text": "2027년 여행 달력 한 달에 한 곳 · 내 캘린더에 넣기",
-        "top": 1813,
+        "top": 2105,
         "left": 20,
         "width": 320,
         "height": 82,
@@ -306,7 +318,7 @@
       {
         "block": "접어 둔 구획: 질문별로 보기",
         "text": "질문별로 보기 AI에게 매주 묻는 질문 30개와 실제 답",
-        "top": 1895,
+        "top": 2188,
         "left": 20,
         "width": 320,
         "height": 80,
@@ -322,7 +334,7 @@
       "머리글 글자": "22.7px",
       "머리글 줄 수": "4줄",
       "붙여 넣기 칸 높이": "119px",
-      "쪽 전체 길이(구획을 접은 채)": "2340px",
+      "쪽 전체 길이(구획을 접은 채)": "2633px",
       "좌우 여백": "20px",
       "본문 폭": "360px",
       "10년 기록표 한 장 높이": "84px",
@@ -330,7 +342,7 @@
       "달력 한 줄의 칸": "38px 72px 190px",
       "연휴 목록": "1단",
       "머리글까지 높이": "166px",
-      "웹 글꼴(받은 것)": "Pretendard Variable, Noto Serif KR"
+      "웹 글꼴(받은 것)": "Pretendard Variable, Noto Serif KR, Nanum Pen Script"
     }
   },
   "responsive": [
@@ -356,8 +368,8 @@
     },
     {
       "what": "쪽 전체 길이(구획을 접은 채)",
-      "phone_360": "2340px",
-      "pc_1280": "1862px"
+      "phone_360": "2633px",
+      "pc_1280": "2203px"
     },
     {
       "what": "본문 폭",
@@ -396,11 +408,11 @@
       "path": "",
       "folds": 6,
       "closed_by_default": 6,
-      "page_height_folded_px": 2340,
-      "page_height_all_open_px": 12548,
+      "page_height_folded_px": 2633,
+      "page_height_all_open_px": 12816,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 716,
+      "text_nodes": 717,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -429,7 +441,7 @@
         ]
       },
       "design": {
-        "elements": 1109,
+        "elements": 1113,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -448,16 +460,17 @@
           "#b4432d",
           "#3b3a35",
           "#2f6b4f",
+          "#84600f",
           "#d8d2c2"
         ],
         "fill_colors": [
           "#1c1b18",
           "#fbf9f3",
+          "#f4f1e8",
           "#2f6b4f",
           "#7d99b0",
           "#d5dadd",
-          "#ebe6d8",
-          "#f4f1e8"
+          "#ebe6d8"
         ],
         "data_graphic_colors": [
           "#6a8aa4",
@@ -478,8 +491,8 @@
       "path": "",
       "folds": 6,
       "closed_by_default": 6,
-      "page_height_folded_px": 5317,
-      "page_height_all_open_px": 15521,
+      "page_height_folded_px": 5325,
+      "page_height_all_open_px": 15506,
       "overflow_px": 0,
       "targets_under_24px": [],
       "text_nodes": 781,
@@ -562,11 +575,11 @@
       "path": "?since=last",
       "folds": 6,
       "closed_by_default": 5,
-      "page_height_folded_px": 2761,
-      "page_height_all_open_px": 12631,
+      "page_height_folded_px": 3054,
+      "page_height_all_open_px": 12899,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 718,
+      "text_nodes": 719,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -595,7 +608,7 @@
         ]
       },
       "design": {
-        "elements": 1111,
+        "elements": 1115,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -614,16 +627,17 @@
           "#b4432d",
           "#3b3a35",
           "#2f6b4f",
+          "#84600f",
           "#d8d2c2"
         ],
         "fill_colors": [
           "#1c1b18",
           "#ebe6d8",
           "#fbf9f3",
+          "#f4f1e8",
           "#2f6b4f",
           "#7d99b0",
-          "#d5dadd",
-          "#f4f1e8"
+          "#d5dadd"
         ],
         "data_graphic_colors": [
           "#6a8aa4",
@@ -784,11 +798,11 @@
       "path": "p/%EC%A7%80%EB%A6%AC%EC%82%B0.html",
       "folds": 0,
       "closed_by_default": 0,
-      "page_height_folded_px": 4631,
-      "page_height_all_open_px": 4631,
+      "page_height_folded_px": 4565,
+      "page_height_all_open_px": 4565,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 234,
+      "text_nodes": 230,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -817,7 +831,7 @@
         ]
       },
       "design": {
-        "elements": 367,
+        "elements": 363,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -837,7 +851,8 @@
           "#56524a",
           "#3b3a35",
           "#2f6b4f",
-          "#b4432d"
+          "#b4432d",
+          "#84600f"
         ],
         "fill_colors": [
           "#1c1b18",
@@ -993,8 +1008,8 @@
       "path": "t/mountain.html",
       "folds": 0,
       "closed_by_default": 0,
-      "page_height_folded_px": 13540,
-      "page_height_all_open_px": 13540,
+      "page_height_folded_px": 13563,
+      "page_height_all_open_px": 13563,
       "overflow_px": 0,
       "targets_under_24px": [],
       "text_nodes": 832,
