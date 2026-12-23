@@ -1057,7 +1057,8 @@ def index_page(places, sat, sun, ex_n=3):
     # 부제: 이번 주 답에서 센 사실 하나(몇 월에 가라는 말이 몇 문장인가, 문장 전부는 said.html)와 펜이 하는 일. 문장이 적은 주에는 하는 일만 적는다
     if n_when is not None:
         gone = "에 <b>몇 월</b>에 가라는 말은 없었습니다" if not n_when else f" 가운데 <b>몇 월</b>에 가라고 말한 문장은 {n_when}개뿐입니다"
-        lead_sub = (f'이번 주 AI {total}곳이 여행지를 소개한 <a href="said.html">{len(said)}문장</a>{gone}. '
+        # 숫자 바로 앞에 측정 주를 적는다 ("12/20 주 측정에서 AI 6곳이…"): 데이터 옆의 측정 주 (9차 심사에서 6명 중 1명이 깎은 조건)
+        lead_sub = (f'{week_short()}에서 AI {total}곳이 여행지를 소개한 <a href="said.html">{len(said)}문장</a>{gone}. '
                     f'그 빈칸에 10년 날씨 기록의 <b>제철 주말</b>을 적습니다.')
         sub_attr = f' data-said="{len(said)}" data-when="{n_when}"'
     else:
