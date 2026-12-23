@@ -224,7 +224,7 @@ PAGES = {
 |---|---|---|---|
 | 장소 | 1,783 | [`/p/제주.html`](https://chkim9955.github.io/aisokmaeum/p/%EC%A0%9C%EC%A3%BC.html) | [`/og/p/제주.png`](https://chkim9955.github.io/aisokmaeum/og/p/%EC%A0%9C%EC%A3%BC.png) |
 | 질문 | 30 | [`/q/beaches-world-ko.html`](https://chkim9955.github.io/aisokmaeum/q/beaches-world-ko.html) | [`/og/q/beaches-world-ko.png`](https://chkim9955.github.io/aisokmaeum/og/q/beaches-world-ko.png) |
-| 달 | 12 | [`/m/1.html`](https://chkim9955.github.io/aisokmaeum/m/1.html) | [`/og/m/1.png`](https://chkim9955.github.io/aisokmaeum/og/m/1.png) |
+| 달 | 12 | [`/m/4.html`](https://chkim9955.github.io/aisokmaeum/m/4.html) | [`/og/m/4.png`](https://chkim9955.github.io/aisokmaeum/og/m/4.png) |
 | 테마 | 7 | [`/t/park.html`](https://chkim9955.github.io/aisokmaeum/t/park.html) | [`/og/t/park.png`](https://chkim9955.github.io/aisokmaeum/og/t/park.png) |
 | 근거 | 1 | [`/said.html`](https://chkim9955.github.io/aisokmaeum/said.html) | [`/og/said.png`](https://chkim9955.github.io/aisokmaeum/og/said.png) |
 
