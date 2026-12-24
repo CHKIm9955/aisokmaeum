@@ -593,6 +593,7 @@ async function bestSetup(f) {
     if (hand) {
       fs.writeFileSync('demo/out/hand.wav', Buffer.from(hand.wav, 'base64'));
       await st('say', '손으로 듣기', '기록표를 손가락으로 훑으면 칸마다 그날의 소리, 비 온 날은 진동', '');
+      await spot(f, saidPair ? '#rec-said svg.recg' : '#rec svg.recg');
       await sleep(500);
       const at = +((Date.now() - t00) / 1000).toFixed(2);
       await f.evaluate(async ({ i, row }) => {
