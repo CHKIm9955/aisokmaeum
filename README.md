@@ -2,7 +2,7 @@
 
 **https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/HOUcNBrOsTI
 
-AI가 권한 여행지와 철을, **그 주말의 지난 10년 날씨 소리**로 들려줍니다. 한 해가 1초 남짓, 10년이 12초. 좋은 날은 새소리, 비는 빗소리, 추위는 찬 바람, 더위는 매미, 눈꽃 볼 날은 종. 녹음 파일 없이 10년 기록표 160칸(10년 × 16일)을 그 자리에서 소리로 만듭니다(`static/hear.js`).
+AI가 권한 여행지와 철을, **그 주말의 지난 10년 날씨 소리**로 들려줍니다. 한 해가 1초 남짓, 10년이 12초. 좋은 날은 새소리, 비는 빗소리, 추위는 찬 바람, 더위는 매미, 눈꽃 볼 날은 종. 녹음 파일 없이 10년 기록표 160칸을 그 자리에서 소리로 만듭니다(`static/hear.js`).
 [GenRank.com](https://www.genrank.com/ko-kr)이 AI 6곳에 물어 모은 12/20 주 답에서 Claude Haiku 5.5의 "여름: 주왕산은 계곡과 폭포 산행…"을 들으면, **AI가 말한 여름**은 가장 좋았던 6/5–6 무렵도 매미와 빗소리이고(136일 중 더운 날 80, 좋은 날 32), **기록의 제철** 10/23–24는 10년 내내 새소리입니다(150일 중 138). AI 답 205문장 가운데 몇 월에 가라는 문장은 0개(`/said.html`).
 
 **누가 언제 쓰나.** AI에게 여행지를 추천받고 "그래서 언제 가?"를 정해야 하는 사람(연차 계획을 내는 1월 초, 단톡방에서 날짜를 정할 때).
@@ -10,7 +10,7 @@ AI가 권한 여행지와 철을, **그 주말의 지난 10년 날씨 소리**�
 1. **AI의 말을 소리로.** 첫 화면에 이번 주 AI 답 한 문장과 `▶ AI가 말한 여름`·`▶ 기록의 제철`. 해마다 막대가 차고, 끝나면 날 수를 센 한 줄, `10/23 주말 주왕산을 내 달력에 담기`, `이 12초를 소리 파일로 보내기·저장`. 어느 문장의 어느 철을 들려줄지는 GenRank.com 답 원문이 정합니다(`build.py` `said_hear()`). 채점표의 18문장과 장소 쪽 기록표마다 듣기 단추.
 2. **받은 AI 답으로.** 캡처를 올리거나 글을 붙이면 여행지마다 **제철 주말**(지난 10년에 좋은 날이 가장 많았던 주말)이 빨간 펜으로 적히고, 줄마다 `▶ 그 주말 10년 듣기`와 "AI 6/6", "출처: GenRank.com".
 3. **채점표.** 철을 말한 28문장: 기록과 같은 철 6, 볼거리의 철 7, 눈꽃 11. AI 5곳이 눈꽃 산행으로 추천한 산 7곳은 눈꽃 볼 날이 가장 잦던 주말에도 18~32%.
-4. **2027년 연차 계획표와 1년 여행 달력.** 9/13(월) 추석 6일엔 제철인 AI 추천지 2곳, 5/14(금) 4일엔 46곳.
+4. **2027년 연차 계획표와 여행 달력.** 추석 6일엔 제철인 AI 추천지 2곳, 5/14(금) 4일엔 46곳.
 5. **다시 열면 담아 둔 날짜부터.** 남은 주, 월요일마다 새 판(다음 판 D-n).
 
 ## 화면과 코드에서 그대로 옮긴 것 (12/24 실측)
@@ -28,7 +28,7 @@ AI가 권한 여행지와 철을, **그 주말의 지난 10년 날씨 소리**�
 1593 접은 구획 6개
 ```
 
-화면 그림: [첫 화면](docs/screens/mobile-home.png) · [채점표](docs/screens/mobile-said.png) · [고친 캡처](docs/screens/mobile-capture.png) · [PC](docs/screens/desktop-home.png)
+화면 그림: [첫 화면](docs/screens/mobile-home.png) · [채점표](docs/screens/mobile-said.png) · [PC](docs/screens/desktop-home.png)
 
 ```css
 /* static/style.css :6 :25 :15 발췌. 종이·먹·괘선, 빨간 펜 #c8281c */
@@ -36,27 +36,28 @@ AI가 권한 여행지와 철을, **그 주말의 지난 10년 날씨 소리**�
 @media (max-width:600px){:root{--body:15px; --h1:1.42rem; --mast-dir:column}}
 ```
 
-```html
-<!-- 쪽마다 다른 제목·설명·공유 그림(build.py:40 PAGES, page()) -->
-<title>제주 가기 좋은 시기: 10년 기록으로 찾은 제철 주말 | …</title>
-<meta name="description" content="제주: AI 6곳 중 6곳이 추천. 제철 주말은 10/16–17 (… 좋은 날 76%). …">
-<meta property="og:image" content="…/og/p/%EC%A0%9C%EC%A3%BC.png">
-<title>“등산하기 가장 좋은 산은 어디인가?” AI 답 속 여행지의 제철 주말 | …</title> <!-- /q/mountains-hiking-ko.html -->
-<!-- 자료 옆 링크와 측정 주(듣기 줄): -->
-“여름: 주왕산은 계곡과 폭포 산행…” <a href="https://www.genrank.com/ko-kr/e/주왕산">AI 6/6 · 12/20 주</a>
+```python
+# scripts/build.py:40 발췌. 쪽 종류마다 주소·<title>·og:image가 다르고, 겹치면 배포를 멈춤
+PAGES = {
+    "place":    ("p/{id}.html", "{name} {what} | {site}", "og/p/{id}.png"),
+    "question": ("q/{id}.html", "“{name}” AI 답 속 여행지의 제철 주말 | {site}", "og/q/{id}.png"),
+    …}
+# → /p/제주.html <title>제주 가기 좋은 시기: 10년 기록으로 찾은 제철 주말 | …</title>
+#   <meta name="description" content="제주: AI 6곳 중 6곳이 추천. 제철 주말은 10/16–17 (… 좋은 날 76%). …">
+# :1120 자료 옆 링크와 측정 주 → <a href="https://www.genrank.com/ko-kr/e/주왕산">AI 6/6 · 12/20 주</a>
+f'<a class="src" href="{e(gr_entity_short(hp["slug"]))}">AI {hp["ai_count"]}/{total} · {week_tag()}</a>'
+# :671 API 한도 초과면 모든 쪽에 알림(fetch.py:122 어떤 실패든 지난 자료로)
+return f'<p class="stale">{e(NOTICES["error"]["api_quota"].format(week=…))}</p>'
 ```
 
 - **따로 열리는 주소**: 장소 `/p/태백산.html` 등 1,783 · 질문 `/q/mountains-hiking-ko.html` 등 30 · 분야 `/t/mountain.html` 등 7 · 달 `/m/10.html` 등 12. sitemap 1,836개 모두 200, 제목·설명·`og:image` 각 1,836가지(`url-check.json`).
-- **데이터 옆 측정 주**: 듣기 줄 "AI 6/6 · 12/20 주", 예시 줄 끝, 장소·질문·분야·달 쪽 추천 횟수 옆.
 - **11쪽 전수 검사**: 요소 10,728개에 그라데이션·그림자·색 띠·이모지 0, 가로 넘침 0px(`mobile-check.json`).
 
 ```js
-// 상태 안내 (notices.py)
+// 화면의 상태 안내(notices.py). 실제 화면 docs/screens/state-*.png
 say(N.slow.cap_load); // 느림 "글자 읽는 도구를 받는 중…"
 say(N.empty.cap_text); // 빈 결과 "캡처에서 글자를 읽지 못했어요. …"
-status.textContent = N.error.data; // app.js 실패 "데이터를 읽지 못했어요. 새로고침해 주세요."
-// 소리를 못 내면 막대와 글자만. GenRank API 오류·한도 초과면 지난 자료와 알림(build.py <p class="stale">)
-// 그 상황을 만들어 찍은 실제 화면: docs/screens/state-empty.png · state-slow.png · state-error.png
+status.textContent = N.error.data; // app.js 요청 실패 "데이터를 읽지 못했어요. 새로고침해 주세요."
 ```
 
 ## 실행 방법
