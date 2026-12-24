@@ -665,6 +665,8 @@ button.hear.said:hover{background:var(--paper2)}
 /* 휴대폰에서는 듣기 단추의 날짜를 둘째 줄에(글자 안의 줄바꿈을 살린다): 날짜가 가운데에서 끊기지 않게 */
 @media (max-width:600px){#hero .btn{white-space:pre-line}}
 .sub b,.hq a{white-space:nowrap}
+/* 첫 화면: 머리글 바로 아래가 듣기 단추이고, 이번 주 답에서 센 것 한 줄(부제)은 단추 아래의 작은 글이다 */
+.hearline~.sub{margin-top:12px;font-size:.86rem;color:var(--muted)}
 button.hear:not(.btn){font:inherit;font-size:.86rem;font-weight:600;color:var(--ink);background:none;cursor:pointer}
 .rec button.hear{display:block;margin:6px 0 0;border:1px solid var(--ink);padding:6px 10px;min-height:36px}
 .rec button.hear:hover{background:var(--paper2)}
