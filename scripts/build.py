@@ -565,7 +565,7 @@ def rec_fig(x, sat, title, now=False, hid="", who="", pin=None):
 
 def rec_legend(*grids):
     text = "".join(r for g in grids for _, r in g)
-    return ('<p class="reck"><span>한 줄이 한 해(위가 2015년), 칸 하나가 하루, 테두리가 그 주말</span>'
+    return ('<p class="reck"><span>한 줄이 한 해(위가 2015년), 칸 하나가 하루, 테두리가 그 주말. 칸을 손가락으로 훑으면 그날의 소리가 납니다</span>'
             + "".join(f'<span><i class="{c}"></i>{climate.CODE_WORD[c]}</span>' for c in REC_ORDER if c in text) + "</p>")
 
 
@@ -1217,8 +1217,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 </details>
 </div>"""
     # 설명은 짧게: 첫 HTML 5,000자 안에 예시 줄의 GenRank.com 질문 링크가 끝까지 들어가야 한다 (check_site.py 가 지킨다)
-    page = page_of("home", f"AI가 추천한 여행지의 그 주말, 지난 10년 날씨를 소리로 듣습니다. 비 온 해는 빗소리, 좋았던 해는 새소리. "
-                   f"국내 {n_korea}곳의 제철 주말.",
+    page = page_of("home", "AI가 추천한 여행지의 그 주말, 지난 10년 날씨를 소리로 듣고 손끝으로 훑습니다. 비는 빗소리와 진동, 좋은 날은 새소리.",
                    body, cal=cal_name, data_json=data_script(places, sat, sun))
     # 예시 줄의 GenRank.com 링크(곳마다의 장소 쪽, 끝의 질문 쪽)는 첫 HTML 5,000자 안에서 끝나야 한다.
     # 새 측정 주에 이름이 길어져 밀리면 한 곳을 덜어 다시 짓는다 (두 곳으로도 넘치면 check_site.py 가 배포를 멈춘다)

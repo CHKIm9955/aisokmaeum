@@ -121,6 +121,27 @@ const out = process.argv[3] || 'site/screens';
     need(wav.same <= 2 && wav.other > 1000 && wav.peak > 0.1 && wav.peak <= 1, '소리가 기록표대로 만들어지지 않음: ' + JSON.stringify(wav));
     return `듣기 줄 아래 끝 ${r0.bottom}px(화면 ${r0.vh}px)${r0.quote ? ' · ' + r0.quote.trim() : ''} · 단추 ${r0.labels.join(' / ')} · 트는 중 “${mid.cap}” · 끝난 뒤 “${end.cap}” · 소리 ${wav.seconds}초, 같은 기록표는 같은 소리(두 번 만들어 표본 차이 ${wav.same} 눈금, 다른 단추의 기록표와는 ${wav.other} 눈금), 가장 큰 진폭 ${wav.peak.toFixed(2)}`;
   });
+  await step('다 들은 막대를 손가락으로 훑으면 그 해만 다시 들리고, 기록표의 칸을 훑으면 그날의 소리와 판정이 적힌다', async () => {
+    const hint = await pg.evaluate(() => (document.querySelector('#hero + .hearviz .hearhand') || {}).textContent || '');
+    need(/훑으면/.test(hint), '다 들은 뒤 훑어 듣는다는 안내가 없음');
+    const drag = async (sel, fx, fy, n) => {
+      const r = await pg.evaluate(s => { const x = document.querySelector(s); x.scrollIntoView({ block: 'center' }); const b = x.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; }, sel);
+      const seen = [];
+      await pg.mouse.move(r.x + r.w * 0.5 / n, r.y + r.h * fy); await pg.mouse.down();
+      for (const i of fx) { await pg.mouse.move(r.x + r.w * (i + 0.5) / n, r.y + r.h * fy); await pg.waitForTimeout(80); seen.push(await pg.evaluate(() => document.querySelector('#hero + .hearviz .hearcap').textContent)); }
+      await pg.mouse.up();
+      return seen;
+    };
+    const years = await drag('#hero + .hearviz .hearbars', [0, 4, 9], 0.4, 10);
+    need(/^2015년 /.test(years[0]) && /^2019년 /.test(years[1]) && /^2024년 /.test(years[2]), '막대를 훑어도 그 해가 나오지 않음: ' + JSON.stringify(years));
+    const made = await pg.evaluate(async () => { const b = document.querySelector('figure.rec [data-hear]'); const t = b.getAttribute('data-hear'); const r = await window.Hear.renderDays(t.slice(0, 16), 0.2);
+      const svg = b.closest('figure').querySelector('svg.recg'); window.Hear.cellOnce(svg, 2, 7);
+      const pair = b.closest('.rec2'), v = pair ? pair.nextElementSibling : b.closest('figure').querySelector('.hearviz');
+      return { sec: r.seconds, peak: r.peak, cap: v.querySelector('.hearcap').textContent, ch: t.charAt(2 * 16 + 7), mark: !!svg.querySelector('.hd') }; });
+    need(/^2017년 그 주말 토요일: /.test(made.cap) && made.mark, '기록표 칸을 훑어도 그날이 적히지 않음: ' + JSON.stringify(made));
+    need(made.peak <= 1 && made.sec > 3, '칸 소리가 만들어지지 않음: ' + JSON.stringify(made));
+    return `막대 훑기 “${years[0]}” → “${years[2]}” · 칸 훑기 “${made.cap}” · 한 줄 16칸 소리 ${made.sec.toFixed(1)}초`;
+  });
   // 견본 답안지(고친 캡처의 윗부분)는 근거 구획에 실제 결과와 같은 규칙으로 그려져 있다
   await step('근거 구획에 견본 답안지가 단추를 누르지 않아도 그려져 있고, 맨 위 총평이 같은 답을 실제로 돌린 결과와 같다', async () => {
     await pg.waitForFunction(() => { const f = document.querySelector('#sample'); return f && (f.hidden || f.getAttribute('data-ready')); }, null, { timeout: 10000 });

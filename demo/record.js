@@ -579,6 +579,29 @@ async function bestSetup(f) {
       until = Date.now() + 300;
       await rest();
     }
+    // 손으로 듣기: 기록표 한 줄(날씨가 가장 여러 가지였던 해)을 손가락으로 훑는다. 칸마다 그날의 소리가 나고 칸에 테두리가 옮겨 간다
+    const handId = saidPair ? 'hs-said' : 'hr-now';
+    const hand = await f.evaluate(async (i) => {
+      const b = document.getElementById(i);
+      if (!b || !window.Hear || !window.Hear.renderDays) return null;
+      const t = b.getAttribute('data-hear');
+      let row = 0, most = 0;
+      for (let y = 0; y < t.length / 16; y++) { const kinds = new Set(t.slice(y * 16, y * 16 + 16).replace(/n/g, '')).size; if (kinds >= most) { most = kinds; row = y; } }
+      const r = await window.Hear.renderDays(t.slice(row * 16, row * 16 + 16), 0.2);
+      return { wav: r.wav, sec: r.seconds, row };
+    }, handId).catch(() => null);
+    if (hand) {
+      fs.writeFileSync('demo/out/hand.wav', Buffer.from(hand.wav, 'base64'));
+      await st('say', '손으로 듣기', '기록표를 손가락으로 훑으면 칸마다 그날의 소리, 비 온 날은 진동', '');
+      await sleep(500);
+      const at = +((Date.now() - t00) / 1000).toFixed(2);
+      await f.evaluate(async ({ i, row }) => {
+        const svg = document.getElementById(i).closest('figure').querySelector('svg.recg');
+        for (let c = 0; c < 16; c++) { window.Hear.cellOnce(svg, row, c); await new Promise((r) => setTimeout(r, 200)); }
+      }, { i: handId, row: hand.row });
+      sounds.push({ file: 'hand.wav', at: at + 0.03, sec: +hand.sec.toFixed(2) });
+      await sleep(700);
+    }
     await spot(f, saidPair ? '#rec-said .rec2, #rec-said' : '#rec .rec2, #rec');
   }
 
