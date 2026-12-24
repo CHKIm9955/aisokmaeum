@@ -677,6 +677,12 @@ button.hear[aria-pressed=true],button.hear[aria-pressed=true]:hover{background:v
 .hb i{display:block;flex-basis:0;min-height:1px}
 .hb b{position:absolute;left:0;right:0;bottom:0;white-space:nowrap;font-size:.8rem;font-weight:500;line-height:1.3;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
 .hb.on,.hearviz[data-state=done] .hb{opacity:1}
+/* 손으로 듣기: 막대와 기록표를 손가락으로 훑는다(세로로 밀면 쪽이 움직이고, 가로로 훑으면 소리) */
+.hearbars,.recg{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.hearviz[data-state=done] .hearbars,.recg{cursor:ew-resize}
+.recg .hd{fill:none;stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
+.hearhand{margin:4px 0 0;font-size:.86rem;color:var(--muted)}
+.heartilt{display:block;font:inherit;font-weight:600;color:var(--ink);background:none;border:0;padding:6px 0;min-height:44px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .hb.on{outline:2px solid var(--ink);outline-offset:1px}
 .hb.on b{color:var(--ink);font-weight:700}
 .hb .g{background:var(--good)}.hb .r{background:#7d99b0}.hb .w{background:#c9a24a}.hb .c{background:#d5dadd}.hb .h{background:#dfa28f}.hb .n{background:var(--paper2)}.hb .s{background:var(--snow)}.hb .x{background:#e4dfd0}

@@ -5,7 +5,9 @@
    소리를 못 내는 기기와 소리를 꺼 둔 사람에게는 같은 차례로 글자(해마다의 날 수)와 막대가 지나간다.
    단추: <button class="hear" data-hear="160글자" data-y0="2015" data-what="불국사 10/23–24 무렵">
          <button data-hear-for="단추 id"> 는 다른 단추의 기록표를 튼다 (첫 화면).
-         <button data-hear-slug="불국사" data-hear-pick="best|now|snow"> 는 data/hear.json 에서 그곳의 기록표를 받아 튼다. */
+         <button data-hear-slug="불국사" data-hear-pick="best|now|snow"> 는 data/hear.json 에서 그곳의 기록표를 받아 튼다.
+   손으로 듣기: 기록표 160칸(svg.recg)을 손가락으로 훑으면 지나는 칸의 하루가 소리 나고, 다 들은 막대(.hearbars)를 훑으면 그 해 1초만 다시 들린다.
+         비나 눈이 온 날·해는 손끝이 떨린다(진동이 되는 기기). '폰을 기울여 듣기'는 폰이 기운 쪽으로 한 해씩 흘려보낸다. */
 (function () {
   "use strict";
   var YEAR = 1.15, TAIL = 0.5, DAYS = 16;
@@ -136,7 +138,20 @@
     if (!Off) return Promise.reject(new Error("OfflineAudioContext 없음"));
     var sr = 44100, secs = rowsOf(text).length * YEAR + TAIL, ctx = new Off(1, Math.ceil(sr * secs), sr);
     schedule(ctx, text, 0);
-    return ctx.startRendering().then(function (buf) {
+    return ctx.startRendering().then(function (buf) { return wavOf(buf, sr, secs); });
+  }
+  // 손가락으로 훑은 칸들을 같은 소리로 파일에 (시연 영상용): chars 의 글자 하나가 하루, step 초마다 한 칸
+  function renderDays(chars, step) {
+    var Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Off) return Promise.reject(new Error("OfflineAudioContext 없음"));
+    var sr = 44100, secs = chars.length * step + TAIL, ctx = new Off(1, Math.ceil(sr * secs), sr);
+    var rand = rng(seedOf(chars)), buf = noise(ctx, rand), master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
+    master.gain.value = 1.25; master.connect(comp); comp.connect(ctx.destination);
+    for (var i = 0; i < chars.length; i++) day(ctx, buf, master, 0.02 + i * step, chars.charAt(i), rand);
+    return ctx.startRendering().then(function (b) { return wavOf(b, sr, secs); });
+  }
+  function wavOf(buf, sr, secs) {
+    {
       var d = buf.getChannelData(0), n = d.length, out = new DataView(new ArrayBuffer(44 + n * 2)), i;
       var put = function (at, s) { for (var j = 0; j < s.length; j++) out.setUint8(at + j, s.charCodeAt(j)); };
       put(0, "RIFF"); out.setUint32(4, 36 + n * 2, true); put(8, "WAVEfmt "); out.setUint32(16, 16, true); out.setUint16(20, 1, true);
@@ -146,7 +161,35 @@
       var bytes = new Uint8Array(out.buffer), bin = "";
       for (i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
       return { wav: btoa(bin), seconds: secs, peak: d.reduce(function (m, v) { return Math.max(m, Math.abs(v)); }, 0) };
-    });
+    }
+  }
+
+  // 하루 하나의 짧은 소리 (손가락으로 기록표를 훑을 때): 한 해 소리와 같은 재료를 0.2초로
+  function puff(ctx, buf, out, t, dur, peak, f0, f1, q) {
+    var src = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = buf; src.loop = true;
+    flt.type = "bandpass"; flt.Q.value = q;
+    flt.frequency.setValueAtTime(f0, t); flt.frequency.linearRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.03); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    src.connect(flt); flt.connect(g); g.connect(out);
+    src.start(t, (t * 7) % 1.5); src.stop(t + dur + 0.02);
+  }
+  function day(ctx, buf, out, t, ch, rand) {
+    var f;
+    if (ch === "g") { f = 2300 + rand() * 1500; ping(ctx, out, t, f, f * 1.45, 0.07, 0.3); ping(ctx, out, t + 0.085, f * 1.3, f * 0.92, 0.08, 0.25); }
+    else if (ch === "r") { puff(ctx, buf, out, t, 0.2, 0.55, 2600, 3400, 0.5); f = 1700 + rand() * 2600; ping(ctx, out, t + 0.03, f, f * 0.55, 0.035, 0.12); ping(ctx, out, t + 0.11, f * 1.2, f * 0.6, 0.035, 0.1); }
+    else if (ch === "w") puff(ctx, buf, out, t, 0.22, 1.0, 380, 1100, 1.4);
+    else if (ch === "c") { puff(ctx, buf, out, t, 0.22, 0.7, 1350, 2300, 14); puff(ctx, buf, out, t, 0.22, 0.35, 420, 640, 0.9); }
+    else if (ch === "x") puff(ctx, buf, out, t, 0.2, 0.45, 420, 620, 0.8);
+    else if (ch === "s") ping(ctx, out, t, [1760, 2093, 2637, 3136][Math.floor(rand() * 4)], 1758, 0.45, 0.2, "triangle");
+    else if (ch === "h") {
+      var o = ctx.createOscillator(), trem = ctx.createOscillator(), tg = ctx.createGain(), am = ctx.createGain(), g = ctx.createGain(), hp = ctx.createBiquadFilter();
+      o.type = "sawtooth"; o.frequency.value = 4150; trem.type = "square"; trem.frequency.value = 44; tg.gain.value = 0.5; am.gain.value = 0.5;
+      hp.type = "highpass"; hp.frequency.value = 2500;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.12, t + 0.05); g.gain.linearRampToValueAtTime(0.0001, t + 0.2);
+      trem.connect(tg); tg.connect(am.gain); o.connect(hp); hp.connect(am); am.connect(g); g.connect(out);
+      o.start(t); trem.start(t); o.stop(t + 0.22); trem.stop(t + 0.22);
+    }
   }
 
   // ---------------------------------------------------------------- 글자로 옮기기
@@ -211,7 +254,9 @@
     var rows = rowsOf(text), v = vizFor(btn), cap = v.lastChild, silent = false, t0, master = null;
     if (!rows.length) return;
     drawBars(v, rows, y0);
-    [].forEach.call(v.querySelectorAll(".hearkeep, .hearpin"), function (x) { x.remove(); });
+    v._hear = { rows: rows, y0: y0, text: text };
+    tiltOff();
+    [].forEach.call(v.querySelectorAll(".hearkeep, .hearpin, .hearhand"), function (x) { x.remove(); });
     try {
       unlock();
       t0 = ctx.currentTime + 0.08;
@@ -234,6 +279,7 @@
         v.setAttribute("data-state", "done");
         keepBtn(v, text, what);
         pinBtn(v, pin);
+        handHint(v);
       }
     }, 60);
     cap.textContent = (what ? what + ": " : "") + "한 해가 1초쯤입니다. 소리가 꺼져 있어도 글자로 지나갑니다.";
@@ -290,6 +336,124 @@
     v.insertBefore(b, v.querySelector(".hearkeep"));
   }
 
+  // ---------------------------------------------------------------- 손으로 듣기: 훑기, 진동, 기울이기
+  function capOf(v) { return v.querySelector(".hearcap"); }
+  var hand = null; // {out, buf, rand}: 훑는 소리가 나가는 길 (한 번 만들고 다시 쓴다)
+  function handOut() {
+    unlock();
+    if (!ctx) return null;
+    if (!hand) {
+      var master = ctx.createGain(), comp = ctx.createDynamicsCompressor(), rand = rng(20151024);
+      master.gain.value = 1.25; master.connect(comp); comp.connect(ctx.destination);
+      hand = { out: master, buf: noise(ctx, rand), rand: rand };
+    }
+    return hand;
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* 진동이 없는 기기 */ } }
+  var WHEN = 7; // 기록표 한 줄 16일 가운데 그 주말 토요일의 자리 (climate.AROUND)
+  function dayWord(col) {
+    return col < WHEN ? "토요일 " + (WHEN - col) + "일 전" : col === WHEN ? "그 주말 토요일" : col === WHEN + 1 ? "그 주말 일요일" : "일요일 " + (col - WHEN - 1) + "일 뒤";
+  }
+  function yearOnce(v, i) { // 막대 하나: 그 해 1초만 다시
+    var h = v._hear;
+    if (!h || i < 0 || i >= h.rows.length) return;
+    if (now) stop();
+    var o = handOut(), row = h.rows[i], cols = v.firstChild.children;
+    if (o) { try { year(ctx, o.buf, o.out, ctx.currentTime + 0.02, row, rng(seedOf(h.text) + i)); } catch (e) { /* 글자로만 */ } }
+    var rain = counts(row).r || 0;
+    if (rain) buzz(Math.min(400, 40 * rain));
+    [].forEach.call(cols, function (x, k) { x.classList.toggle("on", k === i); });
+    capOf(v).textContent = yearLine(h.y0 + i, row);
+  }
+  function cellOnce(svg, row, col) { // 기록표 한 칸: 그날의 소리
+    var fig = svg.closest("figure"), btn = fig && fig.querySelector("[data-hear]");
+    if (!btn) return;
+    var text = btn.getAttribute("data-hear"), ch = text.charAt(row * DAYS + col), y0 = +(btn.getAttribute("data-y0") || 2015);
+    if (!ch) return;
+    if (now) stop();
+    var o = handOut();
+    if (o) { try { day(ctx, o.buf, o.out, ctx.currentTime + 0.01, ch, o.rand); } catch (e) { /* 글자로만 */ } }
+    if (ch === "r") buzz(25);
+    var mark = svg.querySelector(".hd");
+    if (!mark) { mark = document.createElementNS("http://www.w3.org/2000/svg", "rect"); mark.setAttribute("class", "hd"); mark.setAttribute("width", 1); mark.setAttribute("height", 1); svg.appendChild(mark); }
+    mark.setAttribute("x", col); mark.setAttribute("y", row);
+    var v = vizFor(btn);
+    capOf(v).textContent = (y0 + row) + "년 " + dayWord(col) + ": " + SOUND[ch] + " (" + WORD[ch] + ")";
+  }
+  var drag = null; // {el, key}
+  function onHand(ev) {
+    if (ev.type === "pointerdown") {
+      var el = ev.target.closest && ev.target.closest("svg.recg, .hearbars");
+      if (!el || (ev.pointerType === "mouse" && ev.button !== 0)) return;
+      if (el.classList.contains("hearbars") && !(el.parentNode._hear)) return;
+      drag = { el: el, key: "" };
+    }
+    if (!drag) return;
+    if (ev.type === "pointerup" || ev.type === "pointercancel") { drag = null; return; }
+    var r = drag.el.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+    if (x < 0 || x >= 1 || y < -0.5 || y >= 1.5) return;
+    if (drag.el.classList.contains("hearbars")) {
+      var n = drag.el.children.length, i = Math.floor(x * n);
+      if (drag.key === "y" + i) return;
+      drag.key = "y" + i; yearOnce(drag.el.parentNode, i);
+    } else {
+      var rows = 10, row = Math.max(0, Math.min(rows - 1, Math.floor(y * rows))), col = Math.floor(x * DAYS);
+      var vb = drag.el.viewBox && drag.el.viewBox.baseVal; if (vb && vb.height) { rows = vb.height; row = Math.max(0, Math.min(rows - 1, Math.floor(y * rows))); }
+      if (drag.key === row + ":" + col) return;
+      drag.key = row + ":" + col; cellOnce(drag.el, row, col);
+    }
+  }
+  ["pointerdown", "pointermove", "pointerup", "pointercancel"].forEach(function (k) { document.addEventListener(k, onHand); });
+
+  // 폰을 기울여 듣기: 기운 쪽으로 한 해씩. 왼쪽 끝이 첫 해, 오른쪽 끝이 마지막 해
+  var tilt = null; // {v, btn, last, got, timer, wait}
+  function tiltOff() {
+    if (!tilt) return;
+    var t = tilt; tilt = null;
+    window.removeEventListener("deviceorientation", onTilt);
+    clearTimeout(t.timer); clearTimeout(t.wait);
+    if (t.btn.isConnected) { t.btn.textContent = "폰을 기울여 듣기"; t.btn.setAttribute("aria-pressed", "false"); }
+  }
+  function onTilt(ev) {
+    if (!tilt || ev.gamma == null) return;
+    tilt.got = true;
+    var a = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    var lean = a === 90 ? ev.beta : (a === 270 || a === -90) ? -ev.beta : ev.gamma; // 가로로 든 폰은 앞뒤 기울기가 좌우
+    var n = tilt.v._hear.rows.length, pos = Math.max(0, Math.min(n - 0.001, (lean + 30) / 60 * n));
+    if (tilt.last >= 0 && Math.abs(pos - (tilt.last + 0.5)) < 0.75) return; // 경계에서 떨지 않게
+    var i = Math.floor(pos);
+    if (i === tilt.last) return;
+    tilt.last = i; yearOnce(tilt.v, i);
+  }
+  function tiltOn(v, btn) {
+    if (tilt && tilt.btn === btn) { tiltOff(); return; }
+    tiltOff();
+    handOut();
+    var start = function () {
+      tilt = { v: v, btn: btn, last: -1, got: false };
+      btn.textContent = "■ 기울이기 멈추기"; btn.setAttribute("aria-pressed", "true");
+      capOf(v).textContent = "폰을 왼쪽으로 기울이면 " + v._hear.y0 + "년 쪽으로, 오른쪽으로 기울이면 " + (v._hear.y0 + v._hear.rows.length - 1) + "년 쪽으로 한 해씩 흘러갑니다.";
+      window.addEventListener("deviceorientation", onTilt);
+      tilt.wait = setTimeout(function () { if (tilt && !tilt.got) { tiltOff(); capOf(v).textContent = "이 기기는 기울기를 알려 주지 않아요. 막대를 손가락으로 훑어 보세요."; } }, 2000);
+      tilt.timer = setTimeout(tiltOff, 60000);
+    };
+    var D = window.DeviceOrientationEvent;
+    if (D && typeof D.requestPermission === "function") { // 아이폰은 누른 자리에서 허락을 받아야 한다
+      D.requestPermission().then(function (s) { if (s === "granted") start(); else capOf(v).textContent = "기울기 권한이 꺼져 있어요. 막대를 손가락으로 훑어 보세요."; },
+        function () { capOf(v).textContent = "기울기를 읽지 못했어요. 막대를 손가락으로 훑어 보세요."; });
+    } else start();
+  }
+  function handHint(v) { // 다 들은 뒤: 막대를 훑거나 폰을 기울여 해마다 다시 듣는다는 한 줄과 단추
+    var p = el("p", "hearhand", "막대를 손가락으로 훑으면 그 해만 다시 들립니다" + (navigator.vibrate ? ". 비 온 해는 손끝이 떨려요." : "."));
+    if (window.DeviceOrientationEvent && (navigator.maxTouchPoints || "ontouchstart" in window)) {
+      var b = el("button", "heartilt", "폰을 기울여 듣기");
+      b.type = "button"; b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", function () { tiltOn(v, b); });
+      p.appendChild(b);
+    }
+    v.insertBefore(p, capOf(v).nextSibling);
+  }
+
   var grids = null; // data/hear.json: {y0: 2015, places: {slug: {best: "…160글자", d: "10/23–24", snow: "…", sd: "1/9–10"}}}
   function loadGrids(base) {
     if (!grids) grids = fetch(base + "data/hear.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -319,8 +483,8 @@
     }).catch(function () { grids = null; v.lastChild.textContent = "10년 기록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요."; });
   }
   document.addEventListener("click", onClick);
-  document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { stop(); tiltOff(); } });
 
-  window.Hear = { render: render, summary: summary, yearLine: yearLine, rowsOf: rowsOf, counts: counts, stop: stop, YEAR: YEAR, TAIL: TAIL,
-                  playing: function () { return !!now; } };
+  window.Hear = { render: render, renderDays: renderDays, summary: summary, yearLine: yearLine, rowsOf: rowsOf, counts: counts, stop: stop, YEAR: YEAR, TAIL: TAIL,
+                  playing: function () { return !!now; }, yearOnce: yearOnce, cellOnce: cellOnce };
 })();
