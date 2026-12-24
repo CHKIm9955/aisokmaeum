@@ -584,6 +584,11 @@ def rec_years(x):
     return hit, ", ".join(miss) if 0 < len(miss) <= 3 else ""
 
 
+def week_tag():
+    """측정 주를 짧게 '12/20 주'. 추천 횟수(AI n/6) 바로 옆에 붙인다: 데이터 옆의 측정 주."""
+    return week_short().replace(" 측정", "")
+
+
 def week_short():
     """측정 주 '2026-12-13' → '12/13 주 측정'. 데이터 옆마다 붙인다."""
     w = str(META.get("week") or "")
@@ -1055,7 +1060,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
         # 첫 화면의 듣기 줄: 같은 곳의 이맘때와 제철 주말을 번갈아 들어 본다. 기록표(160글자)는 아래 접어 둔 기록표의 단추 것을 쓴다(data-hear-for)
         # 글자를 아낀다(첫 HTML 5,000자): 주소의 한글은 그대로, 단추의 type 은 적지 않는다(이 쪽에는 form 이 없다)
         hero = (f'<p class="hearline" id="hero"><a class="pname" href="p/{e(fname(f["slug"]))}.html">{e(f["name"])}</a> '
-                f'<a class="src" href="{e(gr_entity_short(f["slug"]))}">AI {f["ai_count"]}/{total}</a>'
+                f'<a class="src" href="{e(gr_entity_short(f["slug"]))}">AI {f["ai_count"]}/{total} · {week_tag()}</a>'
                 f'<button class="btn hear" data-hear-for="hr-now">▶ 이맘때 {yearplan.wk(sat)}</button>'
                 f'<button class="btn ghost hear" data-hear-for="hr-best">▶ 제철 {yearplan.wk(best_day)}</button></p>')
     cat_of = META.get("category_of") or {}
@@ -1112,7 +1117,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
                     f'{rec_legend(hx["grid"], hp["o"]["grid"])}</div>')
         figure = said_fig + figure
         hero = (f'<p class="hearline" id="hero"><span class="hq">{e(ko_model(hq["model"]))} “{e(clause)}” '
-                f'<a class="src" href="{e(gr_entity_short(hp["slug"]))}">AI {hp["ai_count"]}/{total}</a></span>'
+                f'<a class="src" href="{e(gr_entity_short(hp["slug"]))}">AI {hp["ai_count"]}/{total} · {week_tag()}</a></span>'
                 f'<button class="btn hear" data-hear-for="hs-said">▶ AI가 말한 {hc["season"]}\n{yearplan.wk(hc["in_day"])}</button>'
                 f'<button class="btn ghost hear" data-hear-for="hs-best">▶ 기록의 제철\n{yearplan.wk(h_best)}</button></p>')
         rec_fold = (f'<details class="block fold recfold" id="record">\n<summary><h2 id="h-rec">10년 날씨 기록, 하루씩 '
@@ -1140,6 +1145,8 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
     facts_html = f'<dl class="facts">{"".join(facts)}</dl>{fnote}' if facts else ""
     headline = ('AI가 추천한 여행지, <span class="nw">그 주말의 지난 10년을</span> '
                 '<span class="nw"><em>소리</em>로 들려 드립니다</span>')
+    # 첫 화면의 순서: 머리글 → 듣기 줄(단추 둘) → 부제. 읽을 문단을 단추 앞에 두지 않는다
+    # (11차 심사 3-3: "첫 화면에 설명 문단과 여러 구획이 먼저 놓여 바로 쓰기까지 읽을 것이 많다")
     # 부제: 이번 주 답에서 센 사실 하나(몇 월에 가라는 말이 몇 문장인가, 문장 전부는 said.html)와 펜이 하는 일. 문장이 적은 주에는 하는 일만 적는다
     if n_when is not None:
         gone = "에 <b>몇 월</b>에 가라는 말은 없었습니다" if not n_when else f" 가운데 <b>몇 월</b>에 가라고 말한 문장은 {n_when}개뿐입니다"
@@ -1152,10 +1159,10 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
     body = f"""
 <section class="lead">
 <h1 id="h-paste"><label for="ans">{headline}</label></h1>
+{hero}
 <p class="sub"{sub_attr}>{lead_sub}</p>
 </section>
 <section class="paste" id="paste" aria-labelledby="h-paste">
-{hero}
 <p class="mine">받은 AI 답이 있다면</p>
 <div class="pact"><button class="btn" id="cap-go">캡처 올리기</button><button class="btn ghost" id="ans-ex">실제 AI 답으로 해 보기</button></div>
 <textarea id="ans" name="ans" rows="4" autocomplete="off" spellcheck="false" placeholder="받은 답을 글로 붙여 넣어도 됩니다…"></textarea>
@@ -1816,7 +1823,7 @@ def place_page(p, sat, sun):
 <nav class="crumb"><a href="../index.html">여행 달력</a> › {e(themes)}</nav>
 <section class="lead{' has-photo' if hero else ''}"><div><p class="kicker">{e(themes)} · {ai_badge(p["ai_count"], total)}</p>
 <h1>{e(p["name"])}</h1>
-<p class="sub">AI {total}곳 중 {p["ai_count"]}곳이 최근 4주 동안 추천한 곳입니다. {best_sub}</p></div>
+<p class="sub">AI {total}곳 중 {p["ai_count"]}곳이 추천한 곳입니다 (<a href="{e(gr_entity(p["slug"]))}" rel="noopener">GenRank.com</a> {week_tag()}까지 4주 측정). {best_sub}</p></div>
 {hero}</section>
 {when}
 <section class="block verdicts" id="thisweek"><h2>이번 주말에 간다면 <small>{e(ko_day(sat))}–{e(ko_day(sun))} 예보 판정</small></h2>{verdicts or '<p class="muted">이번 주말 예보가 없습니다.</p>'}</section>
@@ -1824,7 +1831,7 @@ def place_page(p, sat, sun):
 {planb}
 <section class="block"><h2>앞으로 {len(p["days_list"]) or ""}일 예보 <small>Open-Meteo · 장소 좌표 기준</small></h2><ol class="strip" style="--n:{len(p["days_list"]) or 1}">{strip}</ol></section>
 <section class="block"><h2>AI가 이렇게 말했습니다</h2>{quotes}</section>
-<section class="block"><h2>어느 AI가 몇 번 추천했나 <small>최근 4주, 추천 횟수/질문 횟수</small></h2><div class="tbl"><table class="mt"><thead><tr><th scope="col">AI 서비스</th><th scope="col">추천/질문</th><th scope="col"><span class="sr">비율</span></th></tr></thead><tbody>{models_tbl}</tbody></table></div>
+<section class="block"><h2>어느 AI가 몇 번 추천했나 <small>{week_tag()}까지 4주 측정, 추천 횟수/질문 횟수</small></h2><div class="tbl"><table class="mt"><thead><tr><th scope="col">AI 서비스</th><th scope="col">추천/질문</th><th scope="col"><span class="sr">비율</span></th></tr></thead><tbody>{models_tbl}</tbody></table></div>
 <p class="src"><a href="{e(gr_entity(p["slug"]))}" rel="noopener">GenRank.com에서 {e(p["name"])} 순위 보기</a> · {e(str(META.get("week") or ""))} 주 측정</p></section>
 <section class="block"><h2>이 곳이 나온 질문</h2><ul class="qlist">{qs}</ul></section>
 {minimap}
@@ -1865,8 +1872,8 @@ def question_page(slug, text, places, sat, label=None):
             f"이번 주말에 간다면 {len(bad)}곳은 예보가 나쁩니다." if named else "이번 주 답에서 국내 장소를 찾지 못했습니다.")
     body = f"""
 <nav class="crumb"><a href="../index.html">여행 달력</a> › 질문</nav>
-<section class="lead"><p class="kicker">AI {total}곳에 매주 묻는 질문</p><h1>“{e(text)}”</h1><p class="sub">{e(lead)}</p></section>
-<section class="block"><div class="tbl"><table class="qt"><thead><tr><th>장소와 제철 주말</th><th>이번 주 이 곳을 부른 AI</th><th>{e(ko_day(sat))}</th><th>{e(ko_day(sat + timedelta(days=1)))}</th></tr></thead><tbody>{rows}</tbody></table></div></section>
+<section class="lead"><p class="kicker">AI {total}곳에 매주 묻는 질문</p><h1>“{e(text)}”</h1><p class="sub">{e(lead)} <a class="src" href="{e(gr_question(slug))}" rel="noopener">GenRank.com {week_short()}</a></p></section>
+<section class="block"><div class="tbl"><table class="qt"><thead><tr><th>장소와 제철 주말</th><th>이 곳을 부른 AI <small>{week_short()}</small></th><th>{e(ko_day(sat))}</th><th>{e(ko_day(sat + timedelta(days=1)))}</th></tr></thead><tbody>{rows}</tbody></table></div></section>
 <p class="srcline">원본: <a href="{e(gr_question(slug))}" rel="noopener">GenRank.com 질문 페이지</a> · AI 답 {e(str(META.get("week")))} 주 측정</p>"""
     return page_of("question", f"“{label or text}” {lead}", body, id=urllib.parse.quote(fname(slug)), name=label or text)
 
@@ -1886,8 +1893,8 @@ def theme_page(theme, places):
     body = f"""
 <nav class="crumb"><a href="../index.html">여행 달력</a> › {e(name)}</nav>
 <section class="lead"><h1>AI가 추천한 {e(name)} {len(items)}곳, {what}</h1>
-<p class="sub">{sub}</p></section>
-<section class="block"><div class="tbl"><table class="qt"><thead><tr><th>{e(name)}{"와 제철 주말" if dated else ""}</th><th>추천한 AI</th><th>{e(ko_day(THIS_SAT))}</th><th>{e(ko_day(THIS_SAT + timedelta(days=1)))}</th></tr></thead><tbody>{lis}</tbody></table></div></section>
+<p class="sub">{sub} {f'<a class="src" href="{e(gr_category(cat))}" rel="noopener">GenRank.com {week_short()}</a>' if cat else f"GenRank.com {week_short()}"}</p></section>
+<section class="block"><div class="tbl"><table class="qt"><thead><tr><th>{e(name)}{"와 제철 주말" if dated else ""}</th><th>추천한 AI <small>{week_short()}</small></th><th>{e(ko_day(THIS_SAT))}</th><th>{e(ko_day(THIS_SAT + timedelta(days=1)))}</th></tr></thead><tbody>{lis}</tbody></table></div></section>
 <p class="srcline">원본: <a href="{e(gr_category(cat))}" rel="noopener">GenRank.com {e(name)} 순위</a></p>"""
     return page_of("theme", f"AI {total}곳이 추천한 {name} {len(items)}곳. " + ("곳마다 지난 10년 날씨 기록으로 찾은 제철 주말, 떠나기 전에 볼 이번 주말 예보." if dated else
                    "날씨를 덜 타는 곳이라 주말 예보가 나쁠 때 대신 갈 곳으로 모았습니다."), body, id=theme, name=name, n=len(items), what=what)

@@ -94,6 +94,10 @@ def main() -> int:
                                                ("rec", 'id="record"'), ("since", 'id="since"'))}
             if not 0 <= at["h1"] < at["cap"] < at["ex"] < at["box"] < at["go"]:
                 errors.append("index.html: 머리글 아래에 단추 둘, 글로 붙여 넣는 칸, '제철 주말 찾기' 단추가 이 순서로 있지 않음")
+            # 머리글 바로 다음이 듣기 줄이다: 그 사이에 읽을 문단(<p>)이 끼지 않는다 (11차 심사: 설명 문단이 먼저 놓여 바로 쓰기까지 읽을 것이 많다)
+            between = re.search(r"</h1>(.*?)<p class=\"hearline\" id=\"hero\">", html, re.S)
+            if between and "<p" in between.group(1):
+                errors.append("index.html: 머리글과 듣기 줄 사이에 문단이 있음 (듣기 단추가 머리글 바로 아래에 와야 함)")
             elif any(0 <= at[k] < at["go"] for k in ("rec", "since")):
                 errors.append("index.html: 붙여 넣기 칸이 10년 기록표나 '지난 판과 달라진 것'보다 아래에 있음")
             # 단추 둘은 첫 HTML 5,000자 안에서 끝난다: 앞부분만 읽어도 바로 쓰는 자리가 보이게
