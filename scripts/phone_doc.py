@@ -136,6 +136,18 @@ def render(report, css_text, screens="screens"):
         "|---|---|---|",
     ]
     out += [f"| {cell(r['what'])} | {cell(r['phone_360'])} | {cell(r['pc_1280'])} |" for r in report.get("responsive", [])]
+    if report.get("widths"):
+        out += [
+            "",
+            "## 폭 여섯 가지에서 다섯 쪽씩 잰 것",
+            "",
+            "첫 화면, 채점표, 장소 쪽, 질문 쪽, 달 쪽을 폭마다 열어 잰 값입니다. 단추는 button, a.btn, summary 가운데 가장 낮은 것.",
+            "",
+            "| 폭 | 옆으로 넘침 | 가장 낮은 단추 | 가장 작은 글자 | 제호와 메뉴 | 첫 화면 듣기 단추 끝 |",
+            "|---|---|---|---|---|---|",
+        ]
+        out += [f"| {w['width']}px | {w['overflow_px']}px | {w['lowest_button_px']}px | {w['smallest_text_px']}px | {cell(w.get('masthead', ''))} | "
+                f"{w.get('listen_buttons_bottom_px')}px ({'스크롤 없이' if w.get('listen_buttons_without_scrolling') else '스크롤해야'}) |" for w in report["widths"]]
     out += [
         "",
         f"## {len(report['results'])}쪽을 모두 잰 결과",

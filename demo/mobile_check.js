@@ -195,6 +195,35 @@ const out = process.argv[3] || 'site/screens';
   await wide.route(/tile\.openstreetmap\.org/, r => r.abort());
   const pc = await layoutOf(wide);
   const responsive = Object.keys(phone.facts).filter(k => phone.facts[k] !== pc.facts[k]).map(k => ({ what: k, phone_360: phone.facts[k], pc_1280: pc.facts[k] }));
+  // 폭 여섯 가지에서 다섯 쪽씩: 옆으로 넘치는 px, 가장 낮은 단추, 가장 작은 글자, 첫 화면에서 듣기 단추가 스크롤 없이 보이는지
+  const widths = [];
+  for (const w of [320, 360, 390, 412, 768, 1280]) {
+    const wp = await b.newPage({ viewport: { width: w, height: w < 600 ? 740 : 800 }, deviceScaleFactor: 1, isMobile: w < 600, hasTouch: w < 600 });
+    await wp.route(/tile\.openstreetmap\.org/, r => r.abort());
+    const row = { width: w, pages: 0, overflow_px: 0, lowest_button_px: null, smallest_text_px: null };
+    for (const path of ['', 'said.html', place, q, month]) {
+      if (path === null) continue;
+      await wp.goto(base + path, { waitUntil: 'domcontentloaded' });
+      await wp.evaluate(() => document.fonts.ready);
+      const m = await wp.evaluate(() => {
+        const vis = el => { const s = getComputedStyle(el), r = el.getBoundingClientRect(); return s.visibility !== 'hidden' && s.display !== 'none' && r.width > 0 && r.height > 0; };
+        let btn = 999, text = 99;
+        document.querySelectorAll('button, a.btn, summary').forEach(el => { if (vis(el) && !el.closest('.leaflet-container')) btn = Math.min(btn, Math.round(el.getBoundingClientRect().height)); });
+        const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let n; (n = tw.nextNode());) { const el = n.parentElement; if (n.nodeValue.trim() && el && vis(el) && !el.closest('.leaflet-container, svg')) text = Math.min(text, parseFloat(getComputedStyle(el).fontSize)); }
+        const hero = document.querySelector('#hero'), mast = document.querySelector('.mast');
+        return { overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth), btn: btn === 999 ? null : btn, text: text === 99 ? null : Math.round(text * 10) / 10,
+          hero_bottom: hero ? Math.round(hero.getBoundingClientRect().bottom + scrollY) : null, mast: mast ? getComputedStyle(mast).flexDirection : null, vh: innerHeight };
+      });
+      row.pages++;
+      row.overflow_px = Math.max(row.overflow_px, m.overflow);
+      if (m.btn !== null) row.lowest_button_px = row.lowest_button_px === null ? m.btn : Math.min(row.lowest_button_px, m.btn);
+      if (m.text !== null) row.smallest_text_px = row.smallest_text_px === null ? m.text : Math.min(row.smallest_text_px, m.text);
+      if (path === '') { row.masthead = m.mast === 'column' ? '제호 아래 메뉴' : '제호 옆 메뉴'; row.listen_buttons_bottom_px = m.hero_bottom; row.listen_buttons_without_scrolling = m.hero_bottom !== null && m.hero_bottom <= m.vh; }
+    }
+    widths.push(row);
+    await wp.close();
+  }
   await b.close();
   const uni = k => [...new Set(results.flatMap(r => r.design[k]))];
   const sum = k => results.reduce((a, r) => a + r.design[k], 0);
@@ -202,8 +231,8 @@ const out = process.argv[3] || 'site/screens';
     rounded_boxes: uni('rounded_boxes'), round_marks_under_16px: uni('round_marks_under_16px'), left_color_bands: uni('left_color_bands'), emoji: sum('emoji'),
     fonts: uni('fonts'), text_colors: uni('text_colors'), fill_colors: uni('fill_colors'), data_graphic_colors: uni('data_graphic_colors') };
   const report = { viewport: '360×740', checked_at: new Date().toISOString(),
-    all_ok: results.every(r => r.ok) && calendar.same_as_first_html && (!pasted || pasted.found > 0) && phone.listen_and_buttons_without_scrolling, calendar, pasted,
-    design_summary, first_screen: phone, responsive, results };
+    all_ok: results.every(r => r.ok) && calendar.same_as_first_html && (!pasted || pasted.found > 0) && phone.listen_and_buttons_without_scrolling && widths.every(x => x.overflow_px === 0 && x.listen_buttons_without_scrolling), calendar, pasted,
+    design_summary, first_screen: phone, responsive, widths, results };
   fs.writeFileSync(out + '/mobile-check.json', JSON.stringify(report, null, 2));
   console.log((calendar.same_as_first_html ? '✓' : '✗') + ` 달력 ${calendar.filled}/${calendar.months}달, 첫 HTML과 ` + (calendar.same_as_first_html ? '같음' : '다름 ' + JSON.stringify(calendar.differs)));
   if (pasted) console.log((pasted.found ? '✓' : '✗') + ` 붙여 넣기: 여행지 ${pasted.found}곳`);
@@ -211,6 +240,7 @@ const out = process.argv[3] || 'site/screens';
     `둥근 상자 ${design_summary.rounded_boxes.length}, 왼쪽 색 띠 ${design_summary.left_color_bands.length}, 이모지 ${design_summary.emoji} · 글꼴 ${design_summary.fonts.join(', ')} · ` +
     `글자 색 ${design_summary.text_colors.length}가지, 바탕색 ${design_summary.fill_colors.length}가지`);
   console.log('휴대폰과 PC에서 달라지는 것: ' + responsive.map(x => `${x.what} ${x.phone_360} / ${x.pc_1280}`).join(' · '));
+  for (const x of widths) console.log((x.overflow_px === 0 && x.listen_buttons_without_scrolling ? '✓' : '✗') + ` 폭 ${x.width}: ${x.pages}쪽, 넘침 ${x.overflow_px}px, 가장 낮은 단추 ${x.lowest_button_px}px, 가장 작은 글자 ${x.smallest_text_px}px, ${x.masthead}, 듣기 단추 끝 ${x.listen_buttons_bottom_px}px`);
   for (const r of results) console.log((r.ok ? '✓' : '✗') + ' ' + r.page + (r.ok ? '' : ' ' + JSON.stringify({ o: r.overflow_px, t: r.targets_under_24px, f: r.text_under_12px, c: r.text_low_contrast })));
   if (!report.all_ok) console.log('::warning::휴대폰 화면 검사에서 고칠 곳이 나왔습니다 (site/screens/mobile-check.json)');
 })();
