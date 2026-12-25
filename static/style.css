@@ -724,7 +724,19 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
   .paste{padding-bottom:6px}
   /* 찾은 뒤: '모두 내 달력에 담기'는 문장 가운데가 아니라 제 줄에 */
   .paste .status button{display:block;margin:8px 0 0;min-height:44px;padding:5px 14px}
+  /* 달 고르기: 여섯 칸씩 두 줄, 화면 폭에 맞춤 */
+  .mlinks{display:grid;grid-template-columns:repeat(6,1fr)}
+  .mlinks a{display:flex;align-items:center;justify-content:center;padding:6px 0}
+  /* 글머리 목록은 들여쓰기를 줄여 글 폭을 넓힌다 */
+  main ul:not([class]),main ol:not([class]){padding-left:1.3em}
+  /* 장소 쪽 '이 곳이 나온 질문': 질문 한 줄, 그 아래 줄에 답한 AI와 출처 */
+  .qlist li>a:first-child::after{content:"\A";white-space:pre}
+  /* 센 결과 표: 머리글은 낱말 단위로 줄을 바꾸고 아래에 맞춤 */
+  .tally thead th{vertical-align:bottom;word-break:keep-all;line-height:1.35}
+  .tally th,.tally td{padding-left:6px}
 }
+/* 이번 주말 판정 한 줄은 두 줄이 될 때 길이를 고르게 */
+.fnow{text-wrap:balance}
 /* 5일 예보는 한 줄에 다섯 칸(넷과 하나로 갈라지지 않게). 폭 350px 아래에서는 칸이 좁아 넷과 하나 그대로 */
 @media (min-width:350px) and (max-width:600px){
   .strip:has(li:nth-child(5):last-child){grid-template-columns:repeat(5,1fr)}
