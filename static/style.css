@@ -737,6 +737,8 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 }
 /* 이번 주말 판정 한 줄은 두 줄이 될 때 길이를 고르게 */
 .fnow{text-wrap:balance}
+/* 날짜는 줄 끝에서 갈라지지 않게("12/18–" 과 "19" 로 나뉘지 않게) */
+.nw{white-space:nowrap}
 /* 5일 예보는 한 줄에 다섯 칸(넷과 하나로 갈라지지 않게). 폭 350px 아래에서는 칸이 좁아 넷과 하나 그대로 */
 @media (min-width:350px) and (max-width:600px){
   .strip:has(li:nth-child(5):last-child){grid-template-columns:repeat(5,1fr)}
