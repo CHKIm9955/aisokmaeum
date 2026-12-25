@@ -41,13 +41,16 @@ main,.mast,.folio,footer{max-width:880px;margin:0 auto;padding-left:20px;padding
 
 ## 쪽마다 다른 주소, 제목, 설명, 공유 그림
 
+```python
+PAGES = {  # build.py:40 쪽 종류마다 주소, 제목, 공유 그림. :62 page_of 가 채움
+    "place":    ("p/{id}.html", "{name} {what} | {site}", "og/p/{id}.png"),
+    "question": ("q/{id}.html", "“{name}” AI 답 속 여행지의 제철 주말 | {site}", "og/q/{id}.png"),
+```
 ```html
-<!-- build.py:40 PAGES, :62 page_of 가 만든 /p/제주.html, /q/mountains-hiking-ko.html -->
+<!-- 만들어진 /p/제주.html -->
 <title>제주 가기 좋은 시기: 10년 기록으로 찾은 제철 주말 | …</title>
 <meta name="description" content="제주: AI 6곳 중 6곳이 추천. 제철 주말은 10/16–17 (… 좋은 날 76%). …">
-<link rel="canonical" href="https://chkim9955.github.io/aisokmaeum/p/%EC%A0%9C%EC%A3%BC.html">
 <meta property="og:image" content="…/og/p/%EC%A0%9C%EC%A3%BC.png">
-<title>“등산하기 가장 좋은 산은 어디인가?” AI 답 속 여행지의 제철 주말 | …</title>
 ```
 
 따로 열리는 주소 1,836개가 모두 200이고 제목·설명·공유 그림이 쪽마다 다릅니다([url-check.json](docs/screens/url-check.json)): 장소 1,783 [/p/제주.html](https://chkim9955.github.io/aisokmaeum/p/제주.html) · 질문 30 [/q/mountains-hiking-ko.html](https://chkim9955.github.io/aisokmaeum/q/mountains-hiking-ko.html) · 분야 7 `/t/mountain.html` · 달 12 `/m/10.html` · [sitemap.xml](https://chkim9955.github.io/aisokmaeum/sitemap.xml).
