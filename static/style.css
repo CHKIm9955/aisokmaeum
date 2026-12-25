@@ -699,3 +699,34 @@ button.hear[aria-pressed=true],button.hear[aria-pressed=true]:hover{background:v
 .hearkeep:disabled{color:var(--good);text-decoration:none;cursor:default}
 .rec2+.hearviz{margin-top:10px}
 @media (prefers-reduced-motion:reduce){.hb{transition:none}}
+/* ==== 휴대폰 완성도: 제호와 메뉴, 누르는 자리, 줄바꿈, 구획 사이. demo/mobile_check.js 가 폭 여섯에서 잰다 ==== */
+/* 제호는 좁은 화면에서 쉼표 뒤에서 나눈다(둘째 줄에 낱말 하나만 남지 않게). 문단 끝에도 낱말 하나만 떨어지지 않게. 듣기 줄은 문장 한 줄, 출처 한 줄 그대로 */
+.brand{line-height:1.3}
+.brand span{display:inline-block}
+p,li,dd,figcaption,blockquote{text-wrap:pretty}
+.hearline,.hearline *{text-wrap:wrap}
+/* 제목 옆 작은 설명은 줄 간격을 본문처럼 */
+h2 small{line-height:1.5;letter-spacing:-.01em}
+/* 글 속 작은 링크(출처 "AI 6/6", 곳 이름): 글자와 줄 높이는 그대로 두고 누르는 자리만 위아래 7px씩 넓힌다 */
+.src,.pname{position:relative}
+.src::after,.pname::after{content:"";position:absolute;inset:-7px -3px}
+.fact summary{min-height:44px;padding:11px 0}
+.cact button,.cact a{white-space:nowrap}
+/* 10년 기록표 아래 날짜: 좁은 화면(360px 아래)에서는 가운데 그 주말 날짜만 남긴다(세 날짜가 겹치지 않게) */
+.recx span{white-space:nowrap}
+@media (max-width:359px){.recx{justify-content:center}.recx span:not(:nth-child(2)){display:none}}
+@media (max-width:600px){
+  /* 메뉴: 한 줄, 칸마다 높이 44px. 제호와 메뉴 사이를 좁혀 머리 높이는 그대로 */
+  .mast{gap:0;padding-bottom:2px}
+  .mast nav{flex-wrap:nowrap;gap:0;margin:0 -7px;width:calc(100% + 14px);justify-content:space-between}
+  .mast nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 7px;white-space:nowrap}
+  /* 구획 사이: 괘선 위 34px, 아래 12px 로 맞춘다 */
+  .paste{padding-bottom:6px}
+  /* 찾은 뒤: '모두 내 달력에 담기'는 문장 가운데가 아니라 제 줄에 */
+  .paste .status button{display:block;margin:8px 0 0;min-height:44px;padding:5px 14px}
+}
+/* 5일 예보는 한 줄에 다섯 칸(넷과 하나로 갈라지지 않게). 폭 350px 아래에서는 칸이 좁아 넷과 하나 그대로 */
+@media (min-width:350px) and (max-width:600px){
+  .strip:has(li:nth-child(5):last-child){grid-template-columns:repeat(5,1fr)}
+  .strip:has(li:nth-child(5):last-child) li:nth-child(5){border-left:1px solid var(--rule);border-top:0}
+}

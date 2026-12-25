@@ -518,7 +518,7 @@
     var w = src.width, h = src.height, sctx = src.getContext("2d"), bg = bgOf(sctx, w, h);
     var ch = glyphH(doc) || w / 24, lw = Math.max(2, ch * 0.075), size = Math.round(ch * 1.32), pen = bg.dark ? PEN_DARK : PEN;
     // 띠의 글자 크기: 휴대폰 캡처는 폭의 1/100. PC 전체 화면 캡처처럼 글자에 견주어 폭이 넓으면 캡처 속 글자 크기를 따라 줄인다
-    var u = Math.min(w / 100, Math.max(w / 240, ch / 3.9 * 1.6)), rows = m.rows.filter(function (r) { return r.line; }).slice(0, 8), fs = Math.round(u * 3.15), lh = fs * 1.62, small = Math.round(fs * 0.76);
+    var u = Math.min(w / 100, Math.max(w / 240, ch / 3.9 * 1.6)), rows = m.rows.filter(function (r) { return r.line; }).slice(0, 8), fs = Math.round(u * 3.6), lh = fs * 1.6, small = Math.round(fs * 0.8);   // 휴대폰 폭(390)에 맞춰 보일 때 줄 글자 12.6px, 작은 글 10px
     var same = m.rows.filter(function (r) { return r.kind === "same"; }).length, diff = m.rows.filter(function (r) { return r.kind === "diff"; }).length;
     var said = m.rows.filter(function (r) { return r.kind; }).length;
     // 실내(미술관·박물관)만 나온 답에는 날짜를 적지 않는다: 띠의 머리말도 그렇게 말한다

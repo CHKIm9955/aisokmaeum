@@ -667,7 +667,15 @@
   [copyBtn, askBtn].forEach(function (b) { b.setAttribute("data-label", b.textContent); });
   copyBtn.addEventListener("click", function () { copyTo(annoPlain, copyBtn); });
   askBtn.addEventListener("click", function () { copyTo(askPlain, askBtn); });
+  // 넣은 글이 줄 가운데서 잘려 보이지 않게 칸 높이를 글에 맞춘다 (휴대폰에서 여덟 줄까지, 넘으면 칸 안에서 민다)
+  function fitBox() {
+    var line = parseFloat(getComputedStyle(box).lineHeight) || 25;
+    box.style.height = "0px";
+    box.style.height = Math.max(71, Math.min(box.scrollHeight + 3, Math.round(line * 8 + 21))) + "px";
+  }
+  box.addEventListener("input", function () { if (box.value.indexOf("\n") >= 0 || box.scrollHeight > box.clientHeight + 2) fitBox(); });
   function look() {
+    if (box.value.trim()) fitBox();
     list.textContent = "";
     anno.hidden = true;
     msg.classList.remove("ok");

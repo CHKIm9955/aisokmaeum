@@ -105,7 +105,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
 {leaflet}<link rel="stylesheet" href="{depth}static/style.css?v={ver}">
 </head><body>
 <a class="skip" href="#top">본문으로 건너뛰기</a>
-<header class="mast"><a class="brand" href="{depth}index.html">AI 추천 여행지, <em>그 주말의 10년</em>을 소리로 듣습니다</a>
+<header class="mast"><a class="brand" href="{depth}index.html">AI 추천 여행지, <span><em>그 주말의 10년</em>을 소리로 듣습니다</span></a>
 <nav><a href="{depth}index.html#cal">여행 달력</a><a href="{depth}weekend.html">떠나기 전</a><a href="{depth}t/mountain.html">산</a><a href="{depth}t/beach.html">바다</a><a href="{depth}t/island.html">섬</a><a href="{depth}about.html">만든 방법</a></nav></header>
 {folio()}
 {banner}<main id="top">{body}</main>
