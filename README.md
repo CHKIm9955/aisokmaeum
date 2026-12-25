@@ -5,7 +5,7 @@
 AI가 권한 여행지와 철을, **그 주말의 지난 10년 날씨 소리**로 들려줍니다. 한 해가 1초 남짓, 10년이 12초. 좋은 날은 새소리, 비는 빗소리, 더위는 매미, 눈꽃 볼 날은 종. 녹음 없이 10년 기록표 160칸을 그 자리에서 소리로 만듭니다. 그 표를 **손가락으로 훑으면** 지나는 칸마다 그날의 소리가 나고 비 온 날은 손끝이 떨리며, **폰을 기울이면** 10년이 기운 쪽으로 한 해씩 흘러갑니다.
 [GenRank.com](https://www.genrank.com/ko-kr)의 12/20 주 답에서 Claude Haiku 5.5의 "여름: 주왕산은 계곡과 폭포 산행…"을 들으면, **AI가 말한 여름**은 가장 좋았던 6/5–6 무렵도 매미와 빗소리(136일 중 좋은 날 32), **기록의 제철** 10/23–24는 10년 내내 새소리입니다(150일 중 138). AI 답 205문장에 몇 월에 가라는 문장은 0개.
 
-**누가 언제.** AI에게 여행지를 추천받고 "그래서 언제 가?"를 정해야 하는 사람. 연차 계획을 내는 1월 초, 단톡방에서 날짜를 정할 때.
+**누가 언제.** AI에게 여행지를 추천받고 "그래서 언제 가?"를 정해야 하는 사람. 연차 계획을 내는 1월 초.
 
 ## 심사 항목마다 볼 곳
 
@@ -16,77 +16,68 @@ AI가 권한 여행지와 철을, **그 주말의 지난 10년 날씨 소리**�
 | 사용자와 문제 | 제목 바로 아래가 듣기 단추 둘(읽을 문단 없음). `내 달력에 담기`로 담으면 다시 열 때 남은 주와 예보부터. 월요일마다 새 판 | [since.js](static/since.js), [yearplan.py](scripts/yearplan.py) `news`, `changes` |
 | 핵심 기능 | 받은 AI 답 캡처·글을 넣으면 여행지마다 제철 주말. 달력 파일, 소리 파일 보내기 | [capture.js](static/capture.js), [app.js](static/app.js) |
 | 디자인 | 아래 '화면 규칙'. 첫 HTML의 `<style>` | [style.css](static/style.css), [폭마다 잰 표](docs/phone.md), [화면 그림](docs/screens/mobile-home.png) |
-| 검색 노출 | 아래 '주소'. sitemap 1,836쪽 | [build.py](scripts/build.py) `PAGES`, `page_of`, [og.py](scripts/og.py) `render` |
+| 검색 노출 | 아래 '쪽마다 다른 주소'. sitemap 1,836쪽 | [build.py](scripts/build.py) `PAGES`, `page_of`, [og.py](scripts/og.py) `render` |
 | GenRank 연결 | 줄마다 "AI 6/6 · 12/20 주"가 GenRank.com의 그 장소·질문 쪽 링크. 첫 HTML에 100개 | [build.py](scripts/build.py) `gr_entity`, `gr_question`, `week_tag` |
 | 안정성 | 아래 '안 될 때 화면에 나오는 말' | [notices.py](scripts/notices.py), [fetch.py](scripts/fetch.py) `main` |
 
 ## 화면 규칙
 
-신문 주말판 지면에서 가져왔습니다.
+신문 주말판 지면. 첫 HTML의 `<style>`에서 옮긴 줄([style.css](static/style.css) 4~31행):
 
-| 정한 것 | 값 |
-|---|---|
-| 첫 화면 순서 | 제호, 출처와 측정 주, 제목, 듣기 단추 둘, 센 것 한 줄, 캡처 올리기, 붙여 넣는 칸. 360×740에서 밀지 않고 칸 끝(636px)까지 |
-| 색 | 종이 `#f4f1e8`에 먹 `#1c1b18`, 괘선 `#d8d2c2`. 색은 고친 글씨의 빨간 펜 `#c8281c`과 날씨 판정에만 |
-| 글꼴 | 제호와 제목은 Noto Serif KR 700, 본문은 Pretendard, 고친 글씨는 나눔손글씨 펜 |
-| 크기 | 제목 22.7(PC 37.6), 본문 15(PC 16), 가장 작은 글자 12 |
-| 여백 | 옆 20, 구획 위아래 22와 괘선 하나, 제호 아래 겹줄 |
-| 누르는 곳 | 단추 높이 44 이상 |
-| 폭 | 600까지 한 단에 제호 아래 메뉴, 넘으면 제호 옆 메뉴, 900부터 달력 2단, 본문 폭 880 |
-| 쓰지 않는 것 | 그라데이션, 그림자, 색 띠, 이모지(11쪽 요소 10,723개에 0) |
-
-폭 320·360·390·412·768·1280에서 다섯 쪽씩 쟀습니다. 옆으로 넘친 쪽 0, 가장 낮은 단추 44px, 가장 낮은 글자 대비 4.9:1 ([docs/phone.md](docs/phone.md)).
-
-## 실행 방법
-
-```bash
-pip install pillow  # Python 3.12 이상
-export GENRANK_API_KEY=발급받은_키  # 없으면 fetch·enrich 대신 python scripts/mock.py
-python scripts/fetch.py  # GenRank.com API 응답 저장
-python scripts/enrich.py  # 좌표와 예보
-python scripts/build.py && python scripts/check_site.py  # site/ 만들고 검사
-python -m http.server -d site 8000
-python -m unittest discover tests  # 191개
+```css
+:root{--paper:#f4f1e8;--paper2:#ebe6d8;/* 종이 */
+--ink:#1c1b18;--muted:#56524a;--rule:#d8d2c2;/* 먹, 옅은 먹, 괘선 */
+--good:#2f6b4f;--meh:#84600f;--bad:#b4432d;--snow:#3d6788;/* 판정: 좋음, 보통, 나쁨, 눈 */
+--serif:"Noto Serif KR",…;/* 제호와 제목 */
+--body:16px;--h1:clamp(1.55rem,4.6vw,2.35rem);--mast-dir:row}
+/* 휴대폰(600px 이하): 본문 15px, 제목 22.7px, 제호 아래 메뉴 */
+@media (max-width:600px){:root{--body:15px;--h1:1.42rem;--mast-dir:column}}
+main,.mast,.folio,footer{max-width:880px;margin:0 auto;padding-left:20px;padding-right:20px}
+.mast{…;border-bottom:3px double var(--ink)}
+.btn{min-height:44px;border:1px solid var(--ink);background:var(--ink);color:var(--paper)}
 ```
 
-배포는 `deploy.yml`(매일 06:00). 키는 저장소 Secret에만 있고 브라우저로 가지 않습니다.
+360×740 첫 화면은 제호, 출처와 측정 주, 제목, 듣기 단추 둘, 캡처 올리기, 붙여 넣는 칸(끝 636px)까지 밀지 않고 보입니다. 폭 320·360·390·412·768·1280에서 다섯 쪽씩 재어 넘친 쪽 0, 가장 낮은 단추 44px, 글자 대비 4.9:1 이상, 요소 10,723개에 그라데이션·그림자·색 띠·이모지 0([docs/phone.md](docs/phone.md)).
 
-## 쓴 GenRank.com API 경로
+## 쪽마다 다른 주소, 제목, 설명, 공유 그림
 
-모두 `GET https://www.genrank.com/api/v2` ([fetch.py](scripts/fetch.py))
+```html
+<!-- build.py:40 PAGES, :62 page_of 가 만든 /p/제주.html, /q/mountains-hiking-ko.html -->
+<title>제주 가기 좋은 시기: 10년 기록으로 찾은 제철 주말 | …</title>
+<meta name="description" content="제주: AI 6곳 중 6곳이 추천. 제철 주말은 10/16–17 (… 좋은 날 76%). …">
+<link rel="canonical" href="https://chkim9955.github.io/aisokmaeum/p/%EC%A0%9C%EC%A3%BC.html">
+<meta property="og:image" content="…/og/p/%EC%A0%9C%EC%A3%BC.png">
+<title>“등산하기 가장 좋은 산은 어디인가?” AI 답 속 여행지의 제철 주말 | …</title>
+```
 
-| 경로 | 쓰는 곳 |
-|---|---|
-| `/runs` | 측정 주. 새 주가 나왔을 때만 아래를 다시 받음 |
-| `/models` | 질문한 AI 6곳의 이름 |
-| `/categories/{key}/questions` | 장소 분야 7개의 질문 |
-| `/categories/{key}/rankings` | 분야별 주간 순위와 지난 순위 |
-| `/questions/results?slugs=…` | AI 답 원문, 답에 나온 장소, 최근 4주 AI별 추천 횟수. 듣기 줄의 문장과 "AI 6/6" |
-
-## 주소
-
-| 무엇 | 주소 | 제목 |
-|---|---|---|
-| 장소 1,783 | `/p/제주.html` | 제주 가기 좋은 시기: 10년 기록으로 찾은 제철 주말 |
-| 질문 30 | `/q/mountains-hiking-ko.html` | “등산하기 가장 좋은 산은 어디인가?” AI 답 속 여행지의 제철 주말 |
-| 분야 7, 달 12 | `/t/mountain.html`, `/m/10.html` | 10월에 가기 좋은 AI 추천 여행지 40곳 |
-
-쪽마다 본문, 제목, 설명, 공유 그림이 첫 HTML에 있고 1,836쪽이 모두 다릅니다(`docs/screens/url-check.json`).
+따로 열리는 주소 1,836개가 모두 200이고 제목·설명·공유 그림이 쪽마다 다릅니다([url-check.json](docs/screens/url-check.json)): 장소 1,783 [/p/제주.html](https://chkim9955.github.io/aisokmaeum/p/제주.html) · 질문 30 [/q/mountains-hiking-ko.html](https://chkim9955.github.io/aisokmaeum/q/mountains-hiking-ko.html) · 분야 7 `/t/mountain.html` · 달 12 `/m/10.html` · [sitemap.xml](https://chkim9955.github.io/aisokmaeum/sitemap.xml).
 
 ## 안 될 때 화면에 나오는 말
 
 | 일 | 화면에 나오는 말 |
 |---|---|
-| 글자 읽는 도구가 늦음 | 글자 읽는 도구를 받는 중… 처음 한 번만 약 6MB를 받고… |
-| 캡처에서 글자를 못 읽음 | 캡처에서 글자를 읽지 못했어요. … AI 답을 글로 붙여 넣어 주세요. |
-| 아는 여행지가 없음 | 아는 여행지를 찾지 못했어요. … '설악산', '해운대'처럼 이름을 적어 보세요. |
 | 10년 기록이 늦음, 없음, 못 받음 | 10년 기록을 받는 중… / 이곳은 10년 기록표가 없어 들려 드릴 수 없어요. / 10년 기록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요. |
 | 데이터 요청 실패 | 데이터를 읽지 못했어요. 새로고침해 주세요. |
 | GenRank API 한도 초과 | 오늘 쓸 수 있는 GenRank API 요청을 다 써서, 지난번 받은 12/20 주 측정 자료를 보여 드립니다. |
-| 소리를 못 내는 기기 | 막대와 날 수, "이 브라우저는 소리를 내지 못해 글자로 보여 드렸습니다." |
-| 기울기를 못 읽는 기기 | 이 기기는 기울기를 알려 주지 않아요. 막대를 손가락으로 훑어 보세요. |
+| 소리나 기울기를 못 쓰는 기기 | 이 브라우저는 소리를 내지 못해 글자로 보여 드렸습니다. / 이 기기는 기울기를 알려 주지 않아요. 막대를 손가락으로 훑어 보세요. |
 
-모든 화면 맨 위에 "출처: GenRank.com"과 측정 주를 적고, 데이터가 나오는 자리마다(연휴 목록·연차 계획표·붙여 넣기 결과의 줄마다도) GenRank.com 해당 쪽으로 링크합니다. 첫 HTML에 100개(장소 `/e/` 52, 질문 `/q/` 32, 분야 `/c/` 12, 첫 쪽 4). 첫 화면 듣기 줄은 AI 답 문장 옆에 그 곳의 GenRank.com 쪽(`/e/`, "AI 6/6 · 12/20 주")을, 예시 줄은 곳마다 날짜 옆에 `/e/`("AI 6/6")와 줄 끝에 질문 쪽(`/q/`, "GenRank.com 12/20 주 측정")을 달고, 이 링크 넷이 첫 HTML 앞 5,000자 안에서 끝납니다(3,745, 4,683, 4,810, 4,925번째 글자). 밀려나면 `check_site.py`가 배포를 멈춥니다.
+## 실행 방법
+
+```bash
+pip install pillow  # Python 3.12 이상
+export GENRANK_API_KEY=발급받은_키  # 없으면 python scripts/mock.py
+python scripts/fetch.py && python scripts/enrich.py
+python scripts/build.py && python scripts/check_site.py
+python -m http.server -d site 8000  # 테스트 191개: python -m unittest discover tests
+```
+
+배포는 `deploy.yml`(매일 06:00), 키는 저장소 Secret에만.
+
+## 쓴 GenRank.com API 경로
+
+`GET https://www.genrank.com/api/v2` ([fetch.py](scripts/fetch.py)): `/runs` 측정 주 · `/models` AI 6곳 · `/categories/{key}/questions` · `/categories/{key}/rankings` 분야 7개의 질문과 주간 순위 · `/questions/results?slugs=…` AI 답 원문, 답에 나온 장소, AI별 추천 횟수(듣기 줄의 문장과 "AI 6/6").
+
+모든 화면 맨 위에 "출처: GenRank.com"과 측정 주, 데이터가 나오는 자리마다 GenRank.com 해당 쪽 링크. 첫 HTML에 100개. 듣기 줄의 `/e/`("AI 6/6 · 12/20 주"), 예시 줄의 `/e/` 둘과 `/q/`가 첫 HTML 5,000자 안에서 끝납니다(3,711, 4,649, 4,776, 4,891번째 글자).
 
 ## 화면과 코드에서 그대로 옮긴 것 (12/24 실측)
 

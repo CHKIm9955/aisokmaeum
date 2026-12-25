@@ -679,10 +679,23 @@ def critical_css():
     """style.css 의 첫 구획(색·글꼴·치수, 휴대폰과 넓은 화면의 @media, 제호·발행 줄·머리글)을 주석과 줄바꿈만 빼고 그대로 돌려준다.
     page() 가 모든 쪽의 <head> 에 <style> 로 넣어, 바깥 CSS 가 늦거나 실패해도 지면 틀과 휴대폰 배치가 잡힌다."""
     css = (ROOT / "static" / "style.css").read_text("utf-8").split(CRITICAL_END)[0]
-    css = re.sub(r"\s+", " ", re.sub(r"/\*.*?\*/", "", css, flags=re.S))
+    # /*! … */ 로 적은 짧은 주석(화면 규칙의 이름표)은 남기고 나머지 주석은 뺀다. 규칙과 이름표마다 한 줄씩
+    css = re.sub(r"\s+", " ", re.sub(r"/\*(?!!).*?\*/", "", css, flags=re.S))
     for a, b in (("; ", ";"), (" {", "{"), ("{ ", "{"), (" }", "}"), ("} ", "}"), (";}", "}")):
         css = css.replace(a, b)
-    return css.strip()
+    css = css.replace("/*!", "/*").replace(" /*", "/*").replace("*/ ", "*/")
+    out, depth = [], 0
+    for ch in re.split(r"(/\*.*?\*/|[{}])", css):
+        if ch == "{":
+            depth += 1
+        out.append(ch)
+        if ch == "}":
+            depth -= 1
+            if depth == 0:
+                out.append("\n")
+        elif ch.startswith("/*"):
+            out.append("\n")
+    return "".join(out).strip()
 
 
 def asset_ver():

@@ -1,36 +1,42 @@
 /* 주말판 지면: 이 서비스만을 위해 정한 것. 아래 첫 구획(색·글꼴·치수·휴대폰 배치)은 첫 HTML의 <style>에도 그대로 들어간다 (build.py critical_css)
    종이 #f4f1e8 에 먹 #1c1b18, 뜻이 있는 색은 판정 셋과 눈꽃, 10년 기록표의 날씨 넷뿐. 제목은 명조, 본문은 Pretendard. 구획은 괘선으로만, 그래프는 1년 띠(.yr)와 10년 기록표(.recg) 둘
    배포마다 360px 화면으로 넘침·글자 크기·누르는 곳·명암비를 잰다 (demo/mobile_check.js → site/screens/mobile-check.json) */
+/*! 화면 규칙: 신문 주말판 지면. 종이에 먹, 구획은 괘선, 색은 날씨 판정에만. 그라데이션과 그림자 없음 */
 :root{
   color-scheme:light;
-  --paper:#f4f1e8; --paper2:#ebe6d8; --ink:#1c1b18; --muted:#56524a; --rule:#d8d2c2;
-  --good:#2f6b4f; --meh:#84600f; --bad:#b4432d; --snow:#3d6788;
-  --sans:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
-  --serif:"Noto Serif KR","AppleMyungjo","Batang",serif;
+  --paper:#f4f1e8; --paper2:#ebe6d8; /*! 종이 */
+  --ink:#1c1b18; --muted:#56524a; --rule:#d8d2c2; /*! 먹, 옅은 먹, 괘선 */
+  --good:#2f6b4f; --meh:#84600f; --bad:#b4432d; --snow:#3d6788; /*! 판정: 좋음, 보통, 나쁨, 눈 */
+  --sans:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; /*! 본문 */
+  --serif:"Noto Serif KR","AppleMyungjo","Batang",serif; /*! 제호와 제목 */
   /* 지면 치수 (PC 값). 휴대폰 값은 바로 아래 @media 에서 바꾼다 */
   --body:16px; --h1:clamp(1.55rem,4.6vw,2.35rem); --h1-gap:12px; --sub:1em; --lead-pad:28px 0 10px;
   --mast-dir:row; --mast-gap:12px;
 }
-/* 휴대폰(600px 아래): 본문 15px, 머리글 22.7px, 제호와 메뉴는 두 줄 (달력 한 줄 [달 38px | 사진 72px | 내용]과 10년 기록표 높이 84px는 아래 둘째 구획). 좌우 여백 20px 는 그대로 */
+/* 달력 한 줄 [달 38px | 사진 72px | 내용]과 10년 기록표 높이 84px는 아래 둘째 구획. 좌우 여백 20px 는 그대로 */
+/*! 휴대폰(600px 이하): 본문 15px, 제목 22.7px, 제호 아래 메뉴 */
 @media (max-width:600px){
   :root{--body:15px; --h1:1.42rem; --h1-gap:8px; --sub:.93rem; --lead-pad:18px 0 6px;
     --mast-dir:column; --mast-gap:6px}
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:var(--body)/1.6 var(--sans);letter-spacing:-.01em;word-break:keep-all;overflow-wrap:break-word}
+/*! 본문 폭 880, 옆 여백 20 */
 main,.mast,.folio,footer{max-width:880px;margin:0 auto;padding-left:20px;padding-right:20px}
-
+/*! 제호 아래 겹줄 */
 .mast{display:flex;flex-direction:var(--mast-dir);align-items:baseline;justify-content:space-between;gap:var(--mast-gap);padding-top:18px;padding-bottom:12px;border-bottom:3px double var(--ink)}
+/*! 제목은 명조 700 */
+h1{text-wrap:balance;font:700 var(--h1)/1.28 var(--serif);margin:0 0 var(--h1-gap);letter-spacing:-.04em}
+/*! 단추: 먹 바탕, 각진 테두리, 높이 44 이상 */
+.btn{min-height:44px;border:1px solid var(--ink);background:var(--ink);color:var(--paper)}
+/* ==== 여기까지 첫 HTML에도 넣는다 (scripts/build.py critical_css) ==== */
+/* 첫 HTML의 <style>에서 덜어 낸 규칙(첫 5,000자에 듣기 줄과 예시 줄의 GenRank.com 링크가 끝까지 들어가게): 이 파일로만 싣는다 */
 .brand{font:700 1.1rem/1.2 var(--serif);text-decoration:none;letter-spacing:-.03em}
 .mast nav{display:flex;gap:14px;font-size:.92rem}
 /* 지면 머리줄: 모든 화면 맨 위에 판 날짜와 출처 */
 .folio{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px;padding-top:2px;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
-
 .lead{padding:var(--lead-pad)}
-h1{text-wrap:balance;font:700 var(--h1)/1.28 var(--serif);margin:0 0 var(--h1-gap);letter-spacing:-.04em}
 .sub{margin:0;font-size:var(--sub);color:#3b3a35;max-width:40em}
-/* ==== 여기까지 첫 HTML에도 넣는다 (scripts/build.py critical_css) ==== */
-/* 첫 HTML의 <style>에서 덜어 낸 규칙(첫 5,000자에 듣기 줄과 예시 줄의 GenRank.com 링크가 끝까지 들어가게): 이 파일로만 싣는다 */
 html{-webkit-text-size-adjust:100%;scroll-padding-top:64px}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 .brand em{font-style:normal}
@@ -150,7 +156,7 @@ cite{display:block;font-style:normal;font-size:.78rem;color:var(--muted);margin-
 .vd>span{font-weight:600}
 .vd.good>span{color:var(--good)} .vd.bad>span{color:var(--bad)} .vd.meh>span{color:var(--meh)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 18px}
-.btn{display:inline-block;background:var(--ink);color:var(--paper);border:1px solid var(--ink);padding:9px 14px;font-size:.92rem;font-weight:600;text-decoration:none}
+.btn{display:inline-block;padding:9px 14px;font-size:.92rem;font-weight:600;text-decoration:none}
 .btn:hover{color:var(--paper);background:#000}
 .btn.ghost{background:none;color:var(--ink)}
 .strip{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n,8),1fr);gap:0;border:1px solid var(--rule)}
@@ -388,7 +394,7 @@ details.fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:2
 .evid .recpair{margin-top:0}
 .paste textarea::placeholder{color:var(--muted);opacity:1}
 .pact{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 8px}
-.btn{cursor:pointer;min-height:40px}
+.btn{cursor:pointer}
 .btn[hidden]{display:none}
 .btn:disabled{opacity:.45;cursor:default}
 .paste .status{color:var(--bad);font-size:.92rem;font-weight:600;margin:10px 0 0}
