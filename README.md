@@ -13,11 +13,11 @@ AI가 권한 여행지와 철을, **그 주말의 지난 10년 날씨 소리**�
 |---|---|---|
 | 독창성 | 첫 화면 맞대기: 좋은 날 32 : 138과 10년 기록표 두 장, `▶ 10년 맞대어 듣기`가 한 해씩 번갈아 12초. 칸을 손가락으로 훑으면 날마다 소리와 진동, `폰을 기울여 듣기` | [hear.js](static/hear.js) `duelInit`, `year`, `day`, `cellOnce`, `tiltOn` |
 | 데이터 | 듣기 줄의 AI 답 문장. 채점표 `/said.html`: 철을 말한 28문장 중 기록과 같은 철 6, 눈꽃 산 7곳은 볼 날 18~32% | [build.py](scripts/build.py) `said_hear`, [redpen.py](scripts/redpen.py) `check`, `tally` |
-| 사용자와 문제 | 제목 바로 아래가 맞대기와 듣기 단추 셋(읽을 문단 없음). `내 달력에 담기`로 담으면 다시 열 때 남은 주와 예보부터. 월요일마다 새 판 | [since.js](static/since.js), [yearplan.py](scripts/yearplan.py) `news`, `changes` |
+| 사용자와 문제 | 제목 바로 아래가 맞대기와 듣기 단추 셋. 다 들으면 바로 `내 달력에 담기`: 다시 열 때 남은 주와 예보부터. 월요일마다 새 판 | [since.js](static/since.js), [yearplan.py](scripts/yearplan.py) `news`, `changes` |
 | 핵심 기능 | 받은 AI 답 캡처·글을 넣으면 여행지마다 제철 주말. 달력 파일, 소리 파일 보내기 | [capture.js](static/capture.js), [app.js](static/app.js) |
 | 디자인 | 아래 '화면 규칙'. 첫 HTML의 `<style>` | [style.css](static/style.css), [폭마다 잰 표](docs/phone.md), [화면 그림](docs/screens/mobile-home.png) |
 | 검색 노출 | 아래 '쪽마다 다른 주소'. sitemap 1,836쪽 | [build.py](scripts/build.py) `PAGES`, `page_of`, [og.py](scripts/og.py) `render` |
-| GenRank 연결 | 줄마다 "AI 6/6 · 12/20 주"가 GenRank.com의 그 장소·질문 쪽 링크 | [build.py](scripts/build.py) `gr_entity`, `gr_question`, `week_tag` |
+| GenRank 연결 | 줄마다 "AI 6/6 · 12/20 주까지 4주"가 GenRank.com의 그 장소·질문 쪽 링크 | [build.py](scripts/build.py) `gr_entity`, `gr_question`, `week_tag` |
 | 안정성 | 아래 '안 될 때 화면에 나오는 말' | [notices.py](scripts/notices.py), [fetch.py](scripts/fetch.py) `main` |
 
 ## 화면 규칙
@@ -112,7 +112,7 @@ python -m http.server -d site 8000  # 테스트 191개: python -m unittest disco
  64 메뉴 한 줄, 높이 44
 113 맨 위 줄 "출처: GenRank.com · 12/20 주 측정", "다음 판 12/28(월) D-2"
 162 h1 "AI가 추천한 여행지, 그 주말의 지난 10년을 소리로 들려 드립니다"
-257 h1 바로 아래 듣기 줄: AI 답 한 문장, "AI 6/6 · 12/20 주"
+257 h1 바로 아래 듣기 줄: AI 답 한 문장, "AI 6/6 · 12/20 주까지 4주"
 313 [▶ AI가 말한 여름 6/5–6] 32 : 138 [▶ 기록의 제철 10/23–24]
 367 10년 기록표 두 장(가운데에 해), 높이 104, 그 아래 범례
 501 [▶ 10년 맞대어 듣기]와 안내 한 줄, 듣기 줄 끝 553px
@@ -138,7 +138,7 @@ PAGES = {
     …}
 # → /p/제주.html <title>제주 가기 좋은 시기: 10년 기록으로 찾은 제철 주말 | …</title>
 #   <meta name="description" content="제주: AI 6곳 중 6곳이 추천. 제철 주말은 10/16–17 (… 좋은 날 76%). …">
-# :1120 자료 옆 링크와 측정 주 → <a href="https://www.genrank.com/ko-kr/e/주왕산">AI 6/6 · 12/20 주</a>
+# :1120 자료 옆 링크와 측정 주 → <a href="https://www.genrank.com/ko-kr/e/주왕산">AI 6/6 · 12/20 주까지 4주</a>
 f'<a class="src" href="{e(gr_entity_short(hp["slug"]))}">AI {hp["ai_count"]}/{total} · {week_tag()}</a>'
 # :671 API 한도 초과면 모든 쪽에 알림(fetch.py:122 어떤 실패든 지난 자료로)
 return f'<p class="stale">{e(NOTICES["error"]["api_quota"].format(week=…))}</p>'
@@ -159,7 +159,7 @@ status.textContent = N.error.data; // app.js 요청 실패 "데이터를 읽지 
 | 언제 | 바뀌는 것 | 코드 |
 |---|---|---|
 | 다시 열 때 | 고친 캡처 아래 `날짜를 내 달력에 담기`로 담아 둔 곳이 맨 위 한 줄에 먼저: "12/16 방문 뒤 AI 추천 순위가 오른 곳 3곳 · 제철 소식 8곳이 한 주씩 가까워짐 · 담아 둔 태백산 51주 뒤". 담아 둔 곳이 이번 주말이면 실제 예보 판정부터 | `static/capture.js:16` `#cap-pin`, `static/since.js` |
-| 매주 월요일 | 새 주말판. 이번 주 제철 소식, "지난 판과 달라진 것", 맨 위의 "다음 판 12/28(월) D-4" | `scripts/yearplan.py` `news()`·`changes()`, `build.py` `folio()` |
+| 매주 월요일 | 새 주말판. 이번 주 제철 소식, "지난 판과 달라진 것", 맨 위의 "다음 판 12/28(월) D-2" | `scripts/yearplan.py` `news()`·`changes()`, `build.py` `folio()` |
 | GenRank.com의 새 측정 주 | 첫 화면의 고친 답안지(그 주의 실제 답)와 채점표, AI 추천 횟수와 순위, "새 측정 주에 AI 추천 순위가 오른 곳" (12/20 주: 다대포해수욕장 바다 105위 → 44위, 불국사 유산 65위 → 20위) | `yearplan.py` `movers()` |
 | 매일 06:00 | 근거 구획의 숫자, 떠나기 전 확인하는 이번 주말 예보와 판정 | `.github/workflows/deploy.yml` |
 | 사이트를 열지 않아도 | 구독한 캘린더에 제철인 곳이 있는 주말마다 일정이 들어오고(`feed.ics`), 달력에 넣은 일정은 전날 금요일 저녁 8시 알림이 그 장소의 실제 예보로 이어짐 | `scripts/feed.py`, `static/app.js` |
@@ -219,7 +219,7 @@ status.textContent = N.error.data; // app.js 요청 실패 "데이터를 읽지 
 | 메뉴 (한 줄, 높이 44px) | 64px | Pretendard 14.1px | `#1c1b18` |
 | 맨 위 한 줄("출처: GenRank.com", 측정 주, 다음 판 D-n) | 113px | Pretendard 12px | `#56524a` |
 | 하는 일 한 문장(h1) "AI가 추천한 여행지, 그 주말의 지난 10년을 소리로 들려 드립니다" | 162px, 3줄 | Noto Serif KR 700, 22.7px | `#1c1b18` |
-| 듣기 줄: Claude Haiku 5.5 “여름: 주왕산은 계곡과 폭포 산행…”, "AI 6/6 · 12/20 주"(GenRank.com 장소 쪽), `▶ AI가 말한 여름 6/5–6` 32 : 138 `▶ 기록의 제철 10/23–24`, 10년 기록표 두 장(높이 104px), 범례, `▶ 10년 맞대어 듣기` | 257px, 아래 끝 553px | Pretendard 15px, 단추 600, 수는 Noto Serif KR 700 | `#1c1b18`, 왼쪽 `#b4432d`, 오른쪽 `#2f6b4f` |
+| 듣기 줄: Claude Haiku 5.5 “여름: 주왕산은 계곡과 폭포 산행…”, "AI 6/6 · 12/20 주까지 4주"(GenRank.com 장소 쪽), `▶ AI가 말한 여름 6/5–6` 32 : 138 `▶ 기록의 제철 10/23–24`, 10년 기록표 두 장(높이 104px), 범례, `▶ 10년 맞대어 듣기` | 257px, 아래 끝 553px | Pretendard 15px, 단추 600, 수는 Noto Serif KR 700 | `#1c1b18`, 왼쪽 `#b4432d`, 오른쪽 `#2f6b4f` |
 | 이번 주 답에서 센 것(듣기 줄 아래 작은 글) "12/20 주 측정에서 AI 6곳이 여행지를 소개한 205문장에 몇 월에 가라는 말은 없었습니다." | 559px, 아래 끝 609px | Pretendard 13.8px | `#56524a` |
 | 이름표 "받은 AI 답이 있다면" (위에 옅은 선) | 639px | Pretendard 600, 13.8px | `#56524a` |
 | '캡처 올리기' 단추 | 680px, 아래 끝 724px | Pretendard 600, 14.7px | `#f4f1e8` (먹색 바탕) |
@@ -324,7 +324,7 @@ GenRank.com 2026-12-20 주 측정, 12/23 배포. 첫 화면에서 매일 다시 
 - AI 2곳 이상이 추천한 야외 184곳 중 75곳의 제철 주말이 10/16–17 한 주말에 겹칩니다. 달력은 그 주말에 몰리지 않게 곳마다 다른 달로 나눕니다.
 - 눈꽃 기록을 센 산 12곳(위의 7곳에, 눈꽃 산행을 물은 질문의 답에 이름이 나온 설악산·지리산·한라산·관악산·계룡산을 더한 수) 중 눈꽃을 볼 수 있는 날이 1월에 가장 많았던 곳은 4곳뿐입니다.
 - 2027년에 연차 하루로 가장 길게 쉬는 조합은 추석입니다. 9/13(월) 하루를 내면 9/11–16 엿새를 쉽니다. 그런데 그때 제철인 AI 추천지는 설악산과 대청봉 2곳뿐입니다. 개천절·한글날은 10/5(화)–8(금) 나흘을 내면 10/2–11 열흘을 쉬고, 그때는 덕유산·소백산·태백산 등 50곳이 제철입니다.
-- 2027년에 사흘 넘게 쉬는 연휴는 10번입니다. 노동절 연휴(5/1–3)에는 덕유산·태백산·소백산 등 35곳이, 한글날 연휴(10/9–11)에는 덕유산·한라산·수원화성 등 108곳이 제철입니다. 새해 첫 연휴(1/1–3)에는 지리산이 눈꽃 제철입니다.
+- 2027년에 사흘 이상 쉬는 연휴는 10번입니다. 노동절 연휴(5/1–3)에는 덕유산·태백산·소백산 등 35곳이, 한글날 연휴(10/9–11)에는 덕유산·한라산·수원화성 등 108곳이 제철입니다. 새해 첫 연휴(1/1–3)에는 지리산이 눈꽃 제철입니다.
 - 이번 주 제철 소식(12/26–27 주말판): 이번 주말이 눈꽃 제철인 곳은 지리산, 소백산, 태백산, 함백산 4곳입니다. 다만 12/23 예보로는 소백산·태백산·함백산은 토요일 최저가 -20°에서 -25°라 "피하세요", 지리산은 예보를 받는 때에 따라 "피하세요"(토요일 최저 -21°)와 "애매해요"(일요일 흐리고 눈 조금) 사이를 오갑니다(예보 판정은 펼친 목록의 줄마다와 `떠나기 전`에 적습니다). 덕유산, 오대산, 계방산, 발왕산은 3주 뒤부터 제철입니다.
 
 ## 누가, 언제 쓰나
@@ -364,7 +364,7 @@ PC 1280×900: [첫 화면](docs/screens/desktop-home.png), [달력](docs/screens
 |---|---|
 | GenRank.com API v2 | AI 6곳의 장소 추천, 답 원문, 최근 4주 추천 횟수, 분야 순위와 지난 순위, 측정 주 |
 | [NOAA GSOD](https://registry.opendata.aws/noaa-gsod/) (퍼블릭 도메인) | 한국 관측소 48곳의 2015~2024년 일별 낮 최고기온·강수·바람. `scripts/climate.json.gz`에 들어 있고 `python scripts/climate.py`로 다시 받음 |
-| [우주항공청 2027년 월력요항](https://www.korea.kr/briefing/pressReleaseView.do?newsId=156768474) | 2027년 공휴일. 사흘 넘게 쉬는 연휴 10번(`scripts/yearplan.py` `HOLIDAYS`)과 연차를 붙이면 길어지는 연휴 7가지(`bridges()`) |
+| [우주항공청 2027년 월력요항](https://www.korea.kr/briefing/pressReleaseView.do?newsId=156768474) | 2027년 공휴일. 사흘 이상 쉬는 연휴 10번(`scripts/yearplan.py` `HOLIDAYS`)과 연차를 붙이면 길어지는 연휴 7가지(`bridges()`) |
 | [Open-Meteo](https://open-meteo.com/) | 장소 좌표의 8일 예보, 지난 3일 적설, 해발 높이 |
 | Wikidata, 한국어 위키백과, Wikimedia Commons | 좌표, 대표 사진과 촬영자·라이선스 |
 | OpenStreetMap, Leaflet | 지도 |

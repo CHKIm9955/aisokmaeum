@@ -115,13 +115,22 @@ def main() -> int:
             if 'id="ex-demo"' in html and 'id="sample-canvas"' not in html:
                 errors.append("index.html: 예시 줄은 있는데 그 아래 견본 답안지의 자리가 없음")
             # 10년을 소리로 듣기: 첫 화면의 듣기 줄은 단추 둘이 접어 둔 기록표의 단추(160글자)를 가리키고, 그 줄의 GenRank.com 장소 링크는 첫 5,000자 안에서 끝난다
-            hero = re.search(r'<p class="hearline" id="hero">(.*?)</p>', html, re.S)
+            hero = re.search(r'<p class="hearline" id="hero"[^>]*>(.*?)</p>', html, re.S)
             if not hero:
                 errors.append("index.html: 첫 화면에 10년을 소리로 듣는 줄(#hero)이 없음")
             else:
                 for ref in re.findall(r'data-hear-for="([\w-]+)"', hero.group(1)) or [""]:
                     if not re.search(rf'<button[^>]* id="{ref}" data-hear="[grwchnsx]{{160}}"', html):
                         errors.append(f"index.html: 듣기 줄의 단추가 가리키는 기록표 단추(#{ref})가 없거나 160글자가 아님")
+                # 두 단추 사이에 적은 좋은 날 수와 분모는 단추가 가리키는 기록표 160글자에서 센 값과 같아야 한다 (g, s = 좋은 날, n = 기록 없음)
+                sc = re.search(r'class="dn">(\d+)</b><i>:</i><b class="up">(\d+)</b></span><small>좋은 날<em class="dx"> (\d+)일·(\d+)일 중', hero.group(1))
+                if sc:
+                    refs = re.findall(r'data-hear-for="([\w-]+)"', hero.group(1))
+                    grids = [re.search(rf'<button[^>]* id="{ref}" data-hear="([grwchnsx]{{160}})"', html) for ref in refs]
+                    if len(grids) == 2 and all(grids):
+                        want = [str(len(re.findall("[gs]", g.group(1)))) for g in grids] + [str(160 - g.group(1).count("n")) for g in grids]
+                        if list(sc.groups()) != want:
+                            errors.append(f"index.html: 듣기 줄의 좋은 날 수 {sc.groups()} 가 기록표에서 센 값 {want} 과 다름")
                 if len(re.findall(r"<button", hero.group(1))) != 2:
                     errors.append("index.html: 듣기 줄의 단추가 둘이 아님 (AI가 말한 철과 기록의 제철, 또는 이맘때와 제철 주말)")
                 gr = re.search(r'href="(https://www\.genrank\.com/ko-kr/e/[^"]+)"', hero.group(1))
