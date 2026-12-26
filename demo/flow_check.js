@@ -117,12 +117,13 @@ const out = process.argv[3] || 'site/screens';
     need(r0.bottom <= r0.vh, '듣기 줄이 첫 화면 밖: 아래 끝 ' + r0.bottom + 'px');
     need(r0.refs.length === 2 && r0.refs.every(x => /^[grwchn]{160}$/.test(x)) && r0.refs[0] !== r0.refs[1], '듣기 단추 둘의 기록표가 없거나 같음');
     need(/genrank\.com\/ko-kr\/e\//.test(r0.gr), '듣기 줄에 GenRank.com 장소 링크가 없음');
-    // 듣기 줄이 AI 답 한 문장이면(말한 철과 기록이 벌어진 문장이 있는 주): 그 문장이 근거 쪽(said.html)의 AI 답 원문에 있고, 첫 단추는 그 문장이 말한 철이다
-    if (r0.quote) {
+    // 듣기 줄에 AI 답 한 문장이 있으면: 그 문장이 근거 쪽(said.html)의 AI 답 원문에 있고, 말한 철을 맞대는 주에는 첫 단추가 그 문장이 말한 철이다
+    if (/“/.test(r0.quote)) {
       const q = (r0.quote.match(/“([^”…]+)/) || [])[1] || '';
       const src = await (await pg.request.get(new URL('said.html', pg.url()).href)).text();
       need(q.length >= 6 && src.replace(/<[^>]+>/g, '').includes(q), '듣기 줄의 AI 답 인용이 근거 쪽의 답 원문에 없음: ' + q);
-      need(/AI가 말한 (봄|여름|가을|겨울|단풍철)/.test(r0.labels[0]) && r0.quote.includes((r0.labels[0].match(/AI가 말한 (\S+)/) || [])[1].replace('철', '')), '첫 단추가 인용한 문장의 철이 아님: ' + r0.labels[0] + ' / ' + r0.quote);
+      // 말한 철과 기록이 벌어진 문장이 없는 주에는 그 곳을 소개한 문장을 적고 이맘때와 제철을 맞댄다(단추가 hr-now). 그때는 철을 보지 않는다
+      if (r0.ids[0] === 'hs-said') need(/AI가 말한 (봄|여름|가을|겨울|단풍철)/.test(r0.labels[0]) && r0.quote.includes((r0.labels[0].match(/AI가 말한 (\S+)/) || [])[1].replace('철', '')), '첫 단추가 인용한 문장의 철이 아님: ' + r0.labels[0] + ' / ' + r0.quote);
     }
     const [idA, idB] = r0.ids, btnA = `#hero button[data-hear-for="${idA}"]`, btnB = `#hero button[data-hear-for="${idB}"]`;
     await pg.click(btnB);
@@ -794,10 +795,23 @@ const out = process.argv[3] || 'site/screens';
     });
     await p2.goto(new URL('weekend.html', base).href, { waitUntil: 'load' });
     const data = (await p2.textContent('#status')).trim();
-    await octx.close();
     need(/읽지 못했어요/.test(data), '자료 오류 안내가 없음: ' + data);
-    states.error = Object.assign(states.error || {}, { map_script: map, location: geo, data });
-    return [map, geo, data].join(' / ');
+    // 붙여 넣은 답의 '그 주말 10년 듣기': 기록표(data/hear.json)가 늦게 오다 끊기면 받는 중이라고 알린 뒤 무엇이 안 됐는지 알린다
+    await p2.unroute(u => /weekend\.html$/.test(u.pathname)).catch(() => {});
+    await p2.route(/data\/hear\.json/, async r => { await new Promise(f => setTimeout(f, 1200)); await r.abort(); });
+    await p2.goto(base, { waitUntil: 'load' });
+    await p2.fill('#ans', await p2.evaluate(() => JSON.parse(document.getElementById('data').textContent).ex.t));
+    await p2.click('#ans-go');
+    await p2.click('#ans-list [data-hear-slug]');
+    const capText = () => p2.$$eval('#ans-list .hearcap', cs => cs.map(c => c.textContent.trim()).filter(Boolean)[0] || '');
+    const hearSlow = await capText();
+    need(/받는 중/.test(hearSlow), '10년 기록을 받는 동안의 안내가 없음: ' + hearSlow);
+    await p2.waitForFunction(() => [].some.call(document.querySelectorAll('#ans-list .hearcap'), c => /받지 못했어요/.test(c.textContent)), null, { timeout: 6000 });
+    const hearErr = await capText();
+    await octx.close();
+    states.slow = Object.assign(states.slow || {}, { hear_loading: hearSlow });
+    states.error = Object.assign(states.error || {}, { map_script: map, location: geo, data, hear: hearErr });
+    return [map, geo, data, hearSlow, hearErr].join(' / ');
   });
   await b.close();
   const report = { checked_at: new Date().toISOString(), all_ok: steps.every(s => s.ok) && !errors.length, script_errors: errors, states, steps };

@@ -110,7 +110,9 @@ def main() -> int:
             folds = re.findall(r'<details class="[^"]*\bfold\b[^"]*" id="(\w+)"( open)?', html)
             if len(folds) < 3 or any(o for _, o in folds):
                 errors.append(f"index.html: 접어 둘 구획이 {len(folds)}개뿐이거나 펼쳐진 채 나감 ({', '.join(i + o for i, o in folds)})")
-            if not re.search(r'<textarea id="ans"[^>]* rows="[4-9]"', html):
+            # 칸 높이는 줄 수 속성(rows) 또는 style.css 의 min-height(118px = 네 줄)로 정한다
+            css_rows = re.search(r"\.paste textarea\{[^}]*min-height:(\d+)px", (SITE / "static" / "style.css").read_text(encoding="utf-8"))
+            if not re.search(r'<textarea id="ans"[^>]* rows="[4-9]"', html) and not (css_rows and int(css_rows.group(1)) >= 118):
                 errors.append("index.html: 붙여 넣기 칸이 네 줄보다 낮음")
             if 'id="ex-demo"' in html and 'id="sample-canvas"' not in html:
                 errors.append("index.html: 예시 줄은 있는데 그 아래 견본 답안지의 자리가 없음")
@@ -131,7 +133,8 @@ def main() -> int:
                         want = [str(len(re.findall("[gs]", g.group(1)))) for g in grids] + [str(160 - g.group(1).count("n")) for g in grids]
                         if list(sc.groups()) != want:
                             errors.append(f"index.html: 듣기 줄의 좋은 날 수 {sc.groups()} 가 기록표에서 센 값 {want} 과 다름")
-                if len(re.findall(r"<button", hero.group(1))) != 2:
+                # 듣기 단추 둘(data-hear-for) 뒤에 맞대어 듣기 단추(.dplay)가 하나 더 올 수 있다
+                if len(re.findall(r"<button[^>]* data-hear-for=", hero.group(1))) != 2 or len(re.findall(r"<button", hero.group(1))) not in (2, 3):
                     errors.append("index.html: 듣기 줄의 단추가 둘이 아님 (AI가 말한 철과 기록의 제철, 또는 이맘때와 제철 주말)")
                 gr = re.search(r'href="(https://www\.genrank\.com/ko-kr/e/[^"]+)"', hero.group(1))
                 if not gr or hero.start(1) + gr.end() > 4950:

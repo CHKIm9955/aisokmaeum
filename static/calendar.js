@@ -563,6 +563,7 @@
     return { li: li, add: add };
   }
   var box = $("#ans"), msg = $("#ans-msg"), list = $("#ans-list"), demo = $("#ex-demo"), demoOut = $("#ex-out");
+  if (box) box.spellcheck = false; // 붙여 넣은 AI 답에 맞춤법 밑줄을 긋지 않는다 (첫 HTML을 줄이려고 속성을 여기서 건다)
   // 붙여 넣기 칸 아래 예시 한 줄: 첫 HTML에 적힌 것을, 아래 '실제 AI 답으로 해 보기'가 낼 결과와 같은 규칙으로 다시 그린다
   if (demoOut && D.ex) {
     // 곳 수는 첫 HTML에 실린 만큼 (build.py 가 첫 5,000자에 맞춰 세 곳이나 두 곳을 싣는다)

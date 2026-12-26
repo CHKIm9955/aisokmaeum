@@ -100,7 +100,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
 <meta property="og:url" content="{e(canon)}"><meta property="og:image" content="{SITE_URL}/{og_path}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f4f1e8">
-<link rel="icon" href="{depth}static/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{depth}static/favicon.svg">
 <style>{critical_css()}</style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
@@ -248,6 +248,16 @@ def lead_quote(p):
     return q if q and beyond_name(q["text"], p["name"]) > 3 else None
 
 
+# AI 답 인용에 섞여 오는 그림 글자("💡 Tip: …"). 화면 규칙(이모지 0, check_site.py)에 맞춰 인용에서 지운다
+QUOTE_EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D\u20E3]+\\s*")
+
+
+def clean_quote(text):
+    """인용 속 흔적을 지운다: 강조 표시 자국과 그림 글자."""
+    text = re.sub(r"\s*\[강조 표시 (?:시작|끝)\]\s*", " ", text or "")
+    return re.sub(r"\s{2,}", " ", QUOTE_EMOJI.sub("", text)).strip()
+
+
 def prepare(raw, today):
     sat, sun = weekend(today)
     meta = {**raw["meta"], "models": [ko_model(m) for m in raw["meta"].get("models", [])]}
@@ -258,10 +268,10 @@ def prepare(raw, today):
         fix_indoor(p)
         days = {d["date"]: d for d in p.get("days", [])}
         rec = dict(p)
-        # 지난 배포 자료로 빌드할 때도 인용 속 흔적(강조 표시)을 지운다
+        # 지난 배포 자료로 빌드할 때도 인용 속 흔적(강조 표시, 그림 글자)을 지운다
         rec["models"] = {ko_model(m): v for m, v in (p.get("models") or {}).items()}
         rec["questions"] = [{**q, "models": [ko_model(m) for m in q["models"]]} for q in p.get("questions", [])]
-        rec["quotes"] = [{**q, "model": ko_model(q["model"]), "text": re.sub(r"\s*\[강조 표시 (?:시작|끝)\]\s*", " ", q.get("text") or "").strip()}
+        rec["quotes"] = [{**q, "model": ko_model(q["model"]), "text": clean_quote(q.get("text"))}
                          for q in p.get("quotes") or []]
         rec["quotes"].sort(key=lambda q: names_only(q["text"], p["name"]))  # 이름만 나열한 답은 뒤로
         rec["w"] = {}
@@ -518,6 +528,12 @@ def said_clause(text, name, limit=24):
         part = whole
     cut = part if len(part) <= limit else part[:limit].rstrip(" ,·")
     return cut + ("…" if len(cut) < len(whole) else "")
+
+
+def said_pick(p):
+    """듣기 줄 앞에 적을, 그 곳을 소개한 AI 답 한 문장: 장소 이름만 늘어놓은 답은 빼고, 철을 말하지 않은 문장부터, 짧은 문장부터. 없으면 None."""
+    qs = [q for q in p.get("quotes") or [] if not names_only(q["text"], p["name"])]
+    return min(qs, key=lambda q: (bool(TIME_WORD.search(q["text"])), len(q["text"]), q["model"])) if qs else None
 
 
 def said_hear(pf):
@@ -1075,10 +1091,18 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
                   f'{rec_legend(fo["grid_now"], fo["grid"])}</div>')
         # 첫 화면의 듣기 줄: 같은 곳의 이맘때와 제철 주말을 번갈아 들어 본다. 기록표(160글자)는 아래 접어 둔 기록표의 단추 것을 쓴다(data-hear-for)
         # 글자를 아낀다(첫 HTML 5,000자): 주소의 한글은 그대로, 단추의 type 은 적지 않는다(이 쪽에는 form 이 없다)
-        hero = (f'<p class="hearline" id="hero"><a class="pname" href="p/{e(fname(f["slug"]))}.html">{e(f["name"])}</a> '
-                f'<a class="src" href="{e(gr_entity_short(f["slug"]))}">AI {f["ai_count"]}/{total} · {week_tag()}</a>'
-                f'<button class="btn hear" data-hear-for="hr-now">▶ 이맘때 {yearplan.wk(sat)}</button>'
-                f'<button class="btn ghost hear" data-hear-for="hr-best">▶ 제철 {yearplan.wk(best_day)}</button></p>')
+        # 좋은 날 수 둘과 맞대어 듣기 단추도 첫 HTML에 적는다 (AI 답 한 문장을 맞대는 주와 같은 짜임, 아래 said_hear)
+        # 그 곳을 소개한 AI 답 한 문장을 앞에 적는다(철을 말하지 않은 가장 짧은 문장; 원문 전부는 said.html). 문장이 없으면 "AI n곳이 추천한 곳"
+        fq = said_pick(f)
+        lead = (f'{e(ko_model(fq["model"]))} “{e(said_clause(fq["text"], f["name"]))}” ' if fq else
+                f'AI {f"{total}곳이 모두" if f["ai_count"] >= total else f'{f["ai_count"]}곳이'} 추천한 <a class="pname" href="p/{e(fname(f["slug"]))}.html">{e(f["name"])}</a> ')
+        hero = (f'<p class="hearline" id="hero"><span class="hq">{lead}'
+                f'<a class="src" href="{e(gr_entity_short(f["slug"]))}">AI {f["ai_count"]}/{total} · {week_tag()}</a></span>'
+                f'<button class="btn hear" data-hear-for="hr-now">▶ 이맘때\n{yearplan.wk(sat)}</button>'
+                f'<span class="dscore"><span><b class="dn">{fo["now_good"]}</b><i>:</i><b class="up">{fo["good"]}</b></span>'
+                f'<small>좋은 날<em class="dx"> {fo["now_seen"]}일·{fo["seen"]}일 중</em></small></span>'
+                f'<button class="btn ghost hear" data-hear-for="hr-best">▶ 기록의 제철\n{yearplan.wk(best_day)}</button>'
+                f'<button class="btn dplay">▶ {len(fo["grid"])}년 맞대어 듣기</button></p>')
     cat_of = META.get("category_of") or {}
     cats = " · ".join(f'<a href="{e(gr_category(c))}" rel="noopener">{e(THEME_NAME.get(t, t))}</a>' for t, c in cat_of.items() if t in THEME_NAME)
     srcs = (f'<p class="srcs">AI 추천 원본: GenRank.com {week_short()}, 장소 분야 {len(cat_of)}개 순위 {cats}</p>') if cats else ""
@@ -1139,7 +1163,9 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
                 f'<button class="btn hear" data-hear-for="hs-said">▶ AI가 말한 {hc["season"]}\n{yearplan.wk(hc["in_day"])}</button>'
                 f'<span class="dscore"><span><b class="dn">{hx["good"]}</b><i>:</i><b class="up">{hp["o"]["good"]}</b></span>'
                 f'<small>좋은 날<em class="dx"> {hx["seen"]}일·{hp["o"]["seen"]}일 중</em></small></span>'
-                f'<button class="btn ghost hear" data-hear-for="hs-best">▶ 기록의 제철\n{yearplan.wk(h_best)}</button></p>')
+                f'<button class="btn ghost hear" data-hear-for="hs-best">▶ 기록의 제철\n{yearplan.wk(h_best)}</button>'
+                # 맞대어 듣기 단추도 첫 HTML에 적어 둔다(기록표 두 장은 hear.js 가 아래 기록표와 같은 자료로 그려 이 단추 위에 놓는다)
+                f'<button class="btn dplay">▶ {len(hx["grid"])}년 맞대어 듣기</button></p>')
         rec_fold = (f'<details class="block fold recfold" id="record">\n<summary><h2 id="h-rec">10년 날씨 기록, 하루씩 '
                     f'<small>{e(hp["name"])}의 AI가 말한 철과 제철 · {e(f["name"])}의 이맘때와 제철</small></h2></summary>\n{figure}\n</details>') if swap_rows else rec_fold
     facts = []
@@ -1172,7 +1198,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
         gone = "에 <b>몇 월</b>에 가라는 말은 없었습니다" if not n_when else f" 가운데 <b>몇 월</b>에 가라고 말한 문장은 {n_when}개뿐입니다"
         # 숫자 바로 앞에 측정 주를 적는다 ("12/20 주 측정에서 AI 6곳이…"): 데이터 옆의 측정 주 (9차 심사에서 6명 중 1명이 깎은 조건)
         lead_sub = (f'{week_short()}에서 AI {total}곳이 여행지를 소개한 <a href="said.html">{len(said)}문장</a>{gone}. '
-                    + ('' if sh else '아래 단추를 누르면 한 해가 1초씩, 비 온 해는 빗소리, 좋았던 해는 새소리로 들립니다.')).strip()
+                    ).strip()
         sub_attr = f' data-said="{len(said)}" data-when="{n_when}"'
     else:
         lead_sub, sub_attr = "AI 추천에 빠진 <b>몇 월</b>을 적고, 그 주말의 10년을 들려 드립니다. 비 온 해는 빗소리, 좋았던 해는 새소리. 한 해가 1초입니다.", ""
@@ -1185,7 +1211,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 <section class="paste" id="paste" aria-labelledby="h-paste">
 <p class="mine">받은 AI 답이 있다면</p>
 <div class="pact"><button class="btn" id="cap-go">캡처 올리기</button><button class="btn ghost" id="ans-ex">실제 AI 답으로 해 보기</button></div>
-<textarea id="ans" name="ans" rows="4" autocomplete="off" spellcheck="false" placeholder="받은 답을 글로 붙여 넣어도 됩니다…"></textarea>
+<textarea id="ans" name="ans" autocomplete="off" placeholder="받은 답을 글로 붙여 넣어도 됩니다…"></textarea>
 {ex_block}
 <button class="btn ghost" id="ans-go" hidden>제철 주말 찾기</button>
 <input type="file" id="cap-file" accept="image/*" hidden>
@@ -2101,7 +2127,17 @@ def build(today: date | None = None):
                                         '<section class="lead"><h1>찾는 장소 페이지가 없어요</h1><p class="sub">이번 주 AI 답에서 빠진 곳일 수 있어요. '
                                         f'<a href="{SITE_URL}/">여행 달력으로 돌아가기</a></p></section>',
                                         "404.html", "og/index.png", depth=f"{SITE_URL}/"), "utf-8")
-    shutil.copy(ROOT / "data" / "places.json", SITE / "data" / "places.json")
+    # 화면 스크립트가 읽는 자료에도 같은 인용을 쓴다 (그림 글자가 있던 주에만 다시 쓴다)
+    dirty = False
+    for p in raw["places"]:
+        for q in p.get("quotes") or []:
+            t = clean_quote(q.get("text"))
+            if t != (q.get("text") or ""):
+                q["text"], dirty = t, True
+    if dirty:
+        (SITE / "data" / "places.json").write_text(json.dumps(raw, ensure_ascii=False), "utf-8")
+    else:
+        shutil.copy(ROOT / "data" / "places.json", SITE / "data" / "places.json")
     if (ROOT / "data" / "status.json").exists():
         shutil.copy(ROOT / "data" / "status.json", SITE / "data" / "status.json")
     if META.get("mock") and (ROOT / "data" / "mock").exists():

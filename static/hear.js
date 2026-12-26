@@ -511,7 +511,7 @@
     if (!n || R.rows.length !== n || L.y0 !== R.y0 || L.text.length !== n * DAYS) return;
     var wins = 0, y;
     for (y = 0; y < n; y++) if (goodOf(R.rows[y]) > goodOf(L.rows[y])) wins++;
-    var rest = "테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.";
+    var rest = "진한 칸이 좋은 날, 테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.";
     var verdict = (wins === n ? n + "년 모두" : n + "년 가운데 " + wins + "년은") + " " + R.when + " 무렵에 좋은 날이 더 많았습니다. " +
       L.seen + "일 중 " + L.good + "일 대 " + R.seen + "일 중 " + R.good + "일.";
 
@@ -541,7 +541,8 @@
     ORDER.forEach(function (k) { if (both.indexOf(k) < 0) return; if (k === "g" || k === "s") chip(k, WORD[k]); else if (k !== "n") other.push(WORD[k]); });
     if (other.length) { chip("o", "그 밖의 날"); key.lastChild.appendChild(el("span", "dx", "(" + other.join(", ") + ")")); } // 좁은 화면에서는 괄호 안을 뺀다
     if (both.indexOf("n") >= 0) chip("n", WORD.n);
-    var go = el("button", "btn dplay", "▶ " + n + "년 맞대어 듣기");
+    var go = hero.querySelector(".dplay") || el("button", "btn dplay"); // 첫 HTML에 적혀 있으면 그 단추를 쓴다
+    go.textContent = "▶ " + n + "년 맞대어 듣기";
     go.type = "button"; go.setAttribute("aria-pressed", "false");
     act.appendChild(go); act.appendChild(say);
     box.appendChild(grid); box.appendChild(key); box.appendChild(act);
