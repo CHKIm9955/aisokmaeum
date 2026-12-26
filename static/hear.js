@@ -151,6 +151,20 @@
     for (var i = 0; i < chars.length; i++) day(ctx, buf, master, 0.02 + i * step, chars.charAt(i), rand);
     return ctx.startRendering().then(function (b) { return wavOf(b, sr, secs); });
   }
+  // 맞대어 듣기(첫 화면)의 소리: 한 해씩 왼쪽 반 박, 오른쪽 반 박. 화면과 파일(시연 영상용 renderDuel)이 같은 줄을 쓴다
+  function duelSchedule(ctx, out, rowsL, rowsR, t0, rand) {
+    var buf = noise(ctx, rand);
+    for (var k = 0; k < 2 * rowsL.length; k++) year(ctx, buf, out, t0 + k * HALF, (k & 1 ? rowsR : rowsL)[k >> 1], rand, HALF - 0.02);
+  }
+  function renderDuel(textL, textR) {
+    var Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Off) return Promise.reject(new Error("OfflineAudioContext 없음"));
+    var rowsL = rowsOf(textL), rowsR = rowsOf(textR), sr = 44100, secs = 2 * rowsL.length * HALF + TAIL, ctx = new Off(1, Math.ceil(sr * secs), sr);
+    var master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
+    master.gain.value = 1.25; master.connect(comp); comp.connect(ctx.destination);
+    duelSchedule(ctx, master, rowsL, rowsR, 0.02, rng(seedOf(textL + textR)));
+    return ctx.startRendering().then(function (b) { return wavOf(b, sr, secs); });
+  }
   function wavOf(buf, sr, secs) {
     {
       var d = buf.getChannelData(0), n = d.length, out = new DataView(new ArrayBuffer(44 + n * 2)), i;
@@ -557,13 +571,13 @@
       tiltOff();
       var old = hero.nextElementSibling; // 한쪽만 듣다 만 막대 그림은 치운다: 맞대어 들을 때는 기록표 두 장이 그림이다
       if (old && old.classList.contains("hearviz")) old.parentNode.removeChild(old);
-      var silent = false, t0, master = null, k;
+      var silent = false, t0, master = null;
       try {
         unlock();
         t0 = ctx.currentTime + 0.08;
-        var rand = rng(seedOf(L.text + R.text)), buf = noise(ctx, rand), comp = ctx.createDynamicsCompressor();
+        var comp = ctx.createDynamicsCompressor();
         master = ctx.createGain(); master.gain.value = 1.25; master.connect(comp); comp.connect(ctx.destination);
-        for (k = 0; k < 2 * n; k++) year(ctx, buf, master, t0 + k * HALF, (k & 1 ? R : L).rows[k >> 1], rand, HALF - 0.02);
+        duelSchedule(ctx, master, L.rows, R.rows, t0, rng(seedOf(L.text + R.text)));
       } catch (e) { silent = true; t0 = Date.now() / 1000; }
       var clock = function () { return silent ? Date.now() / 1000 : ctx.currentTime; }, last = -1;
       label(go, true);
@@ -619,6 +633,6 @@
   duelInit();
   document.addEventListener("visibilitychange", function () { if (document.hidden) { stop(); tiltOff(); } });
 
-  window.Hear = { render: render, renderDays: renderDays, summary: summary, yearLine: yearLine, rowsOf: rowsOf, counts: counts, stop: stop, YEAR: YEAR, TAIL: TAIL,
+  window.Hear = { render: render, renderDays: renderDays, renderDuel: renderDuel, HALF: HALF, summary: summary, yearLine: yearLine, rowsOf: rowsOf, counts: counts, stop: stop, YEAR: YEAR, TAIL: TAIL,
                   playing: function () { return !!now; }, yearOnce: yearOnce, cellOnce: cellOnce };
 })();
