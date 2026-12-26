@@ -33,7 +33,7 @@ AI가 권한 여행지와 철을, **그 주말의 지난 10년 날씨 소리**�
 /* 휴대폰(600px 이하): 본문 15px, 제목 22.7px, 제호 아래 메뉴 */
 @media (max-width:600px){:root{--body:15px;--h1:1.42rem;--mast-dir:column}}
 main,.mast,.folio,footer{max-width:880px;margin:0 auto;padding-left:20px;padding-right:20px}
-.dg .h{fill:#ecd8cc}/* 맞대기: 좋은 날만 진하게 */
+.mast{…;border-bottom:3px double var(--ink)}
 .btn{min-height:44px;border:1px solid var(--ink);background:var(--ink);color:var(--paper)}
 ```
 

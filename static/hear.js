@@ -519,7 +519,8 @@
     score.setAttribute("role", "img");
     score.setAttribute("aria-label", "좋은 날: " + L.name + " 무렵 " + L.seen + "일 중 " + L.good + "일, " + R.name + " 무렵 " + R.seen + "일 중 " + R.good + "일");
     nums.appendChild(nL); nums.appendChild(el("i", "", ":")); nums.appendChild(nR);
-    score.appendChild(nums); score.appendChild(el("small", "", "좋은 날 (일)"));
+    score.appendChild(nums); var cap = el("small", "", "좋은 날"); cap.appendChild(el("em", "dx", ", " + L.seen + "일·" + R.seen + "일 중")); // 두 쪽의 분모(기록이 있는 날 수)가 달라 함께 적는다. 좁은 화면에서는 뺀다
+    score.appendChild(cap);
     hero.insertBefore(score, R.btn);
 
     // 기록표 두 장과 가운데 해

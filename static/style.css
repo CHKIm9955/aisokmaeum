@@ -758,6 +758,7 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 .dscore .dn{color:var(--bad)}.dscore .up{color:var(--good)}
 .dscore i{font-style:normal;font-size:.6em;color:var(--muted)}
 .dscore small{margin-top:3px;font-size:12px;line-height:1.2;color:var(--muted)}
+.dscore em{font-style:normal}
 .duel{display:block;margin-top:2px}
 .dgrid{--duel-h:140px;display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);height:var(--duel-h)}
 .dgrid .recg{height:var(--duel-h)}
@@ -778,5 +779,5 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 .dact .btn{flex:none}
 .dsay{font-size:.86rem;line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums}
 @media (max-width:600px){.dgrid{--duel-h:104px}.dkey{margin-top:6px}.dact{margin-top:4px;min-height:52px}.dsay{font-size:12.5px;line-height:1.36}.hearline.duo~.sub{margin-top:6px}.dscore span{font-size:1.9rem;gap:5px}.hearline.duo{column-gap:6px}.hearline.duo>.hear{font-size:12.5px;padding:3px 4px;margin:0 -4px}.dact .btn{padding-left:12px;padding-right:12px}}
-@media (max-width:359px){.dscore span{font-size:1.6rem;gap:4px}.dgrid{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)}.dkey .dx{display:none}.dact{flex-wrap:wrap;gap:4px 12px;min-height:0}.dsay{flex-basis:100%;min-height:2.72em}}
+@media (max-width:359px){.dscore span{font-size:1.6rem;gap:4px}.dgrid{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)}.dkey .dx,.dscore .dx{display:none}.dact{flex-wrap:wrap;gap:4px 12px;min-height:0}.dsay{flex-basis:100%;min-height:2.72em}}
 @media (prefers-reduced-motion:reduce){.dg .dr{transition:none}}
