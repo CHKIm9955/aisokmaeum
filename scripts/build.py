@@ -27,6 +27,8 @@ from model import ORIGINS, THEME_NAME, deg, fix_indoor, judge, km, ko_day, snow_
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
+# 근거 쪽에 적는 핵심 흐름 단계 수: 검사 스크립트에서 세어 숫자가 어긋나지 않게 한다
+FLOW_STEPS = (ROOT / "demo" / "flow_check.js").read_text(encoding="utf-8").count("await step(")
 SITE_URL = os.environ.get("SITE_URL", "https://chkim9955.github.io/aisokmaeum").rstrip("/")
 REPO = "https://github.com/" + os.environ.get("GITHUB_REPOSITORY", "CHKIm9955/aisokmaeum")
 GR = "https://www.genrank.com/ko-kr"
@@ -1011,13 +1013,14 @@ def news_section(places, sat):
     # 제목 줄(접힌 채로 보이는 한 줄): 이번 주말이 제철인 곳이 몇 곳인지. 예보 판정은 펼친 목록의 줄마다 적는다
     hook = f"이번 주말 제철 {len(now)}곳"
     # 첫 화면에 접지 않고 두는 한 줄: 이번 주말이 제철인 곳(지난 10년 기록). 매주 바뀌는 것이 접힌 구획에만 있다는 지적(12/23)에 꺼냈다.
-    # 예보 판정은 이 줄에 싣지 않는다: 이 서비스가 하는 일은 곳마다의 제철 주말이고, 예보는 떠나기 전에 확인하는 것이다
+    # 이번 주말 예보가 나쁜 곳이 있으면 이 줄에서도 바로 알린다(제철이라고만 적으면 이번 주말에 가라는 말로 읽힌다). 곳마다의 판정은 펼친 목록에
     names = "·".join(e(p["name"]) for p, *_ in shown) + (" 등" if len(now) > len(shown) else "")
     # 이 줄의 곳들도 AI 추천지이니 'AI 추천지'라는 말에 그 분야의 GenRank.com 순위 페이지 링크를 단다(측정 주는 쪽 맨 위 한 줄에 있다)
     cat_of = META.get("category_of") or {}
     th = next((t for t in (shown[0][0].get("themes") or []) if t in cat_of), None) if shown else None
     src = f'<a href="{e(gr_category(cat_of[th]) if th else GR)}" rel="noopener">AI 추천지</a>'
-    teaser = (f'<p class="weekline" id="weekline"><b>이번 주말 {e(yearplan.wk(sat))}이 제철인 {src}</b> {names}. '
+    caution = (f'다만 이번 주말 예보로는 {"모두" if n_bad == len(shown) and n_bad > 1 else f"{n_bad}곳이"} 나빠 <a href="weekend.html">미루기를 권합니다</a>. ') if n_bad else ""
+    teaser = (f'<p class="weekline" id="weekline"><b>이번 주말 {e(yearplan.wk(sat))}이 제철인 {src}</b> {names}. {caution}'
               f'<a href="#now">매주 월요일 바뀝니다</a></p>') if now else ""
     html_text = f"""<details class="block news fold" id="now">
 <summary><h2 id="h-now">이번 주 제철 소식 <small>{hook} · 매주 월요일 새 판</small></h2></summary>
@@ -1129,9 +1132,13 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
                     f'{rec_fig(hp["o"], h_best, "기록의 제철", hid="hs-best", who=hp["name"], pin=(hp["slug"], h_best.isoformat(), hp["o"]["kind"], hp["name"]))}</div>'
                     f'{rec_legend(hx["grid"], hp["o"]["grid"])}</div>')
         figure = said_fig + figure
-        hero = (f'<p class="hearline" id="hero"><span class="hq">{e(ko_model(hq["model"]))} “{e(clause)}” '
-                f'<a class="src" href="{e(gr_entity_short(hp["slug"]))}">AI {hp["ai_count"]}/{total} · {week_tag()}</a></span>'
+        # 두 단추 사이의 좋은 날 수(32 : 138)는 스크립트가 아니라 여기서, 아래 기록표와 같은 판정에서 세어 첫 HTML에 적는다.
+        # 분모(기록이 있는 날)가 서로 달라 함께 적는다. data-kind: 볼거리가 철을 정하는 답이면 다 들은 뒤 그 뜻을 한 줄 덧붙인다(hear.js)
+        hero = (f'<p class="hearline" id="hero" data-kind="{hc["kind"]}"><span class="hq">{e(ko_model(hq["model"]))} “{e(clause)}” '
+                f'<a class="src" href="{e(gr_entity_short(hp["slug"]))}">AI {hp["ai_count"]}/{total} · {week_tag()}까지 4주</a></span>'
                 f'<button class="btn hear" data-hear-for="hs-said">▶ AI가 말한 {hc["season"]}\n{yearplan.wk(hc["in_day"])}</button>'
+                f'<span class="dscore"><span><b class="dn">{hx["good"]}</b><i>:</i><b class="up">{hp["o"]["good"]}</b></span>'
+                f'<small>좋은 날<em class="dx"> {hx["seen"]}일·{hp["o"]["seen"]}일 중</em></small></span>'
                 f'<button class="btn ghost hear" data-hear-for="hs-best">▶ 기록의 제철\n{yearplan.wk(h_best)}</button></p>')
         rec_fold = (f'<details class="block fold recfold" id="record">\n<summary><h2 id="h-rec">10년 날씨 기록, 하루씩 '
                     f'<small>{e(hp["name"])}의 AI가 말한 철과 제철 · {e(f["name"])}의 이맘때와 제철</small></h2></summary>\n{figure}\n</details>') if swap_rows else rec_fold
@@ -1933,7 +1940,7 @@ def about_page():
 <li><b>떠나기 전날 금요일 저녁 8시 알림.</b> 달력을 캘린더 파일(.ics)로 넣으면 주말마다 전날 저녁에 알림이 오고, 누르면 그 장소의 실제 예보가 열립니다.</li>
 </ul>
 <h2>2027년 연휴</h2>
-<p>사흘 넘게 이어 쉬는 연휴 {len(yearplan.HOLIDAYS)}번의 날짜는 우주항공청이 2026년 6월에 발표한 <a href="{yearplan.HOLIDAY_SRC}" rel="noopener">「2027년 월력요항」</a>의 주5일 기준 연휴 그대로입니다. 연휴마다, 연휴 날짜와 앞뒤 일주일의 지난 10년 기록에서 좋은 날의 비율이 그곳 1년 최고에 가까운 AI 추천지(2곳 이상 추천)를 추천한 AI가 많은 순서로 고릅니다. 지난 연휴는 목록에서 빠집니다.</p>
+<p>사흘 이상 이어 쉬는 연휴 {len(yearplan.HOLIDAYS)}번의 날짜는 우주항공청이 2026년 6월에 발표한 <a href="{yearplan.HOLIDAY_SRC}" rel="noopener">「2027년 월력요항」</a>의 주5일 기준 연휴 그대로입니다. 연휴마다, 연휴 날짜와 앞뒤 일주일의 지난 10년 기록에서 좋은 날의 비율이 그곳 1년 최고에 가까운 AI 추천지(2곳 이상 추천)를 추천한 AI가 많은 순서로 고릅니다. 지난 연휴는 목록에서 빠집니다.</p>
 <p><b>연차를 붙이면.</b> 같은 월력요항의 공휴일 {52 + len(yearplan.OFF_2027)}일과 토요일로 2027년의 쉬는 날을 모두 늘어놓고, 쉬는 날 덩어리 사이에 낀 평일을 연차로 이어 봅니다. 연차 {yearplan.MAX_LEAVE}일까지, 연차 하루에 {yearplan.DAYS_PER_LEAVE}일 이상 쉬는 조합만 남기고, 날짜가 겹치는 조합 가운데 연차가 같거나 적은데 더 길게 쉬는 조합이 있으면 뺍니다. 그렇게 남은 {len(yearplan.BRIDGES)}가지마다 연차 낼 날과, 그 기간과 앞뒤 일주일의 10년 기록에서 제철인 곳을 같은 기준으로 적습니다. 연차 낼 날이 지난 조합은 빠집니다. 규칙은 <a href="{REPO}/blob/main/scripts/yearplan.py" rel="noopener">scripts/yearplan.py</a>의 bridges 에 있습니다.</p>
 <p><b>연차 계획표.</b> <a href="index.html#leave">첫 화면의 계획표</a>는 그 {len(yearplan.BRIDGES)}가지에서 날짜가 겹치지 않는 조합을 모두(많아야 {2 ** len(yearplan.BRIDGES)}가지) 견줘, 연차 1일부터 {yearplan.LEAVE_ROWS}일까지 두 가지 답을 냅니다. “가장 길게 쉬려면”은 쉬는 날이 가장 많은 조합이고, “제철인 곳이 가장 많으려면”은 조합에 든 연휴에 제철인 AI 추천지를 이름으로 한 번씩 세어 가장 많은 조합입니다. 둘이 같으면 한 칸으로 합칩니다. 쉬는 날에는 원래 쉬는 주말과 공휴일도 들어 있습니다. 칸마다 연차 낼 날과 쉬는 기간, 그때 제철인 곳을 캘린더 파일로 받을 수 있고, 휴대폰에서 고른 연차 날 수는 이 기기에만 남아 다시 열면 그 줄부터 보입니다. 규칙은 같은 파일의 leave_plans 에 있습니다.</p>
 <h2>AI가 ‘언제’를 말했는지 세는 법</h2>
@@ -1952,7 +1959,7 @@ def about_page():
 <ul>
 <li><b>좋은 날</b>: 비·눈이 1mm 미만이고, 하루 평균 바람이 8m/s 미만이고, 낮 최고기온이 그곳에 맞는 범위인 날. 범위는 해변 27~34°(물놀이), 섬 17~28°, 산 10~25°(산행), 그 밖의 명소 13~27°(걷기).</li>
 <li><b>높이 고치기</b>: 장소에서 가장 가까운 관측소(높이가 비슷한 곳을 먼저)를 쓰고, 기온은 관측소와 장소의 높이 차이만큼 낮춥니다(100m에 0.65°). 산은 정상이 아니라 산 아래와 정상의 가운데 높이를 걷는 것으로 봅니다.</li>
-<li><b>주말마다의 비율</b>: 그 주말(토·일)과 앞뒤 일주일, 열흘 남짓을 10년치 모아 약 160일 가운데 좋은 날이 몇 %였는지 셉니다. 앞으로 1년의 주말 52개에 이 비율을 매기고, 가장 높은 주말이 그곳의 ‘제철 주말’입니다.</li>
+<li><b>주말마다의 비율</b>: 그 주말(토·일)과 앞뒤 일주일씩, 16일을 10년치 모아 160일 가운데 기록이 있는 날 중 좋은 날이 몇 %였는지 셉니다. 앞으로 1년의 주말 52개에 이 비율을 매기고, 가장 높은 주말이 그곳의 ‘제철 주말’입니다.</li>
 <li><b>눈꽃을 볼 수 있는 날</b>: AI가 눈꽃·겨울 질문에 추천한 해발 500m 이상 산만 따로 셉니다. 지난 사흘 안에 영하권에서 눈이 왔고, 그날은 눈비가 없고 정상 기온이 2° 이하인 날.</li>
 <li><b>여행 달력</b>: AI 2곳 이상이 추천한 야외 장소 가운데 그 달에 제철인 곳(그 달에서 비율이 가장 높은 주말이 50% 이상이고 그곳 1년 최고의 85% 이상, 겨울 석 달은 눈꽃 산도 포함)을 후보로 둡니다. 추천한 AI가 많은 곳, 좋은 날이 많은 곳, 가까운 곳 순서로 고르되 같은 곳은 한 번만 넣고, 옆 달과 종류가 같으면 조금 뒤로 미룹니다. ‘다른 곳’을 누르면 그 달의 다음 후보로 바뀌고, 고른 달력은 이 기기에만 저장됩니다.</li>
 <li><b>이번 주 제철 소식</b>: 같은 기준으로 이번 주말이 제철인 곳과, 앞으로 4주 안에 제철을 맞는 곳을 이른 주말, 추천한 AI가 많은 순서로 보여 줍니다. 한 주가 지나면 목록이 바뀝니다.</li>
@@ -1975,7 +1982,7 @@ def about_page():
 <ul>
 <li><b>휴대폰 360px 실측</b> (<a href="screens/mobile-check.json">mobile-check.json</a>): 11쪽을 열어 가로 넘침, 누르는 곳 24px, 글자 12px, 명암비 4.5:1, 첫 HTML의 달력이 스크립트가 그린 달력과 같은지, 첫 화면에서 ‘캡처 올리기’ 단추와 AI 답 붙여 넣기 칸이 스크롤 없이 보이는지 잽니다. 같은 첫 화면을 1280px 폭으로도 열어 휴대폰에서 달라지는 배치(글자 크기, 단 수, 줄 수)를 나란히 적습니다.</li>
 <li><b>디자인 전수 검사</b> (같은 파일의 design_summary): 11쪽에서 보이는 요소 전부의 계산된 스타일을 읽어 그라데이션, 그림자, 흐림 효과, 모서리를 둥글린 상자, 한쪽에만 두른 색 띠, 이모지가 몇 개인지 세고, 실제로 쓰인 글꼴과 글자 색, 바탕색을 모두 적습니다.</li>
-<li><b>핵심 흐름 31단계</b> (<a href="screens/flow-check.json">flow-check.json</a>): 첫 화면에서 스크롤 없이 ‘캡처 올리기’ 단추와 붙여 넣기 칸이 보이는지, 캡처를 올리면 붙여 넣었을 때와 같은 곳에 같은 판정이 적히고 그림이 밖으로 나가지 않는지(휴대폰 캡처, PC 전체 화면 캡처, <a href="screens/mobile-capture.png">그림</a>), 접어 둔 구획이 제목 줄이나 메뉴로 펼쳐지는지, 붙여 넣기, 담기, 바꾸기, 캘린더 파일, 보낸 링크, 다시 온 사람의 화면(<a href="screens/return-visit.png">그림</a>), 구독 파일, 연휴, 연차를 붙인 연휴, 근거 쪽을 실제 브라우저로 눌러 봅니다.</li>
+<li><b>핵심 흐름 {FLOW_STEPS}단계</b> (<a href="screens/flow-check.json">flow-check.json</a>): 첫 화면에서 스크롤 없이 ‘캡처 올리기’ 단추와 붙여 넣기 칸이 보이는지, 캡처를 올리면 붙여 넣었을 때와 같은 곳에 같은 판정이 적히고 그림이 밖으로 나가지 않는지(휴대폰 캡처, PC 전체 화면 캡처, <a href="screens/mobile-capture.png">그림</a>), 접어 둔 구획이 제목 줄이나 메뉴로 펼쳐지는지, 붙여 넣기, 담기, 바꾸기, 캘린더 파일, 보낸 링크, 다시 온 사람의 화면(<a href="screens/return-visit.png">그림</a>), 구독 파일, 연휴, 연차를 붙인 연휴, 근거 쪽을 실제 브라우저로 눌러 봅니다.</li>
 <li><b>상태 안내</b>: 같은 검사가 빈 결과, 느린 응답, 요청 실패를 일부러 일으켜 화면에 뜬 문구를 적고 화면을 남깁니다. <a href="screens/state-capture-empty.png">캡처에서 글자를 읽지 못했을 때</a>, <a href="screens/state-empty.png">조건에 맞는 곳이 없을 때</a>, <a href="screens/state-slow.png">지도를 받는 동안</a>, <a href="screens/state-error.png">지도를 받지 못했을 때</a>.</li>
 <li><b>모든 주소</b> (<a href="screens/url-check.json">url-check.json</a>): sitemap.xml의 주소를 하나씩 요청해 200으로 열리는지, 쪽마다 제목·설명·공유 그림·출처 줄이 있는지 종류별(장소, 질문, 달, 테마, 근거)로 세고, 종류마다 실제 주소 하나와 그 쪽의 제목·설명·공유 그림 주소를 적습니다. 제목·설명·공유 그림이 쪽마다 다른지(서로 다른 값의 수)와 공유 그림 파일이 200으로 열리는지도 셉니다.</li>
 </ul>

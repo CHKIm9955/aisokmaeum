@@ -74,7 +74,7 @@ const out = process.argv[3] || 'site/screens';
     return `단추 아래 끝 ${r.go}px, 위에서 ${r.boxTop}px에 글로 붙여 넣는 칸 (화면 ${r.vh}px) · 순서 ${r.order} · 접어 둔 구획 ${r.folds.length}개(${r.folds.join(', ')}) · 쪽 전체 ${r.pageH}px(화면 ${(r.pageH / r.vh).toFixed(1)}장) · 예시: ${r.shown}`;
   });
   // 첫 화면의 맞대기: 듣기 줄의 단추 둘이 가리키는 기록표 두 장을 해마다 마주 세운 그림. 수와 줄은 기록표(160글자)에서 센 것과 같아야 한다
-  await step('첫 화면의 맞대기: 좋은 날 수 둘과 10년씩 마주 선 기록표가 보이고, 맞대어 듣기를 누르면 한 해씩 번갈아 줄이 켜지며 수가 올라가고, 끝나면 몇 해가 더 좋았는지 한 줄이 남는다', async () => {
+  await step('첫 화면의 맞대기: 좋은 날 수 둘과 10년씩 마주 선 기록표가 보이고, 맞대어 듣기를 누르면 한 해씩 번갈아 줄이 켜지며 수가 올라가고, 끝나면 몇 해가 더 좋았는지 한 줄과 그 주말을 달력에 담는 단추가 남는다', async () => {
     const read = () => pg.evaluate(() => {
       const h = document.querySelector('#hero'), t = [...h.querySelectorAll('button[data-hear-for]')].map(x => document.getElementById(x.getAttribute('data-hear-for')).getAttribute('data-hear'));
       const good = x => (x.match(/[gs]/g) || []).length, q = s => h.querySelector(s), go = q('.dplay');
@@ -96,13 +96,16 @@ const out = process.argv[3] || 'site/screens';
     const end = await read();
     const said = end.wins === 10 ? '10년 모두' : '10년 가운데 ' + end.wins + '년은';
     need(!end.playing && end.l === a.l && end.r === a.r && end.lit.every(n => n === 10) && end.say.includes(said) && end.say.includes(end.seen[0] + '일 중 ' + a.l + '일 대 ' + end.seen[1] + '일 중 ' + a.r + '일'), '끝난 뒤의 한 줄이 기록표와 다름: ' + end.say);
+    // 다 들은 뒤에는 다음에 할 일이 바로 아래에 있다: 그 주말을 달력에 담는 단추와 들은 소리를 보내는 단추(높이 44px 이상)
+    const nx = await pg.evaluate(() => [...document.querySelectorAll('#hero .dnext button')].map(x => ({ t: x.textContent, h: Math.round(x.getBoundingClientRect().height), pin: x.classList.contains('hearpin') })));
+    need(nx.length === 2 && nx[0].pin && /달력에 담기/.test(nx[0].t) && /소리 파일/.test(nx[1].t) && nx.every(x => x.h >= 44), '맞대어 들은 뒤 담기·보내기 단추가 없거나 낮음: ' + JSON.stringify(nx));
     // 맞대기 기록표의 칸을 훑으면 그날의 소리와 판정이 적힌다 (오른쪽 장, 셋째 해의 열째 날)
     const cell = await pg.evaluate(() => { const s = document.querySelectorAll('#hero svg.dg')[1], b = s.getBoundingClientRect(); return { x: b.left + b.width * 9.5 / 16, y: b.top + b.height * 2.5 / 10 }; });
     await pg.mouse.move(cell.x, cell.y); await pg.mouse.down(); await pg.mouse.move(cell.x + 1, cell.y); await pg.mouse.up();
     await pg.waitForTimeout(150);
     const touch = await read();
     need(/^2017년 .+ 무렵, .+: .+ \(.+\)$/.test(touch.say), '맞대기 칸을 훑었는데 그날이 적히지 않음: ' + touch.say);
-    return `좋은 날 ${a.l} : ${a.r} (기록표에서 센 값과 같음) · 기록표 10년씩 두 장 · 단추 “${a.go}” 높이 ${a.goH}px, 듣기 줄 아래 끝 ${a.bottom}px(화면 ${a.vh}px) · 트는 중 “${mid.say}” ${mid.l} : ${mid.r} · 끝난 뒤 “${end.say}” · 칸을 훑으면 “${touch.say}”`;
+    return `좋은 날 ${a.l} : ${a.r} (기록표에서 센 값과 같음) · 기록표 10년씩 두 장 · 단추 “${a.go}” 높이 ${a.goH}px, 듣기 줄 아래 끝 ${a.bottom}px(화면 ${a.vh}px) · 트는 중 “${mid.say}” ${mid.l} : ${mid.r} · 끝난 뒤 “${end.say}” · 이어서 “${nx[0].t}” ${nx[0].h}px, “${nx[1].t}” ${nx[1].h}px · 칸을 훑으면 “${touch.say}”`;
   });
   // 10년을 소리로 듣기: 첫 화면의 듣기 줄. 단추를 누르면 해마다 막대와 글자가 차례로 지나가고(소리를 못 내는 기기에서도), 끝나면 그 기록표의 날 수를 센 한 줄이 남는다
   await step('첫 화면의 듣기 단추를 누르면 그 주말의 지난 10년이 한 해씩 지나가고, 끝나면 날 수를 센 한 줄이 남는다', async () => {
@@ -141,6 +144,12 @@ const out = process.argv[3] || 'site/screens';
       keep: (document.querySelector('#hero + .hearviz .hearkeep') || {}).textContent || '' }; }, idB);
     need(/소리 파일/.test(end.keep), '다 들은 뒤 소리 파일로 보내기·저장 단추가 없음');
     need(!end.playing && end.cap.includes('기록이 있는 ' + end.seen + '일') && end.cap.includes('새소리(좋은 날) ' + end.good + '일'), '끝난 뒤의 한 줄이 기록표와 다름: ' + end.cap);
+    // 다 들은 뒤(보내기 단추가 붙은 뒤) 다시 눌러도 해마다 글자가 바뀌고, 끝나면 같은 한 줄로 돌아온다
+    await pg.click(btnB);
+    await pg.waitForFunction(() => /^20\d\d년 /.test((document.querySelector('#hero + .hearviz .hearcap') || {}).textContent || ''), null, { timeout: 5000 });
+    await pg.waitForFunction(() => (document.querySelector('#hero + .hearviz') || { getAttribute() {} }).getAttribute('data-state') === 'done', null, { timeout: 20000 });
+    const again = await pg.evaluate(() => document.querySelector('#hero + .hearviz .hearcap').textContent);
+    need(again === end.cap, '다시 들은 뒤의 한 줄이 처음과 다름: ' + again);
     // 같은 기록표는 늘 같은 소리: 화면 밖에서 두 번 만들어 견준다 (녹음 파일이 아니라 기록표에서 만든 소리)
     const wav = await pg.evaluate(async ([ia, ib]) => { const t = document.getElementById(ib).getAttribute('data-hear'), n = document.getElementById(ia).getAttribute('data-hear');
       const a = await window.Hear.render(t), b = await window.Hear.render(t), c = await window.Hear.render(n);

@@ -267,7 +267,7 @@
   }
   function play(btn, text, y0, what, pin) {
     stop();
-    var rows = rowsOf(text), v = vizFor(btn), cap = v.lastChild, silent = false, t0, master = null;
+    var rows = rowsOf(text), v = vizFor(btn), cap = capOf(v), silent = false, t0, master = null; // 안내 줄은 이름으로 찾는다: 한 번 다 들은 뒤에는 그 아래에 단추가 붙어 맨 끝 요소가 아니다
     if (!rows.length) return;
     drawBars(v, rows, y0);
     v._hear = { rows: rows, y0: y0, text: text };
@@ -303,7 +303,8 @@
   }
 
   // 다 들은 뒤: 그 12초를 소리 파일(WAV)로 만들어 보내거나 저장한다. 함께 갈 사람에게 "그 주말은 이런 소리"를 보내는 데 쓴다
-  function keepBtn(v, text, what) {
+  // duel = {make: 소리를 만드는 함수, note: 함께 보내는 한 줄}: 첫 화면에서 두 주말을 맞대어 들은 뒤에는 그 12초를 보낸다
+  function keepBtn(v, text, what, duel) {
     var old = v.querySelector(".hearkeep");
     if (old) old.remove();
     if (!(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return;
@@ -311,12 +312,12 @@
     b.type = "button";
     b.addEventListener("click", function () {
       b.disabled = true; b.textContent = "소리 파일을 만드는 중…";
-      render(text).then(function (r) {
+      (duel ? duel.make() : render(text)).then(function (r) {
         var bin = atob(r.wav), bytes = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         var name = ((what || "10년").replace(/[\/\\?%*:|"<> ]+/g, "-") + "-10년.wav"), file = null;
         try { file = new File([bytes], name, { type: "audio/wav" }); } catch (e) { /* File 을 못 만드는 브라우저는 내려받기로 */ }
-        var note = (what ? what + "의 " : "") + "지난 10년. 한 해가 1초: 비 온 해는 빗소리, 좋았던 해는 새소리.";
+        var note = duel ? duel.note : (what ? what + "의 " : "") + "지난 10년. 한 해가 1초: 비 온 해는 빗소리, 좋았던 해는 새소리.";
         if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
           return navigator.share({ files: [file], title: name, text: note }).then(function () { b.textContent = "보냈어요"; },
             function () { b.disabled = false; b.textContent = "이 12초를 소리 파일로 보내기·저장"; });
@@ -515,13 +516,18 @@
       L.seen + "일 중 " + L.good + "일 대 " + R.seen + "일 중 " + R.good + "일.";
 
     // 좋은 날 수 둘 (단추 둘 사이)
-    var score = el("span", "dscore"), nums = el("span"), nL = el("b", "dn", String(L.good)), nR = el("b", "up", String(R.good));
+    // 첫 HTML에 이미 적혀 있으면(build.py 가 같은 기록표로 센 수) 그 자리를 쓰고, 없으면 여기서 만든다
+    var score = hero.querySelector(".dscore"), nL = score && score.querySelector(".dn"), nR = score && score.querySelector(".up");
+    if (!nL || !nR) {
+      if (score) score.remove();
+      score = el("span", "dscore"); var nums = el("span"); nL = el("b", "dn", String(L.good)); nR = el("b", "up", String(R.good));
+      nums.appendChild(nL); nums.appendChild(el("i", "", ":")); nums.appendChild(nR);
+      score.appendChild(nums); var cap = el("small", "", "좋은 날"); cap.appendChild(el("em", "dx", " " + L.seen + "일·" + R.seen + "일 중")); // 두 쪽의 분모(기록이 있는 날 수)가 달라 함께 적는다
+      score.appendChild(cap);
+      hero.insertBefore(score, R.btn);
+    }
     score.setAttribute("role", "img");
     score.setAttribute("aria-label", "좋은 날: " + L.name + " 무렵 " + L.seen + "일 중 " + L.good + "일, " + R.name + " 무렵 " + R.seen + "일 중 " + R.good + "일");
-    nums.appendChild(nL); nums.appendChild(el("i", "", ":")); nums.appendChild(nR);
-    score.appendChild(nums); var cap = el("small", "", "좋은 날"); cap.appendChild(el("em", "dx", ", " + L.seen + "일·" + R.seen + "일 중")); // 두 쪽의 분모(기록이 있는 날 수)가 달라 함께 적는다. 좁은 화면에서는 뺀다
-    score.appendChild(cap);
-    hero.insertBefore(score, R.btn);
 
     // 기록표 두 장과 가운데 해
     var box = el("span", "duel"), grid = el("span", "dgrid"), yrs = el("span", "dyr"), say = el("span", "dsay", rest), key = el("span", "dkey"), act = el("span", "dact");
@@ -566,12 +572,28 @@
     }
     L.btn._duel = one(L, true); R.btn._duel = one(R, false);
 
+    // 맞대어 다 들은 뒤의 다음 할 일: 기록의 제철 주말을 내 달력에 담고, 맞댄 12초를 소리 파일로 보낸다.
+    // 볼거리가 철을 정하는 답(계곡, 꽃, 단풍)이면 좋은 날이 무엇을 센 것인지와, 그 철에서는 어느 주말이 가장 좋았는지도 적는다
+    function next() {
+      var old = box.querySelector(".dnext"), nx = el("span", "dnext"), src = document.getElementById(R.btn.getAttribute("data-hear-for"));
+      if (old) old.remove();
+      pinBtn(nx, src && src.getAttribute("data-pin") ? { s: src.getAttribute("data-pin"), d: src.getAttribute("data-pin-date"), k: src.getAttribute("data-pin-kind"), n: src.getAttribute("data-pin-name") } : null);
+      keepBtn(nx, "", L.when + " 대 " + R.when, { make: function () { return renderDuel(L.text, R.text); },
+        note: L.name + "과 " + R.name + "의 지난 " + n + "년을 한 해씩 번갈아. 좋은 날은 새소리, 비는 빗소리, 더위는 매미." });
+      var season = (L.name.match(/말한\s+(\S+)/) || [])[1];
+      if (hero.getAttribute("data-kind") === "sight" && season)
+        nx.appendChild(el("span", "dnote", "좋은 날은 걷기 좋은 날씨만 센 것입니다. " + season + " 볼거리가 목적이라면 " + season + " 가운데는 " + L.when + " 무렵이 가장 좋았습니다."));
+      if (nx.firstChild) box.appendChild(nx);
+    }
+
     go.addEventListener("click", function () {
       if (now && now.btn === go) { stop(); return; }
       stop();
       tiltOff();
       var old = hero.nextElementSibling; // 한쪽만 듣다 만 막대 그림은 치운다: 맞대어 들을 때는 기록표 두 장이 그림이다
       if (old && old.classList.contains("hearviz")) old.parentNode.removeChild(old);
+      old = box.querySelector(".dnext");
+      if (old) old.remove();
       var silent = false, t0, master = null;
       try {
         unlock();
@@ -597,7 +619,7 @@
           return;
         }
         var me = now; stop();
-        if (me) still(verdict + (silent ? " 이 브라우저는 소리를 내지 못해 그림으로 보여 드렸습니다." : ""), true);
+        if (me) { still(verdict + (silent ? " 이 브라우저는 소리를 내지 못해 그림으로 보여 드렸습니다." : ""), true); next(); }
       }, 50);
     });
   }
@@ -622,13 +644,13 @@
     var slug = btn.getAttribute("data-hear-slug"), pick = btn.getAttribute("data-hear-pick") || "best";
     var v = vizFor(btn);
     unlock();
-    v.lastChild.textContent = "10년 기록을 받는 중…";
+    capOf(v).textContent = "10년 기록을 받는 중…";
     loadGrids(btn.getAttribute("data-base") || "").then(function (all) {
       var g = all.places && all.places[slug];
-      if (!g || !g[pick]) { v.lastChild.textContent = "이곳은 10년 기록표가 없어 들려 드릴 수 없어요."; return; }
+      if (!g || !g[pick]) { capOf(v).textContent = "이곳은 10년 기록표가 없어 들려 드릴 수 없어요."; return; }
       var day = pick === "snow" ? g.sd : g.d, name = btn.getAttribute("data-name") || slug;
       play(btn, g[pick], all.y0 || 2015, name + " " + (pick === "snow" ? "눈꽃 " : "") + day + " 무렵");
-    }).catch(function () { grids = null; v.lastChild.textContent = "10년 기록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요."; });
+    }).catch(function () { grids = null; capOf(v).textContent = "10년 기록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요."; });
   }
   document.addEventListener("click", onClick);
   duelInit();
