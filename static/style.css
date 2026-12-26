@@ -765,7 +765,7 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 .dyr{display:flex;flex-direction:column;height:var(--duel-h)}
 .dyr i{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
 .dyr i.on{color:var(--ink);font-weight:700}
-.dyr i.wl{color:var(--bad);font-weight:700}.dyr i.wr{color:var(--good);font-weight:700}
+.dyr i.wl{color:var(--bad)}.dyr i.wr{color:var(--good)}
 .dkey{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:9px;font-size:.8rem;color:var(--muted)}
 .dkey span{display:inline-flex;align-items:center;white-space:nowrap}
 .dkey i{flex:none;width:10px;height:10px;margin-right:4px}
