@@ -34,7 +34,7 @@ AI가 권한 여행지와 철을, **그 주말의 지난 10년 날씨 소리**�
 .btn{min-height:44px;border:1px solid var(--ink);background:var(--ink);color:var(--paper)}
 ```
 
-휴대폰 360×740 첫 화면은 붙여 넣는 칸까지 스크롤 없이 보입니다(위에서 px, [docs/phone.md](docs/phone.md)): 제목 162 · AI 답 한 문장 257 · `▶ AI가 말한 여름` 32 : 138 `▶ 기록의 제철` 313 · 10년 기록표 두 장 367 · `▶ 10년 맞대어 듣기` 467~519 · `캡처 올리기` `실제 AI 답으로 해 보기` 632~676 · 붙여 넣는 칸 684~732.
+휴대폰 360×740 첫 화면은 붙여 넣는 칸까지 스크롤 없이 보입니다(위에서 px, `docs/phone.md`): 제목 162 · AI 답 한 문장 257 · `▶ AI가 말한 여름` 32 : 138 `▶ 기록의 제철` 313 · 10년 기록표 두 장 367 · `▶ 10년 맞대어 듣기` 467~519 · `캡처 올리기` `실제 AI 답으로 해 보기` 632~676 · 붙여 넣는 칸 684~732.
 
 폭 320~1280 여섯에서 넘친 쪽 0, 글자 대비 4.9:1 이상, 요소 10,813개에 그라데이션·그림자·색 띠·이모지 0.
 
@@ -52,7 +52,7 @@ PAGES = {  # build.py:40 쪽 종류마다 주소, 제목, 공유 그림. :62 pag
 <meta property="og:image" content="…/og/p/%EC%A0%9C%EC%A3%BC.png">
 ```
 
-주소 1,836개 모두 200, 제목·설명·공유 그림이 쪽마다 다름([url-check.json](docs/screens/url-check.json)): 장소 1,783 [/p/제주.html](https://chkim9955.github.io/aisokmaeum/p/제주.html) · 질문 30 `/q/mountains-hiking-ko.html` · 분야 7 `/t/mountain.html` · 달 12 `/m/10.html` · [sitemap.xml](https://chkim9955.github.io/aisokmaeum/sitemap.xml).
+주소 1,836개 모두 200, 서로 다른 제목 1,836 · 설명 1,836 · 공유 그림 1,836([url-check.json](docs/screens/url-check.json) `distinct`): 장소 1,783 [/p/제주.html](https://chkim9955.github.io/aisokmaeum/p/제주.html) · 질문 30 `/q/mountains-hiking-ko.html` “등산하기 가장 좋은 산은 어디인가?” AI 답 속… · 분야 7 `/t/mountain.html` · 달 12 `/m/10.html` · `sitemap.xml`.
 
 ## 안 될 때 화면에 나오는 말
 
