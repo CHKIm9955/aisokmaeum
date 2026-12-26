@@ -594,6 +594,10 @@
     return { t: (best.sk ? best.sk + "엔 " + W.wk(SATS[best.si]) + ", " : "") + (best.snow ? "눈꽃 제철 " : "제철 ") + d, d: d, i: best.i, snow: best.snow };
   }
   // 이 답만의 사실 한 줄: AI가 한 답에 묶어 준 곳들의 제철이 주말 몇 번으로 갈리는지 (달력 차례로)
+  // 날짜("12/18–19")는 줄 끝에서 갈라지지 않게 한 덩이로 둔다. 글자는 그대로
+  function keepDates(box, text, re) {
+    text.split(re).forEach(function (s, i) { if (s) box.appendChild(i % 2 ? el("span", "nw", s) : document.createTextNode(s)); });
+  }
   function spread(tags) {
     var by = {}, keys = [];
     tags.forEach(function (t) { if (!by[t.d]) { by[t.d] = { d: t.d, i: t.i, n: 0 }; keys.push(t.d); } by[t.d].n++; });
@@ -619,7 +623,7 @@
     hits.forEach(function (h) {
       var tag = tagOf(h.p, h.w, h.sn), seg = cps.slice(pos, h.e).join(""), ins = "(" + tag.t + ")";
       annoText.appendChild(document.createTextNode(seg));
-      annoText.appendChild(el("b", "ins", ins));
+      keepDates(annoText.appendChild(el("b", "ins", "")), ins, /(\d+\/\d+[–-]\d+(?:\/\d+)?)/);
       plain += seg + ins;
       pos = h.e;
       if (tag.d) tags.push(tag);
@@ -627,7 +631,7 @@
     });
     var rest = cps.slice(pos).join("");
     annoText.appendChild(document.createTextNode(rest));
-    annoSum.textContent = spread(tags);
+    annoSum.textContent = ""; keepDates(annoSum, spread(tags), /(\d+\/\d+[–-]\d+(?:\/\d+)? \d+곳)/);
     annoSum.hidden = !annoSum.textContent;
     // 몇 곳을 AI가 모두 추천했는지 세는 줄: 센 값의 출처(GenRank.com 측정 주)를 링크로 붙인다
     var agreed = agree(hits.map(function (h) { return h.p; }));
@@ -667,7 +671,15 @@
   [copyBtn, askBtn].forEach(function (b) { b.setAttribute("data-label", b.textContent); });
   copyBtn.addEventListener("click", function () { copyTo(annoPlain, copyBtn); });
   askBtn.addEventListener("click", function () { copyTo(askPlain, askBtn); });
+  // 넣은 글이 줄 가운데서 잘려 보이지 않게 칸 높이를 글에 맞춘다 (휴대폰에서 여덟 줄까지, 넘으면 칸 안에서 민다)
+  function fitBox() {
+    var line = parseFloat(getComputedStyle(box).lineHeight) || 25;
+    box.style.height = "0px";
+    box.style.height = Math.max(71, Math.min(box.scrollHeight + 3, Math.round(line * 8 + 21))) + "px";
+  }
+  box.addEventListener("input", function () { if (box.value.indexOf("\n") >= 0 || box.scrollHeight > box.clientHeight + 2) fitBox(); });
   function look() {
+    if (box.value.trim()) fitBox();
     list.textContent = "";
     anno.hidden = true;
     msg.classList.remove("ok");

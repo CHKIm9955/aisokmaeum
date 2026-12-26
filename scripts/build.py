@@ -105,7 +105,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
 {leaflet}<link rel="stylesheet" href="{depth}static/style.css?v={ver}">
 </head><body>
 <a class="skip" href="#top">본문으로 건너뛰기</a>
-<header class="mast"><a class="brand" href="{depth}index.html">AI 추천 여행지, <em>그 주말의 10년</em>을 소리로 듣습니다</a>
+<header class="mast"><a class="brand" href="{depth}index.html">AI 추천 여행지, <span><em>그 주말의 10년</em>을 소리로 듣습니다</span></a>
 <nav><a href="{depth}index.html#cal">여행 달력</a><a href="{depth}weekend.html">떠나기 전</a><a href="{depth}t/mountain.html">산</a><a href="{depth}t/beach.html">바다</a><a href="{depth}t/island.html">섬</a><a href="{depth}about.html">만든 방법</a></nav></header>
 {folio()}
 {banner}<main id="top">{body}</main>
@@ -679,10 +679,23 @@ def critical_css():
     """style.css 의 첫 구획(색·글꼴·치수, 휴대폰과 넓은 화면의 @media, 제호·발행 줄·머리글)을 주석과 줄바꿈만 빼고 그대로 돌려준다.
     page() 가 모든 쪽의 <head> 에 <style> 로 넣어, 바깥 CSS 가 늦거나 실패해도 지면 틀과 휴대폰 배치가 잡힌다."""
     css = (ROOT / "static" / "style.css").read_text("utf-8").split(CRITICAL_END)[0]
-    css = re.sub(r"\s+", " ", re.sub(r"/\*.*?\*/", "", css, flags=re.S))
+    # /*! … */ 로 적은 짧은 주석(화면 규칙의 이름표)은 남기고 나머지 주석은 뺀다. 규칙과 이름표마다 한 줄씩
+    css = re.sub(r"\s+", " ", re.sub(r"/\*(?!!).*?\*/", "", css, flags=re.S))
     for a, b in (("; ", ";"), (" {", "{"), ("{ ", "{"), (" }", "}"), ("} ", "}"), (";}", "}")):
         css = css.replace(a, b)
-    return css.strip()
+    css = css.replace("/*!", "/*").replace(" /*", "/*").replace("*/ ", "*/")
+    out, depth = [], 0
+    for ch in re.split(r"(/\*.*?\*/|[{}])", css):
+        if ch == "{":
+            depth += 1
+        out.append(ch)
+        if ch == "}":
+            depth -= 1
+            if depth == 0:
+                out.append("\n")
+        elif ch.startswith("/*"):
+            out.append("\n")
+    return "".join(out).strip()
 
 
 def asset_ver():
