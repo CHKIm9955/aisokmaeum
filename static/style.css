@@ -761,6 +761,9 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 .duel{display:block;margin-top:2px}
 .dgrid{--duel-h:140px;display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);height:var(--duel-h)}
 .dgrid .recg{height:var(--duel-h)}
+/* 맞대기의 색은 둘: 좋은 날은 진한 초록(눈꽃 날은 눈꽃 색), 그 밖의 날은 옅은 살구, 기록 없는 날은 종이색. 두 쪽의 차이가 칸이 찬 정도로 한눈에 보인다 */
+.dg .r,.dg .w,.dg .c,.dg .h,.dg .x{fill:#ecd8cc}
+.dg .pk0{fill:none;stroke:var(--paper);stroke-width:5px;vector-effect:non-scaling-stroke}
 .dg .dr{transition:opacity .12s}
 .dyr{display:flex;flex-direction:column;height:var(--duel-h)}
 .dyr i{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -770,10 +773,10 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 .dkey span{display:inline-flex;align-items:center;white-space:nowrap}
 .dkey i{flex:none;width:10px;height:10px;margin-right:4px}
 .dkey .g{background:var(--good)}.dkey .r{background:#7d99b0}.dkey .w{background:#c9a24a}.dkey .c{background:#d5dadd}.dkey .h{background:#dfa28f}
-.dkey .n{background:var(--paper2);outline:1px solid var(--rule);outline-offset:-1px}.dkey .s{background:var(--snow)}.dkey .x{background:#e4dfd0}
+.dkey .o{background:#ecd8cc}.dkey .n{background:var(--paper2);outline:1px solid var(--rule);outline-offset:-1px}.dkey .s{background:var(--snow)}.dkey .x{background:#e4dfd0}
 .dact{display:flex;align-items:center;gap:12px;margin-top:8px}
 .dact .btn{flex:none}
 .dsay{font-size:.86rem;line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums}
 @media (max-width:600px){.dgrid{--duel-h:104px}.dkey{margin-top:6px}.dact{margin-top:4px;min-height:52px}.dsay{font-size:12.5px;line-height:1.36}.hearline.duo~.sub{margin-top:6px}.dscore span{font-size:1.9rem;gap:5px}.hearline.duo{column-gap:6px}.hearline.duo>.hear{font-size:12.5px;padding:3px 4px;margin:0 -4px}.dact .btn{padding-left:12px;padding-right:12px}}
-@media (max-width:359px){.dscore span{font-size:1.6rem;gap:4px}.dgrid{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)}.dact{flex-wrap:wrap;gap:4px 12px;min-height:0}.dsay{flex-basis:100%;min-height:2.72em}}
+@media (max-width:359px){.dscore span{font-size:1.6rem;gap:4px}.dgrid{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)}.dkey .dx{display:none}.dact{flex-wrap:wrap;gap:4px 12px;min-height:0}.dsay{flex-basis:100%;min-height:2.72em}}
 @media (prefers-reduced-motion:reduce){.dg .dr{transition:none}}

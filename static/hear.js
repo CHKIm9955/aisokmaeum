@@ -478,6 +478,7 @@
     for (x = 1; x < DAYS; x++) grid += "M" + x + " 0v" + h;
     for (x = 1; x < h; x++) grid += "M0 " + x + "h" + DAYS;
     svgEl("path", { "class": "gl", d: grid }, svg);
+    svgEl("rect", { "class": "pk0", x: WHEN, y: 0, width: 2, height: h }, svg); // 진한 칸 위에서도 테두리가 보이게 종이색 테를 먼저
     svgEl("rect", { "class": "pk", x: WHEN, y: 0, width: 2, height: h }, svg);
     svg._duel = { text: side.text, y0: side.y0, say: say, when: side.when };
     return svg;
@@ -513,7 +514,12 @@
     yrs.setAttribute("aria-hidden", "true");
     for (y = 0; y < n; y++) yrs.appendChild(el("i", "", String(L.y0 + y)));
     grid.appendChild(duelSide(L, say)); grid.appendChild(yrs); grid.appendChild(duelSide(R, say));
-    ORDER.forEach(function (k) { if ((L.text + R.text).indexOf(k) >= 0) { var s = el("span", "", WORD[k]); s.insertBefore(el("i", k), s.firstChild); key.appendChild(s); } });
+    // 범례: 맞대기는 색을 둘로 줄인다(좋은 날은 진하게, 그 밖의 날은 옅게). 그날이 비였는지 더위였는지는 칸을 훑으면 소리와 글로 나온다
+    var both = L.text + R.text, other = [];
+    function chip(cls, text) { var s = el("span", "", text); s.insertBefore(el("i", cls), s.firstChild); key.appendChild(s); }
+    ORDER.forEach(function (k) { if (both.indexOf(k) < 0) return; if (k === "g" || k === "s") chip(k, WORD[k]); else if (k !== "n") other.push(WORD[k]); });
+    if (other.length) { chip("o", "그 밖의 날"); key.lastChild.appendChild(el("span", "dx", "(" + other.join(", ") + ")")); } // 좁은 화면에서는 괄호 안을 뺀다
+    if (both.indexOf("n") >= 0) chip("n", WORD.n);
     var go = el("button", "btn dplay", "▶ " + n + "년 맞대어 듣기");
     go.type = "button"; go.setAttribute("aria-pressed", "false");
     act.appendChild(go); act.appendChild(say);
