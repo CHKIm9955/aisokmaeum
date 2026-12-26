@@ -2,75 +2,75 @@
 
 **https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/YAqgN-qL50Y
 
-AI가 권한 여행지와 철을, **그 주말의 지난 10년 날씨 소리**로 들려줍니다. 첫 화면은 **두 주말 맞대기**: AI가 말한 철의 주말과 기록의 제철을 10년씩 마주 세우고(좋은 날 32 : 138), 한 해씩 번갈아 12초에 들려줍니다. 좋은 날은 새소리, 비는 빗소리, 더위는 매미. 녹음 없이 기록표 160칸에서 소리를 만들고, **손가락으로 훑으면** 그날의 소리와 진동, **폰을 기울이면** 10년이 기운 쪽으로 흐릅니다.
-[GenRank.com](https://www.genrank.com/ko-kr)의 12/20 주 답에서 Claude Haiku 5.5의 "여름: 주왕산은 계곡과 폭포 산행…"을 들으면, **AI가 말한 여름**은 가장 좋았던 6/5–6 무렵도 매미와 빗소리(136일 중 좋은 날 32), **기록의 제철** 10/23–24는 10년 내내 새소리입니다(150일 중 138). AI 답 205문장에 몇 월에 가라는 문장은 0개.
+AI가 권한 여행지와 철을, **그 주말의 지난 10년 날씨 소리**로 들려줍니다. 첫 화면은 **두 주말 맞대기**: AI가 말한 철의 주말과 기록의 제철을 10년씩 마주 세우고(좋은 날 32 : 138), 한 해씩 번갈아 12초에 들려줍니다. 좋은 날은 새소리, 비는 빗소리, 더위는 매미. 녹음 없이 기록표 160칸(그 주말과 앞뒤 일주일 16일 × 10년)에서 소리를 만들고, **손가락으로 훑으면** 그날의 소리와 진동, **폰을 기울이면** 10년이 기운 쪽으로 흐릅니다.
+[GenRank.com](https://www.genrank.com/ko-kr)의 12/20 주 답에서 Claude Haiku 5.5의 "여름: 주왕산은 계곡과 폭포 산행…"을 들으면, **AI가 말한 여름**은 가장 좋았던 6/5–6 무렵도 매미와 빗소리(기록이 있는 136일 중 좋은 날 32), **기록의 제철** 10/23–24는 거의 새소리입니다(150일 중 138). AI 답 205문장에 몇 월에 가라는 문장은 0개.
 
 **누가 언제.** AI에게 여행지를 추천받고 "그래서 언제 가?"를 정해야 하는 사람. 연차 계획을 내는 1월 초.
 
-## 심사 항목마다 볼 곳
+**하는 일.** 받은 AI 답의 캡처나 글을 넣으면 여행지마다 제철 주말이 적힙니다(넣은 답마다 다름: "태백산 눈꽃"은 12/18–19·볼 날 32%, "주왕산"은 10/23–24·좋은 날 92%). 다 들으면 `내 달력에 담기`, 다시 열면 남은 주와 그 주말 예보부터, 월요일마다 새 판. 채점표 `/said.html`: 철을 말한 28문장 중 기록과 같은 철 6, 눈꽃 산 7곳은 볼 날 18~32%.
 
-| 항목 | 화면 | 코드 |
-|---|---|---|
-| 독창성 | 첫 화면 맞대기: 좋은 날 32 : 138과 10년 기록표 두 장, `▶ 10년 맞대어 듣기`가 한 해씩 번갈아 12초. 칸을 손가락으로 훑으면 날마다 소리와 진동, `폰을 기울여 듣기` | [hear.js](static/hear.js) `duelInit`, `year`, `day`, `cellOnce`, `tiltOn` |
-| 데이터 | 듣기 줄의 AI 답 문장. 채점표 `/said.html`: 철을 말한 28문장 중 기록과 같은 철 6, 눈꽃 산 7곳은 볼 날 18~32% | [build.py](scripts/build.py) `said_hear`, [redpen.py](scripts/redpen.py) `check`, `tally` |
-| 사용자와 문제 | 제목 바로 아래가 맞대기와 듣기 단추 셋. 다 들으면 바로 `내 달력에 담기`: 다시 열 때 남은 주와 예보부터. 월요일마다 새 판 | [since.js](static/since.js), [yearplan.py](scripts/yearplan.py) `news`, `changes` |
-| 핵심 기능 | 받은 AI 답 캡처·글을 넣으면 여행지마다 제철 주말. 달력 파일, 소리 파일 보내기 | [capture.js](static/capture.js), [app.js](static/app.js) |
-| 디자인 | 아래 '화면 규칙'. 첫 HTML의 `<style>` | [style.css](static/style.css), [폭마다 잰 표](docs/phone.md) |
-| 검색 노출 | 아래 '쪽마다 다른 주소'. sitemap 1,836쪽 | [build.py](scripts/build.py) `PAGES`, `page_of`, [og.py](scripts/og.py) `render` |
-| GenRank 연결 | 줄마다 "AI 6/6 · 12/20 주까지 4주"가 GenRank.com의 그 장소·질문 쪽 링크 | [build.py](scripts/build.py) `gr_entity`, `gr_question`, `week_tag` |
-| 안정성 | 아래 '안 될 때 화면에 나오는 말' | [notices.py](scripts/notices.py), [fetch.py](scripts/fetch.py) `main` |
+**코드.** 소리 [hear.js](static/hear.js) `duelInit`·`year`·`day`·`tiltOn` · 맞댈 문장 [build.py](scripts/build.py) `said_hear` · 판정 [redpen.py](scripts/redpen.py) `check` · 캡처 [capture.js](static/capture.js) · 붙여 넣은 글 [calendar.js](static/calendar.js) `look`.
 
 ## 화면 규칙
 
-신문 주말판 지면. 첫 HTML의 `<style>`([style.css](static/style.css) 4~31행):
+신문 주말판 지면: 종이 `#f4f1e8`에 먹 `#1c1b18`, 구획은 괘선, 색은 날씨 판정에만(변수는 첫 HTML `<style>`). 첫 화면 맞대기와 붙여 넣는 칸의 배치([style.css](static/style.css) 751·764·786·641행):
 
 ```css
-:root{--paper:#f4f1e8;--paper2:#ebe6d8;/* 종이 */
---ink:#1c1b18;--muted:#56524a;--rule:#d8d2c2;/* 먹, 옅은 먹, 괘선 */
---good:#2f6b4f;--meh:#84600f;--bad:#b4432d;--snow:#3d6788;/* 판정: 좋음, 보통, 나쁨, 눈 */
---body:16px;--h1:clamp(1.55rem,4.6vw,2.35rem);--mast-dir:row}
-/* 휴대폰(600px 이하): 본문 15px, 제목 22.7px, 제호 아래 메뉴 */
-@media (max-width:600px){:root{--body:15px;--h1:1.42rem;--mast-dir:column}}
-.btn{min-height:44px;border:1px solid var(--ink);background:var(--ink);color:var(--paper)}
+.hearline.duo{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px 10px}
+.dgrid{--duel-h:140px;display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);height:var(--duel-h)}
+@media (max-width:600px){:root{--body:15px;--h1:1.42rem}.dgrid{--duel-h:96px}.dkey{display:none}
+.paste textarea{min-height:0;height:48px}.paste:focus-within textarea{height:118px}}
 ```
 
-휴대폰 360×740 첫 화면은 붙여 넣는 칸까지 스크롤 없이 보입니다(위에서 px, `docs/phone.md`): 제목 162 · AI 답 한 문장 257 · `▶ AI가 말한 여름` 32 : 138 `▶ 기록의 제철` 313 · 10년 기록표 두 장 367 · `▶ 10년 맞대어 듣기` 467~519 · `캡처 올리기` `실제 AI 답으로 해 보기` 632~676 · 붙여 넣는 칸 684~732.
-
-폭 320~1280 여섯에서 넘친 쪽 0, 글자 대비 4.9:1 이상, 요소 10,813개에 그라데이션·그림자·색 띠·이모지 0.
+배포마다 360×740으로 잰 자리([mobile-check.json](docs/screens/mobile-check.json), 위에서 px): 제목 162 · AI 답 한 문장 257 · `▶ AI가 말한 여름` 32 : 138 `▶ 기록의 제철` 313 · 기록표 두 장 367 · `▶ 10년 맞대어 듣기` 467~519 · `캡처 올리기` `실제 AI 답으로 해 보기` 632~676 · 붙여 넣는 칸 684~732(스크롤 없이). 폭 320~1280 여섯에서 넘친 쪽 0, 글자 대비 4.9:1 이상, 요소 10,813개에 그라데이션·그림자·이모지 0.
 
 ## 쪽마다 다른 주소, 제목, 설명, 공유 그림
 
 ```python
-PAGES = {  # build.py:40 쪽 종류마다 주소, 제목, 공유 그림. :62 page_of 가 채움
+PAGES = {  # build.py:42
     "place":    ("p/{id}.html", "{name} {what} | {site}", "og/p/{id}.png"),
     "question": ("q/{id}.html", "“{name}” AI 답 속 여행지의 제철 주말 | {site}", "og/q/{id}.png"),
+def page_of(kind, desc, body, id="", …):  # :64 desc 는 쪽마다 따로 지은 설명
+    path, title, og_path = (t.format(site=NAME, id=id, **names) for t in PAGES[kind])
+    return page(title, desc, body, path, og_path, …)
 ```
 ```html
-<!-- 만들어진 /p/제주.html -->
+<!-- /p/제주.html -->
 <title>제주 가기 좋은 시기: 10년 기록으로 찾은 제철 주말 | …</title>
 <meta name="description" content="제주: AI 6곳 중 6곳이 추천. 제철 주말은 10/16–17 (… 좋은 날 76%). …">
 <meta property="og:image" content="…/og/p/%EC%A0%9C%EC%A3%BC.png">
+<!-- /q/mountains-hiking-ko.html -->
+<title>“등산하기 가장 좋은 산은 어디인가?” AI 답 속 여행지의 제철 주말 | …</title>
+<meta name="description" content="… 이번 주 AI들이 이 질문에 답하며 부른 20곳입니다. …">
+```
+```json
+// docs/screens/url-check.json: 배포된 주소를 하나씩 열어 본 결과
+"ok_200_with_title_description_og_image_source": 1836,
+"distinct": {"pages": 1836, "titles": 1836, "descriptions": 1836, "og_images": 1836}
 ```
 
-주소 1,836개 모두 200, 서로 다른 제목 1,836 · 설명 1,836 · 공유 그림 1,836([url-check.json](docs/screens/url-check.json) `distinct`): 장소 1,783 [/p/제주.html](https://chkim9955.github.io/aisokmaeum/p/제주.html) · 질문 30 `/q/mountains-hiking-ko.html` “등산하기 가장 좋은 산은 어디인가?” AI 답 속… · 분야 7 `/t/mountain.html` · 달 12 `/m/10.html` · `sitemap.xml`.
+장소 1,783 · 질문 30 · 분야 7 · 달 12 · 그 밖 4(첫 화면, 이번 주말 판, 채점표, 만든 방법).
 
 ## 안 될 때 화면에 나오는 말
 
 ```js
-// hear.js:647 느린 응답, 빈 결과, 요청 실패를 듣기 단추 아래 글에 적는다
+// hear.js:648 느린 응답, 빈 결과, 요청 실패를 듣기 단추 아래 글에 적는다
 capOf(v).textContent = "10년 기록을 받는 중…";
 loadGrids(base).then(function (all) {
   if (!g || !g[pick]) { capOf(v).textContent = "이곳은 10년 기록표가 없어 들려 드릴 수 없어요."; return; }
-  …
 }).catch(function () { capOf(v).textContent = "10년 기록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요."; });
 ```
+```python
+# fetch.py:128 GenRank API가 실패하면 지난 자료로 만들고 까닭을 남긴다
+status_file.write_text(json.dumps({"genrank": "stale", …, "reason": "quota" if isinstance(e, QuotaExceeded) else "error"}))
+# build.py:668 한도 초과(HTTP 429)였으면 모든 화면에 알린다
+def stale_note():
+    if st.get("genrank") != "stale" or st.get("reason") != "quota": return ""
+    return f'<p class="stale">{e(NOTICES["error"]["api_quota"].format(week=…))}</p>'
+    # "오늘 쓸 수 있는 GenRank API 요청을 다 써서, 지난번 받은 12/20 주 측정 자료를 보여 드립니다."
+```
 
-문구는 [notices.py](scripts/notices.py)의 `empty`·`slow`·`error`. 배포마다 [flow_check.js](demo/flow_check.js)가 실제로 일으켜 화면에 뜬 글([flow-check.json](docs/screens/flow-check.json) `states`):
-
-- 빈 결과: "조건에 맞는 곳이 없어요. 거리를 넓히거나 다른 날을 골라 보세요." `150km까지 넓히기`
-- 느린 응답: "지도를 불러오는 중…"
-- 요청 실패: "데이터를 읽지 못했어요. 새로고침해 주세요."
-- GenRank API 한도 초과: "오늘 쓸 수 있는 GenRank API 요청을 다 써서, 지난번 받은 12/20 주 측정 자료를 보여 드립니다."
+배포마다 [flow_check.js](demo/flow_check.js)가 실제로 일으켜 화면에 뜬 글([flow-check.json](docs/screens/flow-check.json) `states`): 위 "받는 중…"과 "받지 못했어요…", 빈 결과 "조건에 맞는 곳이 없어요. …" `150km까지 넓히기`, 지도 "지도를 불러오는 중…", 데이터 "데이터를 읽지 못했어요. 새로고침해 주세요."
 
 ## 실행 방법
 

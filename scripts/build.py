@@ -100,7 +100,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
 <meta property="og:url" content="{e(canon)}"><meta property="og:image" content="{SITE_URL}/{og_path}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f4f1e8">
-<link rel="icon" href="{depth}static/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{depth}static/favicon.svg">
 <style>{critical_css()}</style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
@@ -1139,7 +1139,9 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
                 f'<button class="btn hear" data-hear-for="hs-said">▶ AI가 말한 {hc["season"]}\n{yearplan.wk(hc["in_day"])}</button>'
                 f'<span class="dscore"><span><b class="dn">{hx["good"]}</b><i>:</i><b class="up">{hp["o"]["good"]}</b></span>'
                 f'<small>좋은 날<em class="dx"> {hx["seen"]}일·{hp["o"]["seen"]}일 중</em></small></span>'
-                f'<button class="btn ghost hear" data-hear-for="hs-best">▶ 기록의 제철\n{yearplan.wk(h_best)}</button></p>')
+                f'<button class="btn ghost hear" data-hear-for="hs-best">▶ 기록의 제철\n{yearplan.wk(h_best)}</button>'
+                # 맞대어 듣기 단추도 첫 HTML에 적어 둔다(기록표 두 장은 hear.js 가 아래 기록표와 같은 자료로 그려 이 단추 위에 놓는다)
+                f'<button class="btn dplay">▶ {len(hx["grid"])}년 맞대어 듣기</button></p>')
         rec_fold = (f'<details class="block fold recfold" id="record">\n<summary><h2 id="h-rec">10년 날씨 기록, 하루씩 '
                     f'<small>{e(hp["name"])}의 AI가 말한 철과 제철 · {e(f["name"])}의 이맘때와 제철</small></h2></summary>\n{figure}\n</details>') if swap_rows else rec_fold
     facts = []
@@ -1185,7 +1187,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 <section class="paste" id="paste" aria-labelledby="h-paste">
 <p class="mine">받은 AI 답이 있다면</p>
 <div class="pact"><button class="btn" id="cap-go">캡처 올리기</button><button class="btn ghost" id="ans-ex">실제 AI 답으로 해 보기</button></div>
-<textarea id="ans" name="ans" rows="4" autocomplete="off" spellcheck="false" placeholder="받은 답을 글로 붙여 넣어도 됩니다…"></textarea>
+<textarea id="ans" name="ans" autocomplete="off" placeholder="받은 답을 글로 붙여 넣어도 됩니다…"></textarea>
 {ex_block}
 <button class="btn ghost" id="ans-go" hidden>제철 주말 찾기</button>
 <input type="file" id="cap-file" accept="image/*" hidden>

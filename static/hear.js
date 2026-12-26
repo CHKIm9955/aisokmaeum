@@ -541,7 +541,8 @@
     ORDER.forEach(function (k) { if (both.indexOf(k) < 0) return; if (k === "g" || k === "s") chip(k, WORD[k]); else if (k !== "n") other.push(WORD[k]); });
     if (other.length) { chip("o", "그 밖의 날"); key.lastChild.appendChild(el("span", "dx", "(" + other.join(", ") + ")")); } // 좁은 화면에서는 괄호 안을 뺀다
     if (both.indexOf("n") >= 0) chip("n", WORD.n);
-    var go = el("button", "btn dplay", "▶ " + n + "년 맞대어 듣기");
+    var go = hero.querySelector(".dplay") || el("button", "btn dplay"); // 첫 HTML에 적혀 있으면 그 단추를 쓴다
+    go.textContent = "▶ " + n + "년 맞대어 듣기";
     go.type = "button"; go.setAttribute("aria-pressed", "false");
     act.appendChild(go); act.appendChild(say);
     box.appendChild(grid); box.appendChild(key); box.appendChild(act);

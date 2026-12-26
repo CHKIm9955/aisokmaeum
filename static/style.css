@@ -637,7 +637,6 @@ h2{word-break:keep-all}
 .pensample canvas{display:block;width:100%;height:auto;border:1px solid var(--ink);background:var(--paper)}
 /* 그림의 설명은 바로 아래 예시 줄(.exdemo)이 맡는다 */
 .pensample{margin-bottom:8px}
-/* 휴대폰에서는 글로 붙여 넣는 칸을 두 줄로 줄여, 단추 아래의 고친 답안지가 첫 화면(360×740)에 통째로 들어오게 한다 */
 /* 휴대폰: 붙여 넣는 칸은 한 줄로 두어 첫 화면 안에 들이고, 이 구획을 누르거나 글이 들어오면 네 줄로 편다 (단추를 누르는 사이에 줄어들지 않게 focus-within) */
 @media (max-width:600px){.paste textarea{min-height:0;height:48px}.paste:focus-within textarea,.paste textarea:not(:placeholder-shown){height:118px}}
 /* 휴대폰: 출처·측정 주와 다음 판을 한 줄에 (360px에서 두 줄로 갈리지 않게 글자와 사이를 조금 줄인다) */
