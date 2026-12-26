@@ -1,6 +1,6 @@
 # 휴대폰 화면 배치도 (360×740 실측)
 
-실제 배포 사이트를 휴대폰 크기(360×740, Chromium)로 열어 `demo/mobile_check.js`가 잰 값을 옮긴 글입니다. 잰 때는 2026-12-26 17:00 KST이고, 이 파일은 `scripts/phone_doc.py`가 [mobile-check.json](screens/mobile-check.json)에서 만들었습니다. 같은 화면의 그림은 [mobile-home.png](screens/mobile-home.png)(390×844), 붙여 넣은 뒤는 [mobile-paste.png](screens/mobile-paste.png)입니다.
+실제 배포 사이트를 휴대폰 크기(360×740, Chromium)로 열어 `demo/mobile_check.js`가 잰 값을 옮긴 글입니다. 잰 때는 2026-12-26 17:52 KST이고, 이 파일은 `scripts/phone_doc.py`가 [mobile-check.json](screens/mobile-check.json)에서 만들었습니다. 같은 화면의 그림은 [mobile-home.png](screens/mobile-home.png)(390×844), 붙여 넣은 뒤는 [mobile-paste.png](screens/mobile-paste.png)입니다.
 
 ## 첫 화면: 스크롤하기 전에 보이는 것
 
@@ -33,7 +33,7 @@
 
 10년을 소리로 듣는 줄(두 주말 맞대기)과 그 아래 '캡처 올리기'·'실제 AI 답으로 해 보기' 단추는 스크롤 없이 통째로 보입니다. 듣기 줄의 아래 끝이 위에서 553px, 단추의 아래 끝이 724px이고 화면 높이는 740px입니다. 글로 붙여 넣는 칸은 그 아래에 있습니다. 이 조건이 깨지면 실측 전체가 실패로 기록됩니다(`all_ok`).
 
-쪽 전체 길이는 처음 열었을 때 2,353px로 화면 3.2장입니다. 구획 6개(#record, #since, #now, #holidays, #cal, #questions)를 제목과 한 줄 요약만 보이게 접어 두었기 때문이고, 모두 펼치면 13,662px입니다. 처음부터 펼쳐 둔 것은 붙여 넣기 칸(높이 71px)과 근거(큰 숫자와 10년 기록표)뿐입니다. 접은 채로 본문에 보이는 글은 874자입니다.
+쪽 전체 길이는 처음 열었을 때 2,353px로 화면 3.2장입니다. 구획 6개(#record, #since, #now, #holidays, #cal, #questions)를 제목과 한 줄 요약만 보이게 접어 두었기 때문이고, 모두 펼치면 13,662px입니다. 처음부터 펼쳐 둔 것은 붙여 넣기 칸(높이 71px)과 근거(큰 숫자와 10년 기록표)뿐입니다. 접은 채로 본문에 보이는 글은 883자입니다.
 
 | 구획 | 화면에 적힌 글 | 위에서 | 높이 | 위 구획과의 간격 | 왼쪽 여백 · 폭 | 글꼴 | 글자색 | 첫 화면 안 |
 |---|---|---|---|---|---|---|---|---|
@@ -108,7 +108,7 @@
 | 근거 페이지(AI 답 문장 전부) | 0px | 0곳 | 0곳 | 0곳 | 4.9:1 |
 | 방법 페이지 | 0px | 0곳 | 0곳 | 0곳 | 6.9:1 |
 
-보이는 요소 10,840개에서 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 1, 왼쪽 색 띠 0, 이모지 0. 글꼴은 Pretendard Variable, Noto Serif KR, monospace. 글자색 8가지: `#f4f1e8` `#1c1b18` `#56524a` `#b4432d` `#3b3a35` `#2f6b4f` `#84600f` `#d8d2c2`.
+보이는 요소 10,843개에서 그라데이션 0, 그림자 0, 흐림 효과 0, 둥근 상자 1, 왼쪽 색 띠 0, 이모지 0. 글꼴은 Pretendard Variable, Noto Serif KR, monospace. 글자색 8가지: `#f4f1e8` `#1c1b18` `#56524a` `#b4432d` `#3b3a35` `#2f6b4f` `#84600f` `#d8d2c2`.
 
 ## 이 배치를 정한 코드 (`static/style.css`)
 
@@ -122,7 +122,7 @@
 | 좌우 여백 20px | `static/style.css:25` | `main,.mast,.folio,footer{max-width:880px;margin:0 auto;padding-left:20px;padding-right:20px}` |
 | 제호 아래 겹줄 | `static/style.css:27` | `.mast{display:flex;flex-direction:var(--mast-dir);align-items:baseline;justify-content:space-between;gap:var(--mast-gap);padding-top:18px;padding-bottom:12px;border-bottom:3px double var(--ink)}` |
 | 첫 화면의 맞대기(세 칸: 왼쪽 단추, 좋은 날 수, 오른쪽 단추) | `static/style.css:750` | `.hearline.duo{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px 10px;max-width:40em}` |
-| 맞대기 기록표: 좋은 날만 진하게 | `static/style.css:765` | `.dg .r,.dg .w,.dg .c,.dg .h,.dg .x{fill:#ecd8cc}` |
+| 맞대기 기록표: 좋은 날만 진하게 | `static/style.css:766` | `.dg .r,.dg .w,.dg .c,.dg .h,.dg .x{fill:#ecd8cc}` |
 | 붙여 넣기 구획(머리글 바로 아래) | `static/style.css:345` | `.paste{padding:6px 0 16px}` |
 | 붙여 넣기 칸 | `static/style.css:347` | `.paste textarea{display:block;width:100%;max-width:40em;min-height:118px;font:16px/1.55 var(--sans);color:var(--ink);background:#fbf9f3;border:1.5px solid var(--ink);border-radius:0;padding:9px 12px;resize:vertical}` |
 | 근거의 큰 숫자 | `static/style.css:372` | `.facts dt{font:700 1.55rem/1.2 var(--serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}` |

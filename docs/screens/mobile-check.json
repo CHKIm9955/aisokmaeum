@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-26T08:00:32.116Z",
+  "checked_at": "2026-12-26T08:52:17.448Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -20,7 +20,7 @@
   },
   "design_summary": {
     "pages": 11,
-    "elements": 10840,
+    "elements": 10843,
     "gradients": 0,
     "shadows": 0,
     "filters": 0,
@@ -96,7 +96,7 @@
       ],
       "closed_by_default": 6,
       "box_height_px": 71,
-      "text_chars_folded": 874,
+      "text_chars_folded": 883,
       "all_open_px": 13662
     },
     "find_button_bottom_px": 724,
@@ -518,7 +518,7 @@
       "page_height_all_open_px": 13662,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 756,
+      "text_nodes": 757,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -547,7 +547,7 @@
         ]
       },
       "design": {
-        "elements": 1184,
+        "elements": 1185,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -603,7 +603,7 @@
       "page_height_all_open_px": 16538,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 855,
+      "text_nodes": 856,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -632,7 +632,7 @@
         ]
       },
       "design": {
-        "elements": 1425,
+        "elements": 1426,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
@@ -689,7 +689,7 @@
       "page_height_all_open_px": 13743,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 758,
+      "text_nodes": 759,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -718,7 +718,7 @@
         ]
       },
       "design": {
-        "elements": 1186,
+        "elements": 1187,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,
