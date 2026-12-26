@@ -495,7 +495,7 @@
     if (!n || R.rows.length !== n || L.y0 !== R.y0 || L.text.length !== n * DAYS) return;
     var wins = 0, y;
     for (y = 0; y < n; y++) if (goodOf(R.rows[y]) > goodOf(L.rows[y])) wins++;
-    var rest = "칸을 손가락으로 훑으면 그날의 소리가 납니다.";
+    var rest = "테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.";
     var verdict = (wins === n ? n + "년 모두" : n + "년 가운데 " + wins + "년은") + " " + R.when + " 무렵에 좋은 날이 더 많았습니다. " +
       L.seen + "일 중 " + L.good + "일 대 " + R.seen + "일 중 " + R.good + "일.";
 
@@ -521,24 +521,26 @@
     hero.appendChild(box);
     hero.classList.add("duo");
 
-    // 그림: 왼쪽은 a 해까지, 오른쪽은 b 해까지 켜고 그때까지의 좋은 날 수를 적는다. on: 지금 들리는 해
-    function paint(a, b, on) {
-      var sl = 0, sr = 0;
+    // 그림: 왼쪽은 a 해까지, 오른쪽은 b 해까지 켜고 그때까지의 좋은 날 수를 적는다. on: 지금 들리는 해.
+    // won: 두 쪽을 다 들은 해의 숫자를 좋은 날이 더 많았던 쪽의 색으로 (맞대어 들을 때와 다 들은 뒤)
+    function paint(a, b, on, won) {
+      var sl = 0, sr = 0, gl, gr;
       for (var y = 0; y < n; y++) {
         L.lines[y].style.opacity = y < a ? 1 : 0.2; R.lines[y].style.opacity = y < b ? 1 : 0.2;
-        if (y < a) sl += goodOf(L.rows[y]);
-        if (y < b) sr += goodOf(R.rows[y]);
-        yrs.children[y].className = y === on ? "on" : "";
+        gl = goodOf(L.rows[y]); gr = goodOf(R.rows[y]);
+        if (y < a) sl += gl;
+        if (y < b) sr += gr;
+        yrs.children[y].className = y === on ? "on" : won && y < a && y < b && gl !== gr ? (gr > gl ? "wr" : "wl") : "";
       }
       nL.textContent = sl; nR.textContent = sr;
     }
-    function still(text) { paint(n, n, -1); say.textContent = text || rest; }
+    function still(text, won) { paint(n, n, -1, won); say.textContent = text || rest; }
     // 듣기 줄의 단추 하나로 한쪽만 들을 때: 그쪽 줄이 한 해씩 켜진다
     function one(s, left) {
       return function (i) {
         if (i < 0 || i >= n) { still(); return; }
-        paint(left ? i + 1 : n, left ? n : i + 1, i);
-        say.textContent = (s.y0 + i) + "년 " + s.when + " 무렵: 좋은 날 " + goodOf(s.rows[i]) + "일";
+        paint(left ? i + 1 : n, left ? n : i + 1, i); // 그 해의 글은 아래 막대 그림의 한 줄이 적는다
+        say.textContent = rest;
       };
     }
     L.btn._duel = one(L, true); R.btn._duel = one(R, false);
@@ -547,6 +549,8 @@
       if (now && now.btn === go) { stop(); return; }
       stop();
       tiltOff();
+      var old = hero.nextElementSibling; // 한쪽만 듣다 만 막대 그림은 치운다: 맞대어 들을 때는 기록표 두 장이 그림이다
+      if (old && old.classList.contains("hearviz")) old.parentNode.removeChild(old);
       var silent = false, t0, master = null, k;
       try {
         unlock();
@@ -566,13 +570,13 @@
         last = k;
         if (k < 2 * n) {
           var yy = k >> 1, s = k & 1 ? R : L;
-          paint(yy + 1, (k + 1) >> 1, yy);
+          paint(yy + 1, (k + 1) >> 1, yy, true);
           say.textContent = (L.y0 + yy) + "년 " + s.when + " 무렵: 좋은 날 " + goodOf(s.rows[yy]) + "일";
           if (counts(s.rows[yy]).r) buzz(25);
           return;
         }
         var me = now; stop();
-        if (me) still(verdict + (silent ? " 이 브라우저는 소리를 내지 못해 그림으로 보여 드렸습니다." : ""));
+        if (me) still(verdict + (silent ? " 이 브라우저는 소리를 내지 못해 그림으로 보여 드렸습니다." : ""), true);
       }, 50);
     });
   }

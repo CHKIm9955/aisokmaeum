@@ -749,10 +749,10 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
    스크립트가 그리므로 스크립트가 꺼져 있으면 지금까지의 듣기 줄(단추 둘) 그대로다 */
 .hearline.duo{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px 10px;max-width:40em}
 .hearline.duo .hq,.hearline.duo .duel{grid-column:1/-1}
-.hearline.duo>.hear{min-height:44px;padding:3px 6px;margin:0 -6px;border:0;background:none;color:var(--bad);font-size:.9rem;font-weight:700;line-height:1.4;text-align:left;white-space:pre-line}
-.hearline.duo>.hear~.hear{color:var(--good);text-align:right}
+.hearline.duo>.hear{min-height:44px;padding:3px 6px;margin:0 -6px;border:0;border-bottom:2px solid transparent;background:none;color:var(--bad);font-size:.9rem;font-weight:700;line-height:1.4;text-align:left;white-space:pre-line;justify-self:start}
+.hearline.duo>.hear~.hear{color:var(--good);text-align:right;justify-self:end}
 .hearline.duo>.hear:hover{background:var(--paper2)}
-.hearline.duo>.hear[aria-pressed=true],.hearline.duo>.hear[aria-pressed=true]:hover{background:var(--bad);color:#fff}
+.hearline.duo>.hear[aria-pressed=true],.hearline.duo>.hear[aria-pressed=true]:hover{background:var(--paper2);border-bottom-color:currentColor}
 .dscore{display:flex;flex-direction:column;align-items:center}
 .dscore span{display:flex;align-items:baseline;gap:7px;font:700 2.3rem/1 var(--serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .dscore .dn{color:var(--bad)}.dscore .up{color:var(--good)}
@@ -765,6 +765,7 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 .dyr{display:flex;flex-direction:column;height:var(--duel-h)}
 .dyr i{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
 .dyr i.on{color:var(--ink);font-weight:700}
+.dyr i.wl{color:var(--bad);font-weight:700}.dyr i.wr{color:var(--good);font-weight:700}
 .dkey{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:9px;font-size:.8rem;color:var(--muted)}
 .dkey span{display:inline-flex;align-items:center;white-space:nowrap}
 .dkey i{flex:none;width:10px;height:10px;margin-right:4px}
@@ -773,6 +774,6 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 .dact{display:flex;align-items:center;gap:12px;margin-top:8px}
 .dact .btn{flex:none}
 .dsay{font-size:.86rem;line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums}
-@media (max-width:600px){.dgrid{--duel-h:104px}.dkey{margin-top:8px}.dact{margin-top:6px}.hearline.duo~.sub{margin-top:10px}.dscore span{font-size:1.9rem;gap:5px}.hearline.duo{column-gap:6px}.hearline.duo>.hear{font-size:12.5px;padding:3px 4px;margin:0 -4px}.dact .btn{padding-left:12px;padding-right:12px}}
-@media (max-width:359px){.dscore span{font-size:1.6rem;gap:4px}.dgrid{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)}}
+@media (max-width:600px){.dgrid{--duel-h:104px}.dkey{margin-top:6px}.dact{margin-top:4px;min-height:52px}.dsay{font-size:12.5px;line-height:1.36}.hearline.duo~.sub{margin-top:6px}.dscore span{font-size:1.9rem;gap:5px}.hearline.duo{column-gap:6px}.hearline.duo>.hear{font-size:12.5px;padding:3px 4px;margin:0 -4px}.dact .btn{padding-left:12px;padding-right:12px}}
+@media (max-width:359px){.dscore span{font-size:1.6rem;gap:4px}.dgrid{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)}.dact{flex-wrap:wrap;gap:4px 12px;min-height:0}.dsay{flex-basis:100%;min-height:2.72em}}
 @media (prefers-reduced-motion:reduce){.dg .dr{transition:none}}
