@@ -3,13 +3,13 @@
 **https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/YAqgN-qL50Y
 
 AI가 권한 여행지의 **그 주말, 지난 10년 날씨를 소리**로 들려줍니다. 첫 화면은 **두 주말 맞대기**: 이맘때의 주말과 기록의 제철을 10년씩 마주 세우고(좋은 날 5 : 125), 한 해씩 번갈아 12초에 들려줍니다. 좋은 날은 새소리, 비는 빗소리, 추위는 찬 바람. 녹음 없이 기록표 160칸(앞뒤 일주일 16일 × 10년)에서 소리를 만들고, **손가락으로 훑으면** 그날의 소리와 진동, **폰을 기울이면** 10년이 기운 쪽으로 흐릅니다.
-[GenRank.com](https://www.genrank.com/ko-kr)의 12/27 주 답에서 AI 6곳이 모두 추천한 불국사: **이맘때** 12/26–27 무렵은 찬 바람(기록이 있는 150일 중 좋은 날 5), **기록의 제철** 10/23–24는 거의 새소리입니다(149일 중 125). AI 답 196문장에 몇 월에 가라는 문장은 0개. 답이 말한 철이 기록과 20%p 넘게 어긋난 주에는 그 문장을 맞댑니다(12/20 주: Claude Haiku 5.5의 "여름: 주왕산…" 32 : 138).
+[GenRank.com](https://www.genrank.com/ko-kr) 12/27 주, AI 6곳이 모두 추천한 불국사를 Claude Haiku 5.5는 "불국사와 석굴암: 신라 불교 예술의 정수로…"라고 답했고 언제는 없습니다. 기록으로는 **이맘때** 12/26–27 무렵이 찬 바람(150일 중 좋은 날 5), **기록의 제철** 10/23–24는 거의 새소리(149일 중 125). AI 답 196문장에 몇 월에 가라는 문장은 0개. 답이 말한 철이 기록과 20%p 넘게 어긋난 주에는 그 철을 맞댑니다(12/20 주: "여름: 주왕산…" 32 : 138).
 
 **누가 언제.** AI에게 여행지를 추천받고 "그래서 언제 가?"를 정해야 하는 사람. 연차 계획을 내는 1월 초.
 
 **하는 일.** 받은 AI 답의 캡처나 글을 넣으면 여행지마다 제철 주말이 적힙니다(넣은 답마다 다름: "태백산 눈꽃"은 12/18–19·볼 날 32%, "주왕산"은 10/23–24·좋은 날 92%). 다 들으면 `내 달력에 담기`, 다시 열면 남은 주와 그 주말 예보부터, 월요일마다 새 판. 채점표 `/said.html`: 철을 말한 19문장 중 기록과 같은 철 2, 눈꽃 산 5곳은 볼 날 18~32%. AI 6곳 모두 추천한 야외 32곳은 좋은 날이 이맘때 3%, 제철 82%.
 
-**코드.** 소리 [hear.js](static/hear.js) `duelInit`·`year`·`day`·`tiltOn` · 맞댈 문장 [build.py](scripts/build.py) `said_hear` · 판정 [redpen.py](scripts/redpen.py) `check` · 캡처 [capture.js](static/capture.js) · 붙여 넣은 글 [calendar.js](static/calendar.js) `look` · 다시 열 때 `since.js`.
+**코드.** 소리 [hear.js](static/hear.js) `duelInit`·`year`·`day`·`tiltOn` · 맞댈 문장 [build.py](scripts/build.py) `said_hear`·`said_pick` · 판정 [redpen.py](scripts/redpen.py) `check` · 캡처 [capture.js](static/capture.js) · 붙여 넣은 글 [calendar.js](static/calendar.js) `look` · 다시 열 때 `since.js`.
 
 ## 화면 규칙
 
@@ -21,9 +21,9 @@ AI가 권한 여행지의 **그 주말, 지난 10년 날씨를 소리**로 들�
 .paste textarea{min-height:0;height:48px}.paste:focus-within textarea{height:118px}}
 ```
 
-배포마다 360×740으로 잰 자리([mobile-check.json](docs/screens/mobile-check.json)): 제목 162 · AI가 모두 추천한 곳 한 줄 257 · `▶ 이맘때` 5 : 125 `▶ 기록의 제철` 291 · 기록표 두 장 345 · `▶ 10년 맞대어 듣기` 449~497 · `캡처 올리기` `실제 AI 답으로 해 보기` 610~654 · 붙여 넣는 칸 662~710(스크롤 없이). 폭 320~1280 여섯에서 넘친 쪽 0, 글자 대비 4.9:1 이상, 요소 10,362개에 그라데이션·그림자·이모지 0.
+배포마다 360×740으로 잰 자리([mobile-check.json](docs/screens/mobile-check.json)): 제목 162 · AI 답 한 문장 257 · `▶ 이맘때` 5 : 125 `▶ 기록의 제철` 313 · 기록표 두 장 367 · `▶ 10년 맞대어 듣기` 467~519 · 단추 둘 632~676 · 붙여 넣는 칸 684~732(스크롤 없이). 폭 320~1280 여섯에서 넘친 쪽 0, 글자 대비 4.9:1 이상, 요소 10,362개에 그라데이션·그림자·이모지 0.
 
-## 쪽마다 다른 주소, 제목, 설명, 공유 그림
+## 쪽마다 다른 주소·제목·설명·공유 그림
 
 ```python
 PAGES = {  # build.py:42
@@ -53,7 +53,7 @@ def page_of(kind, desc, body, id="", …):  # :64 desc 는 쪽마다 따로 지�
 ## 안 될 때 화면에 나오는 말
 
 ```js
-// hear.js:648 느린 응답, 빈 결과, 요청 실패를 듣기 단추 아래 글에 적는다
+// hear.js:648 느린 응답, 빈 결과, 요청 실패를 단추 아래에 적는다
 capOf(v).textContent = "10년 기록을 받는 중…";
 loadGrids(base).then(function (all) {
   if (!g || !g[pick]) { capOf(v).textContent = "이곳은 10년 기록표가 없어 들려 드릴 수 없어요."; return; }
@@ -62,10 +62,10 @@ loadGrids(base).then(function (all) {
 ```python
 # fetch.py:113 응답은 data/genrank/에 저장해 두고, /runs 로 새 측정 주일 때만 다시 받는다
 new = latest_week(get("/runs", weeks=2))
-if old and old == new: … return  # "측정 주 {new} 그대로: 지난번 받은 자료를 씁니다."
-# :128 GenRank API가 실패하면 지난 자료로 만들고 까닭을 남긴다
+if old and old == new: … return  # 측정 주 그대로면 지난 자료
+# :128 API가 실패하면 지난 자료로 만들고 까닭을 남긴다
 status_file.write_text(json.dumps({"genrank": "stale", …, "reason": "quota" if isinstance(e, QuotaExceeded) else "error"}))
-# build.py:678 한도 초과(HTTP 429)였으면 모든 화면에 알린다
+# build.py:684 한도 초과(429)면 모든 화면에 알림. 그 밖의 실패는 지난 자료와 그 측정 주를 맨 위에 적음
 def stale_note():
     if st.get("genrank") != "stale" or st.get("reason") != "quota": return ""
     return f'<p class="stale">{e(NOTICES["error"]["api_quota"].format(week=…))}</p>'
@@ -79,7 +79,7 @@ def stale_note():
 ```bash
 pip install pillow && export GENRANK_API_KEY=키  # 키가 없으면 python scripts/mock.py
 python scripts/fetch.py && python scripts/enrich.py && python scripts/build.py && python scripts/check_site.py
-python -m http.server -d site 8000  # 테스트 193개
+python -m http.server -d site 8000  # 테스트 195개
 ```
 
 배포는 `deploy.yml`(매일 06:00), 키는 저장소 Secret에만.
@@ -131,9 +131,9 @@ PAGES = {
     …}
 # → /p/제주.html <title>제주 가기 좋은 시기: 10년 기록으로 찾은 제철 주말 | …</title>
 #   <meta name="description" content="제주: AI 6곳 중 6곳이 추천. 제철 주말은 10/16–17 (… 좋은 날 76%). …">
-# :1090 자료 옆 링크와 측정 주 → <a class="src" href="https://www.genrank.com/ko-kr/e/불국사">AI 6/6 · 12/27 주</a>
+# :1100 자료 옆 링크와 측정 주 → <a class="src" href="https://www.genrank.com/ko-kr/e/불국사">AI 6/6 · 12/27 주</a>
 f'<a class="src" href="{e(gr_entity_short(f["slug"]))}">AI {f["ai_count"]}/{total} · {week_tag()}</a></span>'
-# :683 API 한도 초과면 모든 쪽에 알림(fetch.py:122 어떤 실패든 지난 자료로)
+# :689 API 한도 초과면 모든 쪽에 알림(fetch.py:122 어떤 실패든 지난 자료로)
 return f'<p class="stale">{e(NOTICES["error"]["api_quota"].format(week=…))}</p>'
 ```
 
@@ -302,7 +302,7 @@ PAGES = {
 - **전수 검사**: `demo/mobile_check.js`가 11쪽의 보이는 요소 10,362개를 하나씩 보아 그라데이션 0, 그림자 0, 흐림 효과 0, 왼쪽 색 띠 0, 이모지 0을 확인했습니다. 둥근 테두리는 채점표에서 "기록과 같은 철 ○"에 친 빨간 펜 동그라미(`.tag.pen.same`) 하나뿐입니다. 쓰인 글꼴은 Noto Serif KR과 Pretendard(코드 글자만 고정폭), 글자색 8가지, 면 색 12가지입니다([mobile-check.json](docs/screens/mobile-check.json)의 `design_summary`).
 - **그래프는 둘**: 앞으로 1년(주말 52개)을 초록 다섯 단계로 칠한 띠, 그리고 같은 주말의 10년을 날 하나하나로 보이는 기록표. 제철 주말만 먹색 테두리. 소리로 들을 때 나오는 해마다의 막대 열 개는 이 기록표와 같은 색을 씁니다(`.hb`).
 
-배포마다 도는 검사는 다섯입니다. 규칙 테스트 193개(`tests/`)와 만든 쪽 전부를 보는 `check_site.py`는 어기면 배포를 멈춥니다. 휴대폰 실측(`demo/mobile_check.js`), 핵심 흐름(`demo/flow_check.js`), 모든 주소 확인(`demo/url_check.js`)은 결과를 공개하고 어긋나면 배포 기록에 경고를 남깁니다. 핵심 흐름은 실제 브라우저로 35단계를 눌러 봅니다([flow-check.json](docs/screens/flow-check.json)): 첫 화면의 맞대기에 좋은 날 수 둘과 10년씩 마주 선 기록표가 보이고 그 수가 기록표에서 센 것과 같은지, `▶ 10년 맞대어 듣기`를 누르면 한 해씩 번갈아 줄이 켜지며 수가 올라가고 끝나면 한 줄이 남는지, 맞대기의 칸을 훑으면 그날이 적히는지, 한쪽 듣기 단추를 누르면 10년이 한 해씩 지나가고, 끝난 뒤 한 줄의 날 수가 기록표와 같은지, 다 들은 막대를 손가락으로 훑으면 그 해만 다시 들리고 기록표의 칸을 훑으면 그날의 소리와 판정이 적히는지, 듣기 줄에 AI 답 인용문이 있는 주에는 그 문장이 채점표(`said.html`)에 그대로 있고 첫 단추가 그 문장이 말한 철인지, 같은 기록표를 두 번 소리로 만들면 같은 소리이고 다른 기록표와는 다른지(12/27: 표본 차이 1 눈금, 다른 단추의 기록표와는 29,619 눈금), 첫 화면에서 스크롤 없이 `캡처 올리기`와 붙여 넣기 칸이 보이는지, 근거 구획의 고친 답안지 견본이 단추를 누르기 전에 그려져 있고 그 총평이 같은 답을 실제로 돌린 결과와 같은지, 휴대폰 캡처를 올리면 붙여 넣었을 때와 같은 곳을 읽어 빨간 펜으로 적고 밖으로 나간 요청이 0건인지([고친 캡처](docs/screens/mobile-capture.png)), PC 전체 화면 캡처(1920×1080, 옆에 채팅 목록)를 Ctrl+V로 붙여도 같은 판정인지([고친 캡처](docs/screens/pc-capture.png)), 견본 답을 채점한 뒤 그 아래 `날짜를 내 달력에 담기`로 담고 다시 열면 맨 위 한 줄에 담아 둔 곳이 나오는지, 글자 없는 그림과 도구를 받지 못했을 때의 안내, 접어 둔 구획 다섯이 제목 줄·메뉴·`#이름` 주소로 펼쳐지는지, 빈 칸과 모르는 글 안내, AI 답에 날짜 붙이기, 달력에 담기, 다른 곳으로 바꾸고 되돌리기, 캘린더 파일, 보낸 링크, 지난 받은 달력 안내, 출발지 바꾸기, 이번 주말 판의 날 바꾸기, 옛 링크 넘기기, 제철 소식, 다음 판 D-n, 다시 온 사람의 맨 위 한 줄, `?since=last` 미리 보기, 구독 파일, 연휴와 10년 기록표, 연차를 붙인 연휴의 규칙, 연차 계획표(줄마다 두 계획과 캘린더 파일, 고른 줄이 다시 열어도 남는지), 근거 쪽의 문장 수가 첫 화면과 같은지, 그리고 빈 결과·느린 응답·요청 실패 화면.
+배포마다 도는 검사는 다섯입니다. 규칙 테스트 195개(`tests/`)와 만든 쪽 전부를 보는 `check_site.py`는 어기면 배포를 멈춥니다. 휴대폰 실측(`demo/mobile_check.js`), 핵심 흐름(`demo/flow_check.js`), 모든 주소 확인(`demo/url_check.js`)은 결과를 공개하고 어긋나면 배포 기록에 경고를 남깁니다. 핵심 흐름은 실제 브라우저로 35단계를 눌러 봅니다([flow-check.json](docs/screens/flow-check.json)): 첫 화면의 맞대기에 좋은 날 수 둘과 10년씩 마주 선 기록표가 보이고 그 수가 기록표에서 센 것과 같은지, `▶ 10년 맞대어 듣기`를 누르면 한 해씩 번갈아 줄이 켜지며 수가 올라가고 끝나면 한 줄이 남는지, 맞대기의 칸을 훑으면 그날이 적히는지, 한쪽 듣기 단추를 누르면 10년이 한 해씩 지나가고, 끝난 뒤 한 줄의 날 수가 기록표와 같은지, 다 들은 막대를 손가락으로 훑으면 그 해만 다시 들리고 기록표의 칸을 훑으면 그날의 소리와 판정이 적히는지, 듣기 줄에 AI 답 인용문이 있는 주에는 그 문장이 채점표(`said.html`)에 그대로 있고 첫 단추가 그 문장이 말한 철인지, 같은 기록표를 두 번 소리로 만들면 같은 소리이고 다른 기록표와는 다른지(12/27: 표본 차이 1 눈금, 다른 단추의 기록표와는 29,619 눈금), 첫 화면에서 스크롤 없이 `캡처 올리기`와 붙여 넣기 칸이 보이는지, 근거 구획의 고친 답안지 견본이 단추를 누르기 전에 그려져 있고 그 총평이 같은 답을 실제로 돌린 결과와 같은지, 휴대폰 캡처를 올리면 붙여 넣었을 때와 같은 곳을 읽어 빨간 펜으로 적고 밖으로 나간 요청이 0건인지([고친 캡처](docs/screens/mobile-capture.png)), PC 전체 화면 캡처(1920×1080, 옆에 채팅 목록)를 Ctrl+V로 붙여도 같은 판정인지([고친 캡처](docs/screens/pc-capture.png)), 견본 답을 채점한 뒤 그 아래 `날짜를 내 달력에 담기`로 담고 다시 열면 맨 위 한 줄에 담아 둔 곳이 나오는지, 글자 없는 그림과 도구를 받지 못했을 때의 안내, 접어 둔 구획 다섯이 제목 줄·메뉴·`#이름` 주소로 펼쳐지는지, 빈 칸과 모르는 글 안내, AI 답에 날짜 붙이기, 달력에 담기, 다른 곳으로 바꾸고 되돌리기, 캘린더 파일, 보낸 링크, 지난 받은 달력 안내, 출발지 바꾸기, 이번 주말 판의 날 바꾸기, 옛 링크 넘기기, 제철 소식, 다음 판 D-n, 다시 온 사람의 맨 위 한 줄, `?since=last` 미리 보기, 구독 파일, 연휴와 10년 기록표, 연차를 붙인 연휴의 규칙, 연차 계획표(줄마다 두 계획과 캘린더 파일, 고른 줄이 다시 열어도 남는지), 근거 쪽의 문장 수가 첫 화면과 같은지, 그리고 빈 결과·느린 응답·요청 실패 화면.
 
 ## 이번 주에 나온 발견
 

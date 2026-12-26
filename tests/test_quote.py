@@ -20,5 +20,20 @@ class CleanQuote(unittest.TestCase):
         self.assertEqual(build.clean_quote(None), "")
 
 
+class SaidPick(unittest.TestCase):
+    """말한 철이 기록과 어긋난 문장이 없는 주에, 듣기 줄 앞에 적을 그 곳의 AI 답 한 문장 (build.said_pick)."""
+
+    def test_shortest_sentence_without_a_season(self):
+        p = {"name": "불국사", "quotes": [
+            {"model": "Naver AI Tab", "text": "한국의 전통문화를 경험하고 싶다면 서울 경복궁, 경주 불국사·석굴암, 안동 하회마을을 추천해요."},
+            {"model": "Claude Haiku 5.5", "text": "불국사와 석굴암: 신라 불교 예술의 정수로, 유네스코 세계문화유산이에요."},
+            {"model": "GPT-6 Luna", "text": "불국사는 가을 단풍이 좋아요."}]}
+        self.assertEqual(build.said_pick(p)["model"], "Claude Haiku 5.5")  # 철을 말한 문장은 짧아도 뒤로
+
+    def test_names_only_answers_are_skipped(self):
+        self.assertIsNone(build.said_pick({"name": "불국사", "quotes": [{"model": "GPT-6 Luna", "text": "불국사, 석굴암, 첨성대"}]}))
+        self.assertIsNone(build.said_pick({"name": "불국사"}))
+
+
 if __name__ == "__main__":
     unittest.main()

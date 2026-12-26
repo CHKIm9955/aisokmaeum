@@ -530,6 +530,12 @@ def said_clause(text, name, limit=24):
     return cut + ("…" if len(cut) < len(whole) else "")
 
 
+def said_pick(p):
+    """듣기 줄 앞에 적을, 그 곳을 소개한 AI 답 한 문장: 장소 이름만 늘어놓은 답은 빼고, 철을 말하지 않은 문장부터, 짧은 문장부터. 없으면 None."""
+    qs = [q for q in p.get("quotes") or [] if not names_only(q["text"], p["name"])]
+    return min(qs, key=lambda q: (bool(TIME_WORD.search(q["text"])), len(q["text"]), q["model"])) if qs else None
+
+
 def said_hear(pf):
     """듣기 줄에 올릴 AI 답 한 문장: 말한 철과 기록의 제철이 가장 크게 벌어진 문장(pen_facts 의 gap 맨 앞)과,
     AI가 말한 철 안에서 가장 좋았던 주말의 10년 기록표. (장소, 인용, 판정, 그 주말의 기록) 또는 None."""
@@ -1086,7 +1092,11 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
         # 첫 화면의 듣기 줄: 같은 곳의 이맘때와 제철 주말을 번갈아 들어 본다. 기록표(160글자)는 아래 접어 둔 기록표의 단추 것을 쓴다(data-hear-for)
         # 글자를 아낀다(첫 HTML 5,000자): 주소의 한글은 그대로, 단추의 type 은 적지 않는다(이 쪽에는 form 이 없다)
         # 좋은 날 수 둘과 맞대어 듣기 단추도 첫 HTML에 적는다 (AI 답 한 문장을 맞대는 주와 같은 짜임, 아래 said_hear)
-        hero = (f'<p class="hearline" id="hero"><span class="hq">AI {f"{total}곳이 모두" if f["ai_count"] >= total else f'{f["ai_count"]}곳이'} 추천한 <a class="pname" href="p/{e(fname(f["slug"]))}.html">{e(f["name"])}</a> '
+        # 그 곳을 소개한 AI 답 한 문장을 앞에 적는다(철을 말하지 않은 가장 짧은 문장; 원문 전부는 said.html). 문장이 없으면 "AI n곳이 추천한 곳"
+        fq = said_pick(f)
+        lead = (f'{e(ko_model(fq["model"]))} “{e(said_clause(fq["text"], f["name"]))}” ' if fq else
+                f'AI {f"{total}곳이 모두" if f["ai_count"] >= total else f'{f["ai_count"]}곳이'} 추천한 <a class="pname" href="p/{e(fname(f["slug"]))}.html">{e(f["name"])}</a> ')
+        hero = (f'<p class="hearline" id="hero"><span class="hq">{lead}'
                 f'<a class="src" href="{e(gr_entity_short(f["slug"]))}">AI {f["ai_count"]}/{total} · {week_tag()}</a></span>'
                 f'<button class="btn hear" data-hear-for="hr-now">▶ 이맘때\n{yearplan.wk(sat)}</button>'
                 f'<span class="dscore"><span><b class="dn">{fo["now_good"]}</b><i>:</i><b class="up">{fo["good"]}</b></span>'

@@ -117,12 +117,13 @@ const out = process.argv[3] || 'site/screens';
     need(r0.bottom <= r0.vh, '듣기 줄이 첫 화면 밖: 아래 끝 ' + r0.bottom + 'px');
     need(r0.refs.length === 2 && r0.refs.every(x => /^[grwchn]{160}$/.test(x)) && r0.refs[0] !== r0.refs[1], '듣기 단추 둘의 기록표가 없거나 같음');
     need(/genrank\.com\/ko-kr\/e\//.test(r0.gr), '듣기 줄에 GenRank.com 장소 링크가 없음');
-    // 듣기 줄이 AI 답 한 문장이면(말한 철과 기록이 벌어진 문장이 있는 주): 그 문장이 근거 쪽(said.html)의 AI 답 원문에 있고, 첫 단추는 그 문장이 말한 철이다
+    // 듣기 줄에 AI 답 한 문장이 있으면: 그 문장이 근거 쪽(said.html)의 AI 답 원문에 있고, 말한 철을 맞대는 주에는 첫 단추가 그 문장이 말한 철이다
     if (/“/.test(r0.quote)) {
       const q = (r0.quote.match(/“([^”…]+)/) || [])[1] || '';
       const src = await (await pg.request.get(new URL('said.html', pg.url()).href)).text();
       need(q.length >= 6 && src.replace(/<[^>]+>/g, '').includes(q), '듣기 줄의 AI 답 인용이 근거 쪽의 답 원문에 없음: ' + q);
-      need(/AI가 말한 (봄|여름|가을|겨울|단풍철)/.test(r0.labels[0]) && r0.quote.includes((r0.labels[0].match(/AI가 말한 (\S+)/) || [])[1].replace('철', '')), '첫 단추가 인용한 문장의 철이 아님: ' + r0.labels[0] + ' / ' + r0.quote);
+      // 말한 철과 기록이 벌어진 문장이 없는 주에는 그 곳을 소개한 문장을 적고 이맘때와 제철을 맞댄다(단추가 hr-now). 그때는 철을 보지 않는다
+      if (r0.ids[0] === 'hs-said') need(/AI가 말한 (봄|여름|가을|겨울|단풍철)/.test(r0.labels[0]) && r0.quote.includes((r0.labels[0].match(/AI가 말한 (\S+)/) || [])[1].replace('철', '')), '첫 단추가 인용한 문장의 철이 아님: ' + r0.labels[0] + ' / ' + r0.quote);
     }
     const [idA, idB] = r0.ids, btnA = `#hero button[data-hear-for="${idA}"]`, btnB = `#hero button[data-hear-for="${idB}"]`;
     await pg.click(btnB);
