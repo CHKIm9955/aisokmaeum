@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>만든 방법 | AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다</title>
+<meta name="description" content="데이터 출처(GenRank.com, Open-Meteo, NOAA 10년 관측 기록, Wikidata), 제철 주말과 10년 기록표를 세는 규칙, 매주 바뀌는 것, 2027년 연휴와 연차, AI 답 문장을 세는 법, 스스로 재는 검사, AI 사용 내역.">
+<link rel="canonical" href="https://chkim9955.github.io/aisokmaeum/about.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="만든 방법 | AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다"><meta property="og:description" content="데이터 출처(GenRank.com, Open-Meteo, NOAA 10년 관측 기록, Wikidata), 제철 주말과 10년 기록표를 세는 규칙, 매주 바뀌는 것, 2027년 연휴와 연차, AI 답 문장을 세는 법, 스스로 재는 검사, AI 사용 내역.">
+<meta property="og:url" content="https://chkim9955.github.io/aisokmaeum/about.html"><meta property="og:image" content="https://chkim9955.github.io/aisokmaeum/og/about.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f4f1e8">
+<link rel="icon" href="static/favicon.svg" type="image/svg+xml">
+<style>/* 화면 규칙: 신문 주말판 지면. 종이에 먹, 구획은 괘선, 색은 날씨 판정에만. 그라데이션과 그림자 없음 */
+:root{color-scheme:light;--paper:#f4f1e8;--paper2:#ebe6d8;/* 종이 */
+--ink:#1c1b18;--muted:#56524a;--rule:#d8d2c2;/* 먹, 옅은 먹, 괘선 */
+--good:#2f6b4f;--meh:#84600f;--bad:#b4432d;--snow:#3d6788;/* 판정: 좋음, 보통, 나쁨, 눈 */
+--sans:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;/* 본문 */
+--serif:"Noto Serif KR","AppleMyungjo","Batang",serif;/* 제호와 제목 */
+--body:16px;--h1:clamp(1.55rem,4.6vw,2.35rem);--h1-gap:12px;--sub:1em;--lead-pad:28px 0 10px;--mast-dir:row;--mast-gap:12px}
+/* 휴대폰(600px 이하): 본문 15px, 제목 22.7px, 제호 아래 메뉴 */
+@media (max-width:600px){:root{--body:15px;--h1:1.42rem;--h1-gap:8px;--sub:.93rem;--lead-pad:18px 0 6px;--mast-dir:column;--mast-gap:6px}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:var(--body)/1.6 var(--sans);letter-spacing:-.01em;word-break:keep-all;overflow-wrap:break-word}
+/* 본문 폭 880, 옆 여백 20 */
+main,.mast,.folio,footer{max-width:880px;margin:0 auto;padding-left:20px;padding-right:20px}
+/* 제호 아래 겹줄 */
+.mast{display:flex;flex-direction:var(--mast-dir);align-items:baseline;justify-content:space-between;gap:var(--mast-gap);padding-top:18px;padding-bottom:12px;border-bottom:3px double var(--ink)}
+/* 제목은 명조 700 */
+h1{text-wrap:balance;font:700 var(--h1)/1.28 var(--serif);margin:0 0 var(--h1-gap);letter-spacing:-.04em}
+/* 단추: 먹 바탕, 각진 테두리, 높이 44 이상 */
+.btn{min-height:44px;border:1px solid var(--ink);background:var(--ink);color:var(--paper)}</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
+<link rel="stylesheet" href="static/style.css?v=b085226a">
+</head><body>
+<a class="skip" href="#top">본문으로 건너뛰기</a>
+<header class="mast"><a class="brand" href="index.html">AI 추천 여행지, <span><em>그 주말의 10년</em>을 소리로 듣습니다</span></a>
+<nav><a href="index.html#cal">여행 달력</a><a href="weekend.html">떠나기 전</a><a href="t/mountain.html">산</a><a href="t/beach.html">바다</a><a href="t/island.html">섬</a><a href="about.html">만든 방법</a></nav></header>
+<p class="folio"><span><a href="https://www.genrank.com/ko-kr" rel="noopener">출처: GenRank.com</a> · 12/20 주 측정</span><span class="ed">다음 판 <b id="next-ed" data-date="2026-12-28">12/28(월) <span id="dday">D-2</span></b></span></p>
+<main id="top">
+<section class="lead"><h1>만든 방법</h1></section>
+<section class="block prose">
+<h2>누구를 위한 서비스인가</h2>
+<p>AI에게 “어디 갈까”를 물어 추천을 받은 사람. AI는 “설악산 눈꽃 산행”, “가을엔 내장산”처럼 어디인지는 말하지만, 1년 중 어느 주말에 가야 하는지는 말해 주지 않습니다. 이 서비스는 AI가 매주 추천하는 장소마다 <b>지난 10년의 실제 날씨</b>에서 좋은 날이 가장 많았던 주말, 곧 <b>제철 주말</b>을 찾아 날짜로 붙이고 1년 여행 달력으로 만들어 줍니다. AI 답을 받은 직후 갈 날짜를 정할 때, 한 해 여행 계획을 세울 때 엽니다. 떠나기 전날에는 그 주말의 실제 예보로 한 번 더 확인합니다.</p>
+<p><b>쓰는 장면.</b> 1월 초, 올해 연차 계획을 내야 하는 직장인이 AI에게 “올해 꼭 가 볼 국내 여행지”를 물어 목록을 받았습니다. 목록에는 날짜가 없어 연차를 어느 주에 붙일지 정할 수 없습니다. 받은 답을 <a href="index.html#paste">첫 화면</a>에 붙여 넣으면 곳마다 제철 주말이 붙고, <a href="index.html#holidays">2027년 연휴 10번</a>마다 그때 제철인 곳이 따로 나옵니다. 고른 주말은 캘린더에 넣어 두고, 떠나기 전날 알림을 눌러 실제 예보를 확인합니다.</p>
+<h2>10년 기록표: 비율이 아니라 날 하나하나</h2>
+<p>첫 화면 근거 구획과 장소 페이지의 격자 그림입니다. <b>칸 하나가 하루, 한 줄이 한 해</b>(위가 2015년, 아래가 2024년)이고, 그 주말과 앞뒤 일주일씩 16일을 늘어놓았습니다. 칸의 색은 그날이 좋은 날이었는지, 아니면 비·눈, 강풍, 추움, 더움 가운데 무엇 때문에 아니었는지입니다. 같은 곳의 이맘때와 제철 주말을 나란히 놓아, “160일 중 124일”이라는 숫자가 어떤 날들로 이루어졌는지 그대로 보입니다. 그 아래에는 그 주말 이틀이 모두 좋았던 해가 10년 중 몇 번이었는지와 어긋난 해의 까닭을 적습니다. 그림을 볼 수 없는 사람에게는 판정별 날 수를 글로 읽어 줍니다.</p>
+<h2>10년을 소리로: 기록표를 귀로 듣는 법</h2>
+<p>기록표 아래 <b>▶ 10년 듣기</b>를 누르면 위에서부터 <b>한 줄(한 해)이 1.15초</b>씩, 10년이 12초로 지나갑니다. 그해 16일 가운데 판정별 날 수만큼 소리가 섞입니다: 좋은 날은 새소리(날이 많을수록 자주 웁니다), 비나 눈은 빗소리, 강풍은 센 바람, 추운 날은 휘파람 같은 찬 바람, 더운 날은 매미, 눈꽃 날은 맑은 종, 기록이 없는 날은 조용함. 그래서 12월의 불국사는 10년 내내 찬 바람이고, 10월 넷째 주말은 새소리로 들립니다.</p>
+<p><b>녹음한 소리는 하나도 없습니다.</b> 소리는 모두 브라우저의 Web Audio로 그 자리에서 만듭니다(<code>static/hear.js</code>: 걸러 낸 잡음과 짧은 음). 같은 기록표는 언제 들어도 같은 소리이고, 다른 기록표는 다른 소리입니다(배포마다 두 번 만들어 견줍니다). 소리를 내지 못하는 기기나 소리를 꺼 둔 때에는 같은 박자로 해마다의 막대와 글자(“2019년 새소리 14일 · 빗소리 2일”)가 지나가고, 화면을 읽어 주는 도구는 그 글자를 읽습니다. 다 들은 뒤에는 그 12초를 소리 파일(WAV)로 보내거나 저장할 수 있습니다. 숫자 “82%”를 읽는 대신 듣게 한 것이고, 숫자와 기록표는 그대로 함께 둡니다.</p>
+<h2>다시 올 이유: 무엇이 언제 바뀌나</h2>
+<ul>
+<li><b>매주 월요일 아침, 새 주말판.</b> 이번 주말이 제철인 곳과 4주 안에 제철을 맞는 곳이 바뀝니다. 모든 화면 맨 위 줄에 GenRank.com 측정 주와 다음 판까지 남은 날(D-n)을 적습니다.</li>
+<li><b>지난 방문 뒤 달라진 것.</b> 다시 열면 첫 화면 맨 위 한 줄로, 지난 방문 때 본 판과 견줘 새로 제철 소식에 오른 곳, 제철이 지나간 곳, 새 측정 주에 GenRank.com 분야 순위가 오른 곳이 몇 곳인지부터 알립니다. 지난 방문 기록(판 날짜, 측정 주, 그때 본 곳 이름)은 이 기기의 브라우저에만 두고 서버로 보내지 않습니다. 한 주 전에 다녀간 사람에게 어떻게 보이는지는 <a href="index.html?since=last#since">여기</a>에서 미리 볼 수 있습니다.</li>
+<li><b>담아 둔 곳.</b> 달력에 담은 제철 주말마다 몇 주 남았는지, 이번 주말이면 실제 예보 판정을 함께 먼저 보여 줍니다.</li>
+<li><b>제철 소식 캘린더 구독.</b> <a href="feed.ics">feed.ics</a>를 캘린더 앱에 구독해 두면 앞으로 8주의 주말마다 그 주말이 제철인 곳이 일정으로 들어오고, 사이트가 새로 만들어질 때마다 일정이 고쳐집니다. 사이트를 열지 않아도 소식이 먼저 갑니다.</li>
+<li><b>떠나기 전날 금요일 저녁 8시 알림.</b> 달력을 캘린더 파일(.ics)로 넣으면 주말마다 전날 저녁에 알림이 오고, 누르면 그 장소의 실제 예보가 열립니다.</li>
+</ul>
+<h2>2027년 연휴</h2>
+<p>사흘 넘게 이어 쉬는 연휴 10번의 날짜는 우주항공청이 2026년 6월에 발표한 <a href="https://www.korea.kr/briefing/pressReleaseView.do?newsId=156768474" rel="noopener">「2027년 월력요항」</a>의 주5일 기준 연휴 그대로입니다. 연휴마다, 연휴 날짜와 앞뒤 일주일의 지난 10년 기록에서 좋은 날의 비율이 그곳 1년 최고에 가까운 AI 추천지(2곳 이상 추천)를 추천한 AI가 많은 순서로 고릅니다. 지난 연휴는 목록에서 빠집니다.</p>
+<p><b>연차를 붙이면.</b> 같은 월력요항의 공휴일 72일과 토요일로 2027년의 쉬는 날을 모두 늘어놓고, 쉬는 날 덩어리 사이에 낀 평일을 연차로 이어 봅니다. 연차 4일까지, 연차 하루에 2.5일 이상 쉬는 조합만 남기고, 날짜가 겹치는 조합 가운데 연차가 같거나 적은데 더 길게 쉬는 조합이 있으면 뺍니다. 그렇게 남은 7가지마다 연차 낼 날과, 그 기간과 앞뒤 일주일의 10년 기록에서 제철인 곳을 같은 기준으로 적습니다. 연차 낼 날이 지난 조합은 빠집니다. 규칙은 <a href="https://github.com/CHKIm9955/aisokmaeum/blob/main/scripts/yearplan.py" rel="noopener">scripts/yearplan.py</a>의 bridges 에 있습니다.</p>
+<p><b>연차 계획표.</b> <a href="index.html#leave">첫 화면의 계획표</a>는 그 7가지에서 날짜가 겹치지 않는 조합을 모두(많아야 128가지) 견줘, 연차 1일부터 5일까지 두 가지 답을 냅니다. “가장 길게 쉬려면”은 쉬는 날이 가장 많은 조합이고, “제철인 곳이 가장 많으려면”은 조합에 든 연휴에 제철인 AI 추천지를 이름으로 한 번씩 세어 가장 많은 조합입니다. 둘이 같으면 한 칸으로 합칩니다. 쉬는 날에는 원래 쉬는 주말과 공휴일도 들어 있습니다. 칸마다 연차 낼 날과 쉬는 기간, 그때 제철인 곳을 캘린더 파일로 받을 수 있고, 휴대폰에서 고른 연차 날 수는 이 기기에만 남아 다시 열면 그 줄부터 보입니다. 규칙은 같은 파일의 leave_plans 에 있습니다.</p>
+<h2>AI가 ‘언제’를 말했는지 세는 법</h2>
+<p>첫 화면 근거 구획의 “이번 주 AI 답 몇 문장 가운데 몇 월에 가라고 말한 문장 몇 개”는 <a href="said.html">근거 쪽</a>에 문장을 모두 옮겨 놓고 셉니다. 세는 문장은 AI 2곳 이상이 추천하고 10년 기록이 있는 국내 야외 여행지를 소개한 문장이고, 소개하는 말 없이 장소 이름만 적거나 늘어놓은 답은 뺍니다. 숫자와 ‘월’이 함께 있으면 몇 월을 말한 문장, 중순·몇째 주·며칠이 있으면 날짜까지 말한 문장, 계절이나 단풍·벚꽃·눈꽃 같은 볼거리의 철이 있으면 철을 말한 문장으로 셉니다. 근거 쪽에는 AI마다 센 표, 문장마다 GenRank.com 원문 링크, 같은 곳의 10년 기록으로 찾은 제철 주말, 그리고 세지 않은 문장(국외, 실내, AI 1곳만 추천)까지 넓혔을 때 몇 월을 말한 문장이 어디에 있었는지를 함께 적습니다.</p>
+<h2>데이터</h2>
+<ul>
+<li><b>AI 추천</b>: <a href="https://www.genrank.com/ko-kr" rel="noopener">GenRank.com</a> API. 장소 분야(산, 해변, 섬, 국립공원, 관광 명소, 유네스코 유산, 박물관·문화 명소)의 질문 목록과 질문별 AI 답 원문, 답에 나온 장소, 최근 4주 AI별 추천 횟수.
+<br>쓴 경로: <code>/runs</code>, <code>/models</code>, <code>/categories/{key}/questions</code>, <code>/categories/{key}/rankings</code>, <code>/questions/results</code></li>
+<li><b>위치</b>: 장소 이름으로 Wikidata를 검색해 좌표(P625)를 얻고, 없으면 Open-Meteo 지명 검색(GeoNames)으로 한 번 더 찾습니다. 좌표가 없거나 국외면 예보를 붙이지 않습니다.</li>
+<li><b>날씨 예보</b>: Open-Meteo 일별 예보(날씨 코드, 강수확률, 최고·최저 기온, 최대 풍속, 적설)와 지난 3일 적설, 그 좌표의 해발 높이.</li>
+<li><b>지난 10년 날씨</b>: 미국 해양대기청(NOAA)이 공개하는 전 세계 관측소 일별 기록(GSOD, 퍼블릭 도메인) 가운데 한국 기상관측소 48곳의 2015~2024년 3,653일. 날마다 낮 최고기온, 강수량, 평균 풍속을 씁니다. 받은 자료는 저장소의 <code>scripts/climate.json.gz</code>에 들어 있고 <code>python scripts/climate.py</code>로 다시 만들 수 있습니다.</li>
+<li><b>사진</b>: 장소의 Wikidata 대표 사진(P18)을, 없으면 한국어 위키백과 문서의 대표 사진(문서 좌표가 그 장소에서 15km 안일 때만)을 Wikimedia Commons에서 480px로 불러옵니다. 라이선스를 확인할 수 없는 사진은 쓰지 않고, 장소 페이지마다 촬영자·라이선스·원본 링크를 적습니다.</li>
+<li><b>지도</b>: OpenStreetMap 타일과 Leaflet(BSD-2, 저장소에 포함)으로 그립니다. 키가 필요 없습니다.</li>
+</ul>
+<h2>제철 주말: 지난 10년 기록으로 세는 법</h2>
+<ul>
+<li><b>좋은 날</b>: 비·눈이 1mm 미만이고, 하루 평균 바람이 8m/s 미만이고, 낮 최고기온이 그곳에 맞는 범위인 날. 범위는 해변 27~34°(물놀이), 섬 17~28°, 산 10~25°(산행), 그 밖의 명소 13~27°(걷기).</li>
+<li><b>높이 고치기</b>: 장소에서 가장 가까운 관측소(높이가 비슷한 곳을 먼저)를 쓰고, 기온은 관측소와 장소의 높이 차이만큼 낮춥니다(100m에 0.65°). 산은 정상이 아니라 산 아래와 정상의 가운데 높이를 걷는 것으로 봅니다.</li>
+<li><b>주말마다의 비율</b>: 그 주말(토·일)과 앞뒤 일주일, 열흘 남짓을 10년치 모아 약 160일 가운데 좋은 날이 몇 %였는지 셉니다. 앞으로 1년의 주말 52개에 이 비율을 매기고, 가장 높은 주말이 그곳의 ‘제철 주말’입니다.</li>
+<li><b>눈꽃을 볼 수 있는 날</b>: AI가 눈꽃·겨울 질문에 추천한 해발 500m 이상 산만 따로 셉니다. 지난 사흘 안에 영하권에서 눈이 왔고, 그날은 눈비가 없고 정상 기온이 2° 이하인 날.</li>
+<li><b>여행 달력</b>: AI 2곳 이상이 추천한 야외 장소 가운데 그 달에 제철인 곳(그 달에서 비율이 가장 높은 주말이 50% 이상이고 그곳 1년 최고의 85% 이상, 겨울 석 달은 눈꽃 산도 포함)을 후보로 둡니다. 추천한 AI가 많은 곳, 좋은 날이 많은 곳, 가까운 곳 순서로 고르되 같은 곳은 한 번만 넣고, 옆 달과 종류가 같으면 조금 뒤로 미룹니다. ‘다른 곳’을 누르면 그 달의 다음 후보로 바뀌고, 고른 달력은 이 기기에만 저장됩니다.</li>
+<li><b>이번 주 제철 소식</b>: 같은 기준으로 이번 주말이 제철인 곳과, 앞으로 4주 안에 제철을 맞는 곳을 이른 주말, 추천한 AI가 많은 순서로 보여 줍니다. 한 주가 지나면 목록이 바뀝니다.</li>
+<li><b>AI 답 캡처에 빨간 펜</b>: 첫 화면에 캡처(스크린샷)를 올리면 이 기기 안에서 글자를 읽어(tesseract.js, 처음 한 번 약 6MB를 받음) 여행지 이름 위에 제철 주말을 손글씨로 적습니다. 맨 위에는 추천한 야외 여행지 가운데 몇 월에 가라는 말이 있는 곳이 몇 곳인지(“몇 월? 0/7”)와, 그 답이 기록과 가장 크게 벌어진 한 줄을 적습니다. AI가 말한 철이 기록의 제철과 같으면 동그라미, 다르면 줄을 긋고 기록의 철을 적되, 두 철의 가장 좋은 주말이 10%p 안이면 같은 철로 봅니다. 꽃·단풍·피서처럼 볼거리가 철을 정하는 문장은 줄을 긋지 않고 그 철 안의 가장 좋은 주말을 적습니다. 눈꽃은 눈 온 뒤 사흘 안의 맑고 추운 날을 센 대용 지표입니다. 휴대폰 캡처도 PC 화면 캡처도 되고, PC 전체 화면 캡처는 옆의 채팅 목록을 빼고 답이 있는 자리만 오려 채점합니다(PC에서는 복사한 캡처를 Ctrl+V로 붙이거나 끌어다 놓아도 됩니다). 줄 사이가 좁아 날짜를 적을 자리가 없으면 그 줄 위를 벌려 자리를 내고 적습니다. 여행지 이름의 한 글자를 닮은 글자로 잘못 읽으면(‘해문대’) 바로잡되, 세 글자 이상인 이름이 낱말 처음에 있고 자모 하나만 다르며 후보가 하나일 때만 그렇게 합니다. 흐리게 읽힌 낱말이 든 문장에는 줄을 긋지 않습니다. 캡처와 읽은 글자는 어디로도 보내지 않고, 고친 그림은 저장하거나 보낼 수 있습니다.</li>
+<li><b>AI 답 붙여 넣기</b>: 붙여 넣은 글에서 이번 주 AI 추천에 있는 국내 장소 이름을 찾아(긴 이름부터, 띄어쓰기 무시) 장소마다 제철 주말과 이번 토요일 판정을 붙입니다. 글은 브라우저 안에서만 읽고 어디로도 보내지 않습니다.</li>
+</ul>
+<h2>떠나기 전 확인: 이번 주말 예보 판정 규칙</h2>
+<ul>
+<li><b>가기 좋음 / 애매 / 피하세요</b>: 날씨 코드(맑음 1.0 ~ 비 0.15 ~ 뇌우 0)에 강수확률을 곱해 깎고, 바람 45km/h 이상, 최저 −12° 이하(−15° 이하는 크게), 한낮에도 −10° 이하면 더 깎습니다. 산은 좌표가 정상 부근이라 산 아래보다 춥게 나옵니다. 0.7 이상 좋음, 0.4 미만 피하세요. 눈꽃·겨울 질문에 나온 산은 눈 예보를 감점하지 않습니다.</li>
+<li><b>눈꽃이 남아 있을 곳</b>: 지난 사흘 적설 1cm 이상이고 주말 낮 최고기온 2° 이하.</li>
+<li><b>AI n/6</b>: 최근 4주 동안 그 AI가 한 번이라도 이 장소를 답에 넣었으면 1로 셉니다.</li>
+<li><b>대신 갈 곳</b>: 피할 곳마다, 그 장소에서 80km 안에 있고 그날 '가기 좋음'인 곳(AI 2곳 이상 추천) 중 추천한 AI가 가장 많은 곳(같으면 가까운 곳) 하나. 산은 산, 바다는 바다, 섬은 섬을 먼저 찾고, 없으면 '근처 명소'처럼 종류를 밝혀 다른 곳을 붙입니다. 추위 때문에 피하는 곳이면 한낮이 4° 이상 따뜻한 곳만 제안합니다.</li>
+<li><b>강수확률 30% 아래의 비·눈</b>: 일별 날씨 코드는 그날 가장 궂은 시간 기준이라, '흐림, 비 조금'으로 부르고 감점도 줄입니다.</li>
+<li><b>AI별 피할 곳 비율</b>: 이번 주말 판 발견의 AI별 비율은, 그 AI가 최근 4주 동안 추천한 국내 장소(10곳 이상인 AI만) 중 그날 '피하세요'인 곳의 비율입니다. 차이가 10%p보다 작으면 순위를 매기지 않고 '비슷하다'고 적습니다.</li>
+</ul>
+<h2>지켜보는 곳</h2>
+<p>장소 옆 '지켜보기'를 누르면 이 기기(브라우저 저장소)에만 저장되고 서버로 보내지 않습니다. <a href="weekend.html">이번 주말 판</a> 맨 위에 그곳의 토·일 판정이 모이고, '금요일 알림'을 넣으면 알림 링크에 지켜보는 곳과 출발지가 담겨 다른 기기에서 열어도 같은 목록이 나옵니다.</p>
+<p>AI 답은 GenRank.com이 매주 측정하고, 이 사이트는 매일 오전 6시와 금요일 오후 5시(KST)에 GenRank.com 응답과 예보를 다시 읽어 새로 만듭니다. 판정 규칙과 10년 기록을 세는 규칙은 <a href="https://github.com/CHKIm9955/aisokmaeum/tree/main/tests" rel="noopener">테스트</a>로 고정해 두었습니다.</p>
+<h2>배포할 때마다 스스로 재는 것</h2>
+<ul>
+<li><b>휴대폰 360px 실측</b> (<a href="screens/mobile-check.json">mobile-check.json</a>): 11쪽을 열어 가로 넘침, 누르는 곳 24px, 글자 12px, 명암비 4.5:1, 첫 HTML의 달력이 스크립트가 그린 달력과 같은지, 첫 화면에서 ‘캡처 올리기’ 단추와 AI 답 붙여 넣기 칸이 스크롤 없이 보이는지 잽니다. 같은 첫 화면을 1280px 폭으로도 열어 휴대폰에서 달라지는 배치(글자 크기, 단 수, 줄 수)를 나란히 적습니다.</li>
+<li><b>디자인 전수 검사</b> (같은 파일의 design_summary): 11쪽에서 보이는 요소 전부의 계산된 스타일을 읽어 그라데이션, 그림자, 흐림 효과, 모서리를 둥글린 상자, 한쪽에만 두른 색 띠, 이모지가 몇 개인지 세고, 실제로 쓰인 글꼴과 글자 색, 바탕색을 모두 적습니다.</li>
+<li><b>핵심 흐름 31단계</b> (<a href="screens/flow-check.json">flow-check.json</a>): 첫 화면에서 스크롤 없이 ‘캡처 올리기’ 단추와 붙여 넣기 칸이 보이는지, 캡처를 올리면 붙여 넣었을 때와 같은 곳에 같은 판정이 적히고 그림이 밖으로 나가지 않는지(휴대폰 캡처, PC 전체 화면 캡처, <a href="screens/mobile-capture.png">그림</a>), 접어 둔 구획이 제목 줄이나 메뉴로 펼쳐지는지, 붙여 넣기, 담기, 바꾸기, 캘린더 파일, 보낸 링크, 다시 온 사람의 화면(<a href="screens/return-visit.png">그림</a>), 구독 파일, 연휴, 연차를 붙인 연휴, 근거 쪽을 실제 브라우저로 눌러 봅니다.</li>
+<li><b>상태 안내</b>: 같은 검사가 빈 결과, 느린 응답, 요청 실패를 일부러 일으켜 화면에 뜬 문구를 적고 화면을 남깁니다. <a href="screens/state-capture-empty.png">캡처에서 글자를 읽지 못했을 때</a>, <a href="screens/state-empty.png">조건에 맞는 곳이 없을 때</a>, <a href="screens/state-slow.png">지도를 받는 동안</a>, <a href="screens/state-error.png">지도를 받지 못했을 때</a>.</li>
+<li><b>모든 주소</b> (<a href="screens/url-check.json">url-check.json</a>): sitemap.xml의 주소를 하나씩 요청해 200으로 열리는지, 쪽마다 제목·설명·공유 그림·출처 줄이 있는지 종류별(장소, 질문, 달, 테마, 근거)로 세고, 종류마다 실제 주소 하나와 그 쪽의 제목·설명·공유 그림 주소를 적습니다. 제목·설명·공유 그림이 쪽마다 다른지(서로 다른 값의 수)와 공유 그림 파일이 200으로 열리는지도 셉니다.</li>
+</ul>
+<h2>AI 사용 내역</h2>
+<p>코드, 화면 문구, 디자인은 Anthropic의 Claude(Claude Code)로 작성했습니다. 기획 방향 결정과 공개·제출은 제작자가 했습니다. 사이트에 보이는 AI 추천은 GenRank.com이 각 AI 서비스에 질문해 모은 결과이며, 이 사이트가 AI에게 새로 묻지 않습니다. 글꼴은 Pretendard(SIL OFL), 빨간 펜 글씨는 나눔손글씨 펜(SIL OFL), 공유 그림은 Noto Sans CJK(SIL OFL)를 씁니다. 캡처의 글자는 tesseract.js와 한국어 인식 자료(둘 다 Apache-2.0, 저장소에 포함)로 기기 안에서 읽습니다.</p>
+<h2>한계</h2>
+<p>예보는 지점 하나(장소 좌표)의 값이라 산 정상과 입구 날씨가 다를 수 있습니다. 이름이 같은 다른 장소가 검색되면 위치가 틀릴 수 있어, 장소 페이지마다 위치 출처(Wikidata) 링크를 붙였습니다.</p>
+<p>지난 10년 기록은 그 장소가 아니라 가까운 관측소(대부분 도시와 해안)의 값입니다. 높은 산은 관측소보다 비와 눈이 잦아 실제 좋은 날은 적을 수 있고, 단풍·벚꽃 같은 볼거리의 때는 따로 세지 않습니다. 관측 기록의 하루는 한국 시간 오전 9시부터 다음 날 9시까지라 하루 안의 소나기 시각은 알 수 없습니다. 과거의 비율이지 그 주말의 예보가 아니어서, 달력에 넣은 일정은 전날 저녁 알림에서 실제 예보를 한 번 더 확인하도록 만들었습니다.</p>
+</section></main>
+<footer><p>AI 추천: <a href="https://www.genrank.com/ko-kr" rel="noopener">GenRank.com</a>이 AI 서비스 6곳(GPT-6 Luna, 네이버 AI 브리핑, Claude Haiku 5.5, Gemini 3.5 Flash-Lite, 구글 AI 개요, 네이버 AI탭)에 매주 같은 질문을 해 모은 답 · 2026-12-20 주 측정</p>
+<p>이번 주말: <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> 예보 · 2026-12-26 17:46 기준 · 제철 주말: <a href="https://registry.opendata.aws/noaa-gsod/" rel="noopener">NOAA</a> 관측소 기록 2015~2024년 · 위치: <a href="https://www.wikidata.org" rel="noopener">Wikidata</a> · 사진: <a href="https://commons.wikimedia.org" rel="noopener">Wikimedia Commons</a>(장소 페이지에 촬영자·라이선스) · 지도: © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> 기여자</p>
+<p>출처: GenRank.com · <a href="about.html">방법과 AI 사용 내역</a></p>
+<p>코드는 <a href="https://github.com/CHKIm9955/aisokmaeum" rel="noopener">GitHub</a>에 있습니다. 주말 계획에 도움이 됐다면 스타를, 출발 도시나 규칙을 바꿔 쓰고 싶다면 포크를 눌러 주세요.</p></footer>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-sun" viewBox="0 0 32 32"><circle cx="16" cy="16" r="6.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M16 3v4M16 25v4M3 16h4M25 16h4M6.8 6.8l2.8 2.8M22.4 22.4l2.8 2.8M6.8 25.2l2.8-2.8M22.4 9.6l2.8-2.8"/></g></symbol>
+<symbol id="i-partly" viewBox="0 0 32 32"><circle cx="12" cy="12" r="5" fill="currentColor" opacity=".55"/><path d="M9 25h15a5 5 0 0 0 0-10 7 7 0 0 0-13.2 2.2A4 4 0 0 0 9 25z" fill="currentColor"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 32 32"><path d="M8 24h16a6 6 0 0 0 0-12 8 8 0 0 0-15.2 2.6A4.8 4.8 0 0 0 8 24z" fill="currentColor"/></symbol>
+<symbol id="i-rain" viewBox="0 0 32 32"><path d="M8 19h16a5.5 5.5 0 0 0 0-11 7.5 7.5 0 0 0-14.3 2.4A4.4 4.4 0 0 0 8 19z" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M11 23l-1.5 4M17 23l-1.5 4M23 23l-1.5 4"/></g></symbol>
+<symbol id="i-snow" viewBox="0 0 32 32"><path d="M8 18h16a5.5 5.5 0 0 0 0-11 7.5 7.5 0 0 0-14.3 2.4A4.4 4.4 0 0 0 8 18z" fill="currentColor"/><g fill="currentColor"><circle cx="10" cy="23" r="1.6"/><circle cx="16" cy="26" r="1.6"/><circle cx="22" cy="23" r="1.6"/><circle cx="13" cy="29" r="1.3"/><circle cx="19" cy="29.5" r="1.3"/></g></symbol>
+<symbol id="i-fog" viewBox="0 0 32 32"><g stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 11h22M8 16h18M5 21h22M9 26h14"/></g></symbol>
+<symbol id="i-storm" viewBox="0 0 32 32"><path d="M8 18h16a5.5 5.5 0 0 0 0-11 7.5 7.5 0 0 0-14.3 2.4A4.4 4.4 0 0 0 8 18z" fill="currentColor"/><path d="M17 19l-4 6h4l-2 5 6-8h-4l2-3z" fill="currentColor"/></symbol>
+<symbol id="i-na" viewBox="0 0 32 32"><circle cx="16" cy="16" r="9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></symbol>
+</svg>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "AboutPage", "name": "만든 방법", "url": "https://chkim9955.github.io/aisokmaeum/about.html", "description": "데이터 출처(GenRank.com, Open-Meteo, NOAA 10년 관측 기록, Wikidata), 제철 주말과 10년 기록표를 세는 규칙, 매주 바뀌는 것, 2027년 연휴와 연차, AI 답 문장을 세는 법, 스스로 재는 검사, AI 사용 내역.", "inLanguage": "ko", "isPartOf": {"@type": "WebSite", "name": "AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다", "url": "https://chkim9955.github.io/aisokmaeum/"}}</script>
+
+<script>window.ASSET_BASE = "static/";</script>
+<script src="static/notices.js?v=b085226a" defer></script>
+<script src="static/app.js?v=b085226a" defer></script>
+<script src="static/calendar.js?v=b085226a" defer></script>
+<script src="static/since.js?v=b085226a" defer></script>
+
+</body></html>
