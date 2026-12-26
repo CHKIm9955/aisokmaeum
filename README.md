@@ -9,20 +9,19 @@ AI가 권한 여행지와 철을, **그 주말의 지난 10년 날씨 소리**�
 
 **하는 일.** 받은 AI 답의 캡처나 글을 넣으면 여행지마다 제철 주말이 적힙니다(넣은 답마다 다름: "태백산 눈꽃"은 12/18–19·볼 날 32%, "주왕산"은 10/23–24·좋은 날 92%). 다 들으면 `내 달력에 담기`, 다시 열면 남은 주와 그 주말 예보부터, 월요일마다 새 판. 채점표 `/said.html`: 철을 말한 28문장 중 기록과 같은 철 6, 눈꽃 산 7곳은 볼 날 18~32%.
 
-**코드.** 소리 [hear.js](static/hear.js) `duelInit`·`year`·`day`·`tiltOn` · 맞댈 문장 [build.py](scripts/build.py) `said_hear` · 판정 [redpen.py](scripts/redpen.py) `check` · 캡처 [capture.js](static/capture.js) · 붙여 넣은 글 [calendar.js](static/calendar.js) `look`.
+**코드.** 소리 [hear.js](static/hear.js) `duelInit`·`year`·`day`·`tiltOn` · 맞댈 문장 [build.py](scripts/build.py) `said_hear` · 판정 [redpen.py](scripts/redpen.py) `check` · 캡처 [capture.js](static/capture.js) · 붙여 넣은 글 [calendar.js](static/calendar.js) `look` · 다시 열 때 `since.js`.
 
 ## 화면 규칙
 
-신문 주말판 지면: 종이 `#f4f1e8`에 먹 `#1c1b18`, 구획은 괘선, 색은 날씨 판정에만(변수는 첫 HTML `<style>`). 첫 화면 맞대기와 붙여 넣는 칸의 배치([style.css](static/style.css) 751·764·786·641행):
+종이 `#f4f1e8`에 먹 `#1c1b18`, 구획은 괘선, 색은 날씨 판정에만(변수는 첫 HTML `<style>`). 첫 화면 맞대기와 붙여 넣는 칸의 배치([style.css](static/style.css) 763·785·641행):
 
 ```css
-.hearline.duo{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px 10px}
 .dgrid{--duel-h:140px;display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);height:var(--duel-h)}
-@media (max-width:600px){:root{--body:15px;--h1:1.42rem}.dgrid{--duel-h:96px}.dkey{display:none}
+@media (max-width:600px){.dgrid{--duel-h:96px}.dkey{display:none}
 .paste textarea{min-height:0;height:48px}.paste:focus-within textarea{height:118px}}
 ```
 
-배포마다 360×740으로 잰 자리([mobile-check.json](docs/screens/mobile-check.json), 위에서 px): 제목 162 · AI 답 한 문장 257 · `▶ AI가 말한 여름` 32 : 138 `▶ 기록의 제철` 313 · 기록표 두 장 367 · `▶ 10년 맞대어 듣기` 467~519 · `캡처 올리기` `실제 AI 답으로 해 보기` 632~676 · 붙여 넣는 칸 684~732(스크롤 없이). 폭 320~1280 여섯에서 넘친 쪽 0, 글자 대비 4.9:1 이상, 요소 10,813개에 그라데이션·그림자·이모지 0.
+배포마다 360×740으로 잰 자리([mobile-check.json](docs/screens/mobile-check.json), px): 제목 162 · AI 답 한 문장 257 · `▶ AI가 말한 여름` 32 : 138 `▶ 기록의 제철` 313 · 기록표 두 장 367 · `▶ 10년 맞대어 듣기` 467~519 · `캡처 올리기` `실제 AI 답으로 해 보기` 632~676 · 붙여 넣는 칸 684~732(스크롤 없이). 폭 320~1280 여섯에서 넘친 쪽 0, 글자 대비 4.9:1 이상, 요소 10,813개에 그라데이션·그림자·이모지 0.
 
 ## 쪽마다 다른 주소, 제목, 설명, 공유 그림
 
@@ -61,7 +60,10 @@ loadGrids(base).then(function (all) {
 }).catch(function () { capOf(v).textContent = "10년 기록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요."; });
 ```
 ```python
-# fetch.py:128 GenRank API가 실패하면 지난 자료로 만들고 까닭을 남긴다
+# fetch.py:113 응답은 data/genrank/에 저장해 두고, /runs 로 새 측정 주일 때만 다시 받는다
+new = latest_week(get("/runs", weeks=2))
+if old and old == new: … return  # "측정 주 {new} 그대로: 지난번 받은 자료를 씁니다."
+# :128 GenRank API가 실패하면 지난 자료로 만들고 까닭을 남긴다
 status_file.write_text(json.dumps({"genrank": "stale", …, "reason": "quota" if isinstance(e, QuotaExceeded) else "error"}))
 # build.py:668 한도 초과(HTTP 429)였으면 모든 화면에 알린다
 def stale_note():
