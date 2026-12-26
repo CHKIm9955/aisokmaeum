@@ -538,10 +538,13 @@ async function bestSetup(f) {
   if (await has(f, '#rec button.hear')) {
     const saidPair = await has(f, '#rec-said #hs-said');
     // 첫 화면에 맞대기(두 주말을 10년씩 마주 세운 그림)가 있으면 소리 장면은 거기서 찍는다: 한 해씩 번갈아 다섯 해
-    const duel = saidPair && await has(f, '#hero .dplay');
+    const duel = await has(f, '#hero .dplay');
+    const ids = saidPair ? ['hs-said', 'hs-best'] : ['hr-now', 'hr-best'];
     if (duel) { await to(f, '#hero', 10); await spot(f, '#hero .duel'); await rest(200); }
     else if (saidPair) { await to(f, '#rec-said', 10); await spot(f, '#rec-said .rec2, #rec-said'); await rest(200); }
-    if (LINE.n05s) { await st('say', '10년을 소리로', saidPair ? 'AI가 말한 철과 기록의 제철, 한 해가 1초' : '한 줄이 한 해, 한 해가 1초', await voice('n05s')); await rest(250); }
+    // 내레이션: AI 답 한 문장을 맞대는 주에는 n05s("AI가 말한 철과 기록의 제철을…"), 없는 주에는 n05r("이맘때와 기록의 제철을…")
+    const sayId = saidPair ? 'n05s' : LINE.n05r ? 'n05r' : 'n05s';
+    if (LINE[sayId]) { await st('say', '10년을 소리로', saidPair ? 'AI가 말한 철과 기록의 제철, 한 해가 1초' : '이맘때와 기록의 제철, 한 해가 1초', await voice(sayId)); await rest(250); }
     // AI 답 한 문장의 기록표 두 장(#rec-said: AI가 말한 철, 기록의 제철)이 있으면 그것을, 없는 주에는 한 곳의 이맘때와 제철 주말을 듣는다
     const heard = saidPair
       ? await f.evaluate(() => ['hs-said', 'hs-best'].map((i) => [i, ((document.getElementById(i).closest('figure').querySelector('figcaption span') || {}).textContent || '').replace(/\s+/g, ' ').trim() + '의 10년']))
@@ -563,15 +566,15 @@ async function bestSetup(f) {
       }
     }
     if (duel) {
-      const made = await f.evaluate(async () => {
-        const a = document.getElementById('hs-said'), b = document.getElementById('hs-best');
+      const made = await f.evaluate(async (ids) => {
+        const a = document.getElementById(ids[0]), b = document.getElementById(ids[1]);
         if (!a || !b || !window.Hear || !window.Hear.renderDuel) return null;
         const r = await window.Hear.renderDuel(a.getAttribute('data-hear'), b.getAttribute('data-hear'));
         return { wav: r.wav, half: window.Hear.HALF };
-      }).catch(() => null);
+      }, ids).catch(() => null);
       if (made) {
         fs.writeFileSync('demo/out/duel.wav', Buffer.from(made.wav, 'base64'));
-        await st('say', '10년을 소리로', '두 주말을 한 해씩 번갈아: 왼쪽은 AI가 말한 철, 오른쪽은 기록의 제철', '');
+        await st('say', '10년을 소리로', saidPair ? '두 주말을 한 해씩 번갈아: 왼쪽은 AI가 말한 철, 오른쪽은 기록의 제철' : '두 주말을 한 해씩 번갈아: 왼쪽은 이맘때, 오른쪽은 기록의 제철', '');
         await spot(f, '#hero .dplay');
         await sleep(350);
         await tap(f, '#hero .dplay');

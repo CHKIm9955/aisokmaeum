@@ -118,7 +118,7 @@ const out = process.argv[3] || 'site/screens';
     need(r0.refs.length === 2 && r0.refs.every(x => /^[grwchn]{160}$/.test(x)) && r0.refs[0] !== r0.refs[1], '듣기 단추 둘의 기록표가 없거나 같음');
     need(/genrank\.com\/ko-kr\/e\//.test(r0.gr), '듣기 줄에 GenRank.com 장소 링크가 없음');
     // 듣기 줄이 AI 답 한 문장이면(말한 철과 기록이 벌어진 문장이 있는 주): 그 문장이 근거 쪽(said.html)의 AI 답 원문에 있고, 첫 단추는 그 문장이 말한 철이다
-    if (r0.quote) {
+    if (/“/.test(r0.quote)) {
       const q = (r0.quote.match(/“([^”…]+)/) || [])[1] || '';
       const src = await (await pg.request.get(new URL('said.html', pg.url()).href)).text();
       need(q.length >= 6 && src.replace(/<[^>]+>/g, '').includes(q), '듣기 줄의 AI 답 인용이 근거 쪽의 답 원문에 없음: ' + q);
