@@ -7,7 +7,8 @@
          <button data-hear-for="단추 id"> 는 다른 단추의 기록표를 튼다 (첫 화면).
          <button data-hear-slug="불국사" data-hear-pick="best|now|snow"> 는 data/hear.json 에서 그곳의 기록표를 받아 튼다.
    손으로 듣기: 기록표 160칸(svg.recg)을 손가락으로 훑으면 지나는 칸의 하루가 소리 나고, 다 들은 막대(.hearbars)를 훑으면 그 해 1초만 다시 들린다.
-         비나 눈이 온 날·해는 손끝이 떨린다(진동이 되는 기기). '폰을 기울여 듣기'는 폰이 기운 쪽으로 한 해씩 흘려보낸다. */
+         비나 눈이 온 날·해는 손끝이 떨린다(진동이 되는 기기). '폰을 기울여 듣기'는 폰이 기운 쪽으로 한 해씩 흘려보낸다.
+   맞대기(첫 화면): 듣기 줄의 단추 둘이 가리키는 기록표 두 장을 해마다 마주 세워 그리고(duelInit), '맞대어 듣기'는 한 해씩 번갈아 들려준다. */
 (function () {
   "use strict";
   var YEAR = 1.15, TAIL = 0.5, DAYS = 16;
@@ -74,8 +75,8 @@
     o.connect(g); g.connect(out);
     o.start(t); o.stop(t + dur + 0.02);
   }
-  function year(ctx, buf, out, t0, row, rand) {
-    var c = counts(row), n = row.length, dur = YEAR, i, k, t, f;
+  function year(ctx, buf, out, t0, row, rand, len) { // len: 한 해의 길이(초). 주지 않으면 1.15초, 맞대기는 0.58초
+    var c = counts(row), n = row.length, dur = len || YEAR, i, k, t, f;
     var share = function (ch) { return (c[ch] || 0) / n; }, amp = function (ch) { return Math.pow(share(ch), 0.85); }; // 날 수에 거의 비례: 16일 중 이틀 온 비가 그해를 덮지 않게
     ping(ctx, out, t0, 520, 500, 0.05, 0.035, "triangle"); // 해가 바뀌는 자리
     if (c.r) {
@@ -148,6 +149,20 @@
     var rand = rng(seedOf(chars)), buf = noise(ctx, rand), master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
     master.gain.value = 1.25; master.connect(comp); comp.connect(ctx.destination);
     for (var i = 0; i < chars.length; i++) day(ctx, buf, master, 0.02 + i * step, chars.charAt(i), rand);
+    return ctx.startRendering().then(function (b) { return wavOf(b, sr, secs); });
+  }
+  // 맞대어 듣기(첫 화면)의 소리: 한 해씩 왼쪽 반 박, 오른쪽 반 박. 화면과 파일(시연 영상용 renderDuel)이 같은 줄을 쓴다
+  function duelSchedule(ctx, out, rowsL, rowsR, t0, rand) {
+    var buf = noise(ctx, rand);
+    for (var k = 0; k < 2 * rowsL.length; k++) year(ctx, buf, out, t0 + k * HALF, (k & 1 ? rowsR : rowsL)[k >> 1], rand, HALF - 0.02);
+  }
+  function renderDuel(textL, textR) {
+    var Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Off) return Promise.reject(new Error("OfflineAudioContext 없음"));
+    var rowsL = rowsOf(textL), rowsR = rowsOf(textR), sr = 44100, secs = 2 * rowsL.length * HALF + TAIL, ctx = new Off(1, Math.ceil(sr * secs), sr);
+    var master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
+    master.gain.value = 1.25; master.connect(comp); comp.connect(ctx.destination);
+    duelSchedule(ctx, master, rowsL, rowsR, 0.02, rng(seedOf(textL + textR)));
     return ctx.startRendering().then(function (b) { return wavOf(b, sr, secs); });
   }
   function wavOf(buf, sr, secs) {
@@ -241,6 +256,7 @@
     try { n.master.gain.cancelScheduledValues(0); n.master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03); setTimeout(function () { try { n.master.disconnect(); } catch (e) { /* 이미 끊김 */ } }, 200); } catch (e) { /* 소리 없이 튼 경우 */ }
     label(n.btn, false);
     [].forEach.call(n.viz.querySelectorAll(".hb.on"), function (x) { x.classList.remove("on"); });
+    if (n.btn._duel) n.btn._duel(-1); // 첫 화면의 맞대기 그림을 제자리로
   }
   function unlock() { // 휴대폰 브라우저는 누른 바로 그 자리에서 소리를 열어야 한다 (기록을 받아 온 뒤에 열면 막힌다)
     try {
@@ -272,6 +288,7 @@
       if (i === last || i < 0) return;
       last = i;
       [].forEach.call(cols, function (x, k) { x.classList.toggle("on", k === i); });
+      if (btn._duel) btn._duel(i); // 첫 화면의 단추: 맞대기 그림에서도 그 해까지의 줄이 켜진다
       if (i < rows.length) { cap.textContent = yearLine(y0 + i, rows[i]); return; }
       var me = now; stop();
       if (me) {
@@ -366,9 +383,9 @@
     capOf(v).textContent = yearLine(h.y0 + i, row);
   }
   function cellOnce(svg, row, col) { // 기록표 한 칸: 그날의 소리
-    var fig = svg.closest("figure"), btn = fig && fig.querySelector("[data-hear]");
-    if (!btn) return;
-    var text = btn.getAttribute("data-hear"), ch = text.charAt(row * DAYS + col), y0 = +(btn.getAttribute("data-y0") || 2015);
+    var d = svg._duel, fig = d ? null : svg.closest("figure"), btn = fig && fig.querySelector("[data-hear]"); // d: 첫 화면 맞대기 그림의 한쪽 {text, y0, say}
+    if (!d && !btn) return;
+    var text = d ? d.text : btn.getAttribute("data-hear"), ch = text.charAt(row * DAYS + col), y0 = d ? d.y0 : +(btn.getAttribute("data-y0") || 2015);
     if (!ch) return;
     if (now) stop();
     var o = handOut();
@@ -377,8 +394,7 @@
     var mark = svg.querySelector(".hd");
     if (!mark) { mark = document.createElementNS("http://www.w3.org/2000/svg", "rect"); mark.setAttribute("class", "hd"); mark.setAttribute("width", 1); mark.setAttribute("height", 1); svg.appendChild(mark); }
     mark.setAttribute("x", col); mark.setAttribute("y", row);
-    var v = vizFor(btn);
-    capOf(v).textContent = (y0 + row) + "년 " + dayWord(col) + ": " + SOUND[ch] + " (" + WORD[ch] + ")";
+    (d ? d.say : capOf(vizFor(btn))).textContent = (y0 + row) + "년 " + (d ? d.when + " 무렵, " : "") + dayWord(col) + ": " + SOUND[ch] + " (" + WORD[ch] + ")";
   }
   var drag = null; // {el, key}
   function onHand(ev) {
@@ -454,6 +470,138 @@
     v.insertBefore(p, capOf(v).nextSibling);
   }
 
+  // ---------------------------------------------------------------- 첫 화면의 맞대기
+  // 듣기 줄(#hero)의 단추 둘이 가리키는 기록표 두 장(AI가 말한 철의 주말과 기록의 제철)을 해마다 마주 세운다: 가운데에 좋은 날 수 둘,
+  // 그 아래 왼쪽·오른쪽에 10년씩. '맞대어 듣기'는 한 해씩 번갈아(왼쪽 0.6초, 오른쪽 0.6초) 들려주며 줄을 켜고 수를 올린다.
+  // 그림은 여기서 그린다: 기록표 160글자는 아래 접어 둔 기록표의 단추(data-hear)에 이미 있고, 첫 HTML 의 글자 수를 늘리지 않는다
+  var NS = "http://www.w3.org/2000/svg", HALF = 0.6;
+  function goodOf(row) { var c = counts(row); return (c.g || 0) + (c.s || 0); }
+  function svgEl(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }
+  function duelSide(side, say) { // 한쪽 기록표: 한 줄이 한 해(줄마다 따로 켜고 끌 수 있게 묶는다), 같은 판정이 이어지는 날은 한 조각
+    var rows = side.rows, h = rows.length, x, x2, grid = "";
+    var svg = svgEl("svg", { "class": "recg dg", viewBox: "0 0 " + DAYS + " " + h, preserveAspectRatio: "none", role: "img",
+      "aria-label": side.name + " 무렵의 지난 " + h + "년: 기록이 있는 " + side.seen + "일 중 좋은 날 " + side.good + "일" });
+    side.lines = rows.map(function (row, y) {
+      var g = svgEl("g", { "class": "dr" }, svg);
+      for (x = 0; x < DAYS; x = x2) {
+        for (x2 = x; x2 < DAYS && row[x2] === row[x]; x2++) { /* 같은 판정이 끝나는 자리까지 */ }
+        svgEl("path", { "class": row[x], d: "M" + x + " " + y + "h" + (x2 - x) + "v1h-" + (x2 - x) + "z" }, g);
+      }
+      return g;
+    });
+    for (x = 1; x < DAYS; x++) grid += "M" + x + " 0v" + h;
+    for (x = 1; x < h; x++) grid += "M0 " + x + "h" + DAYS;
+    svgEl("path", { "class": "gl", d: grid }, svg);
+    svgEl("rect", { "class": "pk0", x: WHEN, y: 0, width: 2, height: h }, svg); // 진한 칸 위에서도 테두리가 보이게 종이색 테를 먼저
+    svgEl("rect", { "class": "pk", x: WHEN, y: 0, width: 2, height: h }, svg);
+    svg._duel = { text: side.text, y0: side.y0, say: say, when: side.when };
+    return svg;
+  }
+  function duelInit() {
+    var hero = document.getElementById("hero"), bs = hero ? hero.querySelectorAll("button[data-hear-for]") : [];
+    if (bs.length !== 2 || hero.querySelector(".duel")) return;
+    var sides = [].map.call(bs, function (b) {
+      var s = document.getElementById(b.getAttribute("data-hear-for")), text = (s && s.getAttribute("data-hear")) || "";
+      var name = b.textContent.replace(/^[▶\s]+/, "").replace(/\s+/g, " ");
+      return { btn: b, text: text, rows: rowsOf(text), y0: +((s && s.getAttribute("data-y0")) || 2015), name: name, when: (name.match(/\d+\/\d+[–-]\d+(?:\/\d+)?/) || [name])[0],
+        good: (text.match(/[gs]/g) || []).length, seen: text.replace(/n/g, "").length };
+    });
+    var L = sides[0], R = sides[1], n = L.rows.length;
+    if (!n || R.rows.length !== n || L.y0 !== R.y0 || L.text.length !== n * DAYS) return;
+    var wins = 0, y;
+    for (y = 0; y < n; y++) if (goodOf(R.rows[y]) > goodOf(L.rows[y])) wins++;
+    var rest = "테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.";
+    var verdict = (wins === n ? n + "년 모두" : n + "년 가운데 " + wins + "년은") + " " + R.when + " 무렵에 좋은 날이 더 많았습니다. " +
+      L.seen + "일 중 " + L.good + "일 대 " + R.seen + "일 중 " + R.good + "일.";
+
+    // 좋은 날 수 둘 (단추 둘 사이)
+    var score = el("span", "dscore"), nums = el("span"), nL = el("b", "dn", String(L.good)), nR = el("b", "up", String(R.good));
+    score.setAttribute("role", "img");
+    score.setAttribute("aria-label", "좋은 날: " + L.name + " 무렵 " + L.seen + "일 중 " + L.good + "일, " + R.name + " 무렵 " + R.seen + "일 중 " + R.good + "일");
+    nums.appendChild(nL); nums.appendChild(el("i", "", ":")); nums.appendChild(nR);
+    score.appendChild(nums); var cap = el("small", "", "좋은 날"); cap.appendChild(el("em", "dx", ", " + L.seen + "일·" + R.seen + "일 중")); // 두 쪽의 분모(기록이 있는 날 수)가 달라 함께 적는다. 좁은 화면에서는 뺀다
+    score.appendChild(cap);
+    hero.insertBefore(score, R.btn);
+
+    // 기록표 두 장과 가운데 해
+    var box = el("span", "duel"), grid = el("span", "dgrid"), yrs = el("span", "dyr"), say = el("span", "dsay", rest), key = el("span", "dkey"), act = el("span", "dact");
+    say.setAttribute("role", "status"); say.setAttribute("aria-live", "polite");
+    yrs.setAttribute("aria-hidden", "true");
+    for (y = 0; y < n; y++) yrs.appendChild(el("i", "", String(L.y0 + y)));
+    grid.appendChild(duelSide(L, say)); grid.appendChild(yrs); grid.appendChild(duelSide(R, say));
+    // 범례: 맞대기는 색을 둘로 줄인다(좋은 날은 진하게, 그 밖의 날은 옅게). 그날이 비였는지 더위였는지는 칸을 훑으면 소리와 글로 나온다
+    var both = L.text + R.text, other = [];
+    function chip(cls, text) { var s = el("span", "", text); s.insertBefore(el("i", cls), s.firstChild); key.appendChild(s); }
+    ORDER.forEach(function (k) { if (both.indexOf(k) < 0) return; if (k === "g" || k === "s") chip(k, WORD[k]); else if (k !== "n") other.push(WORD[k]); });
+    if (other.length) { chip("o", "그 밖의 날"); key.lastChild.appendChild(el("span", "dx", "(" + other.join(", ") + ")")); } // 좁은 화면에서는 괄호 안을 뺀다
+    if (both.indexOf("n") >= 0) chip("n", WORD.n);
+    var go = el("button", "btn dplay", "▶ " + n + "년 맞대어 듣기");
+    go.type = "button"; go.setAttribute("aria-pressed", "false");
+    act.appendChild(go); act.appendChild(say);
+    box.appendChild(grid); box.appendChild(key); box.appendChild(act);
+    hero.appendChild(box);
+    hero.classList.add("duo");
+
+    // 그림: 왼쪽은 a 해까지, 오른쪽은 b 해까지 켜고 그때까지의 좋은 날 수를 적는다. on: 지금 들리는 해.
+    // won: 두 쪽을 다 들은 해의 숫자를 좋은 날이 더 많았던 쪽의 색으로 (맞대어 들을 때와 다 들은 뒤)
+    function paint(a, b, on, won) {
+      var sl = 0, sr = 0, gl, gr;
+      for (var y = 0; y < n; y++) {
+        L.lines[y].style.opacity = y < a ? 1 : 0.2; R.lines[y].style.opacity = y < b ? 1 : 0.2;
+        gl = goodOf(L.rows[y]); gr = goodOf(R.rows[y]);
+        if (y < a) sl += gl;
+        if (y < b) sr += gr;
+        yrs.children[y].className = y === on ? "on" : won && y < a && y < b && gl !== gr ? (gr > gl ? "wr" : "wl") : "";
+      }
+      nL.textContent = sl; nR.textContent = sr;
+    }
+    function still(text, won) { paint(n, n, -1, won); say.textContent = text || rest; }
+    // 듣기 줄의 단추 하나로 한쪽만 들을 때: 그쪽 줄이 한 해씩 켜진다
+    function one(s, left) {
+      return function (i) {
+        if (i < 0 || i >= n) { still(); return; }
+        paint(left ? i + 1 : n, left ? n : i + 1, i); // 그 해의 글은 아래 막대 그림의 한 줄이 적는다
+        say.textContent = rest;
+      };
+    }
+    L.btn._duel = one(L, true); R.btn._duel = one(R, false);
+
+    go.addEventListener("click", function () {
+      if (now && now.btn === go) { stop(); return; }
+      stop();
+      tiltOff();
+      var old = hero.nextElementSibling; // 한쪽만 듣다 만 막대 그림은 치운다: 맞대어 들을 때는 기록표 두 장이 그림이다
+      if (old && old.classList.contains("hearviz")) old.parentNode.removeChild(old);
+      var silent = false, t0, master = null;
+      try {
+        unlock();
+        t0 = ctx.currentTime + 0.08;
+        var comp = ctx.createDynamicsCompressor();
+        master = ctx.createGain(); master.gain.value = 1.25; master.connect(comp); comp.connect(ctx.destination);
+        duelSchedule(ctx, master, L.rows, R.rows, t0, rng(seedOf(L.text + R.text)));
+      } catch (e) { silent = true; t0 = Date.now() / 1000; }
+      var clock = function () { return silent ? Date.now() / 1000 : ctx.currentTime; }, last = -1;
+      label(go, true);
+      go._duel = function () { still(); };
+      now = { btn: go, master: master || { gain: { cancelScheduledValues: function () {}, setTargetAtTime: function () {} }, disconnect: function () {} }, viz: box };
+      paint(0, 0, -1);
+      now.timer = setInterval(function () {
+        var k = Math.floor((clock() - t0) / HALF);
+        if (k === last || k < 0) return;
+        last = k;
+        if (k < 2 * n) {
+          var yy = k >> 1, s = k & 1 ? R : L;
+          paint(yy + 1, (k + 1) >> 1, yy, true);
+          say.textContent = (L.y0 + yy) + "년 " + s.when + " 무렵: 좋은 날 " + goodOf(s.rows[yy]) + "일";
+          if (counts(s.rows[yy]).r) buzz(25);
+          return;
+        }
+        var me = now; stop();
+        if (me) still(verdict + (silent ? " 이 브라우저는 소리를 내지 못해 그림으로 보여 드렸습니다." : ""), true);
+      }, 50);
+    });
+  }
+
   var grids = null; // data/hear.json: {y0: 2015, places: {slug: {best: "…160글자", d: "10/23–24", snow: "…", sd: "1/9–10"}}}
   function loadGrids(base) {
     if (!grids) grids = fetch(base + "data/hear.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -483,8 +631,9 @@
     }).catch(function () { grids = null; v.lastChild.textContent = "10년 기록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요."; });
   }
   document.addEventListener("click", onClick);
+  duelInit();
   document.addEventListener("visibilitychange", function () { if (document.hidden) { stop(); tiltOff(); } });
 
-  window.Hear = { render: render, renderDays: renderDays, summary: summary, yearLine: yearLine, rowsOf: rowsOf, counts: counts, stop: stop, YEAR: YEAR, TAIL: TAIL,
+  window.Hear = { render: render, renderDays: renderDays, renderDuel: renderDuel, HALF: HALF, summary: summary, yearLine: yearLine, rowsOf: rowsOf, counts: counts, stop: stop, YEAR: YEAR, TAIL: TAIL,
                   playing: function () { return !!now; }, yearOnce: yearOnce, cellOnce: cellOnce };
 })();

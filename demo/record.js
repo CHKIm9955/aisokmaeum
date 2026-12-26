@@ -537,7 +537,10 @@ async function bestSetup(f) {
   // 단추를 누른 시각과 멈춘 시각을 cues.json 의 sounds 에 적어 mix.py 가 그 자리에 놓는다 (녹음한 효과음이 아니라 사이트가 내는 그 소리)
   if (await has(f, '#rec button.hear')) {
     const saidPair = await has(f, '#rec-said #hs-said');
-    if (saidPair) { await to(f, '#rec-said', 10); await spot(f, '#rec-said .rec2, #rec-said'); await rest(200); }
+    // 첫 화면에 맞대기(두 주말을 10년씩 마주 세운 그림)가 있으면 소리 장면은 거기서 찍는다: 한 해씩 번갈아 다섯 해
+    const duel = saidPair && await has(f, '#hero .dplay');
+    if (duel) { await to(f, '#hero', 10); await spot(f, '#hero .duel'); await rest(200); }
+    else if (saidPair) { await to(f, '#rec-said', 10); await spot(f, '#rec-said .rec2, #rec-said'); await rest(200); }
     if (LINE.n05s) { await st('say', '10년을 소리로', saidPair ? 'AI가 말한 철과 기록의 제철, 한 해가 1초' : '한 줄이 한 해, 한 해가 1초', await voice('n05s')); await rest(250); }
     // AI 답 한 문장의 기록표 두 장(#rec-said: AI가 말한 철, 기록의 제철)이 있으면 그것을, 없는 주에는 한 곳의 이맘때와 제철 주말을 듣는다
     const heard = saidPair
@@ -559,7 +562,28 @@ async function bestSetup(f) {
         await st('count');
       }
     }
-    for (const [id, title] of heard) {
+    if (duel) {
+      const made = await f.evaluate(async () => {
+        const a = document.getElementById('hs-said'), b = document.getElementById('hs-best');
+        if (!a || !b || !window.Hear || !window.Hear.renderDuel) return null;
+        const r = await window.Hear.renderDuel(a.getAttribute('data-hear'), b.getAttribute('data-hear'));
+        return { wav: r.wav, half: window.Hear.HALF };
+      }).catch(() => null);
+      if (made) {
+        fs.writeFileSync('demo/out/duel.wav', Buffer.from(made.wav, 'base64'));
+        await st('say', '10년을 소리로', '두 주말을 한 해씩 번갈아: 왼쪽은 AI가 말한 철, 오른쪽은 기록의 제철', '');
+        await spot(f, '#hero .dplay');
+        await sleep(350);
+        await tap(f, '#hero .dplay');
+        const at = +((Date.now() - t00) / 1000).toFixed(2);
+        await sleep(Math.round(made.half * 10 * 1000) - 400);  // 다섯 해: 왼쪽·오른쪽 반 박씩 열 번
+        await tap(f, '#hero .dplay');                           // 다시 누르면 멈춘다
+        sounds.push({ file: 'duel.wav', at: at + 0.08, sec: +(made.half * 10).toFixed(2) });
+        until = Date.now() + 300;
+        await rest();
+      }
+    }
+    for (const [id, title] of duel ? [] : heard) {
       const made = await f.evaluate(async (i) => {
         const b = document.getElementById(i);
         if (!b || !window.Hear) return null;
@@ -593,17 +617,17 @@ async function bestSetup(f) {
     if (hand) {
       fs.writeFileSync('demo/out/hand.wav', Buffer.from(hand.wav, 'base64'));
       await st('say', '손으로 듣기', '기록표를 손가락으로 훑으면 칸마다 그날의 소리, 비 온 날은 진동', '');
-      await spot(f, saidPair ? '#rec-said svg.recg' : '#rec svg.recg');
+      await spot(f, duel ? '#hero .dgrid' : saidPair ? '#rec-said svg.recg' : '#rec svg.recg');
       await sleep(500);
       const at = +((Date.now() - t00) / 1000).toFixed(2);
-      await f.evaluate(async ({ i, row }) => {
-        const svg = document.getElementById(i).closest('figure').querySelector('svg.recg');
+      await f.evaluate(async ({ i, row, duel }) => {  // 맞대기가 있으면 그 왼쪽 장(같은 기록표)을 훑는다
+        const svg = duel ? document.querySelector('#hero svg.dg') : document.getElementById(i).closest('figure').querySelector('svg.recg');
         for (let c = 0; c < 16; c++) { window.Hear.cellOnce(svg, row, c); await new Promise((r) => setTimeout(r, 200)); }
-      }, { i: handId, row: hand.row });
+      }, { i: handId, row: hand.row, duel });
       sounds.push({ file: 'hand.wav', at: at + 0.03, sec: +hand.sec.toFixed(2) });
       await sleep(700);
     }
-    await spot(f, saidPair ? '#rec-said .rec2, #rec-said' : '#rec .rec2, #rec');
+    await spot(f, duel ? '#hero .duel' : saidPair ? '#rec-said .rec2, #rec-said' : '#rec .rec2, #rec');
   }
 
   // 1장. AI 답 캡처에 빨간 펜: 그날의 실제 AI 답을 찍은 캡처를 올리면, 그 그림 위에 총평과 갈 날짜가 적혀 돌아온다
