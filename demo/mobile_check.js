@@ -153,7 +153,7 @@ const out = process.argv[3] || 'site/screens';
       const cols = sel => { const el = document.querySelector(sel); return el ? getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length : null; };
       const px = (sel, prop) => { const el = document.querySelector(sel); return el ? Math.round(parseFloat(getComputedStyle(el)[prop]) * 10) / 10 : null; };
       const lines = sel => { const el = document.querySelector(sel); if (!el) return null; const st = getComputedStyle(el); return Math.round(el.getBoundingClientRect().height / parseFloat(st.lineHeight)); };
-      const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['출처와 다음 판 줄', '.folio'], ['하는 일 한 줄(머리글, 칸의 이름표)', 'main h1'], ['듣기 줄(AI 답 한 문장과 듣기 단추 둘, 10년을 소리로)', '#hero'], ['이번 주 답에서 센 것(부제, 듣기 줄 아래)', '.lead .sub'], ["'받은 AI 답이 있다면' 이름표", '.mine'],
+      const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['출처와 다음 판 줄', '.folio'], ['하는 일 한 줄(머리글, 칸의 이름표)', 'main h1'], ['듣기 줄(AI 답 한 문장, 듣기 단추 둘과 그 사이 좋은 날 수 둘, 10년씩 마주 선 기록표 두 장, 맞대어 듣기)', '#hero'], ['이번 주 답에서 센 것(부제, 듣기 줄 아래)', '.lead .sub'], ["'받은 AI 답이 있다면' 이름표", '.mine'],
         ["'캡처 올리기' 단추", '#cap-go'], ["'실제 AI 답으로 해 보기' 단추", '#ans-ex'], ['AI 답 붙여 넣기 칸', '#ans'], ['예시 답에 붙는 날짜', '#ex-demo'],
         ['다시 올 이유 한 줄', '#back-why'], ['이번 주말 한 줄(이번 주말이 제철인 곳)', '#weekline'], ['근거 구획의 제목', '#h-why'], ['근거: 큰 숫자와 그 뜻', '#why .facts'], ['근거: 고친 답안지 그림(견본)', '#sample-canvas'], ['접어 둔 구획: 한 곳의 10년 기록표', '#record'],
         ['접어 둔 구획: 지난 판과 달라진 것', '#since'], ['접어 둔 구획: 이번 주 제철 소식', '#now'],
@@ -171,7 +171,7 @@ const out = process.argv[3] || 'site/screens';
       // 설명을 읽지 않고 바로 쓸 수 있는가: 듣기 줄(단추 둘)과 그 아래 '캡처 올리기'·'실제 AI 답으로 해 보기'가 스크롤 없이 통째로 보여야 한다 (글로 붙여 넣는 칸은 그 아래)
       const go = document.querySelector('#cap-go'), exb = document.querySelector('#ans-ex'), box = document.querySelector('#ans'), hero = document.querySelector('#hero');
       const bot = el => el.getBoundingClientRect().bottom + scrollY;
-      const use_now = !!(go && exb && box && hero) && hero.querySelectorAll('button').length === 2 && bot(hero) <= bot(go) && bot(go) <= innerHeight && bot(exb) <= innerHeight && box.getBoundingClientRect().top + scrollY > bot(go);
+      const use_now = !!(go && exb && box && hero) && hero.querySelectorAll('button[data-hear-for]').length === 2 && bot(hero) <= bot(go) && bot(go) <= innerHeight && bot(exb) <= innerHeight && box.getBoundingClientRect().top + scrollY > bot(go);
       // 쪽 길이: 처음 열었을 때(구획을 접은 채)와 모두 펼쳤을 때. 그 아래 치수는 펼친 채로 잰다
       const folds = [...document.querySelectorAll('main details.fold')], pageH = document.documentElement.scrollHeight;
       const length = { folded_px: pageH, folded_screens: Math.round(pageH / innerHeight * 10) / 10, folds: folds.map(d => d.id), closed_by_default: folds.filter(d => !d.open).length,

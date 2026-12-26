@@ -744,3 +744,35 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
   .strip:has(li:nth-child(5):last-child){grid-template-columns:repeat(5,1fr)}
   .strip:has(li:nth-child(5):last-child) li:nth-child(5){border-left:1px solid var(--rule);border-top:0}
 }
+/* ==== 첫 화면의 맞대기 (static/hear.js duelInit): AI가 말한 철의 주말과 기록의 제철을 10년씩 마주 세운다 ====
+   [단추(왼쪽 주말) | 좋은 날 수 둘 | 단추(오른쪽 주말)] 아래에 [기록표 | 해 | 기록표], 범례, '맞대어 듣기'. 색은 10년 기록표(.recg)와 같다.
+   스크립트가 그리므로 스크립트가 꺼져 있으면 지금까지의 듣기 줄(단추 둘) 그대로다 */
+.hearline.duo{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px 10px;max-width:40em}
+.hearline.duo .hq,.hearline.duo .duel{grid-column:1/-1}
+.hearline.duo>.hear{min-height:44px;padding:3px 6px;margin:0 -6px;border:0;background:none;color:var(--bad);font-size:.9rem;font-weight:700;line-height:1.4;text-align:left;white-space:pre-line}
+.hearline.duo>.hear~.hear{color:var(--good);text-align:right}
+.hearline.duo>.hear:hover{background:var(--paper2)}
+.hearline.duo>.hear[aria-pressed=true],.hearline.duo>.hear[aria-pressed=true]:hover{background:var(--bad);color:#fff}
+.dscore{display:flex;flex-direction:column;align-items:center}
+.dscore span{display:flex;align-items:baseline;gap:7px;font:700 2.3rem/1 var(--serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.dscore .dn{color:var(--bad)}.dscore .up{color:var(--good)}
+.dscore i{font-style:normal;font-size:.6em;color:var(--muted)}
+.dscore small{margin-top:3px;font-size:12px;line-height:1.2;color:var(--muted)}
+.duel{display:block;margin-top:2px}
+.dgrid{--duel-h:140px;display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);height:var(--duel-h)}
+.dgrid .recg{height:var(--duel-h)}
+.dg .dr{transition:opacity .12s}
+.dyr{display:flex;flex-direction:column;height:var(--duel-h)}
+.dyr i{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums}
+.dyr i.on{color:var(--ink);font-weight:700}
+.dkey{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:9px;font-size:.8rem;color:var(--muted)}
+.dkey span{display:inline-flex;align-items:center;white-space:nowrap}
+.dkey i{flex:none;width:10px;height:10px;margin-right:4px}
+.dkey .g{background:var(--good)}.dkey .r{background:#7d99b0}.dkey .w{background:#c9a24a}.dkey .c{background:#d5dadd}.dkey .h{background:#dfa28f}
+.dkey .n{background:var(--paper2);outline:1px solid var(--rule);outline-offset:-1px}.dkey .s{background:var(--snow)}.dkey .x{background:#e4dfd0}
+.dact{display:flex;align-items:center;gap:12px;margin-top:8px}
+.dact .btn{flex:none}
+.dsay{font-size:.86rem;line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums}
+@media (max-width:600px){.dgrid{--duel-h:104px}.dkey{margin-top:8px}.dact{margin-top:6px}.hearline.duo~.sub{margin-top:10px}.dscore span{font-size:1.9rem;gap:5px}.hearline.duo{column-gap:6px}.hearline.duo>.hear{font-size:12.5px;padding:3px 4px;margin:0 -4px}.dact .btn{padding-left:12px;padding-right:12px}}
+@media (max-width:359px){.dscore span{font-size:1.6rem;gap:4px}.dgrid{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.dg .dr{transition:none}}
