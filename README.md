@@ -28,31 +28,15 @@ AI가 권한 여행지와 철을, **그 주말의 지난 10년 날씨 소리**�
 :root{--paper:#f4f1e8;--paper2:#ebe6d8;/* 종이 */
 --ink:#1c1b18;--muted:#56524a;--rule:#d8d2c2;/* 먹, 옅은 먹, 괘선 */
 --good:#2f6b4f;--meh:#84600f;--bad:#b4432d;--snow:#3d6788;/* 판정: 좋음, 보통, 나쁨, 눈 */
---serif:"Noto Serif KR",…;/* 제호와 제목 */
 --body:16px;--h1:clamp(1.55rem,4.6vw,2.35rem);--mast-dir:row}
 /* 휴대폰(600px 이하): 본문 15px, 제목 22.7px, 제호 아래 메뉴 */
 @media (max-width:600px){:root{--body:15px;--h1:1.42rem;--mast-dir:column}}
-main,.mast,.folio,footer{max-width:880px;margin:0 auto;padding-left:20px;padding-right:20px}
-.mast{…;border-bottom:3px double var(--ink)}
 .btn{min-height:44px;border:1px solid var(--ink);background:var(--ink);color:var(--paper)}
 ```
 
-휴대폰 360×740 첫 화면, 위에서 px ([docs/phone.md](docs/phone.md)):
+휴대폰 360×740 첫 화면은 붙여 넣는 칸까지 스크롤 없이 보입니다(위에서 px, [docs/phone.md](docs/phone.md)): 제목 162 · AI 답 한 문장 257 · `▶ AI가 말한 여름` 32 : 138 `▶ 기록의 제철` 313 · 10년 기록표 두 장 367 · `▶ 10년 맞대어 듣기` 467~519 · `캡처 올리기` `실제 AI 답으로 해 보기` 632~676 · 붙여 넣는 칸 684~732.
 
-```
- 18 제호 17.6px 두 줄, 아래 겹줄
-113 "출처: GenRank.com · 12/20 주 측정"
-162 제목(h1) 22.7px
-257 AI 답 한 문장
-313 [▶ AI가 말한 여름] 32 : 138 [▶ 기록의 제철]
-367 10년 기록표 두 장, 높이 104
-501 [▶ 10년 맞대어 듣기] 끝 553
-559 센 것 한 줄 "…몇 월에 가라는 말은 없었습니다"
-680 [캡처 올리기] [실제 AI 답으로 해 보기] 끝 724
-732 붙여 넣는 칸
-```
-
-폭 320~1280 여섯에서 다섯 쪽씩 재어 넘친 쪽 0, 글자 대비 4.9:1 이상, 요소 10,841개에 그라데이션·그림자·색 띠·이모지 0.
+폭 320~1280 여섯에서 넘친 쪽 0, 글자 대비 4.9:1 이상, 요소 10,841개에 그라데이션·그림자·색 띠·이모지 0.
 
 ## 쪽마다 다른 주소, 제목, 설명, 공유 그림
 
@@ -72,19 +56,20 @@ PAGES = {  # build.py:40 쪽 종류마다 주소, 제목, 공유 그림. :62 pag
 
 ## 안 될 때 화면에 나오는 말
 
-| 일 | 화면에 나오는 말 |
+문구는 [notices.py](scripts/notices.py)의 `empty`·`slow`·`error`. 배포마다 검사가 실제로 일으켜 화면에 뜬 글을 [flow-check.json](docs/screens/flow-check.json) `states`에 적고 화면을 찍습니다([빈 결과](docs/screens/state-empty.png) · [느린 응답](docs/screens/state-slow.png) · [요청 실패](docs/screens/state-error.png)).
+
+| 일 | 그때 화면에 뜬 글 |
 |---|---|
-| 10년 기록이 늦음, 없음, 못 받음 | 10년 기록을 받는 중… / 이곳은 10년 기록표가 없어 들려 드릴 수 없어요. / 10년 기록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요. |
-| 데이터 요청 실패 | 데이터를 읽지 못했어요. 새로고침해 주세요. |
+| 빈 결과 | 조건에 맞는 곳이 없어요. 거리를 넓히거나 다른 날을 골라 보세요. `150km까지 넓히기` |
+| 느린 응답 | 지도를 불러오는 중… / 캡처의 글자를 읽는 중… / 10년 기록을 받는 중… |
+| 요청 실패 | 지도를 불러오지 못했어요. 새로고침해 주세요. / 데이터를 읽지 못했어요. 새로고침해 주세요. / 10년 기록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요. |
+| 글자 없는 캡처 | 캡처에서 글자를 읽지 못했어요. … AI 답을 글로 붙여 넣어 주세요. |
 | GenRank API 한도 초과 | 오늘 쓸 수 있는 GenRank API 요청을 다 써서, 지난번 받은 12/20 주 측정 자료를 보여 드립니다. |
-| 캡처를 못 읽음, 아는 곳이 없음 | 캡처에서 글자를 읽지 못했어요. … / 아는 여행지를 찾지 못했어요. … |
-| 소리를 못 내는 기기 | 이 브라우저는 소리를 내지 못해 그림으로 보여 드렸습니다. |
 
 ## 실행 방법
 
 ```bash
-pip install pillow  # Python 3.12 이상
-export GENRANK_API_KEY=발급받은_키  # 없으면 python scripts/mock.py
+pip install pillow && export GENRANK_API_KEY=키  # 키가 없으면 python scripts/mock.py
 python scripts/fetch.py && python scripts/enrich.py && python scripts/build.py && python scripts/check_site.py
 python -m http.server -d site 8000  # 테스트 191개: python -m unittest discover tests
 ```
@@ -114,11 +99,11 @@ python -m http.server -d site 8000  # 테스트 191개: python -m unittest disco
 162 h1 "AI가 추천한 여행지, 그 주말의 지난 10년을 소리로 들려 드립니다"
 257 h1 바로 아래 듣기 줄: AI 답 한 문장, "AI 6/6 · 12/20 주까지 4주"
 313 [▶ AI가 말한 여름 6/5–6] 32 : 138 [▶ 기록의 제철 10/23–24]
-367 10년 기록표 두 장(가운데에 해), 높이 104, 그 아래 범례
-501 [▶ 10년 맞대어 듣기]와 안내 한 줄, 듣기 줄 끝 553px
-559 센 것 한 줄 "…205문장에 몇 월에 가라는 말은 없었습니다."
-639 "받은 AI 답이 있다면" [캡처 올리기] [실제 AI 답으로 해 보기] 680~724px (여기까지 스크롤 없이)
-732 글로 붙여 넣는 칸 끝 803px
+367 10년 기록표 두 장(가운데에 해), 높이 96
+467 [▶ 10년 맞대어 듣기]와 안내 한 줄(진한 칸이 좋은 날, 테두리가 그 주말), 듣기 줄 끝 519px
+525 센 것 한 줄 "…205문장에 몇 월에 가라는 말은 없었습니다."
+595 "받은 AI 답이 있다면" [캡처 올리기] [실제 AI 답으로 해 보기] 632~676px
+684 글로 붙여 넣는 칸 끝 732px (여기까지 스크롤 없이. 누르거나 글이 들어오면 네 줄로 펴짐)
 1779 접은 구획 6개
 ```
 

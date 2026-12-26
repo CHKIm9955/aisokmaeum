@@ -511,7 +511,7 @@
     if (!n || R.rows.length !== n || L.y0 !== R.y0 || L.text.length !== n * DAYS) return;
     var wins = 0, y;
     for (y = 0; y < n; y++) if (goodOf(R.rows[y]) > goodOf(L.rows[y])) wins++;
-    var rest = "테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.";
+    var rest = "진한 칸이 좋은 날, 테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.";
     var verdict = (wins === n ? n + "년 모두" : n + "년 가운데 " + wins + "년은") + " " + R.when + " 무렵에 좋은 날이 더 많았습니다. " +
       L.seen + "일 중 " + L.good + "일 대 " + R.seen + "일 중 " + R.good + "일.";
 
