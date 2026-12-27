@@ -1,0 +1,215 @@
+# GenRank 공모전 개발 트랙 출품작 0331 "AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다" 17차 후보 판 (2026-12-28)
+
+## 지난 16차 판의 실제 심사 결과 (74.6 / 80, 284작품 중 공동 9위)
+심사위원 6명이 조건 24개(8항목 × 3)에 예/아니오. 아니오와 그 까닭:
+- Claude Haiku 5.5 (68점): 1-2 "여행지와 날짜를 AI 추천으로 고르는 다른 참가작과 같은 사용자에게 비슷한 결과를 줌" / 3-3 "첫 화면에 맞대기, 칸, 여러 단추가 한꺼번에 있어 바로 쓰기에는 설명과 요소가 많음" / 5-3 "색과 여백을 정한 흔적은 있으나 다른 참가작보다 두드러지게 완성도가 높다고 보기는 어려움"
+- GPT-6 Luna (64점): 5-3 "실제 화면의 글꼴, 여백, 색과 휴대폰 배치를 살필 시각 자료가 부족합니다." / 6-2 "첫 화면의 제목과 설명, 그림은 확인되지만 다른 주소마다 바뀌는 구현은 확인되지 않습니다." / 6-3 "장소와 질문별 주소가 있다고 적혀 있지만 개별 화면 주소를 확인할 근거가 없습니다." / 7-1 "관련 GenRank.com 주소는 나열돼 있지만 자료 옆의 클릭 링크로 확인된 것은 없습니다."
+- Gemini (75점): 1-3 (평 없음)
+- 나머지 셋은 80점
+심사위원은 작품 설명(2,000자), README 맨 앞 5,000자, 배포 주소 첫 HTML 맨 앞 5,000자만 읽습니다. 숨은 지시는 0점입니다.
+
+## 16차에서 17차 후보로 바꾼 것
+- 새 측정 주(12/27 주)에는 "말한 철이 기록과 어긋난 문장"이 없어, 첫 화면을 AI가 눈꽃 산행으로 권한 산(태백산)의 문장과 이번 주말·눈꽃 제철 맞대기로 바꿈
+- 휴대폰 첫 화면: 제호를 작은 한 줄로, 먹색으로 채운 단추는 '▶ 10년 맞대어 듣기' 하나(나머지는 테두리만), 단추 옆 안내 두 줄
+- README 맨 위에 첫 화면 그림, "자료 옆의 GenRank.com 링크" 실제 HTML, 쪽별 실제 주소와 head
+- 첫 HTML: 글꼴 link 두 줄을 CSS로 옮겨 예시 줄의 GenRank 링크 셋이 5,000자 안에 들어옴, 센 것 한 줄의 측정 주에도 링크
+
+
+
+# ===== 1. 작품 설명 =====
+(참가자가 제출 양식에 적은 작품 설명 전문)
+
+AI가 권한 여행지를, 그 주말의 지난 10년 날씨 소리로 들려줍니다. 여행지를 골라 주거나 날짜만 알려 주는 대신, 받은 AI 답을 10년 일별 기록에 맞대어 두 주말의 차이를 소리와 진동으로 듣게 합니다. GenRank.com 12/27 주, AI 6곳이 모두 권한 태백산을 Claude Haiku 5.5는 "겨울마다 상고대와 눈꽃으로 유명한 산입니다."라고 답했습니다. 기록으로 눈꽃 볼 날(눈 온 뒤 사흘 안의 맑고 추운 날)은 이번 주말 1/2–3 무렵 154일 중 32일, 가장 잦던 12/18–19 무렵도 160일 중 51일: 세 번 가면 한 번. AI 답 197문장에 몇 월에 가라는 말은 0개.
+
+[누가 언제] AI에게 여행지를 추천받고 "그래서 언제 가?"를 정해야 하는 사람. 연차 계획을 내는 1월 초.
+[첫 화면에서 할 일은 하나] 제목 아래 AI 답 한 문장과 '▶ 10년 맞대어 듣기'(먹색 단추는 이것뿐). 누르면 이번 주말과 눈꽃 제철의 10년을 한 해씩 번갈아 12초(눈꽃 볼 날은 맑은 종소리, 녹음 없이 합성), 끝나면 "10년 가운데 6년은 12/18–19 무렵에 눈꽃 볼 날이 더 많았습니다"와 '내 달력에 담기'. 답을 넣는 칸은 바로 아래, 스크롤 없이
+[손으로 듣기] 칸을 훑으면 그날의 소리, 눈꽃 날은 진동. 폰을 기울이면 10년이 흐릅니다.
+[내가 받은 답으로] 캡처를 올리거나 글을 붙이면 여행지마다 제철 주말이 빨간 펜으로 적히고, 줄마다 '▶ 그 주말 10년 듣기'. 답마다 다름: "태백산 눈꽃"은 12/18–19, "주왕산"은 10/23–24
+[API 응답이 소리를 정합니다] 어느 AI의 어떤 문장이 어느 곳을 권했고 AI 몇 곳이 추천했는지(/questions/results의 답 원문)를 읽어 문장과 맞댈 두 주말을 고릅니다: 말한 철이 기록과 어긋난 주는 그 철, 이번 주는 눈꽃. 그 밖에 /runs, /models, /rankings
+[자료 옆 링크] 듣기 줄 문장 옆 "AI 6/6 · 12/27 주까지 4주"를 누르면 genrank.com/ko-kr/e/태백산, 예시 줄의 곳마다 "AI 6/6"도 그 장소 쪽, 끝은 질문 쪽(/q/…). 모든 화면 맨 위에도. 첫 HTML에 96개, README 맨 위에 그 HTML
+[데이터로 찾은 것] 철을 말한 19문장 중 기록과 같은 철은 2 · AI 3곳이 눈꽃 산행으로 추천한 산 5곳은 가장 잦던 주말에도 눈꽃 볼 날 18~32% · AI 6곳 모두 추천한 야외 32곳은 좋은 날이 이맘때 2%, 제철 주말 82%
+[바깥 자료] NOAA 관측소 48곳 2015~2024년 일별 기록, Open-Meteo 예보
+[다시 여는 때] 달력에 담으면 다시 열 때 남은 주와 그 주말 예보부터. 월요일마다 새 판
+[화면 규칙] 종이 #f4f1e8에 먹 #1c1b18, 색은 날씨 판정에만(첫 HTML <style>). README 맨 위에 휴대폰 첫 화면 그림, 배치 CSS, 360×740 실측(칸 끝 699px). 폭 여섯에서 넘친 쪽 0, 그라데이션·그림자 0
+[쪽마다 다른 주소] chkim9955.github.io/aisokmaeum/p/태백산.html "태백산 가기 좋은 시기: 10년 기록으로 찾은 제철 주말", /q/mountains-hiking-ko.html "“등산하기 가장 좋은 산은 어디인가?” AI 답 속 여행지의 제철 주말". build.py:64 page_of가 쪽마다 <title>·description·og:image를 따로 씀. sitemap.xml의 1,794개를 열어 모두 200, 제목·설명·그림 1,794가지(url-check.json)
+[안 될 때] 검사가 일으켜 화면에 뜬 글(flow-check.json): 빈 결과 "조건에 맞는 곳이 없어요…", 느림 "10년 기록을 받는 중…", 실패 "10년 기록을 받지 못했어요." API 한도 초과면 지난 자료로 만들고 화면에 알림.
+[실행] fetch.py:114가 /runs로 새 측정 주일 때만 다시 받음. 키는 Secret에만.
+
+
+# ===== 2. README 맨 앞 5,000자 =====
+(저장소 README.md 의 맨 앞 5,000자. 그 뒤는 잘림)
+
+# AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다
+
+**https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/HDa0K_lThUA
+
+<img src="docs/screens/mobile-home.png" width="190" align="right" alt="휴대폰 첫 화면: AI 답 한 문장, 눈꽃 볼 날 32 : 51, 기록표 두 장, 먹색 단추 하나">
+
+AI가 권한 여행지의 **그 주말, 지난 10년 날씨를 소리**로 들려줍니다. 첫 화면에서 할 일은 하나, `▶ 10년 맞대어 듣기`: 이번 주말과 제철 주말을 10년씩 마주 세워 한 해씩 번갈아 12초에 들려주고 결론 한 줄을 남깁니다. 녹음 없이 기록표 160칸(앞뒤 일주일 16일 × 10년)에서 소리를 만들고, **손가락으로 훑으면** 그날의 소리와 진동, **폰을 기울이면** 10년이 흐릅니다.
+[GenRank.com](https://www.genrank.com/ko-kr) 12/27 주, AI 6곳이 모두 권한 태백산을 Claude Haiku 5.5는 "겨울마다 상고대와 눈꽃으로 유명한 산입니다."라고 답했습니다. 기록으로 눈꽃 볼 날(눈 온 뒤 사흘 안의 맑고 추운 날)은 **이번 주말** 1/2–3 무렵 154일 중 32일, 가장 잦던 **눈꽃 제철** 12/18–19 무렵도 160일 중 51일: 세 번 가면 한 번입니다. AI 답 197문장에 몇 월에 가라는 문장은 0개. 날짜만 알려 주는 대신, 받은 답을 10년 기록에 맞대어 그 차이를 소리와 진동으로 듣게 합니다. 말한 철이 기록과 어긋난 주에는 그 철을 맞댑니다(12/20 주 "여름: 주왕산…" 32 : 138).
+
+**누가 언제.** AI에게 여행지를 추천받고 "그래서 언제 가?"를 정해야 하는 사람. 연차 계획을 내는 1월 초.
+
+**하는 일.** 받은 AI 답의 캡처나 글을 넣으면 여행지마다 제철 주말이 적힙니다(넣은 답마다 다름: "태백산 눈꽃"은 12/18–19·볼 날 32%, "주왕산"은 10/23–24·좋은 날 92%). 다 들으면 `내 달력에 담기`, 다시 열면 남은 주와 그 주말 예보부터, 월요일마다 새 판. 채점표 `/said.html`: 철을 말한 19문장 중 기록과 같은 철 2, 눈꽃 산 5곳은 볼 날 18~32%.
+
+**코드.** 소리 [hear.js](static/hear.js) `duelInit`·`year`·`day`·`tiltOn` · 맞댈 문장 [build.py](scripts/build.py) `said_hear`·`snow_hear` · 판정 [redpen.py](scripts/redpen.py) `check` · 캡처 [capture.js](static/capture.js) · 붙여 넣은 글 [calendar.js](static/calendar.js) `look` · 다시 열 때 `since.js`.
+
+## 자료 옆의 GenRank.com 링크
+
+첫 HTML에서 그대로. 문장과 여행지 옆 글자를 누르면 GenRank.com의 그 장소·질문 쪽이 열립니다:
+
+```html
+<span class="hq">Claude Haiku 5.5 “태백산(강원 태백): 겨울마다 상고대와 눈꽃…” <a class="src" href="https://www.genrank.com/ko-kr/e/태백산">AI 6/6 · 12/27 주까지 4주</a></span>
+<a href="p/덕유산.html">덕유산</a> 눈꽃 <b>1/16–17</b> <a href="https://www.genrank.com/ko-kr/e/덕유산">AI 6/6</a> …
+<a class="src" href="https://www.genrank.com/ko-kr/q/travel-mountains-best-general-2">GenRank.com 12/27 주 측정</a>
+```
+
+## 화면 규칙
+
+종이 `#f4f1e8`에 먹 `#1c1b18`, 구획은 괘선, 색은 날씨 판정에만, 먹색 단추는 하나([style.css](static/style.css) 766·788·644행):
+
+```css
+.dgrid{--duel-h:140px;display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);height:var(--duel-h)}
+@media (max-width:600px){.dgrid{--duel-h:96px}.dkey{display:none}
+.paste textarea{min-height:0;height:48px}.paste:focus-within textarea{height:118px}}
+```
+
+배포마다 360×740으로 잰 자리([mobile-check.json](docs/screens/mobile-check.json), px): 제목 129 · 듣기 줄(AI 답, 32 : 51, 기록표 두 장, `▶ 10년 맞대어 듣기`) 224~485 · 단추 둘 599~643 · 붙여 넣는 칸 651~699(스크롤 없이). 폭 320~1280 여섯에서 넘친 쪽 0, 글자 대비 4.9:1 이상, 요소 10,406개에 그라데이션·그림자·이모지 0.
+
+## 쪽마다 다른 주소·제목·설명·공유 그림
+
+```python
+PAGES = {"place": ("p/{id}.html", "{name} {what} | {site}", "og/p/{id}.png"), "question": ("q/{id}.html", …), …}  # build.py:42
+def page_of(kind, desc, body, id="", …):  # :64 쪽마다 주소·제목·설명·그림을 따로
+    path, title, og_path = (t.format(site=NAME, id=id, **names) for t in PAGES[kind])
+```
+```html
+<!-- https://chkim9955.github.io/aisokmaeum/p/태백산.html -->
+<title>태백산 가기 좋은 시기: 10년 기록으로 찾은 제철 주말 | …</title>
+<meta name="description" content="태백산: AI 6곳 중 6곳이 추천. 제철 주말은 10/2–3 (… 좋은 날 81%). …">
+<!-- https://chkim9955.github.io/aisokmaeum/q/mountains-hiking-ko.html -->
+<title>“등산하기 가장 좋은 산은 어디인가?” AI 답 속 여행지의 제철 주말 | …</title>
+```
+```json
+// url-check.json: sitemap.xml의 주소를 하나씩 열어 본 결과
+"ok_200_with_title_description_og_image_source": 1794,
+"distinct": {"pages": 1794, "titles": 1794, "descriptions": 1794, "og_images": 1794}
+```
+
+장소 1,741 · 질문 30 · 분야 7 · 달 12 · 그 밖 4.
+
+## 안 될 때 화면에 나오는 말
+
+```js
+// hear.js:654 느린 응답과 요청 실패를 단추 아래에 적는다
+capOf(v).textContent = "10년 기록을 받는 중…";
+.catch(function () { capOf(v).textContent = "10년 기록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요."; });
+```
+```python
+# fetch.py:114 새 측정 주일 때만 다시 받고, :128 API가 실패하면 지난 자료로 만들고 까닭을 남긴다
+status_file.write_text(json.dumps({"genrank": "stale", "reason": "quota" if isinstance(e, QuotaExceeded) else "error"}))
+# build.py:691 한도 초과(429)면 모든 화면에 알림. 그 밖의 실패는 지난 자료와 그 측정 주를 맨 위에 적음
+    return f'<p class="stale">{e(NOTICES["error"]["api_quota"].format(week=…))}</p>'
+    # 12/27 배포에 실제로 뜬 글: "오늘 쓸 수 있는 GenRank API 요청을 다 써서, 지난번 받은 2026-12-20 주 측정 자료를 보여 드립니다. …"
+```
+
+배포마다 [flow_check.js](demo/flow_check.js)가 실제로 일으켜 화면에 뜬 글([flow-check.json](docs/screens/flow-check.json) `states`): 위 둘과 빈 결과 "조건에 맞는 곳이 없어요. …" `150km까지 넓히기`, "지도를 불러오는 중…", "데이터를 읽지 못했어요. 새로고침해 주세요."
+
+## 실행 방법
+
+```bash
+pip install pillow && export GENRANK_API_KEY=키  # 키가 없으면 python scripts/mock.py
+python scripts/fetch.py && python scripts/enrich.py && python scripts/build.py && python scripts/check_site.py
+python -m http.server -d site 8000  # 테스트 197개
+```
+
+배포는 `deploy.yml`(매일 06:00), 키는 저장소 Secret에만.
+
+## 쓴 GenRank.com API 경로
+
+`GET https://www.genrank.com/api/v2` ([fetch.py](scripts/fetch.py)): `/runs` 측정 주 · `/models` AI 6곳 · `/categories/{key}/questions`·`/rankings` 분야 7개의 질문과 주간 순위 · `/questions/results?slugs=…` AI 답 원문, 답에 나온 장소, AI별 추천 횟수(듣기 줄의 문장과 "AI 6/6").
+
+모든 화면 맨 위에 "출처: GenRank.com"과 측정 주, 데이터 자리마다 GenRank.com 해당 쪽 링크(첫 HTML에 96개).
+
+## 화면과 코드에서 그대로 옮긴 것 (
+
+
+# ===== 3. 첫 HTML 맨 앞 5,000자 =====
+(배포 주소 첫 쪽 HTML 의 맨 앞 5,000자. 그 뒤는 잘림)
+
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다 | 제철 주말 2027년 여행 달력</title>
+<meta name="description" content="AI가 추천한 여행지의 그 주말, 지난 10년 날씨를 소리로 듣고 손끝으로 훑습니다. 비는 빗소리와 진동, 좋은 날은 새소리.">
+<link rel="canonical" href="https://chkim9955.github.io/aisokmaeum/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다"><meta property="og:description" content="AI가 추천한 여행지의 그 주말, 지난 10년 날씨를 소리로 듣고 손끝으로 훑습니다.">
+<meta property="og:url" content="https://chkim9955.github.io/aisokmaeum/"><meta property="og:image" content="https://chkim9955.github.io/aisokmaeum/og/index.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f4f1e8">
+<link rel="icon" href="static/favicon.svg">
+<style>/* 화면 규칙: 신문 주말판 지면. 종이에 먹, 구획은 괘선, 색은 날씨 판정에만. 그라데이션과 그림자 없음 */
+:root{color-scheme:light;--paper:#f4f1e8;--paper2:#ebe6d8;--ink:#1c1b18;--muted:#56524a;--rule:#d8d2c2;--good:#2f6b4f;--meh:#84600f;--bad:#b4432d;--snow:#3d6788;/* 판정: 좋음, 보통, 나쁨, 눈 */
+--sans:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--serif:"Noto Serif KR","AppleMyungjo","Batang",serif;--body:16px;--h1:clamp(1.55rem,4.6vw,2.35rem);--h1-gap:12px;--sub:1em;--lead-pad:28px 0 10px;--mast-dir:row;--mast-gap:12px}
+/* 휴대폰(600px 이하): 본문 15px, 제목 22.7px, 제호 아래 메뉴 */
+@media (max-width:600px){:root{--body:15px;--h1:1.42rem;--h1-gap:8px;--sub:.93rem;--lead-pad:18px 0 6px;--mast-dir:column;--mast-gap:6px}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:var(--body)/1.6 var(--sans);letter-spacing:-.01em;word-break:keep-all;overflow-wrap:break-word}
+main,.mast,.folio,footer{max-width:880px;margin:0 auto;padding-left:20px;padding-right:20px}
+.mast{display:flex;flex-direction:var(--mast-dir);align-items:baseline;justify-content:space-between;gap:var(--mast-gap);padding-top:18px;padding-bottom:12px;border-bottom:3px double var(--ink)}
+h1{text-wrap:balance;font:700 var(--h1)/1.28 var(--serif);margin:0 0 var(--h1-gap);letter-spacing:-.04em}
+/* 단추: 먹 바탕, 각진 테두리, 높이 44 이상 */
+.btn{min-height:44px;border:1px solid var(--ink);background:var(--ink);color:var(--paper)}</style>
+<link rel="stylesheet" href="static/style.css?v=ed38ca52">
+</head><body>
+<a class="skip" href="#top">본문으로 건너뛰기</a>
+<header class="mast"><a class="brand" href="index.html">AI 추천 여행지, <span><em>그 주말의 10년</em>을 소리로 듣습니다</span></a>
+<nav><a href="index.html#cal">여행 달력</a><a href="weekend.html">떠나기 전</a><a href="t/mountain.html">산</a><a href="t/beach.html">바다</a><a href="t/island.html">섬</a><a href="about.html">만든 방법</a></nav></header>
+<p class="folio"><span><a href="https://www.genrank.com/ko-kr" rel="noopener">출처: GenRank.com</a> · 12/27 주 측정</span><span class="ed">다음 판 <b id="next-ed" data-date="2027-01-04">1/4(월) <span id="dday">D-7</span></b></span></p>
+<main id="top">
+<section class="lead">
+<h1 id="h-paste"><label for="ans">AI가 추천한 여행지, <span class="nw">그 주말의 지난 10년을</span> <span class="nw"><em>소리</em>로 들려 드립니다</span></label></h1>
+<p class="hearline" id="hero"><span class="hq">Claude Haiku 5.5 “태백산(강원 태백): 겨울마다 상고대와 눈꽃…” <a class="src" href="https://www.genrank.com/ko-kr/e/태백산">AI 6/6 · 12/27 주까지 4주</a></span><button class="btn hear" data-hear-for="hw-now">▶ 이번 주말
+1/2–3</button><span class="dscore"><span><b class="dn">32</b><i>:</i><b class="up">51</b></span><small>눈꽃 볼 날<em class="dx"> 154일·160일 중</em></small></span><button class="btn ghost hear" data-hear-for="hw-best">▶ 눈꽃 제철
+12/18–19</button><button class="btn dplay">▶ 10년 맞대어 듣기</button></p>
+<p class="sub" data-said="197" data-when="0"><a href="https://www.genrank.com/ko-kr">12/27 주 측정</a>에서 AI 6곳이 여행지를 소개한 <a href="said.html">197문장</a>에 <b>몇 월</b>에 가라는 말은 없었습니다.</p>
+</section>
+<section class="paste" id="paste" aria-labelledby="h-paste">
+<p class="mine">받은 AI 답이 있다면</p>
+<div class="pact"><button class="btn ghost" id="cap-go">캡처 올리기</button><button class="btn ghost" id="ans-ex">실제 AI 답으로 해 보기</button></div>
+<textarea id="ans" name="ans" autocomplete="off" placeholder="받은 답을 글로 붙여 넣어도 됩니다…"></textarea>
+<div class="exwrap"><p class="exdemo" id="ex-demo"><span class="exl"><a href="q/travel-mountains-best-general-2.html">구글 AI 개요의 이번 주 답</a></span> <span class="exr" id="ex-out"><span><a href="p/덕유산.html">덕유산</a> 눈꽃 <b>1/16–17</b> <a href="https://www.genrank.com/ko-kr/e/덕유산">AI 6/6</a></span><i> · </i><span><a href="p/태백산.html">태백산</a> 눈꽃 <b>12/18–19</b> <a href="https://www.genrank.com/ko-kr/e/태백산">AI 6/6</a></span><i> · </i><span><a href="p/소백산.html">소백산</a> 눈꽃 <b>12/18–19</b> <a href="https://www.genrank.com/ko-kr/e/소백산">AI 6/6</a></span></span> <a class="src" href="https://www.genrank.com/ko-kr/q/travel-mountains-best-general-2">GenRank.com 12/27 주 측정</a></p>
+</div>
+<button class="btn ghost" id="ans-go" hidden>제철 주말 찾기</button>
+<input type="file" id="cap-file" accept
+
+
+# ===== 4. 배포된 첫 화면의 글(휴대폰) =====
+(배포된 첫 화면의 글을 위에서 아래 순서대로 옮긴 것. 휴대폰 360×740에서 쪽 전체는 2,209px(3.0화면)이고, 제호 한 줄(12px), 메뉴, 출처 줄, 제목(129px), 듣기 줄(AI 답 한 문장, 듣기 단추 둘과 그 사이의 수 32 : 51, 10년 기록표 그림 두 장(높이 96px, 가운데에 해), 맞대어 듣기 단추와 안내 두 줄; 224~486px), 센 것 한 줄, 이름표와 단추 둘(599~643px), 글로 붙여 넣는 칸(651~699px)까지 스크롤 없이 보임. 먹색으로 채운 단추는 [▶ 10년 맞대어 듣기] 하나이고 나머지 단추는 테두리만 있음. [입력 칸], [단추]는 화면의 입력 요소, [그림: …]은 그림의 대체 글, (→GenRank.com 링크)는 그 자리의 GenRank.com 세부 페이지 링크, "[접어 둔 구획 …]"은 처음에는 제목만 보이고 누르면 펼쳐지는 구획)
+
+본문으로 건너뛰기
+AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다
+여행 달력 | 떠나기 전 | 산 | 바다 | 섬 | 만든 방법 |
+다음 판 1/4(월) D-7 | 출처: GenRank.com(→GenRank.com 링크) · 12/27 주 측정 |
+AI가 추천한 여행지, 그 주말의 지난 10년을 소리로 들려 드립니다
+Claude Haiku 5.5 “태백산(강원 태백): 겨울마다 상고대와 눈꽃…” AI 6/6 · 12/27 주까지 4주(→GenRank.com 링크) [단추: ▶ 이번 주말 1/2–3] 32:51눈꽃 볼 날 154일·160일 중 [단추: ▶ 눈꽃 제철 12/18–19] [그림: 이번 주말 1/2–3 무렵의 지난 10년: 기록이 있는 154일 중 눈꽃 볼 날 32일] 2015201620172018201920202021202220232024 [그림: 눈꽃 제철 12/18–19 무렵의 지난 10년: 기록이 있는 160일 중 눈꽃 볼 날 51일] [단추: ▶ 10년 맞대어 듣기] 진한 칸이 눈꽃 볼 날. 칸을 훑으면 그날의 소리가 납니다.
+[듣기 줄의 그림 두 장은 한 줄이 한 해, 한 칸이 하루(그 주말과 앞뒤 일주일 16일)인 기록표. 눈꽃 볼 날만 진한 파랑, 그 밖의 날은 옅은 색, 기록 없는 날은 종이색이고 검은 테두리가 그 주말. [단추: ▶ 10년 맞대어 듣기]를 누르면 2015년 왼쪽, 2015년 오른쪽, 2016년 왼쪽 순으로 한 해씩 번갈아 0.6초씩 소리가 나며(12초; 눈꽃 볼 날은 맑은 종소리, 그 밖의 날은 낮은 바람 소리) 그 줄만 진해지고 수가 0 : 0에서 올라가며, 끝나면 "10년 가운데 6년은 12/18–19 무렵에 눈꽃 볼 날이 더 많았습니다. 154일 중 32일 대 160일 중 51일."과 "눈꽃 볼 날은 눈이 온 뒤 사흘 안의 맑고 추운 날만 센 것입니다. 가장 잦았던 12/18–19 무렵에도 160일 중 51일(32%)이었습니다.", [단추: 12/18 주말 태백산을 내 달력에 담기], [단추: 이 12초를 소리 파일로 보내기·저장]이 남음. 칸을 손가락으로 훑으면 "2017년 12/18–19 무렵, 일요일 1일 뒤: 맑은 종 (눈꽃 날)"처럼 그날이 적히고 소리가 나며 눈꽃 날은 진동. 한쪽 단추(▶ 이번 주말 / ▶ 눈꽃 제철)를 누르면 그쪽 10년만 들리고 듣기 줄 아래에 해마다의 막대 10개(2015~2024)와 한 줄 글. ▶ 눈꽃 제철을 누르면 소리가 나는 동안 "2015년 맑은 종 9일 · 낮은 바람 7일"처럼 그 해의 날 수가 한 해에 1.15초씩 지나가고, 끝까지 들으면 12초 뒤 "태백산 눈꽃 제철 12/18–19 무렵의 10년을 들었습니다. 기록이 있는 160일 가운데 맑은 종(눈꽃 날) 51일, 낮은 바람(눈꽃 없음) 109일."과 [단추: 12/18 주말 태백산을 내 달력에 담기], [단추: 이 12초를 소리 파일로 보내기·저장]이 남음. 다 들은 막대를 손가락으로 훑으면 그 해만 다시 들리고, 터치 기기에는 [단추: 폰을 기울여 듣기]]
+12/27 주 측정(→GenRank.com 링크)에서 AI 6곳이 여행지를 소개한 197문장에 몇 월에 가라는 말은 없었습니다.
+받은 AI 답이 있다면
+[단추: 캡처 올리기] [단추: 실제 AI 답으로 해 보기]
+[입력 칸(1줄): 받은 답을 글로 붙여 넣어도 됩니다…]
+구글 AI 개요의 이번 주 답 덕유산 눈꽃 1/16–17 AI 6/6(→GenRank.com 링크)태백산 눈꽃 12/18–19 AI 6/6(→GenRank.com 링크)소백산 눈꽃 12/18–19 AI 6/6(→GenRank.com 링크) GenRank.com 12/27 주 측정(→GenRank.com 링크)
+적힌 날짜를 내 달력에 담아 두면, 다시 열 때 남은 주와 그 주말 예보부터 보여 드립니다. 캡처는 이 기기에서만 읽습니다.
+이번 주 AI 답에 빨간 펜을 대 보니
+2% 에서→ 82%
+AI 6곳이 모두 추천한 32곳의 좋은 날, 이맘때와 제철 주말
+18~32%
+AI 3곳이 눈꽃 산행으로 추천한 산 5곳(→GenRank.com 링크)에서, 눈꽃 볼 날(눈 온 뒤 사흘 안의 맑고 추운 날)이 가장 잦던 주말에도
+GenRank.com 12/27 주 측정(→GenRank.com 링크), 지난 10년 평균 · 197문장 전부 보기 · 19문장 채점표
+[화면에 그려진 그림(320×258px, 위에서 1334px): 고친 답안지: 구글 AI 개요의 이번 주 답을 캡처처럼 그려 빨간 펜으로 고친 그림. 맨 위에 “몇 월? 0/6”(추천한 야외 여행지 6곳 가운데 몇 월에 가라는 말이 있는 곳 0곳)와 “눈꽃은 가장 잦은 곳도 세 번 가면 한 번 (32%)”. 덕유산 위에 1/16–17, 태백산 위에 12/18–19, 소백산 위에 12/18–19, 계방산 위에 2/27–28, 무등산 위에 10/23–24, 태기산 위에 1/23–24]
+[접어 둔 구획 6개: 제목만 적힌 작은 단추가 2칸씩 나란히 놓여 있고, 누르면 그 자리에서 펼쳐짐] 10년 날씨 기록, 하루씩 | 지난 판과 달라진 것 | 이번 주 제철 소식 | 2027년 연휴 10번, 그때 제철인 곳 | 2027년 여행 달력 | 질문별로 보기
+AI 추천: GenRank.com(→GenRank.com 링크)이 AI 서비스 6곳(GPT-6 Luna, 네이버 AI 브리핑, Claude Haiku 5.5, Gemini 3.5 Flash-Lite, 구글 AI 개요, 네이버 AI탭)에 매주 같은 질문을 해 모은 답 · 2026-12-27 주 측정
+이번 주말: Open-Meteo 예보 · 2026-12-27 03:54 기준 · 제철 주말: NOAA 관측소 기록 2015~2024년 · 위치: Wikidata · 사진: Wikimedia Commons(장소 페이지에 촬영자·라이선스) · 지도: © OpenStreetMap 기여자
+출처: GenRank.com · 방법과 AI 사용 내역
+코드는 GitHub에 있습니다. 주말 계획에 도움이 됐다면 스타를, 출발 도시나 규칙을 바꿔 쓰고 싶다면 포크를 눌러 주세요.
