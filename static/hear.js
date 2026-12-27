@@ -520,7 +520,8 @@
     var snow = /[sx]/.test(L.text + R.text) && !/g/.test(L.text + R.text), GW = snow ? "눈꽃 볼 날" : "좋은 날";
     // 좁은 화면에서는 단추 옆 안내를 두 줄로 줄인다
     var narrow = window.matchMedia && window.matchMedia("(max-width:600px)").matches;
-    var rest = narrow ? "진한 칸이 " + GW + ". 칸을 훑으면 그날의 소리가 납니다." : "진한 칸이 " + GW + ", 테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.";
+    var GD = snow ? GW + "(눈 온 뒤 사흘 안의 맑고 추운 날)" : GW; // 눈꽃 볼 날은 뜻을 바로 옆에 적는다: 수만 보고는 무엇을 센 것인지 알기 어렵다는 지적(12/28)
+    var rest = narrow ? "진한 칸이 " + GD + ". 칸을 훑으면 소리가 납니다." : "진한 칸이 " + GD + ", 테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.";
     var verdict = (wins === n ? n + "년 모두" : n + "년 가운데 " + wins + "년은") + " " + R.when + " 무렵에 " + GW + "이 더 많았습니다. " +
       L.seen + "일 중 " + L.good + "일 대 " + R.seen + "일 중 " + R.good + "일.";
 
@@ -531,7 +532,7 @@
       if (score) score.remove();
       score = el("span", "dscore"); var nums = el("span"); nL = el("b", "dn", String(L.good)); nR = el("b", "up", String(R.good));
       nums.appendChild(nL); nums.appendChild(el("i", "", ":")); nums.appendChild(nR);
-      score.appendChild(nums); var cap = el("small", "", GW); cap.appendChild(el("em", "dx", " " + L.seen + "일·" + R.seen + "일 중")); // 두 쪽의 분모(기록이 있는 날 수)가 달라 함께 적는다
+      score.appendChild(nums); var cap = el("small", "", "지난 " + n + "년 " + GW); cap.appendChild(el("em", "dx", " " + L.seen + "일·" + R.seen + "일 중")); // 두 쪽의 분모(기록이 있는 날 수)가 달라 함께 적는다
       score.appendChild(cap);
       hero.insertBefore(score, R.btn);
     }

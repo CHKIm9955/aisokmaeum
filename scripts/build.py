@@ -1109,7 +1109,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
                 f'<a class="src" href="{e(gr_entity_short(f["slug"]))}">AI {f["ai_count"]}/{total} · {week_tag()}</a></span>'
                 f'<span class="dside" data-hear-for="hr-now">이맘때\n{yearplan.wk(sat)}</span>'
                 f'<span class="dscore"><span><b class="dn">{fo["now_good"]}</b><i>:</i><b class="up">{fo["good"]}</b></span>'
-                f'<small>좋은 날<em class="dx"> {fo["now_seen"]}일·{fo["seen"]}일 중</em></small></span>'
+                f'<small>지난 {len(fo["grid"])}년 좋은 날<em class="dx"> {fo["now_seen"]}일·{fo["seen"]}일 중</em></small></span>'
                 f'<span class="dside" data-hear-for="hr-best">기록의 제철\n{yearplan.wk(best_day)}</span>'
                 f'<button class="btn dplay">▶ {len(fo["grid"])}년 맞대어 듣기</button></p>')
     cat_of = META.get("category_of") or {}
@@ -1171,7 +1171,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
                 f'<a class="src" href="{e(gr_entity_short(hp["slug"]))}">AI {hp["ai_count"]}/{total} · {week_tag()}까지 4주</a></span>'
                 f'<span class="dside" data-hear-for="hs-said">AI가 말한 {hc["season"]}\n{yearplan.wk(hc["in_day"])}</span>'
                 f'<span class="dscore"><span><b class="dn">{hx["good"]}</b><i>:</i><b class="up">{hp["o"]["good"]}</b></span>'
-                f'<small>좋은 날<em class="dx"> {hx["seen"]}일·{hp["o"]["seen"]}일 중</em></small></span>'
+                f'<small>지난 {len(hx["grid"])}년 좋은 날<em class="dx"> {hx["seen"]}일·{hp["o"]["seen"]}일 중</em></small></span>'
                 f'<span class="dside" data-hear-for="hs-best">기록의 제철\n{yearplan.wk(h_best)}</span>'
                 # 맞대어 듣기 단추도 첫 HTML에 적어 둔다(기록표 두 장은 hear.js 가 아래 기록표와 같은 자료로 그려 이 단추 위에 놓는다)
                 f'<button class="btn dplay">▶ {len(hx["grid"])}년 맞대어 듣기</button></p>')
@@ -1196,7 +1196,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
                 f'<a class="src" href="{e(gr_entity_short(wp["slug"]))}">AI {wp["ai_count"]}/{total} · {week_tag()}까지 4주</a></span>'
                 f'<span class="dside" data-hear-for="hw-now">이번 주말\n{yearplan.wk(sat)}</span>'
                 f'<span class="dscore"><span><b class="dn">{ws["now_good"]}</b><i>:</i><b class="up">{ws["good"]}</b></span>'
-                f'<small>눈꽃 볼 날<em class="dx"> {ws["now_seen"]}일·{ws["seen"]}일 중</em></small></span>'
+                f'<small>지난 {len(ws["grid"])}년 눈꽃 볼 날<em class="dx"> {ws["now_seen"]}일·{ws["seen"]}일 중</em></small></span>'
                 f'<span class="dside" data-hear-for="hw-best">눈꽃 제철\n{yearplan.wk(w_best)}</span>'
                 f'<button class="btn dplay">▶ {len(ws["grid"])}년 맞대어 듣기</button></p>')
         rec_fold = (f'<details class="block fold recfold" id="record">\n<summary><h2 id="h-rec">10년 날씨 기록, 하루씩 '
