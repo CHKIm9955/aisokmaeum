@@ -539,26 +539,28 @@ async function bestSetup(f) {
     const saidPair = await has(f, '#rec-said #hs-said');
     // 첫 화면에 맞대기(두 주말을 10년씩 마주 세운 그림)가 있으면 소리 장면은 거기서 찍는다: 한 해씩 번갈아 다섯 해
     const duel = await has(f, '#hero .dplay');
-    const ids = saidPair ? ['hs-said', 'hs-best'] : ['hr-now', 'hr-best'];
+    // 눈꽃 문장을 맞대는 주(듣기 줄의 두 주말이 hw-now, hw-best): 이번 주말과 눈꽃 제철의 눈꽃 볼 날
+    const snowPair = !saidPair && await has(f, '#hero [data-hear-for="hw-now"]');
+    const ids = saidPair ? ['hs-said', 'hs-best'] : snowPair ? ['hw-now', 'hw-best'] : ['hr-now', 'hr-best'];
     if (duel) { await to(f, '#hero', 10); await spot(f, '#hero .duel'); await rest(200); }
     else if (saidPair) { await to(f, '#rec-said', 10); await spot(f, '#rec-said .rec2, #rec-said'); await rest(200); }
     // 내레이션: AI 답 한 문장을 맞대는 주에는 n05s("AI가 말한 철과 기록의 제철을…"), 없는 주에는 n05r("이맘때와 기록의 제철을…")
-    const sayId = saidPair ? 'n05s' : LINE.n05r ? 'n05r' : 'n05s';
-    if (LINE[sayId]) { await st('say', '10년을 소리로', saidPair ? 'AI가 말한 철과 기록의 제철, 한 해가 1초' : '이맘때와 기록의 제철, 한 해가 1초', await voice(sayId)); await rest(250); }
+    const sayId = saidPair ? 'n05s' : snowPair && LINE.n05w ? 'n05w' : LINE.n05r ? 'n05r' : 'n05s';
+    if (LINE[sayId]) { await st('say', '10년을 소리로', saidPair ? 'AI가 말한 철과 기록의 제철, 한 해가 1초' : snowPair ? '이번 주말과 눈꽃 제철, 한 해가 1초' : '이맘때와 기록의 제철, 한 해가 1초', await voice(sayId)); await rest(250); }
     // AI 답 한 문장의 기록표 두 장(#rec-said: AI가 말한 철, 기록의 제철)이 있으면 그것을, 없는 주에는 한 곳의 이맘때와 제철 주말을 듣는다
     const heard = saidPair
       ? await f.evaluate(() => ['hs-said', 'hs-best'].map((i) => [i, ((document.getElementById(i).closest('figure').querySelector('figcaption span') || {}).textContent || '').replace(/\s+/g, ' ').trim() + '의 10년']))
       : [['hr-now', '이맘때의 10년: 추운 해는 찬 바람 소리'], ['hr-best', '제철 주말의 10년: 좋았던 해는 새소리']];
     // 오른쪽 숫자도 이 두 장의 것으로 바꾼다: 기록표 위에 적힌 "136일 중 32일", "150일 중 138일" (좋은 날 수)
-    if (saidPair) {
-      const pair = await f.evaluate(() => ['hs-said', 'hs-best'].map((i) => {
+    if (saidPair || snowPair) {
+      const pair = await f.evaluate((two) => two.map((i) => {
         const fig = document.getElementById(i).closest('figure');
         const m = ((fig.querySelector('figcaption strong') || {}).textContent || '').match(/(\d+)일 중 (\d+)일/);
         const name = ((fig.querySelector('figcaption span') || {}).textContent || '').replace(/\s+/g, ' ').replace(/ 무렵$/, '').trim();
         return m ? { seen: +m[1], good: +m[2], name } : null;
-      }));
+      }), ids);
       if (pair[0] && pair[1]) {
-        await st('extra', `<div class="vs"><div class="was"><b><span data-to="${pair[0].good}">0</span><small>일</small></b><span>${pair[0].name}, ${pair[0].seen}일 중 좋은 날</span></div><i>→</i>` +
+        await st('extra', `<div class="vs"><div class="was"><b><span data-to="${pair[0].good}">0</span><small>일</small></b><span>${pair[0].name}, ${pair[0].seen}일 중 ${snowPair ? '눈꽃 볼 날' : '좋은 날'}</span></div><i>→</i>` +
           `<div class="best"><b><span data-to="${pair[1].good}">0</span><small>일</small></b><span>${pair[1].name}, ${pair[1].seen}일 중</span></div></div>` +
           `<p class="vsn">같은 곳, 지난 10년 그 주말 무렵의 날씨 기록</p>`);
         await sleep(200);
@@ -574,7 +576,7 @@ async function bestSetup(f) {
       }, ids).catch(() => null);
       if (made) {
         fs.writeFileSync('demo/out/duel.wav', Buffer.from(made.wav, 'base64'));
-        await st('say', '10년을 소리로', saidPair ? '두 주말을 한 해씩 번갈아: 왼쪽은 AI가 말한 철, 오른쪽은 기록의 제철' : '두 주말을 한 해씩 번갈아: 왼쪽은 이맘때, 오른쪽은 기록의 제철', '');
+        await st('say', '10년을 소리로', saidPair ? '두 주말을 한 해씩 번갈아: 왼쪽은 AI가 말한 철, 오른쪽은 기록의 제철' : snowPair ? '두 주말을 한 해씩 번갈아: 왼쪽은 이번 주말, 오른쪽은 눈꽃 제철' : '두 주말을 한 해씩 번갈아: 왼쪽은 이맘때, 오른쪽은 기록의 제철', '');
         await spot(f, '#hero .dplay');
         await sleep(350);
         await tap(f, '#hero .dplay');
@@ -607,7 +609,7 @@ async function bestSetup(f) {
       await rest();
     }
     // 손으로 듣기: 기록표 한 줄(날씨가 가장 여러 가지였던 해)을 손가락으로 훑는다. 칸마다 그날의 소리가 나고 칸에 테두리가 옮겨 간다
-    const handId = saidPair ? 'hs-said' : 'hr-now';
+    const handId = ids[0];
     const hand = await f.evaluate(async (i) => {
       const b = document.getElementById(i);
       if (!b || !window.Hear || !window.Hear.renderDays) return null;
@@ -619,7 +621,7 @@ async function bestSetup(f) {
     }, handId).catch(() => null);
     if (hand) {
       fs.writeFileSync('demo/out/hand.wav', Buffer.from(hand.wav, 'base64'));
-      await st('say', '손으로 듣기', '기록표를 손가락으로 훑으면 칸마다 그날의 소리, 비 온 날은 진동', '');
+      await st('say', '손으로 듣기', snowPair ? '기록표를 손가락으로 훑으면 칸마다 그날의 소리: 눈꽃 볼 날은 맑은 종' : '기록표를 손가락으로 훑으면 칸마다 그날의 소리, 비 온 날은 진동', '');
       await spot(f, duel ? '#hero .dgrid' : saidPair ? '#rec-said svg.recg' : '#rec svg.recg');
       await sleep(500);
       const at = +((Date.now() - t00) / 1000).toFixed(2);

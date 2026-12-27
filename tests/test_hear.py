@@ -115,3 +115,22 @@ class SaidHearTest(unittest.TestCase):
         b = build.hear_btn([(2015 + i, "g" * 16) for i in range(10)], "주왕산 AI가 말한 여름 6/5–6 무렵", label="▶ AI가 말한 여름 6/5–6", cls="hear said")
         self.assertIn('class="hear said"', b)
         self.assertIn(">▶ AI가 말한 여름 6/5–6</button>", b)
+
+
+class SnowHearTest(unittest.TestCase):
+    """말한 철과 기록이 벌어진 문장이 없는 주의 듣기 줄: AI가 눈꽃 산행으로 권한 산의 문장(build.snow_hear)."""
+
+    def row(self, name, ai, pct, snow=True):
+        p = {"name": name, "slug": name, "ai_count": ai, "o": {"snow": {"pct": [pct]}} if snow else {}}
+        return (p, {"text": name + "은 겨울 눈꽃 산행지입니다.", "model": "m"}, {"kind": "snow", "pct": pct})
+
+    def test_추천한_AI가_많고_볼_날이_잦은_산의_문장을_고른다(self):
+        pf = build.pen_facts([r[:2] + ("겨울", False) for r in (self.row("계방산", 5, 21), self.row("덕유산", 6, 18), self.row("태백산", 6, 32))],
+                             [self.row("계방산", 5, 21)[2], self.row("덕유산", 6, 18)[2], self.row("태백산", 6, 32)[2]])
+        self.assertEqual(build.snow_hear(pf)[0]["name"], "태백산")
+
+    def test_눈꽃_기록표가_없는_산은_건너뛰고_없으면_None(self):
+        a, b = self.row("한라산", 6, 40, snow=False), self.row("소백산", 4, 20)
+        pf = build.pen_facts([a[:2] + ("겨울", False), b[:2] + ("겨울", False)], [a[2], b[2]])
+        self.assertEqual(build.snow_hear(pf)[0]["name"], "소백산")
+        self.assertIsNone(build.snow_hear({"snowq": []}))

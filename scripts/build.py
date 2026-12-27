@@ -102,8 +102,6 @@ def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
 <meta name="theme-color" content="#f4f1e8">
 <link rel="icon" href="{depth}static/favicon.svg">
 <style>{critical_css()}</style>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap">
 {leaflet}<link rel="stylesheet" href="{depth}static/style.css?v={ver}">
 </head><body>
 <a class="skip" href="#top">본문으로 건너뛰기</a>
@@ -546,6 +544,15 @@ def said_hear(pf):
     return None
 
 
+def snow_hear(pf):
+    """말한 철과 기록이 벌어진 문장이 없는 주에 듣기 줄에 올릴 문장: AI가 눈꽃 산행으로 권한 산의 한 문장.
+    이번 주말과 눈꽃 볼 날이 가장 잦았던 주말을 맞댄다. (장소, 인용, 판정) 또는 None."""
+    for p, q, c in pf.get("snowq") or []:
+        if (p.get("o") or {}).get("snow"):
+            return p, q, c
+    return None
+
+
 def hear_data(places):
     """붙여 넣은 답에서 찾은 곳마다 '그 주말 10년 듣기'를 틀 기록표 (site/data/hear.json, 단추를 처음 누를 때 받는다).
     곳마다 best(제철 주말 무렵 16일 × 10년), d(그 주말), 눈꽃 산은 snow 와 sd."""
@@ -697,6 +704,7 @@ def critical_css():
     """style.css 의 첫 구획(색·글꼴·치수, 휴대폰과 넓은 화면의 @media, 제호·발행 줄·머리글)을 주석과 줄바꿈만 빼고 그대로 돌려준다.
     page() 가 모든 쪽의 <head> 에 <style> 로 넣어, 바깥 CSS 가 늦거나 실패해도 지면 틀과 휴대폰 배치가 잡힌다."""
     css = (ROOT / "static" / "style.css").read_text("utf-8").split(CRITICAL_END)[0]
+    css = re.sub(r"@import[^;]+;", "", css)   # 글꼴은 style.css 가 부른다: 첫 HTML 에는 넣지 않는다
     # /*! … */ 로 적은 짧은 주석(화면 규칙의 이름표)은 남기고 나머지 주석은 뺀다. 규칙과 이름표마다 한 줄씩
     css = re.sub(r"\s+", " ", re.sub(r"/\*(?!!).*?\*/", "", css, flags=re.S))
     for a, b in (("; ", ";"), (" {", "{"), ("{ ", "{"), (" }", "}"), ("} ", "}"), (";}", "}")):
@@ -1053,7 +1061,7 @@ def news_section(places, sat):
 
 
 def index_page(places, sat, sun, ex_n=3, said_line=True):
-    """첫 화면: 하는 일 한 줄(h1, 붙여 넣기 칸의 이름표) → AI 답 붙여 넣기 칸과 단추 둘, 예시 답에 날짜가 붙은 한 줄
+    """첫 화면: 하는 일 한 줄(h1, 붙여 넣기 칸의 이름표) → 듣기 줄(단추는 맞대어 듣기 하나) → AI 답 붙여 넣기 칸과 그 옆의 캡처 올리기, 예시 답에 날짜가 붙은 한 줄
     (여기까지가 휴대폰 첫 화면) → 근거(#why: 큰 숫자 두 줄과 10년 기록표) → 접어 둔 구획 다섯(details.fold: 지난 판과 달라진 것,
     이번 주 제철 소식, 2027년 연휴와 연차, 열두 달 여행 달력, 질문별로 보기)과 달별로 보기. 접어 둔 구획의 글도 첫 HTML 에 그대로 있다.
     이번 주말 예보로 다시 보는 판은 weekend_page() 로 따로 낸다."""
@@ -1090,6 +1098,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
                   f'<div class="rec2">{rec_fig(fo, sat, "이맘때", now=True, hid="hr-now", who=f["name"])}{rec_fig(fo, best_day, "제철 주말", hid="hr-best", who=f["name"], pin=(f["slug"], best_day.isoformat(), fo["kind"], f["name"]))}</div>'
                   f'{rec_legend(fo["grid_now"], fo["grid"])}</div>')
         # 첫 화면의 듣기 줄: 같은 곳의 이맘때와 제철 주말을 번갈아 들어 본다. 기록표(160글자)는 아래 접어 둔 기록표의 단추 것을 쓴다(data-hear-for)
+        # 듣기 줄의 단추는 맞대어 듣기 하나다(첫 화면에서 누를 것을 줄인다, 12/28). 두 주말의 이름은 글(.dside)이고, 맞대어 다 들은 뒤에 hear.js 가 한쪽씩 듣는 단추로 바꾼다
         # 글자를 아낀다(첫 HTML 5,000자): 주소의 한글은 그대로, 단추의 type 은 적지 않는다(이 쪽에는 form 이 없다)
         # 좋은 날 수 둘과 맞대어 듣기 단추도 첫 HTML에 적는다 (AI 답 한 문장을 맞대는 주와 같은 짜임, 아래 said_hear)
         # 그 곳을 소개한 AI 답 한 문장을 앞에 적는다(철을 말하지 않은 가장 짧은 문장; 원문 전부는 said.html). 문장이 없으면 "AI n곳이 추천한 곳"
@@ -1098,10 +1107,10 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
                 f'AI {f"{total}곳이 모두" if f["ai_count"] >= total else f'{f["ai_count"]}곳이'} 추천한 <a class="pname" href="p/{e(fname(f["slug"]))}.html">{e(f["name"])}</a> ')
         hero = (f'<p class="hearline" id="hero"><span class="hq">{lead}'
                 f'<a class="src" href="{e(gr_entity_short(f["slug"]))}">AI {f["ai_count"]}/{total} · {week_tag()}</a></span>'
-                f'<button class="btn hear" data-hear-for="hr-now">▶ 이맘때\n{yearplan.wk(sat)}</button>'
+                f'<span class="dside" data-hear-for="hr-now">이맘때\n{yearplan.wk(sat)}</span>'
                 f'<span class="dscore"><span><b class="dn">{fo["now_good"]}</b><i>:</i><b class="up">{fo["good"]}</b></span>'
-                f'<small>좋은 날<em class="dx"> {fo["now_seen"]}일·{fo["seen"]}일 중</em></small></span>'
-                f'<button class="btn ghost hear" data-hear-for="hr-best">▶ 기록의 제철\n{yearplan.wk(best_day)}</button>'
+                f'<small>지난 {len(fo["grid"])}년 좋은 날<em class="dx"> {fo["now_seen"]}일·{fo["seen"]}일 중</em></small></span>'
+                f'<span class="dside" data-hear-for="hr-best">기록의 제철\n{yearplan.wk(best_day)}</span>'
                 f'<button class="btn dplay">▶ {len(fo["grid"])}년 맞대어 듣기</button></p>')
     cat_of = META.get("category_of") or {}
     cats = " · ".join(f'<a href="{e(gr_category(c))}" rel="noopener">{e(THEME_NAME.get(t, t))}</a>' for t, c in cat_of.items() if t in THEME_NAME)
@@ -1160,14 +1169,38 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
         # 분모(기록이 있는 날)가 서로 달라 함께 적는다. data-kind: 볼거리가 철을 정하는 답이면 다 들은 뒤 그 뜻을 한 줄 덧붙인다(hear.js)
         hero = (f'<p class="hearline" id="hero" data-kind="{hc["kind"]}"><span class="hq">{e(ko_model(hq["model"]))} “{e(clause)}” '
                 f'<a class="src" href="{e(gr_entity_short(hp["slug"]))}">AI {hp["ai_count"]}/{total} · {week_tag()}까지 4주</a></span>'
-                f'<button class="btn hear" data-hear-for="hs-said">▶ AI가 말한 {hc["season"]}\n{yearplan.wk(hc["in_day"])}</button>'
+                f'<span class="dside" data-hear-for="hs-said">AI가 말한 {hc["season"]}\n{yearplan.wk(hc["in_day"])}</span>'
                 f'<span class="dscore"><span><b class="dn">{hx["good"]}</b><i>:</i><b class="up">{hp["o"]["good"]}</b></span>'
-                f'<small>좋은 날<em class="dx"> {hx["seen"]}일·{hp["o"]["seen"]}일 중</em></small></span>'
-                f'<button class="btn ghost hear" data-hear-for="hs-best">▶ 기록의 제철\n{yearplan.wk(h_best)}</button>'
+                f'<small>지난 {len(hx["grid"])}년 좋은 날<em class="dx"> {hx["seen"]}일·{hp["o"]["seen"]}일 중</em></small></span>'
+                f'<span class="dside" data-hear-for="hs-best">기록의 제철\n{yearplan.wk(h_best)}</span>'
                 # 맞대어 듣기 단추도 첫 HTML에 적어 둔다(기록표 두 장은 hear.js 가 아래 기록표와 같은 자료로 그려 이 단추 위에 놓는다)
                 f'<button class="btn dplay">▶ {len(hx["grid"])}년 맞대어 듣기</button></p>')
         rec_fold = (f'<details class="block fold recfold" id="record">\n<summary><h2 id="h-rec">10년 날씨 기록, 하루씩 '
                     f'<small>{e(hp["name"])}의 AI가 말한 철과 제철 · {e(f["name"])}의 이맘때와 제철</small></h2></summary>\n{figure}\n</details>') if swap_rows else rec_fold
+    # 그런 문장이 없고 AI가 눈꽃 산행을 권한 주에는 그 문장으로: 이번 주말과 눈꽃 볼 날이 가장 잦았던 주말(눈꽃 제철)을 맞댄다.
+    # 세는 것이 좋은 날이 아니라 눈꽃 볼 날(눈 온 뒤 사흘 안의 맑고 추운 날)이다. hear.js duelInit 이 기록표의 글자(s, x)로 알아본다
+    sw = snow_hear(pf) if said_line and hero and not sh else None
+    if sw:
+        wp, wq, _ = sw
+        ws = wp["o"]["snow"]
+        w_best = date.fromisoformat(ws["day"])
+        clause = said_clause(wq["text"], wp["name"])
+        snow_fig = (f'<div class="recpair" id="rec-snow"><p class="rect"><a class="pname" href="{purl(wp["slug"])}">{e(wp["name"])}</a>: '
+                    f'이번 주말과 눈꽃 제철 <span>{e(ko_model(wq["model"]))}의 답 “{e(clause)}” · '
+                    f'<a class="src" href="{e(gr_question(wq["question_slug"]))}" rel="noopener">GenRank.com {week_short()} 원문</a></span></p>'
+                    f'<div class="rec2">{rec_fig(ws, sat, "이번 주말", now=True, hid="hw-now", who=wp["name"] + " 눈꽃")}'
+                    f'{rec_fig(ws, w_best, "눈꽃 제철", hid="hw-best", who=wp["name"], pin=(wp["slug"], w_best.isoformat(), "snow", wp["name"]))}</div>'
+                    f'{rec_legend(ws["grid_now"], ws["grid"])}</div>')
+        figure = snow_fig + figure
+        hero = (f'<p class="hearline" id="hero"><span class="hq">{e(ko_model(wq["model"]))} “{e(clause)}” '
+                f'<a class="src" href="{e(gr_entity_short(wp["slug"]))}">AI {wp["ai_count"]}/{total} · {week_tag()}까지 4주</a></span>'
+                f'<span class="dside" data-hear-for="hw-now">이번 주말\n{yearplan.wk(sat)}</span>'
+                f'<span class="dscore"><span><b class="dn">{ws["now_good"]}</b><i>:</i><b class="up">{ws["good"]}</b></span>'
+                f'<small>지난 {len(ws["grid"])}년 눈꽃 볼 날<em class="dx"> {ws["now_seen"]}일·{ws["seen"]}일 중</em></small></span>'
+                f'<span class="dside" data-hear-for="hw-best">눈꽃 제철\n{yearplan.wk(w_best)}</span>'
+                f'<button class="btn dplay">▶ {len(ws["grid"])}년 맞대어 듣기</button></p>')
+        rec_fold = (f'<details class="block fold recfold" id="record">\n<summary><h2 id="h-rec">10년 날씨 기록, 하루씩 '
+                    f'<small>{e(wp["name"])}의 이번 주말과 눈꽃 제철 · {e(f["name"])}의 이맘때와 제철</small></h2></summary>\n{figure}\n</details>') if swap_rows else rec_fold
     facts = []
     # 숫자마다 한 문장. 출처와 측정 주는 줄마다 되풀이하지 않고 구획 끝에 한 번만 적는다(휴대폰에서 같은 글이 세 번 이어져 빽빽하다는 지적, 12/23)
     # 몇 월에 가라고 말한 문장 수는 이 구획이 아니라 머리글 바로 아래 부제에 적는다(아래 lead_sub). 문장 전부는 said.html
@@ -1191,13 +1224,13 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
     facts_html = f'<dl class="facts">{"".join(facts)}</dl>{fnote}' if facts else ""
     headline = ('AI가 추천한 여행지, <span class="nw">그 주말의 지난 10년을</span> '
                 '<span class="nw"><em>소리</em>로 들려 드립니다</span>')
-    # 첫 화면의 순서: 머리글 → 듣기 줄(단추 둘) → 부제. 읽을 문단을 단추 앞에 두지 않는다
+    # 첫 화면의 순서: 머리글 → 듣기 줄(단추 하나) → 부제. 읽을 문단을 단추 앞에 두지 않는다
     # (11차 심사 3-3: "첫 화면에 설명 문단과 여러 구획이 먼저 놓여 바로 쓰기까지 읽을 것이 많다")
     # 부제: 이번 주 답에서 센 사실 하나(몇 월에 가라는 말이 몇 문장인가, 문장 전부는 said.html)와 펜이 하는 일. 문장이 적은 주에는 하는 일만 적는다
     if n_when is not None:
         gone = "에 <b>몇 월</b>에 가라는 말은 없었습니다" if not n_when else f" 가운데 <b>몇 월</b>에 가라고 말한 문장은 {n_when}개뿐입니다"
         # 숫자 바로 앞에 측정 주를 적는다 ("12/20 주 측정에서 AI 6곳이…"): 데이터 옆의 측정 주 (9차 심사에서 6명 중 1명이 깎은 조건)
-        lead_sub = (f'{week_short()}에서 AI {total}곳이 여행지를 소개한 <a href="said.html">{len(said)}문장</a>{gone}. '
+        lead_sub = (f'<a href="{GR}">{week_short()}</a>에서 AI {total}곳이 여행지를 소개한 <a href="said.html">{len(said)}문장</a>{gone}. '
                     ).strip()
         sub_attr = f' data-said="{len(said)}" data-when="{n_when}"'
     else:
@@ -1209,9 +1242,8 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 <p class="sub"{sub_attr}>{lead_sub}</p>
 </section>
 <section class="paste" id="paste" aria-labelledby="h-paste">
-<p class="mine">받은 AI 답이 있다면</p>
-<div class="pact"><button class="btn" id="cap-go">캡처 올리기</button><button class="btn ghost" id="ans-ex">실제 AI 답으로 해 보기</button></div>
-<textarea id="ans" name="ans" autocomplete="off" placeholder="받은 답을 글로 붙여 넣어도 됩니다…"></textarea>
+<p class="mine">받은 AI 답이 있다면 <button class="lnk" id="ans-ex">실제 AI 답으로 해 보기</button></p>
+<div class="inrow"><textarea id="ans" name="ans" autocomplete="off" placeholder="받은 답 붙여 넣기…"></textarea><button class="btn ghost" id="cap-go">캡처 올리기</button></div>
 {ex_block}
 <button class="btn ghost" id="ans-go" hidden>제철 주말 찾기</button>
 <input type="file" id="cap-file" accept="image/*" hidden>
@@ -1427,7 +1459,8 @@ def pen_checks(rows, sat):
 def pen_facts(rows, checks):
     """빨간 펜 판정에서 뽑은 숫자: 맞춰 본 문장 수와 갈래, 눈꽃 볼 날의 범위, 말한 철과 기록이 가장 크게 어긋난 문장.
     {"said": 철을 말한 문장, "t": 갈래별 수, "graded": 맞춰 본 문장, "snow": (AI 수, 산 수, 최저 %, 최고 %) 또는 None,
-     "diff": 다른 철인 문장 [(장소, 인용, 판정)…], "gap": 다른 철과 볼거리의 철을 함께, 말한 철의 주말 평균과 제철 주말의 차이가 큰 순}"""
+     "diff": 다른 철인 문장 [(장소, 인용, 판정)…], "gap": 다른 철과 볼거리의 철을 함께, 말한 철의 주말 평균과 제철 주말의 차이가 큰 순,
+     "snowq": 눈꽃을 말한 문장 [(장소, 인용, 판정)…]}"""
     done = [(r, c) for r, c in zip(rows, checks) if c]
     t = redpen.tally(c for _, c in done)
     snow = [(r, c) for r, c in done if c["kind"] == "snow"]
@@ -1436,9 +1469,11 @@ def pen_facts(rows, checks):
         by_place[r[0]["slug"]] = c["pct"]
     diff = sorted(((r[0], r[1], c) for r, c in done if c["kind"] == "diff"), key=lambda x: x[2]["avg"] - x[2]["pct"])
     gap = sorted(((r[0], r[1], c) for r, c in done if c["kind"] in ("diff", "sight")), key=lambda x: x[2]["avg"] - x[2]["pct"])
+    # 눈꽃을 말한 문장: 추천한 AI가 많은 곳부터, 볼 날이 잦은 곳부터 (듣기 줄에 올릴 문장을 고를 때 쓴다, snow_hear)
+    snowq = sorted(((r[0], r[1], c) for r, c in snow), key=lambda x: (-x[0]["ai_count"], -x[2]["pct"], x[0]["name"], len(x[1]["text"]), x[1]["model"]))
     return {"said": len(done), "t": t, "graded": len(done) - t["none"],
             "snow": (len({r[1]["model"] for r, _ in snow}), len(by_place), min(by_place.values()), max(by_place.values())) if by_place else None,
-            "diff": diff, "gap": gap}
+            "diff": diff, "gap": gap, "snowq": snowq}
 
 
 def left_out(p, q):
