@@ -1,3 +1,6 @@
+/* 글꼴 둘은 여기서 부른다: 첫 HTML의 앞 5,000자를 화면 내용과 출처 링크에 쓰기 위해 <head>의 <link> 두 줄을 옮겼다 */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+@import url("https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&display=swap");
 /* 주말판 지면: 이 서비스만을 위해 정한 것. 아래 첫 구획(색·글꼴·치수·휴대폰 배치)은 첫 HTML의 <style>에도 그대로 들어간다 (build.py critical_css)
    종이 #f4f1e8 에 먹 #1c1b18, 뜻이 있는 색은 판정 셋과 눈꽃, 10년 기록표의 날씨 넷뿐. 제목은 명조, 본문은 Pretendard. 구획은 괘선으로만, 그래프는 1년 띠(.yr)와 10년 기록표(.recg) 둘
    배포마다 360px 화면으로 넘침·글자 크기·누르는 곳·명암비를 잰다 (demo/mobile_check.js → site/screens/mobile-check.json) */
@@ -785,3 +788,7 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 @media (max-width:600px){.dgrid{--duel-h:96px}.dkey{display:none}.paste .mine{margin-top:8px;padding-top:8px}.dact{margin-top:4px;min-height:52px}.dsay{font-size:12.5px;line-height:1.36}.hearline.duo~.sub{margin-top:6px}.dscore span{font-size:1.9rem;gap:5px}.hearline.duo{column-gap:6px}.hearline.duo>.hear{font-size:12.5px;padding:3px 4px;margin:0 -4px}.dact .btn{padding-left:12px;padding-right:12px}}
 @media (max-width:359px){.dscore span{font-size:1.6rem;gap:4px}.dgrid{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)}.dkey .dx{display:none}.dscore .dx{display:block;font-size:11px}.dact{flex-wrap:wrap;gap:4px 12px;min-height:0}.dsay{flex-basis:100%;min-height:2.72em}}
 @media (prefers-reduced-motion:reduce){.dg .dr{transition:none}}
+
+/* 휴대폰 첫 화면 덜어 내기(12/28): 제호는 작게 한 줄(머리글과 같은 말이 두 번 크게 보이지 않게), 먹으로 채운 단추는 '맞대어 듣기' 하나뿐 */
+@media (max-width:600px){.brand{font-size:.9rem;letter-spacing:-.045em}.mast{padding-top:12px}}
+@media (max-width:359px){.brand{font-size:.8rem}}

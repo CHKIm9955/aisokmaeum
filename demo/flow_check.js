@@ -115,7 +115,7 @@ const out = process.argv[3] || 'site/screens';
         gr: h.querySelector('a.src').href, ids: bs.map(x => x.getAttribute('data-hear-for')), quote: (h.querySelector('.hq') || {}).textContent || '' };
     });
     need(r0.bottom <= r0.vh, '듣기 줄이 첫 화면 밖: 아래 끝 ' + r0.bottom + 'px');
-    need(r0.refs.length === 2 && r0.refs.every(x => /^[grwchn]{160}$/.test(x)) && r0.refs[0] !== r0.refs[1], '듣기 단추 둘의 기록표가 없거나 같음');
+    need(r0.refs.length === 2 && r0.refs.every(x => /^[grwchnsx]{160}$/.test(x)) && r0.refs[0] !== r0.refs[1], '듣기 단추 둘의 기록표가 없거나 같음');
     need(/genrank\.com\/ko-kr\/e\//.test(r0.gr), '듣기 줄에 GenRank.com 장소 링크가 없음');
     // 듣기 줄에 AI 답 한 문장이 있으면: 그 문장이 근거 쪽(said.html)의 AI 답 원문에 있고, 말한 철을 맞대는 주에는 첫 단추가 그 문장이 말한 철이다
     if (/“/.test(r0.quote)) {
@@ -141,10 +141,10 @@ const out = process.argv[3] || 'site/screens';
     // 끝까지 듣는다 (10년 × 1.15초)
     await pg.click(btnB);
     await pg.waitForFunction(() => (document.querySelector('#hero + .hearviz') || { getAttribute() {} }).getAttribute('data-state') === 'done', null, { timeout: 20000 });
-    const end = await pg.evaluate(id => { const t = document.getElementById(id).getAttribute('data-hear'); return { cap: document.querySelector('#hero + .hearviz .hearcap').textContent, good: (t.match(/g/g) || []).length, seen: t.replace(/n/g, '').length, playing: window.Hear.playing(),
+    const end = await pg.evaluate(id => { const t = document.getElementById(id).getAttribute('data-hear'); return { cap: document.querySelector('#hero + .hearviz .hearcap').textContent, good: (t.match(/[gs]/g) || []).length, snow: /s|x/.test(t) && !/g/.test(t), seen: t.replace(/n/g, '').length, playing: window.Hear.playing(),
       keep: (document.querySelector('#hero + .hearviz .hearkeep') || {}).textContent || '' }; }, idB);
     need(/소리 파일/.test(end.keep), '다 들은 뒤 소리 파일로 보내기·저장 단추가 없음');
-    need(!end.playing && end.cap.includes('기록이 있는 ' + end.seen + '일') && end.cap.includes('새소리(좋은 날) ' + end.good + '일'), '끝난 뒤의 한 줄이 기록표와 다름: ' + end.cap);
+    need(!end.playing && end.cap.includes('기록이 있는 ' + end.seen + '일') && end.cap.includes((end.snow ? '맑은 종(눈꽃 날) ' : '새소리(좋은 날) ') + end.good + '일'), '끝난 뒤의 한 줄이 기록표와 다름: ' + end.cap);
     // 다 들은 뒤(보내기 단추가 붙은 뒤) 다시 눌러도 해마다 글자가 바뀌고, 끝나면 같은 한 줄로 돌아온다
     await pg.click(btnB);
     await pg.waitForFunction(() => /^20\d\d년 /.test((document.querySelector('#hero + .hearviz .hearcap') || {}).textContent || ''), null, { timeout: 5000 });

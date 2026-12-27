@@ -125,7 +125,7 @@ def main() -> int:
                     if not re.search(rf'<button[^>]* id="{ref}" data-hear="[grwchnsx]{{160}}"', html):
                         errors.append(f"index.html: 듣기 줄의 단추가 가리키는 기록표 단추(#{ref})가 없거나 160글자가 아님")
                 # 두 단추 사이에 적은 좋은 날 수와 분모는 단추가 가리키는 기록표 160글자에서 센 값과 같아야 한다 (g, s = 좋은 날, n = 기록 없음)
-                sc = re.search(r'class="dn">(\d+)</b><i>:</i><b class="up">(\d+)</b></span><small>좋은 날<em class="dx"> (\d+)일·(\d+)일 중', hero.group(1))
+                sc = re.search(r'class="dn">(\d+)</b><i>:</i><b class="up">(\d+)</b></span><small>(?:좋은 날|눈꽃 볼 날)<em class="dx"> (\d+)일·(\d+)일 중', hero.group(1))
                 if sc:
                     refs = re.findall(r'data-hear-for="([\w-]+)"', hero.group(1))
                     grids = [re.search(rf'<button[^>]* id="{ref}" data-hear="([grwchnsx]{{160}})"', html) for ref in refs]

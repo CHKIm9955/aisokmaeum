@@ -511,8 +511,12 @@
     if (!n || R.rows.length !== n || L.y0 !== R.y0 || L.text.length !== n * DAYS) return;
     var wins = 0, y;
     for (y = 0; y < n; y++) if (goodOf(R.rows[y]) > goodOf(L.rows[y])) wins++;
-    var rest = "진한 칸이 좋은 날, 테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.";
-    var verdict = (wins === n ? n + "년 모두" : n + "년 가운데 " + wins + "년은") + " " + R.when + " 무렵에 좋은 날이 더 많았습니다. " +
+    // 눈꽃 기록표(글자 s, x)를 맞대는 주에는 세는 것이 좋은 날이 아니라 눈꽃 볼 날이다
+    var snow = /[sx]/.test(L.text + R.text) && !/g/.test(L.text + R.text), GW = snow ? "눈꽃 볼 날" : "좋은 날";
+    // 좁은 화면에서는 단추 옆 안내를 두 줄로 줄인다
+    var narrow = window.matchMedia && window.matchMedia("(max-width:600px)").matches;
+    var rest = narrow ? "진한 칸이 " + GW + ". 칸을 훑으면 그날의 소리가 납니다." : "진한 칸이 " + GW + ", 테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.";
+    var verdict = (wins === n ? n + "년 모두" : n + "년 가운데 " + wins + "년은") + " " + R.when + " 무렵에 " + GW + "이 더 많았습니다. " +
       L.seen + "일 중 " + L.good + "일 대 " + R.seen + "일 중 " + R.good + "일.";
 
     // 좋은 날 수 둘 (단추 둘 사이)
@@ -522,12 +526,12 @@
       if (score) score.remove();
       score = el("span", "dscore"); var nums = el("span"); nL = el("b", "dn", String(L.good)); nR = el("b", "up", String(R.good));
       nums.appendChild(nL); nums.appendChild(el("i", "", ":")); nums.appendChild(nR);
-      score.appendChild(nums); var cap = el("small", "", "좋은 날"); cap.appendChild(el("em", "dx", " " + L.seen + "일·" + R.seen + "일 중")); // 두 쪽의 분모(기록이 있는 날 수)가 달라 함께 적는다
+      score.appendChild(nums); var cap = el("small", "", GW); cap.appendChild(el("em", "dx", " " + L.seen + "일·" + R.seen + "일 중")); // 두 쪽의 분모(기록이 있는 날 수)가 달라 함께 적는다
       score.appendChild(cap);
       hero.insertBefore(score, R.btn);
     }
     score.setAttribute("role", "img");
-    score.setAttribute("aria-label", "좋은 날: " + L.name + " 무렵 " + L.seen + "일 중 " + L.good + "일, " + R.name + " 무렵 " + R.seen + "일 중 " + R.good + "일");
+    score.setAttribute("aria-label", GW + ": " + L.name + " 무렵 " + L.seen + "일 중 " + L.good + "일, " + R.name + " 무렵 " + R.seen + "일 중 " + R.good + "일");
 
     // 기록표 두 장과 가운데 해
     var box = el("span", "duel"), grid = el("span", "dgrid"), yrs = el("span", "dyr"), say = el("span", "dsay", rest), key = el("span", "dkey"), act = el("span", "dact");
@@ -580,10 +584,12 @@
       if (old) old.remove();
       pinBtn(nx, src && src.getAttribute("data-pin") ? { s: src.getAttribute("data-pin"), d: src.getAttribute("data-pin-date"), k: src.getAttribute("data-pin-kind"), n: src.getAttribute("data-pin-name") } : null);
       keepBtn(nx, "", L.when + " 대 " + R.when, { make: function () { return renderDuel(L.text, R.text); },
-        note: L.name + "과 " + R.name + "의 지난 " + n + "년을 한 해씩 번갈아. 좋은 날은 새소리, 비는 빗소리, 더위는 매미." });
+        note: L.name + "과 " + R.name + "의 지난 " + n + "년을 한 해씩 번갈아. " + (snow ? "눈꽃 볼 날은 맑은 종소리, 그 밖의 날은 낮은 바람 소리." : "좋은 날은 새소리, 비는 빗소리, 더위는 매미.") });
       var season = (L.name.match(/말한\s+(\S+)/) || [])[1];
       if (hero.getAttribute("data-kind") === "sight" && season)
         nx.appendChild(el("span", "dnote", "좋은 날은 걷기 좋은 날씨만 센 것입니다. " + season + " 볼거리가 목적이라면 " + season + " 가운데는 " + L.when + " 무렵이 가장 좋았습니다."));
+      if (snow && R.seen)
+        nx.appendChild(el("span", "dnote", "눈꽃 볼 날은 눈이 온 뒤 사흘 안의 맑고 추운 날만 센 것입니다. 가장 잦았던 " + R.when + " 무렵에도 " + R.seen + "일 중 " + R.good + "일(" + Math.round(100 * R.good / R.seen) + "%)이었습니다."));
       if (nx.firstChild) box.appendChild(nx);
     }
 
@@ -615,7 +621,7 @@
         if (k < 2 * n) {
           var yy = k >> 1, s = k & 1 ? R : L;
           paint(yy + 1, (k + 1) >> 1, yy, true);
-          say.textContent = (L.y0 + yy) + "년 " + s.when + " 무렵: 좋은 날 " + goodOf(s.rows[yy]) + "일";
+          say.textContent = (L.y0 + yy) + "년 " + s.when + " 무렵: " + GW + " " + goodOf(s.rows[yy]) + "일";
           if (counts(s.rows[yy]).r) buzz(25);
           return;
         }
