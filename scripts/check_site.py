@@ -88,22 +88,22 @@ def main() -> int:
                     errors.append("index.html: 예시 줄에 GenRank.com 장소 링크와 질문 링크가 함께 있어야 함")
                 elif max(end for _, end in ex_links) > 4950:
                     errors.append(f"index.html: 예시 줄의 GenRank.com 링크가 첫 HTML {max(end for _, end in ex_links):,}번째 글자에서 끝남 (4,950자 안이어야 함)")
-        # 첫 화면에서 바로 쓸 수 있게: 머리글 다음이 단추 둘('캡처 올리기', '실제 AI 답으로 해 보기'), 그 아래 글로 붙여 넣는 칸. 모두 10년 기록표보다 앞이다
+        # 첫 화면에서 바로 쓸 수 있게: 머리글 다음이 이름표 줄의 글 단추('실제 AI 답으로 해 보기'), 붙여 넣는 칸, 그 옆의 '캡처 올리기'. 모두 10년 기록표보다 앞이다
         if rel == "index.html":
             at = {k: html.find(v) for k, v in (("h1", "<h1"), ("cap", 'id="cap-go"'), ("ex", 'id="ans-ex"'), ("box", 'id="ans"'), ("go", 'id="ans-go"'),
                                                ("rec", 'id="record"'), ("since", 'id="since"'))}
-            if not 0 <= at["h1"] < at["cap"] < at["ex"] < at["box"] < at["go"]:
-                errors.append("index.html: 머리글 아래에 단추 둘, 글로 붙여 넣는 칸, '제철 주말 찾기' 단추가 이 순서로 있지 않음")
+            if not 0 <= at["h1"] < at["ex"] < at["box"] < at["cap"] < at["go"]:
+                errors.append("index.html: 머리글 아래에 '실제 AI 답으로 해 보기', 붙여 넣는 칸, '캡처 올리기', '제철 주말 찾기' 단추가 이 순서로 있지 않음")
             # 머리글 바로 다음이 듣기 줄이다: 그 사이에 읽을 문단(<p>)이 끼지 않는다 (11차 심사: 설명 문단이 먼저 놓여 바로 쓰기까지 읽을 것이 많다)
             between = re.search(r"</h1>(.*?)<p class=\"hearline\" id=\"hero\">", html, re.S)
             if between and "<p" in between.group(1):
                 errors.append("index.html: 머리글과 듣기 줄 사이에 문단이 있음 (듣기 단추가 머리글 바로 아래에 와야 함)")
             elif any(0 <= at[k] < at["go"] for k in ("rec", "since")):
                 errors.append("index.html: 붙여 넣기 칸이 10년 기록표나 '지난 판과 달라진 것'보다 아래에 있음")
-            # 단추 둘은 첫 HTML 5,000자 안에서 끝난다: 앞부분만 읽어도 바로 쓰는 자리가 보이게
-            box_end = html.find("</button></div>", at["ex"]) + len("</button></div>")
-            if not 0 <= at["ex"] < box_end <= 5000:
-                errors.append(f"index.html: 단추 둘이 첫 HTML {box_end:,}번째 글자에서 끝남 (5,000자 안이어야 함)")
+            # 붙여 넣는 칸과 그 옆의 단추는 첫 HTML 5,000자 안에서 끝난다: 앞부분만 읽어도 바로 쓰는 자리가 보이게
+            box_end = html.find("</button></div>", at["cap"]) + len("</button></div>")
+            if not 0 <= at["cap"] < box_end <= 5000:
+                errors.append(f"index.html: 붙여 넣는 칸과 '캡처 올리기'가 첫 HTML {box_end:,}번째 글자에서 끝남 (5,000자 안이어야 함)")
             if not all(k in html for k in ('id="ans-text"', 'id="ans-copy"', 'id="ans-ask"', 'id="ans-ai"')):
                 errors.append("index.html: 날짜를 끼워 넣은 답을 보여 줄 자리나 복사 단추가 없음")
             # 첫 화면을 짧게: 긴 구획은 접힌 채(<details class="... fold">, open 없이)로 나가고, 붙여 넣기 칸은 네 줄 이상이다
@@ -133,9 +133,9 @@ def main() -> int:
                         want = [str(len(re.findall("[gs]", g.group(1)))) for g in grids] + [str(160 - g.group(1).count("n")) for g in grids]
                         if list(sc.groups()) != want:
                             errors.append(f"index.html: 듣기 줄의 좋은 날 수 {sc.groups()} 가 기록표에서 센 값 {want} 과 다름")
-                # 듣기 단추 둘(data-hear-for) 뒤에 맞대어 듣기 단추(.dplay)가 하나 더 올 수 있다
-                if len(re.findall(r"<button[^>]* data-hear-for=", hero.group(1))) != 2 or len(re.findall(r"<button", hero.group(1))) not in (2, 3):
-                    errors.append("index.html: 듣기 줄의 단추가 둘이 아님 (AI가 말한 철과 기록의 제철, 또는 이맘때와 제철 주말)")
+                # 듣기 줄의 단추는 맞대어 듣기(.dplay) 하나다. 두 주말의 이름(data-hear-for 둘)은 단추가 아니라 글이다 (첫 화면에서 누를 것을 줄인다)
+                if len(re.findall(r'<span class="dside" data-hear-for=', hero.group(1))) != 2 or re.findall(r"<button[^>]*>", hero.group(1)) != ['<button class="btn dplay">']:
+                    errors.append("index.html: 듣기 줄에 두 주말의 이름(글) 둘과 맞대어 듣기 단추 하나가 있어야 함")
                 gr = re.search(r'href="(https://www\.genrank\.com/ko-kr/e/[^"]+)"', hero.group(1))
                 if not gr or hero.start(1) + gr.end() > 4950:
                     errors.append("index.html: 듣기 줄에 GenRank.com 장소 링크가 없거나 첫 HTML 4,950자 밖에서 끝남")

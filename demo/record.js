@@ -539,8 +539,8 @@ async function bestSetup(f) {
     const saidPair = await has(f, '#rec-said #hs-said');
     // 첫 화면에 맞대기(두 주말을 10년씩 마주 세운 그림)가 있으면 소리 장면은 거기서 찍는다: 한 해씩 번갈아 다섯 해
     const duel = await has(f, '#hero .dplay');
-    // 눈꽃 문장을 맞대는 주(듣기 줄의 단추가 hw-now, hw-best): 이번 주말과 눈꽃 제철의 눈꽃 볼 날
-    const snowPair = !saidPair && await has(f, '#hero button[data-hear-for="hw-now"]');
+    // 눈꽃 문장을 맞대는 주(듣기 줄의 두 주말이 hw-now, hw-best): 이번 주말과 눈꽃 제철의 눈꽃 볼 날
+    const snowPair = !saidPair && await has(f, '#hero [data-hear-for="hw-now"]');
     const ids = saidPair ? ['hs-said', 'hs-best'] : snowPair ? ['hw-now', 'hw-best'] : ['hr-now', 'hr-best'];
     if (duel) { await to(f, '#hero', 10); await spot(f, '#hero .duel'); await rest(200); }
     else if (saidPair) { await to(f, '#rec-said', 10); await spot(f, '#rec-said .rec2, #rec-said'); await rest(200); }
