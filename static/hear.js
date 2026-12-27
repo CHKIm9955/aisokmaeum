@@ -7,7 +7,7 @@
          <button data-hear-for="단추 id"> 는 다른 단추의 기록표를 튼다 (첫 화면).
          <button data-hear-slug="불국사" data-hear-pick="best|now|snow"> 는 data/hear.json 에서 그곳의 기록표를 받아 튼다.
    손으로 듣기: 기록표 160칸(svg.recg)을 손가락으로 훑으면 지나는 칸의 하루가 소리 나고, 다 들은 막대(.hearbars)를 훑으면 그 해 1초만 다시 들린다.
-         비나 눈이 온 날·해는 손끝이 떨린다(진동이 되는 기기). '폰을 기울여 듣기'는 폰이 기운 쪽으로 한 해씩 흘려보낸다.
+         비나 눈이 온 날·해(눈꽃 기록표에서는 눈꽃 날)는 손끝이 떨린다(진동이 되는 기기). '폰을 기울여 듣기'는 폰이 기운 쪽으로 한 해씩 흘려보낸다.
    맞대기(첫 화면): 듣기 줄의 단추 둘이 가리키는 기록표 두 장을 해마다 마주 세워 그리고(duelInit), '맞대어 듣기'는 한 해씩 번갈아 들려준다. */
 (function () {
   "use strict";
@@ -378,7 +378,7 @@
     if (now) stop();
     var o = handOut(), row = h.rows[i], cols = v.firstChild.children;
     if (o) { try { year(ctx, o.buf, o.out, ctx.currentTime + 0.02, row, rng(seedOf(h.text) + i)); } catch (e) { /* 글자로만 */ } }
-    var rain = counts(row).r || 0;
+    var rain = (counts(row).r || 0) + (counts(row).s || 0); // 비나 눈이 온 날, 눈꽃 기록표에서는 눈꽃 날
     if (rain) buzz(Math.min(400, 40 * rain));
     [].forEach.call(cols, function (x, k) { x.classList.toggle("on", k === i); });
     capOf(v).textContent = yearLine(h.y0 + i, row);
@@ -391,7 +391,7 @@
     if (now) stop();
     var o = handOut();
     if (o) { try { day(ctx, o.buf, o.out, ctx.currentTime + 0.01, ch, o.rand); } catch (e) { /* 글자로만 */ } }
-    if (ch === "r") buzz(25);
+    if (ch === "r" || ch === "s") buzz(25);
     var mark = svg.querySelector(".hd");
     if (!mark) { mark = document.createElementNS("http://www.w3.org/2000/svg", "rect"); mark.setAttribute("class", "hd"); mark.setAttribute("width", 1); mark.setAttribute("height", 1); svg.appendChild(mark); }
     mark.setAttribute("x", col); mark.setAttribute("y", row);
@@ -461,7 +461,7 @@
     } else start();
   }
   function handHint(v) { // 다 들은 뒤: 막대를 훑거나 폰을 기울여 해마다 다시 듣는다는 한 줄과 단추
-    var p = el("p", "hearhand", "막대를 손가락으로 훑으면 그 해만 다시 들립니다" + (navigator.vibrate ? ". 비 온 해는 손끝이 떨려요." : "."));
+    var p = el("p", "hearhand", "막대를 손가락으로 훑으면 그 해만 다시 들립니다" + (navigator.vibrate ? (/s/.test(v._hear ? v._hear.text : "") ? ". 눈꽃 날이 있던 해는 손끝이 떨려요." : ". 비 온 해는 손끝이 떨려요.") : "."));
     if (window.DeviceOrientationEvent && (navigator.maxTouchPoints || "ontouchstart" in window)) {
       var b = el("button", "heartilt", "폰을 기울여 듣기");
       b.type = "button"; b.setAttribute("aria-pressed", "false");
