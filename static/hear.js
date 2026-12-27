@@ -481,7 +481,7 @@
   function duelSide(side, say) { // 한쪽 기록표: 한 줄이 한 해(줄마다 따로 켜고 끌 수 있게 묶는다), 같은 판정이 이어지는 날은 한 조각
     var rows = side.rows, h = rows.length, x, x2, grid = "";
     var svg = svgEl("svg", { "class": "recg dg", viewBox: "0 0 " + DAYS + " " + h, preserveAspectRatio: "none", role: "img",
-      "aria-label": side.name + " 무렵의 지난 " + h + "년: 기록이 있는 " + side.seen + "일 중 좋은 날 " + side.good + "일" });
+      "aria-label": side.name + " 무렵의 지난 " + h + "년: 기록이 있는 " + side.seen + "일 중 " + (/s/.test(side.text) || /x/.test(side.text) ? "눈꽃 볼 날 " : "좋은 날 ") + side.good + "일" });
     side.lines = rows.map(function (row, y) {
       var g = svgEl("g", { "class": "dr" }, svg);
       for (x = 0; x < DAYS; x = x2) {

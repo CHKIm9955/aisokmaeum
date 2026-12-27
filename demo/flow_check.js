@@ -74,11 +74,11 @@ const out = process.argv[3] || 'site/screens';
     return `단추 아래 끝 ${r.go}px, 위에서 ${r.boxTop}px에 글로 붙여 넣는 칸 (화면 ${r.vh}px) · 순서 ${r.order} · 접어 둔 구획 ${r.folds.length}개(${r.folds.join(', ')}) · 쪽 전체 ${r.pageH}px(화면 ${(r.pageH / r.vh).toFixed(1)}장) · 예시: ${r.shown}`;
   });
   // 첫 화면의 맞대기: 듣기 줄의 단추 둘이 가리키는 기록표 두 장을 해마다 마주 세운 그림. 수와 줄은 기록표(160글자)에서 센 것과 같아야 한다
-  await step('첫 화면의 맞대기: 좋은 날 수 둘과 10년씩 마주 선 기록표가 보이고, 맞대어 듣기를 누르면 한 해씩 번갈아 줄이 켜지며 수가 올라가고, 끝나면 몇 해가 더 좋았는지 한 줄과 그 주말을 달력에 담는 단추가 남는다', async () => {
+  await step('첫 화면의 맞대기: 좋은 날(눈꽃을 맞대는 주에는 눈꽃 볼 날) 수 둘과 10년씩 마주 선 기록표가 보이고, 맞대어 듣기를 누르면 한 해씩 번갈아 줄이 켜지며 수가 올라가고, 끝나면 몇 해가 더 좋았는지 한 줄과 그 주말을 달력에 담는 단추가 남는다', async () => {
     const read = () => pg.evaluate(() => {
       const h = document.querySelector('#hero'), t = [...h.querySelectorAll('button[data-hear-for]')].map(x => document.getElementById(x.getAttribute('data-hear-for')).getAttribute('data-hear'));
       const good = x => (x.match(/[gs]/g) || []).length, q = s => h.querySelector(s), go = q('.dplay');
-      return { want: t.map(good), seen: t.map(x => x.replace(/n/g, '').length), l: +(q('.dscore .dn') || {}).textContent, r: +(q('.dscore .up') || {}).textContent, say: (q('.dsay') || {}).textContent || '',
+      return { want: t.map(good), seen: t.map(x => x.replace(/n/g, '').length), l: +(q('.dscore .dn') || {}).textContent, r: +(q('.dscore .up') || {}).textContent, what: /s/.test(t.join('')) ? '눈꽃 볼 날' : '좋은 날', say: (q('.dsay') || {}).textContent || '',
         lines: [...h.querySelectorAll('svg.dg')].map(s => s.querySelectorAll('.dr').length), lit: [...h.querySelectorAll('svg.dg')].map(s => [...s.querySelectorAll('.dr')].filter(g => g.style.opacity !== '0.2').length),
         years: [...h.querySelectorAll('.dyr i')].map(x => x.textContent), go: go ? go.textContent : '', goH: go ? Math.round(go.getBoundingClientRect().height) : 0, bottom: Math.round(h.getBoundingClientRect().bottom), vh: innerHeight,
         wins: (() => { let w = 0; for (let y = 0; y < 10; y++) if (good(t[1].slice(y * 16, y * 16 + 16)) > good(t[0].slice(y * 16, y * 16 + 16))) w++; return w; })(), playing: window.Hear.playing() };
@@ -105,7 +105,7 @@ const out = process.argv[3] || 'site/screens';
     await pg.waitForTimeout(150);
     const touch = await read();
     need(/^2017년 .+ 무렵, .+: .+ \(.+\)$/.test(touch.say), '맞대기 칸을 훑었는데 그날이 적히지 않음: ' + touch.say);
-    return `좋은 날 ${a.l} : ${a.r} (기록표에서 센 값과 같음) · 기록표 10년씩 두 장 · 단추 “${a.go}” 높이 ${a.goH}px, 듣기 줄 아래 끝 ${a.bottom}px(화면 ${a.vh}px) · 트는 중 “${mid.say}” ${mid.l} : ${mid.r} · 끝난 뒤 “${end.say}” · 이어서 “${nx[0].t}” ${nx[0].h}px, “${nx[1].t}” ${nx[1].h}px · 칸을 훑으면 “${touch.say}”`;
+    return `${a.what} ${a.l} : ${a.r} (기록표에서 센 값과 같음) · 기록표 10년씩 두 장 · 단추 “${a.go}” 높이 ${a.goH}px, 듣기 줄 아래 끝 ${a.bottom}px(화면 ${a.vh}px) · 트는 중 “${mid.say}” ${mid.l} : ${mid.r} · 끝난 뒤 “${end.say}” · 이어서 “${nx[0].t}” ${nx[0].h}px, “${nx[1].t}” ${nx[1].h}px · 칸을 훑으면 “${touch.say}”`;
   });
   // 10년을 소리로 듣기: 첫 화면의 듣기 줄. 단추를 누르면 해마다 막대와 글자가 차례로 지나가고(소리를 못 내는 기기에서도), 끝나면 그 기록표의 날 수를 센 한 줄이 남는다
   await step('첫 화면의 듣기 단추를 누르면 그 주말의 지난 10년이 한 해씩 지나가고, 끝나면 날 수를 센 한 줄이 남는다', async () => {
