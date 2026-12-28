@@ -502,6 +502,7 @@
     // 듣기 줄에서 누를 것은 맞대어 듣기 하나다. 두 주말의 이름(.dside)은 글이고, 맞대어 다 들은 뒤에 한쪽씩 듣는 단추로 바뀐다(아래 solo)
     var hero = document.getElementById("hero"), bs = hero ? hero.querySelectorAll("[data-hear-for]") : [];
     if (bs.length !== 2 || hero.querySelector(".duel")) return;
+    var vd = hero.classList.contains("vd"); // 결론 줄이 있는 첫 화면: 수는 막대 줄에 적혀 있고, 기록표는 근거로 아래에 날짜 눈금과 함께 놓인다
     var sides = [].map.call(bs, function (b) {
       var s = document.getElementById(b.getAttribute("data-hear-for")), text = (s && s.getAttribute("data-hear")) || "";
       var name = b.textContent.replace(/^[▶\s]+/, "").replace(/\s+/g, " ");
@@ -521,13 +522,14 @@
     // 좁은 화면에서는 단추 옆 안내를 두 줄로 줄인다
     var narrow = window.matchMedia && window.matchMedia("(max-width:600px)").matches;
     var GD = snow ? GW + "(눈 온 뒤 사흘 안의 맑고 추운 날)" : GW; // 눈꽃 볼 날은 뜻을 바로 옆에 적는다: 수만 보고는 무엇을 센 것인지 알기 어렵다는 지적(12/28)
-    var rest = narrow ? "진한 칸이 " + GD + ". 칸을 훑으면 소리가 납니다." : "진한 칸이 " + GD + ", 테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.";
+    var rest = vd ? "한 줄이 한 해, 한 칸이 하루. 진한 칸이 " + GD + ", 테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다."
+      : narrow ? "진한 칸이 " + GD + ". 칸을 훑으면 소리가 납니다." : "진한 칸이 " + GD + ", 테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.";
     var verdict = (wins === n ? n + "년 모두" : n + "년 가운데 " + wins + "년은") + " " + R.when + " 무렵에 " + GW + "이 더 많았습니다. " +
       L.seen + "일 중 " + L.good + "일 대 " + R.seen + "일 중 " + R.good + "일.";
 
     // 좋은 날 수 둘 (두 주말 이름 사이)
     // 첫 HTML에 이미 적혀 있으면(build.py 가 같은 기록표로 센 수) 그 자리를 쓰고, 없으면 여기서 만든다
-    var score = hero.querySelector(".dscore"), nL = score && score.querySelector(".dn"), nR = score && score.querySelector(".up");
+    var score = hero.querySelector(".dscore") || (vd && hero.querySelector(".vbars")), nL = score && score.querySelector(".dn"), nR = score && score.querySelector(".up");
     if (!nL || !nR) {
       if (score) score.remove();
       score = el("span", "dscore"); var nums = el("span"); nL = el("b", "dn", String(L.good)); nR = el("b", "up", String(R.good));
@@ -536,8 +538,24 @@
       score.appendChild(cap);
       hero.insertBefore(score, R.btn);
     }
-    score.setAttribute("role", "img");
-    score.setAttribute("aria-label", GW + ": " + L.name + " 무렵 " + L.seen + "일 중 " + L.good + "일, " + R.name + " 무렵 " + R.seen + "일 중 " + R.good + "일");
+    if (vd) {
+      // 첫 HTML의 날 수 두 개를 막대 줄로 바꾼다: 이름과 날짜, 며칠 중 며칠, 0~100% 막대, 몇 %. 값을 견줄 때는 칸보다 막대가 읽기 쉽다
+      var pctOf = function (g, s) { return s ? Math.round(100 * g / s) : 0; };
+      var row = function (cls, label, seen, good, pct) {
+        var r = el("span", "vb" + cls), l = el("span", "vl"), c = el("small", "", seen + "일 중 "), t = el("i", "vt"), f = el("i");
+        l.appendChild(label); c.appendChild(good); c.appendChild(document.createTextNode("일")); l.appendChild(c);
+        f.style.width = pct + "%"; t.appendChild(f);
+        r.appendChild(l); r.appendChild(t); r.appendChild(el("span", "vp", pct + "%"));
+        return r;
+      };
+      var ref = (score.getAttribute("data-ref") || "").split("|"), rowsNew = [row("", L.btn, L.seen, nL, pctOf(L.good, L.seen)), row(" pick", R.btn, R.seen, nR, pctOf(R.good, R.seen))];
+      if (ref.length === 3) rowsNew.push(row(" ref", el("span", "", "한 해 중 가장 잦은 주말 " + ref[0]), ref[2], document.createTextNode(ref[1]), pctOf(+ref[1], +ref[2])));
+      score.textContent = "";
+      rowsNew.forEach(function (r) { score.appendChild(r); });
+      hero.insertBefore(el("span", "vwhy", "지난 " + n + "년 그 무렵, " + (R.good && R.seen / R.good >= 1.5 ? Math.round(R.seen / R.good) + "일에 하루꼴로 " : R.seen + "일 중 " + R.good + "일이 ") + GW + "이었습니다."), score);
+    }
+    if (!vd) score.setAttribute("role", "img"); // 막대 줄은 글 그대로 읽힌다
+    if (!vd) score.setAttribute("aria-label", GW + ": " + L.name + " 무렵 " + L.seen + "일 중 " + L.good + "일, " + R.name + " 무렵 " + R.seen + "일 중 " + R.good + "일");
 
     // 기록표 두 장과 가운데 해
     var box = el("span", "duel"), grid = el("span", "dgrid"), yrs = el("span", "dyr"), say = el("span", "dsay", rest), key = el("span", "dkey"), act = el("span", "dact");
@@ -545,6 +563,19 @@
     yrs.setAttribute("aria-hidden", "true");
     for (y = 0; y < n; y++) yrs.appendChild(el("i", "", String(L.y0 + y)));
     grid.appendChild(duelSide(L, say)); grid.appendChild(yrs); grid.appendChild(duelSide(R, say));
+    // 결론 줄이 있는 화면: 기록표 위에 무엇의 기록인지, 아래에 가로 16일의 날짜(첫날, 그 주말, 끝날)를 적는다. 가로 칸을 달로 읽는 사람이 있었다(12/28)
+    var axis = null;
+    if (vd) {
+      axis = el("span", "dax");
+      axis.setAttribute("aria-hidden", "true");
+      [L, R].forEach(function (s, k) {
+        var a = el("span", "dx" + k), m = s.when.match(/^(\d+)\/(\d+)/), md = function (d) { return (d.getMonth() + 1) + "/" + d.getDate(); };
+        // 가로 16일의 첫날과 끝날: 그 주말 토요일에서 WHEN 일 앞, DAYS - WHEN - 1 일 뒤 (해가 넘어가도 달과 날만 적는다)
+        [m ? md(new Date(2027, m[1] - 1, m[2] - WHEN)) : "", s.when, m ? md(new Date(2027, m[1] - 1, +m[2] + DAYS - WHEN - 1)) : ""].forEach(function (t) { a.appendChild(el("i", "", t)); });
+        axis.appendChild(a);
+        if (!k) axis.appendChild(el("span", "dxm", "해"));
+      });
+    }
     // 범례: 맞대기는 색을 둘로 줄인다(좋은 날은 진하게, 그 밖의 날은 옅게). 그날이 비였는지 더위였는지는 칸을 훑으면 소리와 글로 나온다
     var both = L.text + R.text, other = [];
     function chip(cls, text) { var s = el("span", "", text); s.insertBefore(el("i", cls), s.firstChild); key.appendChild(s); }
@@ -554,8 +585,10 @@
     var go = hero.querySelector(".dplay") || el("button", "btn dplay"); // 첫 HTML에 적혀 있으면 그 단추를 쓴다
     go.textContent = "▶ " + n + "년 맞대어 듣기";
     go.type = "button"; go.setAttribute("aria-pressed", "false");
-    act.appendChild(go); act.appendChild(say);
-    box.appendChild(grid); box.appendChild(key); box.appendChild(act);
+    act.appendChild(go);
+    if (!vd) act.appendChild(say); // 결론 줄이 있는 화면에서는 안내와 듣는 중의 글이 기록표 아래에 놓인다: 글의 줄 수가 바뀌어도 훑던 칸이 손끝에서 밀리지 않게
+    if (vd) { box.appendChild(act); box.appendChild(grid); box.appendChild(axis); box.appendChild(say); box.appendChild(key); }
+    else { box.appendChild(grid); box.appendChild(key); box.appendChild(act); }
     hero.appendChild(box);
     hero.classList.add("duo");
 
@@ -604,7 +637,7 @@
       if (hero.getAttribute("data-kind") === "sight" && season)
         nx.appendChild(el("span", "dnote", "좋은 날은 걷기 좋은 날씨만 센 것입니다. " + season + " 볼거리가 목적이라면 " + season + " 가운데는 " + L.when + " 무렵이 가장 좋았습니다."));
       if (snow && R.seen)
-        nx.appendChild(el("span", "dnote", "눈꽃 볼 날은 눈이 온 뒤 사흘 안의 맑고 추운 날만 센 것입니다. 가장 잦았던 " + R.when + " 무렵에도 " + R.seen + "일 중 " + R.good + "일(" + Math.round(100 * R.good / R.seen) + "%)이었습니다."));
+        nx.appendChild(el("span", "dnote", "눈꽃 볼 날은 눈이 온 뒤 사흘 안의 맑고 추운 날만 센 것입니다. " + (/올겨울/.test(R.name) ? "올겨울 남은 주말 중 가장 잦은 " : "가장 잦았던 ") + R.when + " 무렵에도 " + R.seen + "일 중 " + R.good + "일(" + Math.round(100 * R.good / R.seen) + "%)이었습니다."));
       if (nx.firstChild) box.appendChild(nx);
       solo();
     }

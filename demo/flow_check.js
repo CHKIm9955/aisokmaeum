@@ -78,7 +78,7 @@ const out = process.argv[3] || 'site/screens';
     const read = () => pg.evaluate(() => {
       const h = document.querySelector('#hero'), t = [...h.querySelectorAll('[data-hear-for]')].map(x => document.getElementById(x.getAttribute('data-hear-for')).getAttribute('data-hear'));
       const good = x => (x.match(/[gs]/g) || []).length, q = s => h.querySelector(s), go = q('.dplay');
-      return { want: t.map(good), seen: t.map(x => x.replace(/n/g, '').length), l: +(q('.dscore .dn') || {}).textContent, r: +(q('.dscore .up') || {}).textContent, what: /s/.test(t.join('')) ? '눈꽃 볼 날' : '좋은 날', say: (q('.dsay') || {}).textContent || '',
+      return { want: t.map(good), seen: t.map(x => x.replace(/n/g, '').length), l: +(q('.dn') || {}).textContent, r: +(q('.up') || {}).textContent, what: /s/.test(t.join('')) ? '눈꽃 볼 날' : '좋은 날', say: (q('.dsay') || {}).textContent || '',
         lines: [...h.querySelectorAll('svg.dg')].map(s => s.querySelectorAll('.dr').length), lit: [...h.querySelectorAll('svg.dg')].map(s => [...s.querySelectorAll('.dr')].filter(g => g.style.opacity !== '0.2').length),
         btns: [...h.querySelectorAll('button')].map(x => x.className), years: [...h.querySelectorAll('.dyr i')].map(x => x.textContent), go: go ? go.textContent : '', goH: go ? Math.round(go.getBoundingClientRect().height) : 0, bottom: Math.round(h.getBoundingClientRect().bottom), vh: innerHeight,
         wins: (() => { let w = 0; for (let y = 0; y < 10; y++) if (good(t[1].slice(y * 16, y * 16 + 16)) > good(t[0].slice(y * 16, y * 16 + 16))) w++; return w; })(), playing: window.Hear.playing() };
@@ -101,7 +101,7 @@ const out = process.argv[3] || 'site/screens';
     const nx = await pg.evaluate(() => [...document.querySelectorAll('#hero .dnext button')].map(x => ({ t: x.textContent, h: Math.round(x.getBoundingClientRect().height), pin: x.classList.contains('hearpin') })));
     need(nx.length === 2 && nx[0].pin && /달력에 담기/.test(nx[0].t) && /소리 파일/.test(nx[1].t) && nx.every(x => x.h >= 44), '맞대어 들은 뒤 담기·보내기 단추가 없거나 낮음: ' + JSON.stringify(nx));
     // 다 들은 뒤에는 두 주말의 이름이 한쪽씩 듣는 단추로 바뀐다 (높이 44px 이상)
-    const solo = await pg.evaluate(() => [...document.querySelectorAll('#hero > button[data-hear-for]')].map(x => ({ t: x.textContent.replace(/\s+/g, ' '), h: Math.round(x.getBoundingClientRect().height) })));
+    const solo = await pg.evaluate(() => [...document.querySelectorAll('#hero > button[data-hear-for], #hero .vl button[data-hear-for]')].map(x => ({ t: x.textContent.replace(/\s+/g, ' '), h: Math.round(x.getBoundingClientRect().height) })));
     need(solo.length === 2 && solo.every(x => /^▶ /.test(x.t) && x.h >= 44), '맞대어 들은 뒤 한쪽씩 듣는 단추가 없거나 낮음: ' + JSON.stringify(solo));
     // 맞대기 기록표의 칸을 훑으면 그날의 소리와 판정이 적힌다 (오른쪽 장, 셋째 해의 열째 날)
     const cell = await pg.evaluate(() => { const s = document.querySelectorAll('#hero svg.dg')[1], b = s.getBoundingClientRect(); return { x: b.left + b.width * 9.5 / 16, y: b.top + b.height * 2.5 / 10 }; });

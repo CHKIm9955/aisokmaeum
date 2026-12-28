@@ -31,6 +31,7 @@ DAYS = (date(YEARS[1], 12, 31) - START).days + 1
 DRY, WET, UNKNOWN, WINDY = "0", "1", "2", "3"
 LAPSE = 0.0065   # 1m 높아질 때 내려가는 기온
 AROUND = 7       # 주말 앞뒤로 며칠까지 보나
+SOON = 11        # 첫 화면의 결론 줄: 다음 주말부터 몇 주 안에서 고르나 (석 달이 안 되는 가까운 주말만)
 
 # 낮 최고기온이 이 범위면 그곳에 가기 좋은 날로 본다
 SPAN = {"beach": (27, 34), "island": (17, 28), "mountain": (10, 25), "town": (13, 27)}
@@ -210,7 +211,9 @@ def outlook(place, this_sat, runs=()):
         rows = [share(flags, s) for s in sats]
         best = max(range(len(rows)), key=lambda i: rows[i][0])
         now = share(flags, this_sat)
-        return {"kind": kd, "pct": [r[0] for r in rows], "best": best, "day": sats[best].isoformat(),
+        soon = max(range(min(SOON, len(rows))), key=lambda i: rows[i][0])   # 다음 주말부터 SOON 주 안에서 가장 잦은 주말: 첫 화면의 결론 줄이 쓴다
+        return {"kind": kd, "soon": {"day": sats[soon].isoformat(), "pct": rows[soon][0], "good": rows[soon][1], "seen": rows[soon][2],
+                                     "grid": window_rows(codes, sats[soon])}, "pct": [r[0] for r in rows], "best": best, "day": sats[best].isoformat(),
                 "good": rows[best][1], "seen": rows[best][2], "now": now[0], "now_good": now[1], "now_seen": now[2],
                 "prev": share(flags, this_sat - timedelta(days=7))[0],   # 지난 주말: 지난 판과 견줄 때 쓴다
                 "grid": window_rows(codes, sats[best]), "grid_now": window_rows(codes, this_sat),

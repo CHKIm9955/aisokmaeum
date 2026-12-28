@@ -1185,22 +1185,34 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
         ws = wp["o"]["snow"]
         w_best = date.fromisoformat(ws["day"])
         clause = said_clause(wq["text"], wp["name"])
+        # 결론 줄(시안, 12/28): "그래서 언제 가라는 것인지"를 듣기 전에 큰 글씨 한 줄로. 한 해 중 가장 잦은 주말이 이미 지났으면(다음 겨울)
+        # 올겨울 남은 주말 중 가장 잦은 주말을 권하고, 맞대어 듣는 것도 이번 주말과 그 주말이다. 가까운 주말이 이번 주말보다 낫지 않으면 지금까지처럼 한 해 중 가장 잦은 주말과 맞댄다
+        soon = ws["soon"]
+        near = soon["pct"] > ws["now"] and soon["day"] != ws["day"]
+        pk = {**ws, **soon} if near else ws
+        w_pick = date.fromisoformat(pk["day"])
+        pick_name = "올겨울 가장 잦은 주말" if near else "눈꽃 제철"
         snow_fig = (f'<div class="recpair" id="rec-snow"><p class="rect"><a class="pname" href="{purl(wp["slug"])}">{e(wp["name"])}</a>: '
-                    f'이번 주말과 눈꽃 제철 <span>{e(ko_model(wq["model"]))}의 답 “{e(clause)}” · '
+                    f'이번 주말과 {pick_name} <span>{e(ko_model(wq["model"]))}의 답 “{e(clause)}” · '
                     f'<a class="src" href="{e(gr_question(wq["question_slug"]))}" rel="noopener">GenRank.com {week_short()} 원문</a></span></p>'
                     f'<div class="rec2">{rec_fig(ws, sat, "이번 주말", now=True, hid="hw-now", who=wp["name"] + " 눈꽃")}'
-                    f'{rec_fig(ws, w_best, "눈꽃 제철", hid="hw-best", who=wp["name"], pin=(wp["slug"], w_best.isoformat(), "snow", wp["name"]))}</div>'
-                    f'{rec_legend(ws["grid_now"], ws["grid"])}</div>')
+                    f'{rec_fig(pk, w_pick, pick_name, hid="hw-best", who=wp["name"], pin=(wp["slug"], w_pick.isoformat(), "snow", wp["name"]))}</div>'
+                    f'{rec_legend(ws["grid_now"], pk["grid"])}</div>')
         figure = snow_fig + figure
-        hero = (f'<p class="hearline" id="hero"><span class="hq">{e(ko_model(wq["model"]))} “{e(clause)}” '
+
+        # 첫 HTML에는 결론 줄과 두 주말의 날 수만 적는다(예시 줄의 링크가 첫 5,000자 안에 들어야 한다). 막대, 까닭 한 줄, 한 해 중 가장 잦은 주말의 줄은
+        # hear.js duelInit 이 이 수로 그린다. data-ref 는 "한 해 중 가장 잦은 주말|눈꽃 볼 날|기록이 있는 날"
+        ref = f' data-ref="{yearplan.wk(w_best)}|{ws["good"]}|{ws["seen"]}"' if near else ""
+        vline = (f'{e(wp["name"])} 눈꽃, 올겨울엔 <em>{yearplan.wk(w_pick)}</em> 무렵' if near else
+                 f'{e(wp["name"])} 눈꽃, 가장 잦은 주말은 <em>{yearplan.wk(w_pick)}</em>')
+        hero = (f'<p class="hearline vd" id="hero"><span class="hq">{e(ko_model(wq["model"]))} “{e(clause)}” '
                 f'<a class="src" href="{e(gr_entity_short(wp["slug"]))}">AI {wp["ai_count"]}/{total} · {week_tag()}까지 4주</a></span>'
-                f'<span class="dside" data-hear-for="hw-now">이번 주말\n{yearplan.wk(sat)}</span>'
-                f'<span class="dscore"><span><b class="dn">{ws["now_good"]}</b><i>:</i><b class="up">{ws["good"]}</b></span>'
-                f'<small>지난 {len(ws["grid"])}년 눈꽃 볼 날<em class="dx"> {ws["now_seen"]}일·{ws["seen"]}일 중</em></small></span>'
-                f'<span class="dside" data-hear-for="hw-best">눈꽃 제철\n{yearplan.wk(w_best)}</span>'
+                f'<strong class="vline">{vline}</strong><span class="vbars"{ref}>'
+                f'<span class="dside" data-hear-for="hw-now">이번 주말 {yearplan.wk(sat)}</span> {ws["now_seen"]}일 중 <b class="dn">{ws["now_good"]}</b>일 · '
+                f'<span class="dside" data-hear-for="hw-best">{pick_name} {yearplan.wk(w_pick)}</span> {pk["seen"]}일 중 <b class="up">{pk["good"]}</b>일</span>'
                 f'<button class="btn dplay">▶ {len(ws["grid"])}년 맞대어 듣기</button></p>')
         rec_fold = (f'<details class="block fold recfold" id="record">\n<summary><h2 id="h-rec">10년 날씨 기록, 하루씩 '
-                    f'<small>{e(wp["name"])}의 이번 주말과 눈꽃 제철 · {e(f["name"])}의 이맘때와 제철</small></h2></summary>\n{figure}\n</details>') if swap_rows else rec_fold
+                    f'<small>{e(wp["name"])}의 이번 주말과 {pick_name} · {e(f["name"])}의 이맘때와 제철</small></h2></summary>\n{figure}\n</details>') if swap_rows else rec_fold
     facts = []
     # 숫자마다 한 문장. 출처와 측정 주는 줄마다 되풀이하지 않고 구획 끝에 한 번만 적는다(휴대폰에서 같은 글이 세 번 이어져 빽빽하다는 지적, 12/23)
     # 몇 월에 가라고 말한 문장 수는 이 구획이 아니라 머리글 바로 아래 부제에 적는다(아래 lead_sub). 문장 전부는 said.html
@@ -1235,16 +1247,19 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
         sub_attr = f' data-said="{len(said)}" data-when="{n_when}"'
     else:
         lead_sub, sub_attr = "AI 추천에 빠진 <b>몇 월</b>을 적고, 그 주말의 10년을 들려 드립니다. 비 온 해는 빗소리, 좋았던 해는 새소리. 한 해가 1초입니다.", ""
+    vlead = " vlead" if 'class="hearline vd"' in hero else ""   # 결론 줄이 있는 주에는 머리글을 작게: 가장 큰 글씨는 결론 하나
+    sub_p = f'<p class="sub"{sub_attr}>{lead_sub}</p>'   # 결론 줄이 있는 주에는 붙여 넣는 칸과 예시 아래로 내린다: 첫 화면에 칸이 들어오게
     body = f"""
-<section class="lead">
+<section class="lead{vlead}">
 <h1 id="h-paste"><label for="ans">{headline}</label></h1>
 {hero}
-<p class="sub"{sub_attr}>{lead_sub}</p>
+{"" if vlead else sub_p}
 </section>
 <section class="paste" id="paste" aria-labelledby="h-paste">
 <p class="mine">받은 AI 답이 있다면 <button class="lnk" id="ans-ex">실제 AI 답으로 해 보기</button></p>
 <div class="inrow"><textarea id="ans" name="ans" autocomplete="off" placeholder="받은 답 붙여 넣기…"></textarea><button class="btn ghost" id="cap-go">캡처 올리기</button></div>
 {ex_block}
+{sub_p if vlead else ""}
 <button class="btn ghost" id="ans-go" hidden>제철 주말 찾기</button>
 <input type="file" id="cap-file" accept="image/*" hidden>
 <p class="status" id="ans-msg" role="status" aria-live="polite"></p>
