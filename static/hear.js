@@ -515,8 +515,8 @@
       if (dead) dead.hidden = true;
       return;
     }
-    var wins = 0, y;
-    for (y = 0; y < n; y++) if (goodOf(R.rows[y]) > goodOf(L.rows[y])) wins++;
+    var wins = 0, lost = 0, y;
+    for (y = 0; y < n; y++) { if (goodOf(R.rows[y]) > goodOf(L.rows[y])) wins++; else if (goodOf(R.rows[y]) < goodOf(L.rows[y])) lost++; }
     // 눈꽃 기록표(글자 s, x)를 맞대는 주에는 세는 것이 좋은 날이 아니라 눈꽃 볼 날이다
     var snow = /[sx]/.test(L.text + R.text) && !/g/.test(L.text + R.text), GW = snow ? "눈꽃 볼 날" : "좋은 날";
     // 좁은 화면에서는 단추 옆 안내를 두 줄로 줄인다
@@ -524,7 +524,10 @@
     var GD = snow ? GW + "(눈 온 뒤 사흘 안의 맑고 추운 날)" : GW; // 눈꽃 볼 날은 뜻을 바로 옆에 적는다: 수만 보고는 무엇을 센 것인지 알기 어렵다는 지적(12/28)
     var rest = vd ? "한 줄이 한 해, 한 칸이 하루. 진한 칸이 " + GD + (narrow ? "입니다." : ", 테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.")
       : narrow ? "진한 칸이 " + GD + ". 칸을 훑으면 소리가 납니다." : "진한 칸이 " + GD + ", 테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.";
-    var verdict = (wins === n ? n + "년 모두" : n + "년 가운데 " + wins + "년은") + " " + R.when + " 무렵에 " + GW + "이 더 많았습니다. " +
+    // 절반을 넘지 못한 해 수만 적으면 결론과 어긋나 보인다: 반대쪽이 더 많았던 해와 같았던 해도 함께 적는다
+    var verdict = (wins === n ? n + "년 모두 " + R.when + " 무렵에 " + GW + "이 더 많았습니다. "
+      : wins * 2 > n ? n + "년 가운데 " + wins + "년은 " + R.when + " 무렵에 " + GW + "이 더 많았습니다. "
+      : n + "년 가운데 " + wins + "년은 " + R.when + " 무렵, " + lost + "년은 " + L.when + " 무렵에 " + GW + "이 더 많았습니다" + (n - wins - lost ? "(" + (n - wins - lost) + "년은 같음). " : ". ")) +
       L.seen + "일 중 " + L.good + "일 대 " + R.seen + "일 중 " + R.good + "일.";
 
     // 좋은 날 수 둘 (두 주말 이름 사이)
