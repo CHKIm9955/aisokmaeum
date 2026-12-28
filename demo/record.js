@@ -483,7 +483,72 @@ async function bestSetup(f) {
     '이맘때 좋은 날 평균 지난 기록 다시 올 이유 근거 지도 장소 페이지 이번 주말 판 어디는 있는데, 언제가 없습니다 물었습니다 측정 관측소 쪽 일 곳 숫자 0123456789%' +
     '10년 기록표: 칸 하나가 하루, 한 줄이 한 해 다시 열면, 달라진 것부터 캘린더 구독, 그리고 2027년 연휴 연차를 붙이면 길어지는 연휴 문장 중 몇 월을 말한 문장 개 전부 공개');
   await sleep(500);
+  // 첫 장면에 쓸 것: 첫 화면 듣기 줄의 결론("…에 간 열 번의 겨울 중 4번")과 그 열 번의 소리. 화면에서 나는 소리는 녹화에 담기지 않으므로
+  // 같은 기록으로 같은 소리를 파일로 만들어 둔다(Hear.renderTen: '이 12초 보내기'가 만드는 그 파일) → mix.py 가 단추를 누른 시각에 놓는다
+  const ten = await f.evaluate(async () => {
+    const h = document.getElementById('hero'), D = (JSON.parse(document.getElementById('data').textContent) || {}).tw;
+    if (!h || !D || !h.querySelector('.tplay') || !window.Hear || !window.Hear.renderTen) return null;
+    const y = h.querySelector('.twl .y11'), sel = h.querySelector('#tw-w');
+    const r = await window.Hear.renderTen(D.w[0][2], !!D.snow, y && y._ok != null ? !!y._ok : null);
+    return { line: h.querySelector('.vline').textContent.replace(/\s+/g, ' ').trim(), snow: !!D.snow, wav: r.wav, sec: r.seconds || (D.w[0][2].length / 16 + 1) * window.Hear.STEP,
+      next: sel && sel.options.length > 1 ? sel.options[1].value : null };
+  }).catch(() => null);
+  if (ten) {
+    fs.writeFileSync('demo/out/ten.wav', Buffer.from(ten.wav, 'base64'));
+    await st('ready', ten.line + 'GenRank.com API가 모은 AI 답 × 지난 10년 날씨 기록 열 번을 소리로 한 해에 1초 종이 울리면 눈꽃 볼 날을 만난 겨울 새소리만 들리면 이틀이 모두 좋았던 해 ' +
+      '열한 번째는 올해: 오늘 받은 예보로 같은 조건을 따집니다 들은 뒤에는 같이 갈 사람에게 보내고, 전날 저녁 알림 주말을 바꾸면 결론도 그 주말의 기록으로 AI 답: GenRank.com API · 날씨: 지난 10년 관측 기록');
+    await st('cardOn', false);
+    await st('swap', 0, 'phone', null, 'GenRank.com API가 모은 AI 답 × 지난 10년 날씨 기록', ten.line, '');
+    await sleep(700);
+  }
   const start = Date.now();
+
+  // 첫 장면: 결론부터 보여 주고(첫 5초 안에 수가 보인다), 열 번을 듣고, 올해 예보와 다음에 할 일까지
+  if (ten) {
+    await sleep(300);
+    await spot(f, '#hero .vline');
+    await st('say', null, null, await voice('n00'));   // 내레이션 글은 기기 옆에 (아래 자막 자리는 휴대폰 틀과 겹친다)
+    await rest(200);
+    const tenId = ten.snow ? 'n00w' : 'n00g';
+    await spot(f, '#hero .twl');
+    await st('say', '열 번을 소리로', ten.snow ? '종이 울리면 눈꽃 볼 날을 만난 겨울' : '새소리만 들리면 이틀이 모두 좋았던 해', LINE[tenId] ? await voice(tenId) : '한 해에 1초');
+    await rest(200);
+    await spot(f, '#hero .tplay');
+    await sleep(300);
+    await tap(f, '#hero .tplay');
+    const at = +((Date.now() - t00) / 1000).toFixed(2);
+    await spot(f, '#hero .twl');
+    await f.waitForFunction(() => document.getElementById('hero').getAttribute('data-state') === 'done', null, { timeout: 25000 }).catch(() => {});
+    sounds.push({ file: 'ten.wav', at: at + 0.08, sec: +(+ten.sec).toFixed(2) });
+    until = Date.now() + 500;
+    await rest();
+    // 열한 번째는 올해: 예보로 같은 조건을 따진 칸, 그리고 보내기와 알림
+    await to(f, '#hero .twl', 60);
+    if (await has(f, '#hero .tw11')) {
+      await spot(f, '#hero .tw11');
+      await st('say', '열한 번째는 올해', '오늘 받은 예보로 같은 조건을 따집니다', LINE.n00y ? await voice('n00y') : '');
+      await rest(250);
+    }
+    if (await has(f, '#hero .dnext')) {
+      await to(f, '#hero .tw11', 30);
+      await spot(f, '#hero .dnext');
+      await st('say', '들은 뒤에는', '같이 갈 사람에게 보내고, 전날 저녁 알림', LINE.n00z ? await voice('n00z') : '');
+      await rest(250);
+    }
+    // 가려는 주말을 바꾸면 결론과 동그라미가 그 주말의 기록으로 바뀐다
+    if (ten.next) {
+      await to(f, '#hero', 10);
+      await spot(f, '#hero .twpick');
+      await sleep(500);
+      await f.evaluate((v) => { const s = document.getElementById('tw-w'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, ten.next);
+      await sleep(300);
+      const line2 = await f.$eval('#hero .vline', (v) => v.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');
+      await st('say', '주말을 바꾸면', line2 || '결론도 그 주말의 기록으로', LINE.n00v ? await voice('n00v') : '');
+      await spot(f, '#hero .vline');
+      await rest(400);
+    }
+    await wipe(async () => { await st('cc', ''); await st('hl', null); await st('cardOn', true); });
+  }
 
   // 도입: AI는 어디만 말한다
   await sleep(450);
@@ -535,7 +600,7 @@ async function bestSetup(f) {
   // 10년을 소리로: 기록표 두 장의 듣기 단추를 차례로 눌러 다섯 해씩 듣는다.
   // 화면에서 나는 소리는 녹화에 담기지 않는다. 그래서 같은 기록표로 같은 소리를 파일로 만들어 두고(Hear.render → demo/out/hear-*.wav),
   // 단추를 누른 시각과 멈춘 시각을 cues.json 의 sounds 에 적어 mix.py 가 그 자리에 놓는다 (녹음한 효과음이 아니라 사이트가 내는 그 소리)
-  if (await has(f, '#rec button.hear')) {
+  if (!ten && await has(f, '#rec button.hear')) {   // 첫 장면에서 열 번을 이미 들은 판에서는 건너뛴다
     const saidPair = await has(f, '#rec-said #hs-said');
     // 첫 화면에 맞대기(두 주말을 10년씩 마주 세운 그림)가 있으면 소리 장면은 거기서 찍는다: 한 해씩 번갈아 다섯 해
     const duel = await has(f, '#hero .dplay');
