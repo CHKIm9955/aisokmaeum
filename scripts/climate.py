@@ -31,6 +31,7 @@ DAYS = (date(YEARS[1], 12, 31) - START).days + 1
 DRY, WET, UNKNOWN, WINDY = "0", "1", "2", "3"
 LAPSE = 0.0065   # 1m 높아질 때 내려가는 기온
 AROUND = 7       # 주말 앞뒤로 며칠까지 보나
+SOON = 11        # 첫 화면의 결론 줄: 다음 주말부터 몇 주 안에서 고르나 (석 달이 안 되는 가까운 주말만)
 
 # 낮 최고기온이 이 범위면 그곳에 가기 좋은 날로 본다
 SPAN = {"beach": (27, 34), "island": (17, 28), "mountain": (10, 25), "town": (13, 27)}
@@ -197,6 +198,28 @@ def weekend(place, saturday):
             "grid": window_rows(day_codes(st, shift, SPAN[kind]), saturday)}
 
 
+def ahead(place, first_sat, n=11, snow=False):
+    """첫 화면의 '내가 가려는 주말'이 고를 수 있는 주말들: first_sat 부터 n 주의 [(그 토요일, 기록표)].
+    weekend()·outlook() 과 같은 관측소, 같은 보정, 같은 판정이다. snow=True 면 눈꽃 볼 날의 기록표(s, x). 계산할 수 없으면 []."""
+    site = site_of(place)
+    if not site:
+        return []
+    kind, st, _, _, top, shift = site
+    codes = ("".join(NONE if v is None else SNOWY if v else PLAIN for v in snow_days(st, top)) if snow
+             else day_codes(st, shift, SPAN[kind]))
+    return [(s, window_rows(codes, s)) for s in (first_sat + timedelta(days=7 * i) for i in range(n))]
+
+
+def hits(rows, snow=False):
+    """그 주말 이틀을 해마다 보아 (만난 해의 글자열 "0101…", 기록이 있는 해 수). 눈꽃은 이틀 중 하루라도 눈꽃 볼 날이면,
+    좋은 날은 이틀이 모두 좋은 날이면 만난 해다. 이틀 가운데 기록이 없는 날이 있는 해는 세지 않는다(글자 "-")."""
+    out = []
+    for _, r in rows:
+        two = r[AROUND:AROUND + 2]
+        out.append("-" if NONE in two else "1" if ((SNOWY in two) if snow else two == GOOD * 2) else "0")
+    return "".join(out), sum(1 for c in out if c != "-")
+
+
 def outlook(place, this_sat, runs=()):
     """장소 하나의 1년: 주말마다 좋은 날 비율, 가장 좋은 주말, 이번 주말의 비율, 그 둘의 10년 기록표. 계산할 수 없으면 None.
     runs 는 연휴 [(첫날, 날 수)]: 연휴마다의 비율을 "runs" 에 같은 순서로 넣는다."""
@@ -210,7 +233,9 @@ def outlook(place, this_sat, runs=()):
         rows = [share(flags, s) for s in sats]
         best = max(range(len(rows)), key=lambda i: rows[i][0])
         now = share(flags, this_sat)
-        return {"kind": kd, "pct": [r[0] for r in rows], "best": best, "day": sats[best].isoformat(),
+        soon = max(range(min(SOON, len(rows))), key=lambda i: rows[i][0])   # 다음 주말부터 SOON 주 안에서 가장 잦은 주말: 첫 화면의 결론 줄이 쓴다
+        return {"kind": kd, "soon": {"day": sats[soon].isoformat(), "pct": rows[soon][0], "good": rows[soon][1], "seen": rows[soon][2],
+                                     "grid": window_rows(codes, sats[soon])}, "pct": [r[0] for r in rows], "best": best, "day": sats[best].isoformat(),
                 "good": rows[best][1], "seen": rows[best][2], "now": now[0], "now_good": now[1], "now_seen": now[2],
                 "prev": share(flags, this_sat - timedelta(days=7))[0],   # 지난 주말: 지난 판과 견줄 때 쓴다
                 "grid": window_rows(codes, sats[best]), "grid_now": window_rows(codes, this_sat),
