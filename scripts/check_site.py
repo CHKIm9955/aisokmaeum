@@ -117,7 +117,7 @@ def main() -> int:
             if 'id="ex-demo"' in html and 'id="sample-canvas"' not in html:
                 errors.append("index.html: 예시 줄은 있는데 그 아래 견본 답안지의 자리가 없음")
             # 10년을 소리로 듣기: 첫 화면의 듣기 줄은 단추 둘이 접어 둔 기록표의 단추(160글자)를 가리키고, 그 줄의 GenRank.com 장소 링크는 첫 5,000자 안에서 끝난다
-            hero = re.search(r'<p class="hearline(?: vd)?" id="hero"[^>]*>(.*?)</p>', html, re.S)
+            hero = re.search(r'<p class="hearline(?: vd)?(?: vsnow)?" id="hero"[^>]*>(.*?)</p>', html, re.S)
             if not hero:
                 errors.append("index.html: 첫 화면에 10년을 소리로 듣는 줄(#hero)이 없음")
             else:

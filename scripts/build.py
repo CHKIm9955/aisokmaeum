@@ -516,6 +516,20 @@ def hear_btn(rows, what, hid="", label="▶ 10년 듣기", cls="hear", pin=None)
             f'data-what="{e(what)}"{keep}>{label}</button>')
 
 
+def verdict_hero(quote, vline, left, right, years, ref="", kind="", snow=False):
+    """첫 화면의 듣기 줄: 결론 한 줄을 크게(.vline), 그 아래 두 주말의 날 수, 맞대어 듣기 단추 하나.
+    quote 는 AI 답 한 문장과 GenRank.com 링크(.hq 안), left·right 는 (이름, 그 토요일, 기록이 있는 날, 센 날, 기록표 단추의 id).
+    첫 HTML에는 이것만 적는다(예시 줄의 링크가 첫 5,000자 안에 들어야 한다). 막대와 까닭 한 줄, 기록표 두 장과 날짜 눈금은 hear.js duelInit 이 이 수로 그린다.
+    ref 는 "주말|센 날|기록이 있는 날": 견줄 셋째 줄(한 해 중 가장 잦은 주말). kind 는 볼거리가 철을 정하는 답인지(hear.js 가 다 들은 뒤 한 줄 덧붙인다)."""
+    def side(x, num):
+        name, day, seen, good, hid = x
+        return f'<span class="dside" data-hear-for="{hid}">{e(name)} {yearplan.wk(day)}</span> {seen}일 중 <b class="{num}">{good}</b>일'
+    return (f'<p class="hearline vd{" vsnow" if snow else ""}" id="hero"{f' data-kind="{kind}"' if kind else ""}><span class="hq">{quote}</span>'
+            f'<strong class="vline">{vline}</strong><span class="vbars"{f' data-ref="{ref}"' if ref else ""}>'
+            f'{side(left, "dn")} · {side(right, "up")}</span>'
+            f'<button class="btn dplay">▶ {years}년 맞대어 듣기</button></p>')
+
+
 def said_clause(text, name, limit=24):
     """AI 답 문장에서 장소 이름이 놓인 구절만, 길면 줄여서: "여름: 주왕산은 계곡과 폭포 산행…" (듣기 줄과 기록표 제목에 쓴다).
     구절(쉼표까지)에 철을 말한 낱말이 함께 있으면 구절을, 없으면 문장을 쓴다."""
@@ -1105,13 +1119,10 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
         fq = said_pick(f)
         lead = (f'{e(ko_model(fq["model"]))} “{e(said_clause(fq["text"], f["name"]))}” ' if fq else
                 f'AI {f"{total}곳이 모두" if f["ai_count"] >= total else f'{f["ai_count"]}곳이'} 추천한 <a class="pname" href="p/{e(fname(f["slug"]))}.html">{e(f["name"])}</a> ')
-        hero = (f'<p class="hearline" id="hero"><span class="hq">{lead}'
-                f'<a class="src" href="{e(gr_entity_short(f["slug"]))}">AI {f["ai_count"]}/{total} · {week_tag()}</a></span>'
-                f'<span class="dside" data-hear-for="hr-now">이맘때\n{yearplan.wk(sat)}</span>'
-                f'<span class="dscore"><span><b class="dn">{fo["now_good"]}</b><i>:</i><b class="up">{fo["good"]}</b></span>'
-                f'<small>지난 {len(fo["grid"])}년 좋은 날<em class="dx"> {fo["now_seen"]}일·{fo["seen"]}일 중</em></small></span>'
-                f'<span class="dside" data-hear-for="hr-best">기록의 제철\n{yearplan.wk(best_day)}</span>'
-                f'<button class="btn dplay">▶ {len(fo["grid"])}년 맞대어 듣기</button></p>')
+        vline = (f'{e(f["name"])}, 이맘때보다 <em>{yearplan.wk(best_day)}</em> 무렵' if fo["now"] < max(fo["pct"]) and best_day != sat else
+                 f'{e(f["name"])}, <em>이번 주말</em>이 제철')
+        hero = verdict_hero(f'{lead}<a class="src" href="{e(gr_entity_short(f["slug"]))}">AI {f["ai_count"]}/{total} · {week_tag()}</a>', vline,
+                            ("이맘때", sat, fo["now_seen"], fo["now_good"], "hr-now"), ("기록의 제철", best_day, fo["seen"], fo["good"], "hr-best"), len(fo["grid"]))
     cat_of = META.get("category_of") or {}
     cats = " · ".join(f'<a href="{e(gr_category(c))}" rel="noopener">{e(THEME_NAME.get(t, t))}</a>' for t, c in cat_of.items() if t in THEME_NAME)
     srcs = (f'<p class="srcs">AI 추천 원본: GenRank.com {week_short()}, 장소 분야 {len(cat_of)}개 순위 {cats}</p>') if cats else ""
@@ -1167,14 +1178,11 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
         figure = said_fig + figure
         # 두 단추 사이의 좋은 날 수(32 : 138)는 스크립트가 아니라 여기서, 아래 기록표와 같은 판정에서 세어 첫 HTML에 적는다.
         # 분모(기록이 있는 날)가 서로 달라 함께 적는다. data-kind: 볼거리가 철을 정하는 답이면 다 들은 뒤 그 뜻을 한 줄 덧붙인다(hear.js)
-        hero = (f'<p class="hearline" id="hero" data-kind="{hc["kind"]}"><span class="hq">{e(ko_model(hq["model"]))} “{e(clause)}” '
-                f'<a class="src" href="{e(gr_entity_short(hp["slug"]))}">AI {hp["ai_count"]}/{total} · {week_tag()}까지 4주</a></span>'
-                f'<span class="dside" data-hear-for="hs-said">AI가 말한 {hc["season"]}\n{yearplan.wk(hc["in_day"])}</span>'
-                f'<span class="dscore"><span><b class="dn">{hx["good"]}</b><i>:</i><b class="up">{hp["o"]["good"]}</b></span>'
-                f'<small>지난 {len(hx["grid"])}년 좋은 날<em class="dx"> {hx["seen"]}일·{hp["o"]["seen"]}일 중</em></small></span>'
-                f'<span class="dside" data-hear-for="hs-best">기록의 제철\n{yearplan.wk(h_best)}</span>'
-                # 맞대어 듣기 단추도 첫 HTML에 적어 둔다(기록표 두 장은 hear.js 가 아래 기록표와 같은 자료로 그려 이 단추 위에 놓는다)
-                f'<button class="btn dplay">▶ {len(hx["grid"])}년 맞대어 듣기</button></p>')
+        hero = verdict_hero(f'{e(ko_model(hq["model"]))} “{e(clause)}” '
+                            f'<a class="src" href="{e(gr_entity_short(hp["slug"]))}">AI {hp["ai_count"]}/{total} · {week_tag()}까지 4주</a>',
+                            f'{e(hp["name"])}, {hc["season"]}보다 <em>{yearplan.wk(h_best)}</em> 무렵',
+                            ("AI가 말한 " + hc["season"], hc["in_day"], hx["seen"], hx["good"], "hs-said"),
+                            ("기록의 제철", h_best, hp["o"]["seen"], hp["o"]["good"], "hs-best"), len(hx["grid"]), kind=hc["kind"])
         rec_fold = (f'<details class="block fold recfold" id="record">\n<summary><h2 id="h-rec">10년 날씨 기록, 하루씩 '
                     f'<small>{e(hp["name"])}의 AI가 말한 철과 제철 · {e(f["name"])}의 이맘때와 제철</small></h2></summary>\n{figure}\n</details>') if swap_rows else rec_fold
     # 그런 문장이 없고 AI가 눈꽃 산행을 권한 주에는 그 문장으로: 이번 주말과 눈꽃 볼 날이 가장 잦았던 주말(눈꽃 제철)을 맞댄다.
@@ -1202,15 +1210,12 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 
         # 첫 HTML에는 결론 줄과 두 주말의 날 수만 적는다(예시 줄의 링크가 첫 5,000자 안에 들어야 한다). 막대, 까닭 한 줄, 한 해 중 가장 잦은 주말의 줄은
         # hear.js duelInit 이 이 수로 그린다. data-ref 는 "한 해 중 가장 잦은 주말|눈꽃 볼 날|기록이 있는 날"
-        ref = f' data-ref="{yearplan.wk(w_best)}|{ws["good"]}|{ws["seen"]}"' if near else ""
         vline = (f'{e(wp["name"])} 눈꽃, 올겨울엔 <em>{yearplan.wk(w_pick)}</em> 무렵' if near else
                  f'{e(wp["name"])} 눈꽃, 가장 잦은 주말은 <em>{yearplan.wk(w_pick)}</em>')
-        hero = (f'<p class="hearline vd" id="hero"><span class="hq">{e(ko_model(wq["model"]))} “{e(clause)}” '
-                f'<a class="src" href="{e(gr_entity_short(wp["slug"]))}">AI {wp["ai_count"]}/{total} · {week_tag()}까지 4주</a></span>'
-                f'<strong class="vline">{vline}</strong><span class="vbars"{ref}>'
-                f'<span class="dside" data-hear-for="hw-now">이번 주말 {yearplan.wk(sat)}</span> {ws["now_seen"]}일 중 <b class="dn">{ws["now_good"]}</b>일 · '
-                f'<span class="dside" data-hear-for="hw-best">{pick_name} {yearplan.wk(w_pick)}</span> {pk["seen"]}일 중 <b class="up">{pk["good"]}</b>일</span>'
-                f'<button class="btn dplay">▶ {len(ws["grid"])}년 맞대어 듣기</button></p>')
+        hero = verdict_hero(f'{e(ko_model(wq["model"]))} “{e(clause)}” '
+                            f'<a class="src" href="{e(gr_entity_short(wp["slug"]))}">AI {wp["ai_count"]}/{total} · {week_tag()}까지 4주</a>', vline,
+                            ("이번 주말", sat, ws["now_seen"], ws["now_good"], "hw-now"), (pick_name, w_pick, pk["seen"], pk["good"], "hw-best"),
+                            len(ws["grid"]), ref=f'{yearplan.wk(w_best)}|{ws["good"]}|{ws["seen"]}' if near else "", snow=True)
         rec_fold = (f'<details class="block fold recfold" id="record">\n<summary><h2 id="h-rec">10년 날씨 기록, 하루씩 '
                     f'<small>{e(wp["name"])}의 이번 주말과 {pick_name} · {e(f["name"])}의 이맘때와 제철</small></h2></summary>\n{figure}\n</details>') if swap_rows else rec_fold
     facts = []
@@ -1247,7 +1252,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
         sub_attr = f' data-said="{len(said)}" data-when="{n_when}"'
     else:
         lead_sub, sub_attr = "AI 추천에 빠진 <b>몇 월</b>을 적고, 그 주말의 10년을 들려 드립니다. 비 온 해는 빗소리, 좋았던 해는 새소리. 한 해가 1초입니다.", ""
-    vlead = " vlead" if 'class="hearline vd"' in hero else ""   # 결론 줄이 있는 주에는 머리글을 작게: 가장 큰 글씨는 결론 하나
+    vlead = " vlead" if 'class="hearline vd' in hero else ""   # 결론 줄이 있는 주에는 머리글을 작게: 가장 큰 글씨는 결론 하나
     sub_p = f'<p class="sub"{sub_attr}>{lead_sub}</p>'   # 결론 줄이 있는 주에는 붙여 넣는 칸과 예시 아래로 내린다: 첫 화면에 칸이 들어오게
     body = f"""
 <section class="lead{vlead}">
