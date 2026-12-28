@@ -2,34 +2,35 @@
 
 **https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/C8FMtet1k8c
 
-<img src="docs/screens/mobile-home.png" width="190" align="right" alt="휴대폰 첫 화면: AI 답 한 문장, 결론 한 줄, 막대 셋, 단추 하나, 기록표 두 장, 붙여 넣는 칸">
+<img src="docs/screens/mobile-home.png" width="190" align="right" alt="휴대폰 첫 화면">
 
-AI에게 여행지를 다시 추천받는 서비스가 아니고, 달별 평균 기온으로 떠날 달을 고르는 표도 아닙니다. **이미 받은 AI 답 문장**에서 출발해, 그 답에 빠진 **언제**를 국내 관측소 10년의 **하루하루**에서 **주말 단위**로 찾고(비·눈·더위·추위·눈꽃을 날마다 판정), 두 주말을 **소리**로 견줍니다. 첫 화면은 결론 한 줄과 단추 `▶ 10년 맞대어 듣기` 하나: 두 주말을 한 해씩 번갈아 12초. 녹음 없이 기록표 160칸(16일 × 10년)에서 소리를 만들고, **손가락으로 훑으면** 그날의 소리와 진동, **폰을 기울이면** 10년이 흐르고, 들은 12초는 소리 파일로 보냅니다.
-[GenRank.com](https://www.genrank.com/ko-kr) 12/27 주, AI 6곳이 모두 권한 태백산을 Claude Haiku 5.5는 "겨울마다 상고대와 눈꽃으로 유명한 산입니다."라고 답했습니다. 첫 화면의 결론은 **"태백산 눈꽃, 올겨울엔 1/16–17 무렵"**. 눈꽃 볼 날(눈 온 뒤 사흘 안의 맑고 추운 날)은 **이번 주말** 1/2–3 무렵 154일 중 32일(21%), 올겨울 남은 주말 중 가장 잦은 **1/16–17** 무렵 160일 중 38일(24%), 한 해 중 가장 잦은 12/18–19 무렵도 160일 중 51일(32%)입니다. AI 답 197문장에 몇 월에 가라는 문장은 0개. 말한 철이 기록과 20%p 넘게 어긋난 주에는 그 철을 맞댑니다(12/20 주 "여름: 주왕산…").
+언제 가라고 날짜를 골라 주지 않습니다. 날짜는 **내가 넣고**(가려는 주말), 결과는 **AI가 말한 풍경을 그 주말에 간 열 번 중 몇 번 만났는가**입니다. 첫 화면의 결론은 **"태백산 눈꽃, 1/2–3에 간 열 번의 겨울 중 4번"**. 단추 `▶ 열 번의 겨울 듣기` 하나를 누르면 2015~2024년이 한 해에 1초씩 지나가고, **눈꽃 볼 날을 만난 겨울에만 종이 울립니다**(2016·2018·2020·2024년, 나머지 여섯 해는 낮은 바람). 열한 번째 박은 올해: 매일 새로 받는 예보가 눈·추위·맑음 세 조건을 채우면 높은 종. 결론 바로 아래에는 듣기 전에도 **올해 예보 한 칸**("눈 4.6cm · 낮 최고 -16° · 맑음, 예보대로라면 올해는 종이 울립니다")과 단추 둘이 있습니다: `이 12초 보내기`(같이 갈 사람에게 "우리 갈래?"와 함께), `전날 저녁 8시 알림`.
 
-**누가 언제.** AI에게 여행지를 추천받고 "그래서 언제 가?"를 정해야 하는 사람. 연차 계획을 내는 1월 초.
+**찾은 사실.** [GenRank.com](https://www.genrank.com/ko-kr) 12/27 주, AI 6곳이 모두 권한 태백산을 Claude Haiku 5.5는 "겨울마다 상고대와 눈꽃으로 유명한 산"이라고 답했습니다. 기록에서는 열 번 중 네 번. AI가 눈꽃 산행으로 권한 산 5곳 모두 이번 주말은 0~4번(덕유산 0번)이고, 남은 겨울 열한 주말을 다 보아도 다섯 번이 가장 많습니다. 눈꽃 볼 날은 눈 온 뒤 사흘 안의 맑고 추운 날을 센 것이고, 눈꽃을 직접 본 기록은 아닙니다. 달별 평균 기온 표나 주말 예보 판정과 달리, 한 해 한 해를 만났다·못 만났다로 셉니다.
 
-**하는 일.** 받은 AI 답의 글이나 캡처를 넣으면 여행지마다 제철 주말이 적힙니다(넣은 답마다 다름: "태백산 눈꽃"은 12/18–19·볼 날 32%, "주왕산"은 10/23–24·좋은 날 92%). 다 들으면 `내 달력에 담기`, 다시 열면 남은 주와 그 주말 예보부터. 채점표 `/said.html`: 철을 말한 19문장 중 기록과 같은 철 2, 다른 철 0, 눈꽃 7(눈꽃 산 5곳은 볼 날 18~32%).
+**누가 언제.** AI에게 겨울 산행지를 추천받고, 이번 주말에 정말 갈지 같이 갈 사람과 정해야 하는 목요일 저녁.
 
-**코드.** 소리 [hear.js](static/hear.js) `duelInit`·`year`·`day`·`tiltOn` · 맞댈 문장 [build.py](scripts/build.py) `said_hear`·`snow_hear` · 캡처 [capture.js](static/capture.js) · 붙여 넣은 글 [calendar.js](static/calendar.js) `look`.
+**하는 일.** 주말을 바꾸면(남은 겨울 11주) 결론과 동그라미가 바뀝니다. 받은 AI 답의 글이나 캡처를 넣으면 답 속 여행지마다 "1/2–3에 간 열 번 중 몇 번"이 적힙니다(답마다 다름: 덕유산 눈꽃 0번, 태백산 눈꽃 4번, 내장산 1번). 기록표와 두 주말 맞대어 듣기, 달력은 아래 접어 둔 구획에.
+
+**코드.** 소리 [hear.js](static/hear.js) `tenInit`·`tenSchedule`·`renderTen` · 세는 법 [climate.py](scripts/climate.py) `ahead`·`hits` · 올해 조건 [build.py](scripts/build.py) `cond_of`·`ten_hero`.
 
 ## 자료 옆의 GenRank.com 링크
 
-첫 HTML에서(GenRank.com 링크 97개, 앞 5,000자에 7개): 문장과 여행지 옆 글자를 누르면 GenRank.com의 그 장소·질문 쪽이 열립니다. 결론 한 줄이 먼저, 단추는 하나, 한쪽씩 듣는 단추는 다 들은 뒤에:
+첫 HTML에서(GenRank.com 링크 99개, 앞 5,000자에 7개): 문장과 여행지 옆 글자를 누르면 GenRank.com의 그 장소·질문 쪽이 열립니다.
 
 ```html
 <span class="hq">Claude Haiku 5.5 “태백산(강원 태백): 겨울마다 상고대와 눈꽃…” <a class="src" href="https://www.genrank.com/ko-kr/e/태백산">AI 6/6 · 12/27 주까지 4주</a></span>
-<strong class="vline">태백산 눈꽃, 올겨울엔 <em>1/16–17</em> 무렵</strong>
-<button class="btn dplay">▶ 10년 맞대어 듣기</button>
-<a href="p/덕유산.html">덕유산</a> 눈꽃 <b>1/16–17</b> <a href="https://www.genrank.com/ko-kr/e/덕유산">AI 6/6</a> …
+<strong class="vline">태백산 눈꽃, 1/2–3에 간 열 번의 겨울 중 <em>4번</em></strong>
+<button class="btn tplay">▶ 열 번의 겨울 듣기</button>
+구글 AI 개요의 이번 주 답, 1/2–3에 간 열 번 중 <a href="p/덕유산.html">덕유산</a> 눈꽃 <b>0번</b> <a href="https://www.genrank.com/ko-kr/e/덕유산">AI 6/6</a> …
 <a class="src" href="https://www.genrank.com/ko-kr/q/travel-mountains-best-general-2">GenRank.com 12/27 주 측정</a>
 ```
 
 ## 화면 규칙
 
-종이 `#f4f1e8`에 먹 `#1c1b18`, 구획은 괘선, 색은 날씨 판정에만, 먹색으로 채운 단추는 `▶ 10년 맞대어 듣기` 하나([style.css](static/style.css)).
+종이 `#f4f1e8`에 먹 `#1c1b18`, 구획은 괘선, 색은 날씨 판정에만, 먹색으로 채운 단추는 `▶ 열 번의 겨울 듣기` 하나([style.css](static/style.css)).
 
-배포마다 360×740으로 잰 자리([mobile-check.json](docs/screens/mobile-check.json), px): 제목 129 · 듣기 줄(AI 답, 결론 한 줄, 막대, 단추 하나, 기록표 두 장) 174~633 · 붙여 넣는 칸과 `캡처 올리기` 684~732(스크롤 없이). 폭 320~1280 여섯에서 넘친 쪽 0, 글자 대비 4.9:1 이상, 요소 10,409개에 그라데이션·그림자·이모지 0.
+배포마다 360×740으로 잰 자리([mobile-check.json](docs/screens/mobile-check.json), px): 제목 129 · 듣기 줄(AI 답, 주말 고르기, 결론 한 줄, 동그라미, 듣기 단추, 올해 예보, 보내기·알림) 174~635 · 붙여 넣는 칸과 `캡처 올리기` 686~734(스크롤 없이). 폭 320~1280 여섯에서 넘친 쪽 0, 글자 대비 4.9:1 이상, 요소 10,758개에 그라데이션·그림자·이모지 0.
 
 ## 쪽마다 다른 주소·제목·설명·공유 그림
 
@@ -56,14 +57,14 @@ def page_of(kind, desc, body, id="", …):  # :64 쪽마다 주소·제목·설�
 ## 안 될 때 화면에 나오는 말
 
 ```js
-// hear.js:669 느린 응답과 요청 실패를 단추 아래에 적는다
+// hear.js:964 느린 응답과 요청 실패를 단추 아래에 적는다
 capOf(v).textContent = "10년 기록을 받는 중…";
 .catch(function () { capOf(v).textContent = "10년 기록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요."; });
 ```
 ```python
-# fetch.py:114 새 측정 주일 때만 다시 받고, :128 API가 실패하면 지난 자료로 만들고 까닭을 남긴다
+# fetch.py:114 새 측정 주일 때만 다시 받고, :129 API가 실패하면 지난 자료로 만들고 까닭을 남긴다
 status_file.write_text(json.dumps({"genrank": "stale", "reason": "quota" if isinstance(e, QuotaExceeded) else "error"}))
-# build.py:691 한도 초과(429)면 모든 화면에 알림. 그 밖의 실패는 지난 자료와 그 측정 주를 맨 위에 적음
+# build.py:770 한도 초과(429)면 모든 화면에 알림. 그 밖의 실패는 지난 자료와 그 측정 주를 맨 위에 적음
     return f'<p class="stale">{e(NOTICES["error"]["api_quota"].format(week=…))}</p>'
     # 12/27 배포에 실제로 뜬 글: "오늘 쓸 수 있는 GenRank API 요청을 다 써서, 지난번 받은 2026-12-20 주 측정 자료를…"
 ```
@@ -78,7 +79,7 @@ python scripts/fetch.py && python scripts/enrich.py && python scripts/build.py &
 python -m http.server -d site 8000  # 테스트 197개
 ```
 
-배포는 `deploy.yml`(매일 06:00), 키는 저장소 Secret에만.
+배포는 `deploy.yml`(매일 06:00), 키는 저장소 Secret에만. 코드는 MIT([LICENSE](LICENSE)).
 
 ## 쓴 GenRank.com API 경로
 
@@ -380,6 +381,10 @@ PC 1280×900: [첫 화면](docs/screens/desktop-home.png), [달력](docs/screens
 ## 포크해서 내 판 만들기
 
 포크해서 Actions를 켜고, [GenRank.com](https://www.genrank.com/ko-kr)에서 받은 **본인 API 키**를 Secret `GENRANK_API_KEY`에 넣고, Pages의 Source를 GitHub Actions로, 저장소 변수 `SITE_URL`을 내 주소로 바꾼 뒤 "데이터 갱신 및 배포"를 한 번 실행합니다. 출발 도시는 `scripts/model.py`의 `ORIGINS`, 좋은 날의 기온 범위는 `scripts/climate.py`의 `SPAN`에서 바꿉니다. 위치가 틀린 곳은 장소 페이지의 "위치가 틀렸나요?" 링크로 알려 주세요. 도움이 됐다면 스타를 눌러 주세요.
+
+## 라이선스
+
+이 저장소에서 직접 쓴 코드와 문서는 [MIT 라이선스](LICENSE)입니다. 가져다 쓴 것은 MIT에 들지 않고 저마다의 조건을 따릅니다: GenRank.com이 모은 AI 답 문장과 순위(`data/places.json`에 옮겨 적은 것), NOAA GSOD 관측 기록(퍼블릭 도메인), Open-Meteo 예보(CC BY 4.0), Wikidata 좌표(CC0), Wikimedia Commons 사진(사진마다 적힌 라이선스), OpenStreetMap 지도(ODbL), 글꼴 Pretendard·Noto Serif KR·나눔손글씨 펜(SIL OFL), tesseract.js(Apache-2.0), Leaflet(BSD-2), 시연 영상의 내레이션(ElevenLabs)과 배경음악(Suno).
 
 ## AI 사용 내역
 

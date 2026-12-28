@@ -95,7 +95,7 @@ def main() -> int:
             if not 0 <= at["h1"] < at["ex"] < at["box"] < at["cap"] < at["go"]:
                 errors.append("index.html: 머리글 아래에 '실제 AI 답으로 해 보기', 붙여 넣는 칸, '캡처 올리기', '제철 주말 찾기' 단추가 이 순서로 있지 않음")
             # 머리글 바로 다음이 듣기 줄이다: 그 사이에 읽을 문단(<p>)이 끼지 않는다 (11차 심사: 설명 문단이 먼저 놓여 바로 쓰기까지 읽을 것이 많다)
-            between = re.search(r"</h1>(.*?)<p class=\"hearline\" id=\"hero\">", html, re.S)
+            between = re.search(r"</h1>(.*?)<p class=\"hearline[^\"]*\" id=\"hero\"", html, re.S)
             if between and "<p" in between.group(1):
                 errors.append("index.html: 머리글과 듣기 줄 사이에 문단이 있음 (듣기 단추가 머리글 바로 아래에 와야 함)")
             elif any(0 <= at[k] < at["go"] for k in ("rec", "since")):
@@ -116,34 +116,46 @@ def main() -> int:
                 errors.append("index.html: 붙여 넣기 칸이 네 줄보다 낮음")
             if 'id="ex-demo"' in html and 'id="sample-canvas"' not in html:
                 errors.append("index.html: 예시 줄은 있는데 그 아래 견본 답안지의 자리가 없음")
-            # 10년을 소리로 듣기: 첫 화면의 듣기 줄은 단추 둘이 접어 둔 기록표의 단추(160글자)를 가리키고, 그 줄의 GenRank.com 장소 링크는 첫 5,000자 안에서 끝난다
-            hero = re.search(r'<p class="hearline(?: vd)?(?: vsnow)?" id="hero"[^>]*>(.*?)</p>', html, re.S)
+            # 10년을 소리로 듣기: 첫 화면의 듣기 줄(#hero.tw)은 AI 답 한 문장, 결론 한 줄("…에 간 열 번 중 N번"), 듣기 단추 하나다.
+            # 날짜는 결과가 아니라 넣는 값이라 추천 날짜를 적지 않는다. 결론의 수와 해마다의 글자(data-hits)는 HTML 끝 자료(#data.tw)의 첫 주말 기록표에서 센 값과 같아야 한다
+            hero = re.search(r'<p class="hearline tw(?: vsnow)?" id="hero" data-hits="([01-]{10})">(.*?)</p>', html, re.S)
             if not hero:
                 errors.append("index.html: 첫 화면에 10년을 소리로 듣는 줄(#hero)이 없음")
             else:
-                for ref in re.findall(r'data-hear-for="([\w-]+)"', hero.group(1)) or [""]:
-                    if not re.search(rf'<button[^>]* id="{ref}" data-hear="[grwchnsx]{{160}}"', html):
-                        errors.append(f"index.html: 듣기 줄의 단추가 가리키는 기록표 단추(#{ref})가 없거나 160글자가 아님")
-                # 두 단추 사이에 적은 좋은 날 수와 분모는 단추가 가리키는 기록표 160글자에서 센 값과 같아야 한다 (g, s = 좋은 날, n = 기록 없음)
-                sc = re.search(r'class="dn">(\d+)</b><i>:</i><b class="up">(\d+)</b></span><small>(?:좋은 날|눈꽃 볼 날)<em class="dx"> (\d+)일·(\d+)일 중', hero.group(1))
-                if sc:
-                    refs = re.findall(r'data-hear-for="([\w-]+)"', hero.group(1))
-                    grids = [re.search(rf'<button[^>]* id="{ref}" data-hear="([grwchnsx]{{160}})"', html) for ref in refs]
-                    if len(grids) == 2 and all(grids):
-                        want = [str(len(re.findall("[gs]", g.group(1)))) for g in grids] + [str(160 - g.group(1).count("n")) for g in grids]
-                        if list(sc.groups()) != want:
-                            errors.append(f"index.html: 듣기 줄의 좋은 날 수 {sc.groups()} 가 기록표에서 센 값 {want} 과 다름")
-                # 듣기 줄의 단추는 맞대어 듣기(.dplay) 하나다. 두 주말의 이름(data-hear-for 둘)은 단추가 아니라 글이다 (첫 화면에서 누를 것을 줄인다)
-                if len(re.findall(r'<span class="dside" data-hear-for=', hero.group(1))) != 2 or re.findall(r"<button[^>]*>", hero.group(1)) != ['<button class="btn dplay">']:
-                    errors.append("index.html: 듣기 줄에 두 주말의 이름(글) 둘과 맞대어 듣기 단추 하나가 있어야 함")
-                gr = re.search(r'href="(https://www\.genrank\.com/ko-kr/e/[^"]+)"', hero.group(1))
-                if not gr or hero.start(1) + gr.end() > 4950:
+                body_ = hero.group(2)
+                if re.findall(r"<button[^>]*>", body_) != ['<button class="btn tplay">']:
+                    errors.append("index.html: 듣기 줄의 단추는 듣기(.tplay) 하나여야 함")
+                said = re.search(r'<strong class="vline">[^<]*중 <em>(\d+)번</em></strong>', body_)
+                tw = re.search(r'"tw":\{"s":"[^"]+","n":"[^"]+","snow":([01]),"said":"[^"]*","y0":(\d{4}),"w":\[\["[^"]+","(\d{4}-\d\d-\d\d)","([grwchnsx]{160})"\]', html)
+                if not said or not tw:
+                    errors.append("index.html: 듣기 줄의 결론 한 줄이나 그 자료(#data 의 tw)가 없음")
+                else:
+                    snow, grid = tw.group(1) == "1", tw.group(4)
+                    two = [grid[i * 16 + 7:i * 16 + 9] for i in range(10)]
+                    want = "".join("-" if "n" in t else "1" if (("s" in t) if snow else t == "gg") else "0" for t in two)
+                    if hero.group(1) != want or int(said.group(1)) != want.count("1"):
+                        errors.append(f"index.html: 듣기 줄의 결론({said.group(1)}번, {hero.group(1)})이 기록표에서 센 값({want.count('1')}번, {want})과 다름")
+                gr = re.search(r'href="(https://www\.genrank\.com/ko-kr/e/[^"]+)"', body_)
+                if not gr or hero.start(2) + gr.end() > 4950:
                     errors.append("index.html: 듣기 줄에 GenRank.com 장소 링크가 없거나 첫 HTML 4,950자 밖에서 끝남")
+            # 두 주말을 맞대어 듣는 줄(#duo)은 접어 둔 기록 구획 안에 있다: 두 주말의 이름(글) 둘이 기록표 단추(160글자)를 가리키고, 단추는 맞대어 듣기 하나
+            duo = re.search(r'<p class="hearline vd(?: vsnow)?" id="duo"[^>]*>(.*?)</p>', html, re.S)
+            if hero and not duo:
+                errors.append("index.html: 두 주말을 맞대어 듣는 줄(#duo)이 없음")
+            elif duo:
+                if html.find('id="record"') < 0 or duo.start() < html.find('id="record"'):
+                    errors.append("index.html: 맞대어 듣는 줄(#duo)이 접어 둔 기록 구획 밖에 있음")
+                for ref in re.findall(r'data-hear-for="([\w-]+)"', duo.group(1)) or [""]:
+                    if not re.search(rf'<button[^>]* id="{ref}" data-hear="[grwchnsx]{{160}}"', html):
+                        errors.append(f"index.html: 맞대어 듣는 줄이 가리키는 기록표 단추(#{ref})가 없거나 160글자가 아님")
+                if len(re.findall(r'<span class="dside" data-hear-for=', duo.group(1))) != 2 or re.findall(r"<button[^>]*>", duo.group(1)) != ['<button class="btn dplay">']:
+                    errors.append("index.html: 맞대어 듣는 줄에 두 주말의 이름(글) 둘과 맞대어 듣기 단추 하나가 있어야 함")
+            if hero:
                 if "static/hear.js" not in html:
                     errors.append("index.html: 듣기 줄은 있는데 hear.js 를 싣지 않음")
             demo = re.search(r'id="ex-out">(.*?)</p>', html, re.S)
-            if demo and len(re.findall(r"<b>\d{1,2}/\d{1,2}–", demo.group(1))) < 2:
-                errors.append("index.html: 붙여 넣기 칸 아래 예시 줄에 날짜가 붙은 곳이 두 곳 미만")
+            if demo and len(re.findall(r"<b>(?:\d+번|\d{1,2}/\d{1,2}–)", demo.group(1))) < 2:
+                errors.append("index.html: 붙여 넣기 칸 아래 예시 줄에 수(열 번 중 몇 번)가 붙은 곳이 두 곳 미만")
         if rel != "404.html":
             for label, seen, pat in (("제목", title_seen, r"<title>([^<]+)</title>"),
                                      ("설명", desc_seen, r'<meta name="description" content="([^"]+)"')):

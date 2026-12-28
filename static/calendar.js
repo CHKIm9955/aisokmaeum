@@ -530,6 +530,14 @@
       return { li: li };
     }
     var best = bestOf(p, winterAsk, season), snow = best.snow, arr = best.arr, i = best.i, k = snow ? "snow" : p.yk;
+    // 먼저 이번 주말: 그 주말에 간 열 번 중 몇 번이었나 (첫 화면 듣기 줄과 같은 셈). 그 아래에 가장 잦았던 주말
+    var kk = snow ? p.ks : p.k;
+    if (kk != null && D.satWk) {
+      var tk = el("p", "tenk", D.satWk + "에 간 열 번 중 ");
+      tk.appendChild(el("b", "", kk + "번"));
+      tk.appendChild(document.createTextNode(snow ? " (그 주말 이틀 중 하루라도 눈꽃 볼 날이던 겨울)" : " (그 주말 이틀이 모두 " + D.words[k] + "이던 해)"));
+      cb.appendChild(tk);
+    }
     var b = el("p", "when", snow ? "눈꽃 제철 주말은 " : "제철 주말은 ");
     b.appendChild(el("b", "", W.wk(SATS[i])));
     holidayTag(b, SATS[i]);
@@ -575,8 +583,10 @@
         a.href = p.u; // 이름은 그 장소 쪽으로 (첫 HTML의 예시 줄과 같게)
         sp.appendChild(a);
         sp.appendChild(document.createTextNode(best.snow ? " 눈꽃 " : " "));
-        sp.appendChild(el("b", "", W.wk(SATS[best.i])));
-        // 날짜 뒤의 AI n/6: GenRank.com 의 그 장소 쪽으로 (첫 HTML의 예시 줄과 같게, class 없이)
+        // 곳마다 적는 것은 이번 주말에 간 열 번 중 몇 번 (첫 HTML의 예시 줄, build.py tw_count 와 같은 수). 수가 없는 곳은 제철 주말
+        var kk = best.snow ? p.ks : p.k;
+        sp.appendChild(el("b", "", kk == null ? W.wk(SATS[best.i]) : kk + "번"));
+        // 수 뒤의 AI n/6: GenRank.com 의 그 장소 쪽으로 (첫 HTML의 예시 줄과 같게, class 없이)
         var ai = el("a", "", "AI " + p.a + "/" + D.total);
         ai.href = "https://www.genrank.com/ko-kr/e/" + encodeURIComponent(p.s);
         sp.appendChild(document.createTextNode(" "));

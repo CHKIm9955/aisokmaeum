@@ -308,7 +308,8 @@
     var old = v.querySelector(".hearkeep");
     if (old) old.remove();
     if (!(window.OfflineAudioContext || window.webkitOfflineAudioContext)) return;
-    var b = el("button", "hearkeep", "이 12초를 소리 파일로 보내기·저장");
+    var LABEL = (duel && duel.label) || "이 12초를 소리 파일로 보내기·저장";
+    var b = el("button", "hearkeep", LABEL);
     b.type = "button";
     b.addEventListener("click", function () {
       b.disabled = true; b.textContent = "소리 파일을 만드는 중…";
@@ -320,13 +321,15 @@
         var note = duel ? duel.note : (what ? what + "의 " : "") + "지난 10년. 한 해가 1초: 비 온 해는 빗소리, 좋았던 해는 새소리.";
         if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
           return navigator.share({ files: [file], title: name, text: note }).then(function () { b.textContent = "보냈어요"; },
-            function () { b.disabled = false; b.textContent = "이 12초를 소리 파일로 보내기·저장"; });
+            function () { b.disabled = false; b.textContent = LABEL; });
         }
         var a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" })); a.download = name;
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
         b.textContent = "저장했어요 (" + name + ")";
+        if (duel && duel.copy && navigator.clipboard && navigator.clipboard.writeText) // 보내기를 못 하는 기기: 함께 보낼 글을 복사해 둔다
+          navigator.clipboard.writeText(note).then(function () { b.textContent = "소리 파일을 저장하고, 함께 보낼 글을 복사했어요"; }, function () { /* 복사 권한 없음 */ });
       }).catch(function () { b.disabled = false; b.textContent = "소리 파일을 만들지 못했어요. 다시 눌러 주세요"; });
     });
     v.appendChild(b);
@@ -500,7 +503,7 @@
   }
   function duelInit() {
     // 듣기 줄에서 누를 것은 맞대어 듣기 하나다. 두 주말의 이름(.dside)은 글이고, 맞대어 다 들은 뒤에 한쪽씩 듣는 단추로 바뀐다(아래 solo)
-    var hero = document.getElementById("hero"), bs = hero ? hero.querySelectorAll("[data-hear-for]") : [];
+    var hero = document.getElementById("duo") || document.getElementById("hero"), bs = hero ? hero.querySelectorAll("[data-hear-for]") : [];
     if (bs.length !== 2 || hero.querySelector(".duel")) return;
     var vd = hero.classList.contains("vd"); // 결론 줄이 있는 첫 화면: 수는 막대 줄에 적혀 있고, 기록표는 근거로 아래에 날짜 눈금과 함께 놓인다
     var sides = [].map.call(bs, function (b) {
@@ -683,6 +686,267 @@
     });
   }
 
+
+  // ---------------------------------------------------------------- 열 번의 그 주말 (첫 화면의 듣기 줄, p#hero.tw)
+  // 날짜는 결과가 아니라 넣는 값이다: '내가 가려는 주말'을 고르면 지난 10년의 그 주말 이틀을 한 해씩 들려준다.
+  // 눈꽃 산은 그 이틀에 눈꽃 볼 날이 있던 겨울에만 종이 한 번 울린다(귀로 셀 수 있게). 없던 겨울은 낮은 바람이다.
+  // 좋은 날을 세는 곳은 이틀이 모두 좋았던 해에 새소리, 아닌 해는 그 이틀의 날씨(비, 추위, 더위, 바람)가 들린다.
+  // 열한 번째(올해)는 예보가 정한다: 화면을 지을 때 받은 그 주말 예보로 같은 조건을 따져, 맞으면 높은 종이 한 번 더 울린다.
+  // 자료는 HTML 끝의 #data.tw (build.py ten_hero): {s, n, snow, said, y0, w: [[주말, 토요일, 160글자], …], fc: {at, c, v, r}}
+  var STEP = 1.1;
+  function hitsOf(rows, snow) { // scripts/climate.py hits() 와 같은 셈: 그 주말 이틀을 해마다
+    return rows.map(function (r) { var two = r.substr(7, 2); return /n/.test(two) ? "-" : (snow ? /s/.test(two) : two === "gg") ? "1" : "0"; }).join("");
+  }
+  function bellOne(ctx, out, t, hi) { // 맑은 종 한 번 (hi: 올해의 종은 한 음 높게)
+    var f = hi ? 2349 : 1760;
+    ping(ctx, out, t, f, f * 0.999, 0.95, 0.34, "triangle");
+    ping(ctx, out, t, f * 2.01, f * 2, 0.5, 0.11);
+    ping(ctx, out, t, f * 2.76, f * 2.75, 0.28, 0.05);
+  }
+  function tenOne(ctx, buf, out, t, row, h, snow, rand) { // 한 해: h 는 "1" 만난 해, "0" 못 만난 해, "-" 기록 없음
+    var two = row.substr(7, 2);
+    if (!snow && h !== "-") { year(ctx, buf, out, t, h === "1" ? "gg" : two.replace(/g/g, "") || "n", rand, STEP - 0.06); return; }
+    ping(ctx, out, t, 520, 500, 0.05, 0.035, "triangle"); // 해가 바뀌는 자리
+    if (h === "1") bellOne(ctx, out, t + 0.12);
+    else if (h === "0") bed(ctx, buf, out, t + 0.06, STEP - 0.25, 0.5, "bandpass", 420, 620, 0.8);
+  }
+  function tenSchedule(ctx, out, rows, hit, snow, t0, rand, eleventh) { // eleventh: true 올해 조건이 맞음, false 안 맞음, null 예보 없음
+    var buf = noise(ctx, rand), t = t0 + rows.length * STEP;
+    for (var y = 0; y < rows.length; y++) tenOne(ctx, buf, out, t0 + y * STEP, rows[y], hit.charAt(y), snow, rand);
+    if (eleventh == null) return;
+    ping(ctx, out, t, 660, 640, 0.05, 0.04, "triangle");
+    if (eleventh) { if (snow) bellOne(ctx, out, t + 0.12, true); else year(ctx, buf, out, t, "gg", rand, STEP - 0.06); }
+    else bed(ctx, buf, out, t + 0.06, STEP - 0.25, 0.4, "bandpass", 420, 620, 0.8);
+  }
+  function renderTen(text, snow, eleventh) { // 같은 소리를 파일로 (보내기, 시연 영상)
+    var Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Off) return Promise.reject(new Error("OfflineAudioContext 없음"));
+    var rows = rowsOf(text), sr = 44100, secs = (rows.length + (eleventh == null ? 0 : 1)) * STEP + TAIL, ctx = new Off(1, Math.ceil(sr * secs), sr);
+    var master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
+    master.gain.value = 1.25; master.connect(comp); comp.connect(ctx.destination);
+    tenSchedule(ctx, master, rows, hitsOf(rows, snow), snow, 0.02, rng(seedOf(text)), eleventh);
+    return ctx.startRendering().then(function (b) { return wavOf(b, sr, secs); });
+  }
+  function tenInit() {
+    var hero = document.getElementById("hero"), D = null;
+    if (!hero || !hero.classList.contains("tw") || hero.querySelector(".twl")) return;
+    var go = hero.querySelector(".tplay"), vline = hero.querySelector(".vline");
+    try { D = JSON.parse(document.getElementById("data").textContent).tw; } catch (e) { D = null; }
+    if (!D || !D.w || !D.w.length || !go || !vline) { if (go) go.hidden = true; return; }
+    var snow = !!D.snow, cur = 0, rows, hit, n, k;
+    var NUM = { 10: "열", 9: "아홉", 8: "여덟", 7: "일곱" }, UNIT = snow ? "겨울" : "해";
+    var GW = snow ? "눈꽃 볼 날" : "좋은 날";
+    go.type = "button"; go.setAttribute("aria-pressed", "false");
+
+    // 주말 고르기: 날짜는 사용자가 넣는다
+    var pick = el("span", "twpick"), lab = el("label", "", "내가 가려는 주말"), sel = el("select");
+    sel.id = "tw-w"; sel.name = "w"; lab.setAttribute("for", "tw-w");
+    D.w.forEach(function (w, i) { var o = el("option", "", w[0] + (i === 0 && D.fc ? " · 이번 주말" : i === 0 && D.said ? " · AI가 말한 " + D.said : "")); o.value = w[1]; sel.appendChild(o); });
+    pick.appendChild(lab); pick.appendChild(sel);
+    hero.insertBefore(pick, vline);
+
+    // 해마다의 등: 만난 해는 채우고, 못 만난 해는 비운다. 누르거나 훑으면 그 해만 다시 들린다
+    var lamps = el("span", "twl"), say = el("span", "dsay"), after = el("span", "twafter");
+    say.setAttribute("role", "status"); say.setAttribute("aria-live", "polite");
+    hero.insertBefore(lamps, go);
+    hero.appendChild(say); hero.appendChild(after);
+    function restText() {
+      return snow ? "종이 울리면 " + GW + "을 만난 겨울입니다."
+        : "새소리만 들리면 그 주말 이틀이 모두 좋았던 해입니다.";
+    }
+    function paint(i, all) { // i: 지금 들리는 해(-1 없음), all: 다 켠다(듣기 전과 다 들은 뒤)
+      [].forEach.call(lamps.children, function (x, y) {
+        if (y >= rows.length) { x.className = "y11" + (x._ok == null ? " na" : (all || i >= y) && x._ok ? " on" : (all || i >= y) ? " off" : " wait") + (y === i ? " now" : ""); return; }
+        var h = hit.charAt(y);
+        x.className = (h === "-" ? "na" : all || y <= i ? (h === "1" ? "on" : "off") : "wait") + (y === i ? " now" : "");
+      });
+    }
+    function lineOf(i) {
+      var two = rows[i].substr(7, 2), h = hit.charAt(i), head = (D.y0 + i) + "년 " + D.w[cur][0] + ": ";
+      if (h === "-") return head + "기록 없음";
+      if (snow) return head + (h === "1" ? "종 · " + (two === "ss" ? "이틀 모두 " : "하루가 ") + GW : "낮은 바람 · " + GW + " 없음");
+      if (h === "1") return head + "새소리 · 이틀 모두 좋은 날";
+      var seen = {}, words = [];
+      two.split("").forEach(function (c) { if (c !== "g" && !seen[c]) { seen[c] = 1; words.push(WORD[c]); } });
+      return head + words.join(" · ");
+    }
+    // 올해(열한 번째): 이번 주말이면 예보로 같은 조건을 따진다. {ok, day, c} 또는 null(예보 없음)
+    function eleventh() {
+      var f = D.fc;
+      if (cur !== 0 || !f) return null;
+      if (snow) {
+        var cs = (f.c || []).map(function (c, i) { return c ? { c: c, day: i ? "일요일" : "토요일", met: (c.fell > 0) + (c.tmax <= 2) + (c.dry ? 1 : 0) } : null; }).filter(Boolean);
+        if (!cs.length) return null;
+        cs.sort(function (a, b) { return b.met - a.met; });
+        return { ok: !!cs[0].c.ok, day: cs[0].day, c: cs[0].c, met: cs[0].met };
+      }
+      if (!f.v || !f.v[0] || !f.v[1]) return null;
+      return { ok: f.v[0] === "good" && f.v[1] === "good", v: f.v, r: f.r };
+    }
+    function once(i) { // 등 하나: 그 해만 다시
+      if (i < 0 || i >= rows.length) return;
+      if (now) stop();
+      var o = handOut();
+      if (o) { try { tenOne(ctx, o.buf, o.out, ctx.currentTime + 0.02, rows[i], hit.charAt(i), snow, rng(seedOf(D.w[cur][2]) + i)); } catch (e) { /* 글자로만 */ } }
+      if (hit.charAt(i) === "1" && snow || /r/.test(rows[i].substr(7, 2))) buzz(40);
+      paint(-1, true);
+      lamps.children[i].className += " now";
+      say.textContent = lineOf(i);
+    }
+    function build() {
+      lamps.textContent = "";
+      rows.forEach(function (r, y) {
+        var b = el("button", "", ""); b.type = "button"; b.appendChild(el("i")); b.appendChild(el("small", "", String(D.y0 + y).slice(2)));
+        b.setAttribute("aria-label", (D.y0 + y) + "년 다시 듣기");
+        lamps.appendChild(b);
+      });
+      var e11 = eleventh(), last = el("span", "y11"); // 올해의 자리: 예보가 있으면 채워지거나 비고, 없으면 물음표
+      last._ok = e11 ? e11.ok : null;
+      last.appendChild(el("i", "", e11 ? "" : "?")); last.appendChild(el("small", "", "올해"));
+      lamps.appendChild(last);
+    }
+    function set(i) {
+      if (now) stop();
+      cur = i; rows = rowsOf(D.w[i][2]); hit = hitsOf(rows, snow);
+      n = hit.replace(/-/g, "").length; k = (hit.match(/1/g) || []).length;
+      vline.textContent = D.n + (snow ? " 눈꽃, " : ", ") + (D.said && i === 0 ? "AI가 말한 " + D.said + " " : "") + D.w[i][0] + "에\u00a0간 " + (NUM[n] || n) + "\u00a0번" + (snow ? "의 겨울" : "") + " 중 ";
+      vline.appendChild(el("em", "", k + "번"));
+      hero.setAttribute("data-hits", hit); hero.removeAttribute("data-state");
+      build(); paint(-1, true);
+      say.textContent = restText();
+      afterBuild(false);
+    }
+    lamps.addEventListener("click", function (ev) {
+      var b = ev.target.closest && ev.target.closest("button");
+      if (b) once([].indexOf.call(lamps.children, b));
+    });
+    var dragOn = -1;
+    lamps.addEventListener("pointermove", function (ev) { // 등을 손가락으로 훑으면 지나는 해마다
+      if (ev.pointerType === "mouse" && !ev.buttons) return;
+      var t = document.elementFromPoint(ev.clientX, ev.clientY), b = t && t.closest && t.closest(".twl button"), i = b ? [].indexOf.call(lamps.children, b) : -1;
+      if (i >= 0 && i !== dragOn) { dragOn = i; once(i); }
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (kk) { lamps.addEventListener(kk, function () { dragOn = -1; }); });
+    sel.addEventListener("change", function () { set(sel.selectedIndex); });
+
+    function url() { return location.href.split("#")[0] + (cur ? "#w=" + D.w[cur][1] : ""); }
+    function chip(ok, text) { var c = el("span", "c" + (ok ? " ok" : ""), text); c.insertBefore(el("i", "", ok ? "○" : "×"), c.firstChild); return c; }
+    function done(silent) {
+      var w = D.w[cur], years = [], good = (w[2].match(/[gs]/g) || []).length, seen = w[2].replace(/n/g, "").length, e11 = eleventh();
+      hit.split("").forEach(function (h, y) { if (h === "1") years.push(D.y0 + y); });
+      say.textContent = (snow ? (NUM[n] || n) + " 번의 겨울 가운데 종은 " + (k ? k + "번 울렸습니다(" + years.join(", ") + "년). " : "한 번도 울리지 않았습니다. ")
+        : (NUM[n] || n) + " 번 가운데 이틀이 모두 좋았던 해는 " + (k ? k + "번입니다. " : "없었습니다. ")) +
+        "앞뒤 일주일까지 넓히면 " + seen + "일 중 " + good + "일(" + (seen ? Math.round(100 * good / seen) : 0) + "%)이 " + GW + "이었습니다." +
+        (silent ? " 이 브라우저는 소리를 내지 못해 그림으로 보여 드렸습니다." : "");
+      hero.setAttribute("data-state", "done");
+      afterBuild(true);
+    }
+    // 올해(열한 번째)와 다음 할 일. 듣기 전(full 아님)에는 올해 예보 한 칸과 단추 둘을 짧게, 다 들은 뒤에는 판정 글과 물음, 맞대어 듣기까지
+    function afterBuild(full) {
+      var w = D.w[cur], e11 = eleventh();
+      after.textContent = "";
+      var box = el("span", "tw11" + (full ? "" : " brief")), head = el("b", "", (full ? "열한 번째" + (snow ? " 겨울" : "") + ", " : "") + "올해 " + w[0]);
+      box.appendChild(head);
+      if (e11 && snow) {
+        head.appendChild(el("small", "", " " + D.fc.at + " 예보 · " + e11.day));
+        var cs = el("span", "cs");
+        cs.appendChild(chip(e11.c.fell > 0, (full ? "눈: 앞선 사흘 " : "눈 ") + e11.c.fell + "cm"));
+        cs.appendChild(chip(e11.c.tmax <= 2, (full ? "추위: 낮 최고 " : "낮 최고 ") + e11.c.tmax + "°"));
+        cs.appendChild(chip(e11.c.dry, full ? (e11.c.dry ? "맑음: 비나 눈 없음" : "맑음: 그날 비나 눈") : (e11.c.dry ? "맑음" : "비나 눈")));
+        box.appendChild(cs);
+        box.appendChild(el("span", "v", e11.ok ? (full ? "세 조건이 다 맞습니다. 예보대로라면 올해는 종이 울립니다." : "예보대로라면 올해는 종이 울립니다.")
+          : (full ? "세 조건 중 " + e11.met + "가지만 맞습니다. 예보대로라면 올해는 종이 울리지 않습니다." : "세 조건 중 " + e11.met + "가지만 맞아, 올해는 종이 울리지 않습니다.")));
+        if (full) box.appendChild(el("span", "h", "예보는 매일 아침 다시 받습니다. 떠나기 전날 저녁에 다시 열어 확인하세요."));
+      } else if (e11) {
+        var SAY = { good: "가기 좋아요", meh: "애매해요", bad: "피하세요" };
+        head.appendChild(el("small", "", " " + D.fc.at + " 예보"));
+        box.appendChild(el("span", "v", "토요일 " + SAY[e11.v[0]] + (full && e11.r[0] ? "(" + e11.r[0] + ")" : "") + " · 일요일 " + SAY[e11.v[1]] + (full && e11.r[1] ? "(" + e11.r[1] + ")" : "") + "."));
+        if (full) box.appendChild(el("span", "h", "예보는 매일 아침 다시 받습니다. 떠나기 전날 저녁에 다시 열어 확인하세요."));
+      } else {
+        box.appendChild(el("span", "h", full ? "올해는 예보가 정합니다. 그 주말 예보는 이레 전부터 나오니, 알림을 받아 두고 떠나기 전날 저녁에 다시 열어 확인하세요."
+          : "올해는 예보가 정합니다(이레 전부터). 알림을 받아 두세요."));
+      }
+      after.appendChild(box);
+      var nx = el("span", "dnext" + (full ? "" : " brief")), q = e11 && e11.ok ? (snow ? "예보로는 올해 종이 울린대. 우리 갈래?" : "예보로는 이틀 다 좋대. 우리 갈래?") : snow ? "눈꽃이 없어도 우리 갈래?" : "그래도 우리 갈래?";
+      var note = D.n + (snow ? " 눈꽃, " : ", ") + w[0] + "에 간 " + (NUM[n] || n) + " 번" + (snow ? "의 겨울" : "") + " 중 " + (snow ? "종이 울린 건 " : "이틀 다 좋았던 건 ") + k + "번. " + q + " " + url();
+      keepBtn(nx, "", D.n + "-" + w[0], { make: function () { return renderTen(w[2], snow, e11 ? e11.ok : null); }, note: note, label: full ? "같이 갈 사람에게 이 12초 보내기" : "이 12초 보내기", copy: true });
+      alarmBtn(nx, w, full ? "떠나기 전날 저녁 8시에 알림 받기" : "전날 저녁 8시 알림");
+      if (full && document.getElementById("duo")) {
+        var more = el("a", "twmore", "다른 주말과 맞대어 듣기"); more.href = "#record"; nx.appendChild(more);
+        more.addEventListener("click", function () { var d = document.getElementById("record"); if (d) d.open = true; });
+      }
+      if (full) nx.insertBefore(el("span", "dq", "“" + q + "”"), nx.firstChild);
+      after.appendChild(nx);
+    }
+    // 떠나기 전날(금요일) 저녁 8시 알림: 달력 파일(.ics) 하나를 내려 주고, 이 사이트의 내 달력(localStorage 'weekend-cal')에도 담는다
+    function alarmBtn(nx, w, text) {
+      var b = el("button", "hearpin", text || "떠나기 전날 저녁 8시에 알림 받기");
+      b.type = "button";
+      b.addEventListener("click", function () {
+        try {
+          var o = JSON.parse(localStorage.getItem("weekend-cal") || "{}") || {};
+          if (!Array.isArray(o.pin)) o.pin = [];
+          if (!o.pin.some(function (x) { return x.s === D.s && x.d === w[1]; })) o.pin.push({ s: D.s, d: w[1], k: snow ? "snow" : "" });
+          o.pin = o.pin.slice(-40);
+          localStorage.setItem("weekend-cal", JSON.stringify(o));
+        } catch (e) { /* 담아 둘 수 없는 브라우저: 달력 파일만 */ }
+        var p = w[1].split("-"), fri = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] - 1)), z = function (v) { return (v < 10 ? "0" : "") + v; };
+        var ymd = fri.getUTCFullYear() + z(fri.getUTCMonth() + 1) + z(fri.getUTCDate()), esc = function (t) { return t.replace(/([,;\\])/g, "\\$1"); };
+        var title = D.n + (snow ? " 눈꽃" : "") + ": 올해도 " + (snow ? "종이 울릴까" : "좋은 날일까") + " (" + w[0] + ")", link = url();
+        var ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//aisokmaeum//ten//KO", "BEGIN:VEVENT", "UID:tw-" + encodeURIComponent(D.s) + "-" + w[1] + "@aisokmaeum",
+          "DTSTAMP:" + ymd + "T000000Z", "DTSTART:" + ymd + "T110000Z", "DTEND:" + ymd + "T113000Z", // 금요일 저녁 8시(한국 시간)
+          "SUMMARY:" + esc(title), "DESCRIPTION:" + esc("내일 떠나기 전에, 그 주말 예보로 다시 확인하세요. " + link), "URL:" + link,
+          "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:" + esc(title), "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = (D.n + "-" + w[0] + "-알림.ics").replace(/[\/\\?%*:|"<> ]+/g, "-");
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        b.textContent = "달력 파일을 받았어요. 열면 알림이 들어갑니다"; b.setAttribute("data-on", "1");
+      });
+      nx.appendChild(b);
+    }
+
+    go.addEventListener("click", function () {
+      if (now && now.btn === go) { stop(); return; }
+      stop();
+      tiltOff();
+      hero.removeAttribute("data-state"); afterBuild(false);
+      var silent = false, t0, master = null, e11 = eleventh(), beats = rows.length + (e11 ? 1 : 0);
+      try {
+        unlock();
+        t0 = ctx.currentTime + 0.08;
+        var comp = ctx.createDynamicsCompressor();
+        master = ctx.createGain(); master.gain.value = 1.25; master.connect(comp); comp.connect(ctx.destination);
+        tenSchedule(ctx, master, rows, hit, snow, t0, rng(seedOf(D.w[cur][2])), e11 ? e11.ok : null);
+      } catch (e) { silent = true; t0 = Date.now() / 1000; }
+      var clock = function () { return silent ? Date.now() / 1000 : ctx.currentTime; }, last = -1;
+      label(go, true);
+      go._duel = function () { paint(-1, true); say.textContent = restText(); };
+      now = { btn: go, master: master || { gain: { cancelScheduledValues: function () {}, setTargetAtTime: function () {} }, disconnect: function () {} }, viz: hero };
+      paint(-1, false);
+      now.timer = setInterval(function () {
+        var i = Math.floor((clock() - t0) / STEP);
+        if (i === last || i < 0) return;
+        last = i;
+        if (i < rows.length) {
+          paint(i, false);
+          say.textContent = lineOf(i);
+          if (snow ? hit.charAt(i) === "1" : /r/.test(rows[i].substr(7, 2))) buzz(40);
+          return;
+        }
+        if (i < beats) { paint(i, false); say.textContent = "올해 " + D.w[cur][0] + ": " + (e11.ok ? (snow ? "예보로는 종이 울릴 조건입니다" : "예보로는 이틀 모두 가기 좋습니다") : (snow ? "예보로는 아직 조건이 모자랍니다" : "예보로는 이틀 모두 좋지는 않습니다")); return; }
+        var me = now; stop();
+        if (me) done(silent);
+      }, 50);
+    });
+
+    // 받은 주소에 주말이 적혀 있으면(#w=2027-01-09) 그 주말부터
+    var m = (location.hash.match(/w=(\d{4}-\d\d-\d\d)/) || [])[1], at = 0;
+    D.w.forEach(function (w, i) { if (w[1] === m) at = i; });
+    sel.selectedIndex = at;
+    set(at);
+  }
+
   var grids = null; // data/hear.json: {y0: 2015, places: {slug: {best: "…160글자", d: "10/23–24", snow: "…", sd: "1/9–10"}}}
   function loadGrids(base) {
     if (!grids) grids = fetch(base + "data/hear.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -713,8 +977,9 @@
   }
   document.addEventListener("click", onClick);
   duelInit();
+  tenInit();
   document.addEventListener("visibilitychange", function () { if (document.hidden) { stop(); tiltOff(); } });
 
-  window.Hear = { render: render, renderDays: renderDays, renderDuel: renderDuel, HALF: HALF, summary: summary, yearLine: yearLine, rowsOf: rowsOf, counts: counts, stop: stop, YEAR: YEAR, TAIL: TAIL,
+  window.Hear = { render: render, renderDays: renderDays, renderDuel: renderDuel, renderTen: renderTen, STEP: STEP, HALF: HALF, summary: summary, yearLine: yearLine, rowsOf: rowsOf, counts: counts, stop: stop, YEAR: YEAR, TAIL: TAIL,
                   playing: function () { return !!now; }, yearOnce: yearOnce, cellOnce: cellOnce };
 })();

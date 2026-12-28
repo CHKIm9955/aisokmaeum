@@ -383,6 +383,7 @@ h1 label{cursor:pointer}
 .facts dt .dn{color:var(--bad)}
 .facts dt .up{color:var(--good)}
 .facts dt span[aria-hidden]{font:400 1rem var(--sans);color:var(--muted)}
+.facts dt .fl{font:500 .86rem var(--sans);letter-spacing:0;color:var(--muted)}
 .facts dd{margin:0;font-size:.94rem;color:#3b3a35;grid-column:2}
 .facts dd.fs{font-size:.82rem;color:var(--muted)}
 .facts dd a{display:inline-block;padding:4px 0}
@@ -845,3 +846,50 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 @media (max-width:600px){.vline{font-size:1.72rem}.vwhy{font-size:13.5px;line-height:1.45}.vbars{gap:6px;margin:9px 0 10px}.vl{font-size:12.5px}.vlead h1{font-size:.9rem;margin-bottom:3px}.vd .dact{min-height:0}.vline{margin:4px 0 2px}.vbars{gap:4px;margin:6px 0 7px}.vb{gap:2px 8px}.vl{line-height:1.25}.vt{height:8px}.vd .dgrid{--duel-h:84px;margin-top:8px}.vd .dsay{margin-top:3px}.vlead{padding-bottom:0}.vlead+.paste .mine{margin-top:0}.vd .dyr i:nth-child(even){visibility:hidden}}
 @media (max-width:359px){.dax{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)}.vline{font-size:1.5rem}.hearline.vd .hq{font-size:12px}.vbars{gap:4px;margin:7px 0 8px}.vd .dsay{min-height:0}.vd .dgrid{--duel-h:80px}.vd .dyr i:nth-child(even){visibility:hidden}}
 .paste .sub{margin-top:14px}.paste .sub a{display:inline-block;padding:3px 0;color:inherit;font-weight:700}
+/* ==== 첫 화면의 듣기 줄 (12/29): 날짜는 넣는 값, 결과는 "그 주말에 간 열 번 중 몇 번". 주말 고르기, 해마다의 등 열 개와 올해 하나, 듣기 단추 하나 ====
+   두 주말을 맞대어 듣는 줄(.vd, id="duo")은 아래 접어 둔 기록 구획으로 내렸다 */
+.hearline.tw{display:grid;grid-template-columns:minmax(0,1fr);gap:0;max-width:40em}
+.hearline.tw>*{grid-column:1/-1}
+.hearline.tw .hq{font-size:.86rem;color:var(--muted)}
+.twc{display:block;font-size:.93rem;line-height:1.5;color:var(--ink2,#3b3a35);text-wrap:pretty}
+.twpick{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:.86rem;color:var(--muted)}
+.twpick select{font:inherit;font-weight:700;color:var(--ink);background:var(--paper);border:1px solid var(--ink);border-radius:0;padding:6px 8px;min-height:40px;font-variant-numeric:tabular-nums}
+.twl{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px;margin:12px 0 10px;max-width:27em}
+.twl button,.twl .y11{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:44px;padding:4px 0 2px;border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;touch-action:pan-y}
+.twl .y11{cursor:default;border-left:1px dashed var(--rule)}
+.twl i{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:2px solid var(--good);font:700 12px/1 var(--sans);font-style:normal;color:var(--muted)}
+.vsnow .twl i{border-color:var(--snow)}
+.twl .on i{background:var(--good)}.vsnow .twl .on i{background:var(--snow)}
+.twl .off i,.twl .wait i{border-color:var(--rule)}
+.twl .wait i{border-style:dotted}
+.twl .na i{border-color:var(--rule);border-style:dashed}
+.twl .now i{outline:2px solid var(--ink);outline-offset:2px}
+.twl small{font-size:12px;line-height:1;font-variant-numeric:tabular-nums}
+.twl .now small{font-weight:700;color:var(--ink)}
+.twl button:hover{background:var(--paper2)}
+.hearline.tw>.tplay{justify-self:start;min-width:14em}
+.tw .dsay{display:block;margin-top:8px;min-height:2.8em}
+.twafter{display:block}
+.tw11{display:block;margin-top:10px;padding:10px 12px;background:var(--paper2);font-size:.9rem;line-height:1.5}
+.tw11 b{display:block;font-weight:700}
+.tw11 b small{font-weight:400;font-size:.82rem;color:var(--muted)}
+.tw11 .cs{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0}
+.tw11 .c{color:var(--muted);white-space:nowrap}.tw11 .c i{font-style:normal;font-weight:700;margin-right:4px}
+.tw11 .c.ok{color:var(--ink)}.tw11 .c.ok i{color:var(--snow)}
+.tw11 .v{display:block;font-weight:700}
+.tw11 .h{display:block;font-size:.86rem;color:var(--muted)}
+.tw .dnext{margin-top:10px}
+.dq{flex-basis:100%;font:700 1.15rem/1.4 var(--serif);color:var(--ink)}
+.twmore{font-size:.86rem;font-weight:600;padding:12px 0;color:var(--ink)}
+@media (max-width:600px){.twc{font-size:13.5px;line-height:1.45}.twpick{margin-top:8px}.twl{margin:8px 0 8px}.hearline.tw>.tplay{justify-self:stretch}.tw .dsay{margin-top:6px}.tw11{font-size:13.5px}.dq{font-size:1.05rem}}
+@media (max-width:359px){.twl i{width:17px;height:17px}.twl{gap:0}.hearline.tw .hq{font-size:12px}}
+
+/* 붙여 넣은 답의 곳마다: 이번 주말에 간 열 번 중 몇 번 (제철 주말 줄 위) */
+.tenk{margin:2px 0 0;font-weight:600}.tenk b{font-size:1.15em;font-variant-numeric:tabular-nums}
+
+/* 듣기 전에도 보이는 올해 예보 한 칸과 단추 둘 (12/29): 다 듣지 않아도 할 일이 보이게 */
+.tw11.brief{margin-top:8px;padding:7px 10px;line-height:1.4}.tw11.brief b{display:inline}.tw11.brief .cs{display:inline-flex;margin:0 0 0 8px;gap:2px 10px}.tw11.brief .v{font-weight:600}
+.dnext.brief{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;padding-top:0;border-top:0}
+.dnext.brief .hearpin,.dnext.brief button{margin:0;width:100%;min-height:44px;background:none;color:var(--ink);border:1px solid var(--ink);font:inherit;font-size:.86rem;font-weight:600;padding:6px 8px;text-decoration:none;cursor:pointer}
+.dnext.brief .hearpin[data-on]{color:var(--good);border-color:var(--good)}
+.tw .dsay{min-height:0}

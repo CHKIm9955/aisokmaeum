@@ -47,7 +47,7 @@ const out = process.argv[3] || 'site/screens';
 
   // 설명을 읽지 않고 바로 쓸 수 있는가: 휴대폰 화면(390×844)을 열자마자 칸과 단추가 보이고, 그 아래 예시 한 줄이 무엇이 나오는지 알려 준다
   let demoLine = '', demoLinks = [];
-  await step("첫 화면을 열면 스크롤 없이 글로 붙여 넣는 칸과 그 옆의 '캡처 올리기', 이름표 줄의 '실제 AI 답으로 해 보기'가 보이고, 예시 답에 붙는 날짜가 첫 HTML에도 같게 적혀 있다", async () => {
+  await step("첫 화면을 열면 스크롤 없이 글로 붙여 넣는 칸과 그 옆의 '캡처 올리기', 이름표 줄의 '실제 AI 답으로 해 보기'가 보이고, 예시 답의 곳마다 붙는 수(이번 주말에 간 열 번 중 몇 번)가 첫 HTML에도 같게 적혀 있다", async () => {
     const r = await pg.evaluate(async () => {
       const q = sel => document.querySelector(sel).getBoundingClientRect();
       const norm = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
@@ -73,54 +73,111 @@ const out = process.argv[3] || 'site/screens';
     demoLinks = r.links;
     return `글로 붙여 넣는 칸 ${r.boxTop}~${r.boxBottom}px, 그 옆 '캡처 올리기' 아래 끝 ${r.go}px (화면 ${r.vh}px) · 순서 ${r.order} · 접어 둔 구획 ${r.folds.length}개(${r.folds.join(', ')}) · 쪽 전체 ${r.pageH}px(화면 ${(r.pageH / r.vh).toFixed(1)}장) · 예시: ${r.shown}`;
   });
-  // 첫 화면의 맞대기: 듣기 줄의 두 주말 이름이 가리키는 기록표 두 장을 해마다 마주 세운 그림. 수와 줄은 기록표(160글자)에서 센 것과 같아야 한다
-  await step('첫 화면의 맞대기: 좋은 날(눈꽃을 맞대는 주에는 눈꽃 볼 날) 수 둘과 10년씩 마주 선 기록표가 보이고, 듣기 줄의 단추는 맞대어 듣기 하나이고, 누르면 한 해씩 번갈아 줄이 켜지며 수가 올라가고, 끝나면 몇 해가 더 좋았는지 한 줄과 그 주말을 달력에 담는 단추가 남는다', async () => {
+  // 첫 화면의 듣기 줄(#hero.tw): 날짜는 넣는 값(내가 가려는 주말), 결과는 그 주말에 간 열 번 중 몇 번. 수와 동그라미는 HTML 끝 자료(#data.tw)의 기록표에서 센 것과 같아야 한다
+  await step('첫 화면의 듣기 줄: AI 답 한 문장 아래 결론 한 줄(그 주말에 간 열 번 중 몇 번)과 해마다의 동그라미 열 개, 올해 하나가 보이고, 누를 것은 주말 고르기와 듣기 단추 하나이며, 누르면 한 해씩 켜지고, 끝나면 몇 번이었는지 한 줄, 올해 예보(열한 번째), 같이 갈 사람에게 보내기와 전날 저녁 알림 단추가 남는다', async () => {
     const read = () => pg.evaluate(() => {
-      const h = document.querySelector('#hero'), t = [...h.querySelectorAll('[data-hear-for]')].map(x => document.getElementById(x.getAttribute('data-hear-for')).getAttribute('data-hear'));
+      const h = document.querySelector('#hero'), D = JSON.parse(document.getElementById('data').textContent).tw, q = s => h.querySelector(s), go = q('.tplay'), sel = q('#tw-w');
+      const g = D.w[sel ? sel.selectedIndex : 0][2], snow = !!D.snow, two = [...Array(10)].map((_, y) => g.substr(y * 16 + 7, 2));
+      const want = two.map(t => /n/.test(t) ? '-' : (snow ? /s/.test(t) : t === 'gg') ? '1' : '0').join('');
+      return { want, hits: h.getAttribute('data-hits'), em: (q('.vline em') || {}).textContent || '', vline: (q('.vline') || {}).textContent || '', say: (q('.dsay') || {}).textContent || '', snow,
+        lamps: [...h.querySelectorAll('.twl button')].map(x => x.className.split(' ')[0]), y11: (q('.twl .y11') || {}).className || '', opts: sel ? sel.options.length : 0, wk: sel ? sel.options[sel.selectedIndex].textContent : '',
+        btns: [...h.querySelectorAll('button')].filter(x => !x.closest('.twl') && !x.closest('.dnext')).map(x => x.className), pre: [...h.querySelectorAll('.dnext.brief button')].map(x => ({ t: x.textContent, h: Math.round(x.getBoundingClientRect().height), b: Math.round(x.getBoundingClientRect().bottom + scrollY) })), t11: (q('.tw11') || {}).textContent || '', go: go ? go.textContent : '', goH: go ? Math.round(go.getBoundingClientRect().height) : 0,
+        bottom: Math.round(h.getBoundingClientRect().bottom + scrollY), vh: innerHeight, state: h.getAttribute('data-state') || '', quote: (q('.hq') || {}).textContent || '', gr: (q('a.src') || {}).href || '',
+        fc: !!D.fc, seen: g.replace(/n/g, '').length, good: (g.match(/[gs]/g) || []).length, playing: window.Hear.playing(), name: D.n, iso: D.w.map(w => w[1]) };
+    });
+    await pg.evaluate(() => scrollTo(0, 0));
+    const a = await read(), k = (a.want.match(/1/g) || []).length;
+    need(a.hits === a.want && a.em === k + '번' && a.vline.includes(a.name) && /에\s간/.test(a.vline), '결론 한 줄이 기록표에서 센 값과 다름: ' + a.vline + ' / ' + a.hits + ' / ' + a.want);
+    need(a.lamps.length === 10 && a.lamps.every((c, y) => c === (a.want[y] === '1' ? 'on' : a.want[y] === '0' ? 'off' : 'na')) && /y11/.test(a.y11), '해마다의 동그라미가 기록표와 다름: ' + a.lamps.join(' '));
+    need(a.btns.length === 1 && /tplay/.test(a.btns[0]) && /듣기/.test(a.go) && a.goH >= 44 && a.bottom <= a.vh, '듣기 단추가 하나가 아니거나 낮거나 첫 화면 밖: ' + a.btns.join(' | ') + ' ' + a.goH + 'px, 아래 끝 ' + a.bottom + 'px');
+    // 듣기 전에도 올해(예보)의 한 칸과 보내기·알림 단추가 첫 화면에 보인다: 다 듣지 않아도 다음에 할 일이 있다
+    need(/올해/.test(a.t11) && a.pre.length === 2 && /보내기/.test(a.pre[0].t) && /알림/.test(a.pre[1].t) && a.pre.every(x => x.h >= 44 && x.b <= a.vh), '듣기 전의 올해 칸이나 보내기·알림 단추가 없거나 낮거나 첫 화면 밖: ' + a.t11 + ' ' + JSON.stringify(a.pre));
+    need(a.opts >= 8 && /genrank\.com\/ko-kr\/e\//.test(a.gr), '주말 고르기가 없거나 GenRank.com 장소 링크가 없음: ' + a.opts);
+    // 듣기 줄의 AI 답 한 문장은 근거 쪽(said.html)의 AI 답 원문에 있다
+    if (/“/.test(a.quote)) {
+      const q = (a.quote.match(/“([^”…]+)/) || [])[1] || '';
+      const src = await (await pg.request.get(new URL('said.html', pg.url()).href)).text();
+      need(q.length >= 6 && src.replace(/<[^>]+>/g, '').includes(q), '듣기 줄의 AI 답 인용이 근거 쪽의 답 원문에 없음: ' + q);
+    }
+    await pg.click('#hero .tplay');
+    await pg.waitForFunction(() => /^20\d\d년 /.test(document.querySelector('#hero .dsay').textContent), null, { timeout: 5000 });
+    await pg.waitForTimeout(2500);
+    const mid = await read(), lit = mid.lamps.filter(c => c !== 'wait').length;
+    need(mid.playing && /멈추기/.test(mid.go) && lit >= 1 && lit < 10 && /^20\d\d년 .+: /.test(mid.say), '트는 동안 한 해씩 켜지지 않음: ' + JSON.stringify(mid.lamps) + ' ' + mid.say);
+    await pg.waitForFunction(() => document.querySelector('#hero').getAttribute('data-state') === 'done', null, { timeout: 20000 });
+    const end = await read();
+    need(!end.playing && JSON.stringify(end.lamps) === JSON.stringify(a.lamps) && (k ? end.say.includes(k + '번') : /없었|한 번도/.test(end.say)) && end.say.includes(end.seen + '일 중 ' + end.good + '일'), '끝난 뒤의 한 줄이 기록표와 다름: ' + end.say);
+    const after = await pg.evaluate(() => { const h = document.querySelector('#hero'); return { t11: (h.querySelector('.tw11') || {}).textContent || '', q: (h.querySelector('.dq') || {}).textContent || '',
+      nx: [...h.querySelectorAll('.dnext button')].map(x => ({ t: x.textContent, h: Math.round(x.getBoundingClientRect().height) })), more: (h.querySelector('.twmore') || {}).textContent || '' }; });
+    need(/열한 번째/.test(after.t11) && (!a.fc || /예보/.test(after.t11)), '다 들은 뒤 올해(열한 번째)의 줄이 없음: ' + after.t11);
+    need(after.nx.length === 2 && /보내기/.test(after.nx[0].t) && /알림/.test(after.nx[1].t) && after.nx.every(x => x.h >= 44) && /갈래/.test(after.q), '다 들은 뒤 보내기·알림 단추가 없거나 낮음: ' + JSON.stringify(after.nx));
+    // 동그라미 하나를 누르면 그 해만 다시 들리고 그 해의 글이 적힌다
+    await pg.click('#hero .twl button:nth-child(4)');
+    await pg.waitForTimeout(150);
+    const one = await read();
+    need(/^2018년 /.test(one.say), '동그라미를 눌렀는데 그 해가 적히지 않음: ' + one.say);
+    // 다른 주말을 고르면 결론과 동그라미가 그 주말의 기록으로 바뀐다
+    await pg.selectOption('#tw-w', { index: 2 });
+    await pg.waitForTimeout(150);
+    const b = await read(), kb = (b.want.match(/1/g) || []).length;
+    need(b.hits === b.want && b.em === kb + '번' && b.vline.includes(b.wk.split(' ')[0]) && b.lamps.every((c, y) => c === (b.want[y] === '1' ? 'on' : b.want[y] === '0' ? 'off' : 'na')) && !b.state, '주말을 바꿨는데 결론이 그 주말의 기록과 다름: ' + b.vline + ' / ' + b.want);
+    // 같은 기록표는 같은 소리, 소리 파일은 12초 안팎
+    const wav = await pg.evaluate(async () => { const D = JSON.parse(document.getElementById('data').textContent).tw; const x = await window.Hear.renderTen(D.w[0][2], !!D.snow, true), y = await window.Hear.renderTen(D.w[0][2], !!D.snow, true);
+      return { same: x.wav === y.wav, sec: x.seconds, peak: x.peak }; });
+    need(wav.sec > 11 && wav.sec < 13.5 && wav.peak > 0.05 && wav.peak <= 1, '열 번의 소리 파일이 만들어지지 않음: ' + JSON.stringify(wav));
+    // 받은 주소에 주말이 적혀 있으면 그 주말부터 보인다. 처음 주말로 되돌려 둔다
+    await pg.selectOption('#tw-w', { index: 0 });
+    return `“${a.vline}” (기록표에서 센 값과 같음: ${a.want}) · 동그라미 10개와 올해 · 단추 “${a.go}” 높이 ${a.goH}px, 듣기 줄 아래 끝 ${a.bottom}px(화면 ${a.vh}px) · 고를 수 있는 주말 ${a.opts}개 · 트는 중 “${mid.say}” · 끝난 뒤 “${end.say}” · ${after.t11.slice(0, 60)}… · ${after.q} · “${after.nx[0].t}” ${after.nx[0].h}px, “${after.nx[1].t}” ${after.nx[1].h}px · 동그라미를 누르면 “${one.say}” · ${b.wk}로 바꾸면 “${b.vline}” · 소리 파일 ${wav.sec.toFixed(1)}초`;
+  });
+  // 두 주말 맞대기(접어 둔 기록 구획의 맨 위, #duo): 맞대는 줄의 두 주말 이름이 가리키는 기록표 두 장을 해마다 마주 세운 그림. 수와 줄은 기록표(160글자)에서 센 것과 같아야 한다
+  await step('기록 구획의 두 주말 맞대기: 좋은 날(눈꽃을 맞대는 주에는 눈꽃 볼 날) 수 둘과 10년씩 마주 선 기록표가 보이고, 그 줄의 단추는 맞대어 듣기 하나이고, 누르면 한 해씩 번갈아 줄이 켜지며 수가 올라가고, 끝나면 몇 해가 더 좋았는지 한 줄과 그 주말을 달력에 담는 단추가 남는다', async () => {
+    const read = () => pg.evaluate(() => {
+      const h = document.querySelector('#duo'), t = [...h.querySelectorAll('[data-hear-for]')].map(x => document.getElementById(x.getAttribute('data-hear-for')).getAttribute('data-hear'));
       const good = x => (x.match(/[gs]/g) || []).length, q = s => h.querySelector(s), go = q('.dplay');
       return { want: t.map(good), seen: t.map(x => x.replace(/n/g, '').length), l: +(q('.dn') || {}).textContent, r: +(q('.up') || {}).textContent, what: /s/.test(t.join('')) ? '눈꽃 볼 날' : '좋은 날', say: (q('.dsay') || {}).textContent || '',
         lines: [...h.querySelectorAll('svg.dg')].map(s => s.querySelectorAll('.dr').length), lit: [...h.querySelectorAll('svg.dg')].map(s => [...s.querySelectorAll('.dr')].filter(g => g.style.opacity !== '0.2').length),
         btns: [...h.querySelectorAll('button')].map(x => x.className), years: [...h.querySelectorAll('.dyr i')].map(x => x.textContent), go: go ? go.textContent : '', goH: go ? Math.round(go.getBoundingClientRect().height) : 0, bottom: Math.round(h.getBoundingClientRect().bottom), vh: innerHeight,
         wins: (() => { let w = 0; for (let y = 0; y < 10; y++) if (good(t[1].slice(y * 16, y * 16 + 16)) > good(t[0].slice(y * 16, y * 16 + 16))) w++; return w; })(), playing: window.Hear.playing() };
     });
+    await pg.evaluate(() => { document.getElementById('record').open = true; document.querySelector('#duo').scrollIntoView({ block: 'start' }); });
+    await pg.waitForTimeout(200);
     const a = await read();
     need(a.l === a.want[0] && a.r === a.want[1], '맞대기의 좋은 날 수가 기록표와 다름: ' + a.l + ' : ' + a.r + ' / ' + a.want.join(' : '));
     need(a.lines.length === 2 && a.lines.every(n => n === 10) && a.years.length === 10 && a.years[0] === '2015', '맞대기 기록표가 10년씩 두 장이 아님: ' + JSON.stringify(a.lines));
-    need(/맞대어 듣기/.test(a.go) && a.goH >= 44 && a.bottom <= a.vh, '맞대어 듣기 단추가 없거나 낮거나 첫 화면 밖: ' + a.go + ' ' + a.goH + 'px, 아래 끝 ' + a.bottom + 'px');
+    need(/맞대어 듣기/.test(a.go) && a.goH >= 44, '맞대어 듣기 단추가 없거나 낮음: ' + a.go + ' ' + a.goH + 'px');
     need(a.btns.length === 1 && /dplay/.test(a.btns[0]), '듣기 줄의 단추가 맞대어 듣기 하나가 아님: ' + a.btns.join(' | '));
-    await pg.click('#hero .dplay');
-    await pg.waitForFunction(() => /^20\d\d년 /.test(document.querySelector('#hero .dsay').textContent), null, { timeout: 5000 });
+    await pg.click('#duo .dplay');
+    await pg.waitForFunction(() => /^20\d\d년 /.test(document.querySelector('#duo .dsay').textContent), null, { timeout: 5000 });
     await pg.waitForTimeout(2500);
     const mid = await read();
     need(mid.playing && /멈추기/.test(mid.go) && mid.l < a.l && mid.r < a.r && mid.lit[0] >= 1 && mid.lit[0] < 10 && mid.lit[0] - mid.lit[1] >= 0 && mid.lit[0] - mid.lit[1] <= 1, '트는 동안 줄과 수가 번갈아 올라가지 않음: ' + JSON.stringify(mid));
-    await pg.waitForFunction(() => /더 많았습니다/.test(document.querySelector('#hero .dsay').textContent), null, { timeout: 20000 });
+    await pg.waitForFunction(() => /더 많았습니다/.test(document.querySelector('#duo .dsay').textContent), null, { timeout: 20000 });
     const end = await read();
     const said = end.wins === 10 ? '10년 모두' : '10년 가운데 ' + end.wins + '년은';
     need(!end.playing && end.l === a.l && end.r === a.r && end.lit.every(n => n === 10) && end.say.includes(said) && end.say.includes(end.seen[0] + '일 중 ' + a.l + '일 대 ' + end.seen[1] + '일 중 ' + a.r + '일'), '끝난 뒤의 한 줄이 기록표와 다름: ' + end.say);
     // 다 들은 뒤에는 다음에 할 일이 바로 아래에 있다: 그 주말을 달력에 담는 단추와 들은 소리를 보내는 단추(높이 44px 이상)
-    const nx = await pg.evaluate(() => [...document.querySelectorAll('#hero .dnext button')].map(x => ({ t: x.textContent, h: Math.round(x.getBoundingClientRect().height), pin: x.classList.contains('hearpin') })));
+    const nx = await pg.evaluate(() => [...document.querySelectorAll('#duo .dnext button')].map(x => ({ t: x.textContent, h: Math.round(x.getBoundingClientRect().height), pin: x.classList.contains('hearpin') })));
     need(nx.length === 2 && nx[0].pin && /달력에 담기/.test(nx[0].t) && /소리 파일/.test(nx[1].t) && nx.every(x => x.h >= 44), '맞대어 들은 뒤 담기·보내기 단추가 없거나 낮음: ' + JSON.stringify(nx));
     // 다 들은 뒤에는 두 주말의 이름이 한쪽씩 듣는 단추로 바뀐다 (높이 44px 이상)
-    const solo = await pg.evaluate(() => [...document.querySelectorAll('#hero > button[data-hear-for], #hero .vl button[data-hear-for]')].map(x => ({ t: x.textContent.replace(/\s+/g, ' '), h: Math.round(x.getBoundingClientRect().height) })));
+    const solo = await pg.evaluate(() => [...document.querySelectorAll('#duo > button[data-hear-for], #duo .vl button[data-hear-for]')].map(x => ({ t: x.textContent.replace(/\s+/g, ' '), h: Math.round(x.getBoundingClientRect().height) })));
     need(solo.length === 2 && solo.every(x => /^▶ /.test(x.t) && x.h >= 44), '맞대어 들은 뒤 한쪽씩 듣는 단추가 없거나 낮음: ' + JSON.stringify(solo));
     // 맞대기 기록표의 칸을 훑으면 그날의 소리와 판정이 적힌다 (오른쪽 장, 셋째 해의 열째 날)
-    const cell = await pg.evaluate(() => { const s = document.querySelectorAll('#hero svg.dg')[1], b = s.getBoundingClientRect(); return { x: b.left + b.width * 9.5 / 16, y: b.top + b.height * 2.5 / 10 }; });
+    const cell = await pg.evaluate(() => { const s = document.querySelectorAll('#duo svg.dg')[1]; s.scrollIntoView({ block: 'center' }); const b = s.getBoundingClientRect(); return { x: b.left + b.width * 9.5 / 16, y: b.top + b.height * 2.5 / 10 }; });
     await pg.mouse.move(cell.x, cell.y); await pg.mouse.down(); await pg.mouse.move(cell.x + 1, cell.y); await pg.mouse.up();
     await pg.waitForTimeout(150);
     const touch = await read();
     need(/^2017년 .+ 무렵, .+: .+ \(.+\)$/.test(touch.say), '맞대기 칸을 훑었는데 그날이 적히지 않음: ' + touch.say);
-    return `${a.what} ${a.l} : ${a.r} (기록표에서 센 값과 같음) · 기록표 10년씩 두 장 · 단추 “${a.go}” 높이 ${a.goH}px, 듣기 줄 아래 끝 ${a.bottom}px(화면 ${a.vh}px) · 트는 중 “${mid.say}” ${mid.l} : ${mid.r} · 끝난 뒤 “${end.say}” · 이어서 “${nx[0].t}” ${nx[0].h}px, “${nx[1].t}” ${nx[1].h}px, 한쪽씩 듣는 단추 “${solo[0].t}” “${solo[1].t}” · 칸을 훑으면 “${touch.say}”`;
+    return `${a.what} ${a.l} : ${a.r} (기록표에서 센 값과 같음) · 기록표 10년씩 두 장 · 단추 “${a.go}” 높이 ${a.goH}px · 트는 중 “${mid.say}” ${mid.l} : ${mid.r} · 끝난 뒤 “${end.say}” · 이어서 “${nx[0].t}” ${nx[0].h}px, “${nx[1].t}” ${nx[1].h}px, 한쪽씩 듣는 단추 “${solo[0].t}” “${solo[1].t}” · 칸을 훑으면 “${touch.say}”`;
   });
-  // 10년을 소리로 듣기: 첫 화면의 듣기 줄에서 맞대어 다 들은 뒤 한쪽씩 듣는 단추. 누르면 해마다 막대와 글자가 차례로 지나가고(소리를 못 내는 기기에서도), 끝나면 그 기록표의 날 수를 센 한 줄이 남는다
+  // 10년을 소리로 듣기: 맞대는 줄에서 맞대어 다 들은 뒤 한쪽씩 듣는 단추. 누르면 해마다 막대와 글자가 차례로 지나가고(소리를 못 내는 기기에서도), 끝나면 그 기록표의 날 수를 센 한 줄이 남는다
   await step('맞대어 다 들은 뒤 한쪽씩 듣는 단추를 누르면 그 주말의 지난 10년이 한 해씩 지나가고, 끝나면 날 수를 센 한 줄이 남는다', async () => {
     const r0 = await pg.evaluate(() => {
-      const h = document.querySelector('#hero'), bs = [...h.querySelectorAll('button[data-hear-for]')], b = h.getBoundingClientRect();
+      const h = document.querySelector('#duo'), bs = [...h.querySelectorAll('button[data-hear-for]')], b = h.getBoundingClientRect();
       return { bottom: Math.round(b.bottom), vh: innerHeight, labels: bs.map(x => x.textContent), refs: bs.map(x => { const s = document.getElementById(x.getAttribute('data-hear-for')); return s ? s.getAttribute('data-hear') : ''; }),
         gr: h.querySelector('a.src').href, ids: bs.map(x => x.getAttribute('data-hear-for')), quote: (h.querySelector('.hq') || {}).textContent || '' };
     });
-    need(r0.bottom <= r0.vh, '듣기 줄이 첫 화면 밖: 아래 끝 ' + r0.bottom + 'px');
     need(r0.refs.length === 2 && r0.refs.every(x => /^[grwchnsx]{160}$/.test(x)) && r0.refs[0] !== r0.refs[1], '한쪽씩 듣는 단추 둘의 기록표가 없거나 같음');
-    need(/genrank\.com\/ko-kr\/e\//.test(r0.gr), '듣기 줄에 GenRank.com 장소 링크가 없음');
+    need(/genrank\.com\/ko-kr\/e\//.test(r0.gr), '맞대는 줄에 GenRank.com 장소 링크가 없음');
     // 듣기 줄에 AI 답 한 문장이 있으면: 그 문장이 근거 쪽(said.html)의 AI 답 원문에 있고, 말한 철을 맞대는 주에는 첫 단추가 그 문장이 말한 철이다
     if (/“/.test(r0.quote)) {
       const q = (r0.quote.match(/“([^”…]+)/) || [])[1] || '';
@@ -129,31 +186,31 @@ const out = process.argv[3] || 'site/screens';
       // 말한 철과 기록이 벌어진 문장이 없는 주에는 그 곳을 소개한 문장을 적고 이맘때와 제철을 맞댄다(단추가 hr-now). 그때는 철을 보지 않는다
       if (r0.ids[0] === 'hs-said') need(/AI가 말한 (봄|여름|가을|겨울|단풍철)/.test(r0.labels[0]) && r0.quote.includes((r0.labels[0].match(/AI가 말한 (\S+)/) || [])[1].replace('철', '')), '첫 단추가 인용한 문장의 철이 아님: ' + r0.labels[0] + ' / ' + r0.quote);
     }
-    const [idA, idB] = r0.ids, btnA = `#hero button[data-hear-for="${idA}"]`, btnB = `#hero button[data-hear-for="${idB}"]`;
+    const [idA, idB] = r0.ids, btnA = `#duo button[data-hear-for="${idA}"]`, btnB = `#duo button[data-hear-for="${idB}"]`;
     await pg.click(btnB);
-    await pg.waitForFunction(() => /^20\d\d년 /.test((document.querySelector('#hero + .hearviz .hearcap') || {}).textContent || ''), null, { timeout: 5000 });
-    const mid = await pg.evaluate(sel => ({ cap: document.querySelector('#hero + .hearviz .hearcap').textContent, bars: document.querySelectorAll('#hero + .hearviz .hb').length,
-      on: document.querySelectorAll('#hero + .hearviz .hb.on').length, btn: document.querySelector(sel).textContent, playing: window.Hear.playing() }), btnB);
+    await pg.waitForFunction(() => /^20\d\d년 /.test((document.querySelector('#duo + .hearviz .hearcap') || {}).textContent || ''), null, { timeout: 5000 });
+    const mid = await pg.evaluate(sel => ({ cap: document.querySelector('#duo + .hearviz .hearcap').textContent, bars: document.querySelectorAll('#duo + .hearviz .hb').length,
+      on: document.querySelectorAll('#duo + .hearviz .hb.on').length, btn: document.querySelector(sel).textContent, playing: window.Hear.playing() }), btnB);
     need(mid.bars === 10 && mid.on === 1 && mid.playing && /멈추기/.test(mid.btn), '트는 동안 막대 10개 중 하나가 켜지지 않음: ' + JSON.stringify(mid));
     // 다른 단추를 누르면 앞의 것은 멈추고 그것이 튼다. 다시 누르면 멈춘다
     await pg.click(btnA);
     await pg.waitForTimeout(300);
-    const sw = await pg.evaluate(() => [...document.querySelectorAll('#hero button[data-hear-for]')].map(x => x.textContent));
+    const sw = await pg.evaluate(() => [...document.querySelectorAll('#duo button[data-hear-for]')].map(x => x.textContent));
     need(/멈추기/.test(sw[0]) && !/멈추기/.test(sw[1]), '다른 단추를 눌렀는데 앞의 것이 멈추지 않음: ' + sw.join(' | '));
     await pg.click(btnA);
     need(!(await pg.evaluate(() => window.Hear.playing())), '다시 눌렀는데 멈추지 않음');
     // 끝까지 듣는다 (10년 × 1.15초)
     await pg.click(btnB);
-    await pg.waitForFunction(() => (document.querySelector('#hero + .hearviz') || { getAttribute() {} }).getAttribute('data-state') === 'done', null, { timeout: 20000 });
-    const end = await pg.evaluate(id => { const t = document.getElementById(id).getAttribute('data-hear'); return { cap: document.querySelector('#hero + .hearviz .hearcap').textContent, good: (t.match(/[gs]/g) || []).length, snow: /s|x/.test(t) && !/g/.test(t), seen: t.replace(/n/g, '').length, playing: window.Hear.playing(),
-      keep: (document.querySelector('#hero + .hearviz .hearkeep') || {}).textContent || '' }; }, idB);
+    await pg.waitForFunction(() => (document.querySelector('#duo + .hearviz') || { getAttribute() {} }).getAttribute('data-state') === 'done', null, { timeout: 20000 });
+    const end = await pg.evaluate(id => { const t = document.getElementById(id).getAttribute('data-hear'); return { cap: document.querySelector('#duo + .hearviz .hearcap').textContent, good: (t.match(/[gs]/g) || []).length, snow: /s|x/.test(t) && !/g/.test(t), seen: t.replace(/n/g, '').length, playing: window.Hear.playing(),
+      keep: (document.querySelector('#duo + .hearviz .hearkeep') || {}).textContent || '' }; }, idB);
     need(/소리 파일/.test(end.keep), '다 들은 뒤 소리 파일로 보내기·저장 단추가 없음');
     need(!end.playing && end.cap.includes('기록이 있는 ' + end.seen + '일') && end.cap.includes((end.snow ? '맑은 종(눈꽃 날) ' : '새소리(좋은 날) ') + end.good + '일'), '끝난 뒤의 한 줄이 기록표와 다름: ' + end.cap);
     // 다 들은 뒤(보내기 단추가 붙은 뒤) 다시 눌러도 해마다 글자가 바뀌고, 끝나면 같은 한 줄로 돌아온다
     await pg.click(btnB);
-    await pg.waitForFunction(() => /^20\d\d년 /.test((document.querySelector('#hero + .hearviz .hearcap') || {}).textContent || ''), null, { timeout: 5000 });
-    await pg.waitForFunction(() => (document.querySelector('#hero + .hearviz') || { getAttribute() {} }).getAttribute('data-state') === 'done', null, { timeout: 20000 });
-    const again = await pg.evaluate(() => document.querySelector('#hero + .hearviz .hearcap').textContent);
+    await pg.waitForFunction(() => /^20\d\d년 /.test((document.querySelector('#duo + .hearviz .hearcap') || {}).textContent || ''), null, { timeout: 5000 });
+    await pg.waitForFunction(() => (document.querySelector('#duo + .hearviz') || { getAttribute() {} }).getAttribute('data-state') === 'done', null, { timeout: 20000 });
+    const again = await pg.evaluate(() => document.querySelector('#duo + .hearviz .hearcap').textContent);
     need(again === end.cap, '다시 들은 뒤의 한 줄이 처음과 다름: ' + again);
     // 같은 기록표는 늘 같은 소리: 화면 밖에서 두 번 만들어 견준다 (녹음 파일이 아니라 기록표에서 만든 소리)
     const wav = await pg.evaluate(async ([ia, ib]) => { const t = document.getElementById(ib).getAttribute('data-hear'), n = document.getElementById(ia).getAttribute('data-hear');
@@ -164,20 +221,20 @@ const out = process.argv[3] || 'site/screens';
       const A = pcm(a.wav), B = pcm(b.wav), C = pcm(c.wav);
       return { same: gap(A, B), other: gap(A, C), seconds: a.seconds, peak: Math.max(a.peak, c.peak), kb: Math.round(a.wav.length * 3 / 4 / 1024) }; }, [idA, idB]);
     need(wav.same <= 2 && wav.other > 1000 && wav.peak > 0.1 && wav.peak <= 1, '소리가 기록표대로 만들어지지 않음: ' + JSON.stringify(wav));
-    return `듣기 줄 아래 끝 ${r0.bottom}px(화면 ${r0.vh}px)${r0.quote ? ' · ' + r0.quote.trim() : ''} · 단추 ${r0.labels.join(' / ')} · 트는 중 “${mid.cap}” · 끝난 뒤 “${end.cap}” · 소리 ${wav.seconds}초, 같은 기록표는 같은 소리(두 번 만들어 표본 차이 ${wav.same} 눈금, 다른 단추의 기록표와는 ${wav.other} 눈금), 가장 큰 진폭 ${wav.peak.toFixed(2)}`;
+    return `${r0.quote ? r0.quote.trim() + ' · ' : ''}단추 ${r0.labels.join(' / ')} · 트는 중 “${mid.cap}” · 끝난 뒤 “${end.cap}” · 소리 ${wav.seconds}초, 같은 기록표는 같은 소리(두 번 만들어 표본 차이 ${wav.same} 눈금, 다른 단추의 기록표와는 ${wav.other} 눈금), 가장 큰 진폭 ${wav.peak.toFixed(2)}`;
   });
   await step('다 들은 막대를 손가락으로 훑으면 그 해만 다시 들리고, 기록표의 칸을 훑으면 그날의 소리와 판정이 적힌다', async () => {
-    const hint = await pg.evaluate(() => (document.querySelector('#hero + .hearviz .hearhand') || {}).textContent || '');
+    const hint = await pg.evaluate(() => (document.querySelector('#duo + .hearviz .hearhand') || {}).textContent || '');
     need(/훑으면/.test(hint), '다 들은 뒤 훑어 듣는다는 안내가 없음');
     const drag = async (sel, fx, fy, n) => {
       const r = await pg.evaluate(s => { const x = document.querySelector(s); x.scrollIntoView({ block: 'center' }); const b = x.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; }, sel);
       const seen = [];
       await pg.mouse.move(r.x + r.w * 0.5 / n, r.y + r.h * fy); await pg.mouse.down();
-      for (const i of fx) { await pg.mouse.move(r.x + r.w * (i + 0.5) / n, r.y + r.h * fy); await pg.waitForTimeout(80); seen.push(await pg.evaluate(() => document.querySelector('#hero + .hearviz .hearcap').textContent)); }
+      for (const i of fx) { await pg.mouse.move(r.x + r.w * (i + 0.5) / n, r.y + r.h * fy); await pg.waitForTimeout(80); seen.push(await pg.evaluate(() => document.querySelector('#duo + .hearviz .hearcap').textContent)); }
       await pg.mouse.up();
       return seen;
     };
-    const years = await drag('#hero + .hearviz .hearbars', [0, 4, 9], 0.4, 10);
+    const years = await drag('#duo + .hearviz .hearbars', [0, 4, 9], 0.4, 10);
     need(/^2015년 /.test(years[0]) && /^2019년 /.test(years[1]) && /^2024년 /.test(years[2]), '막대를 훑어도 그 해가 나오지 않음: ' + JSON.stringify(years));
     const made = await pg.evaluate(async () => { const b = document.querySelector('figure.rec [data-hear]'); const t = b.getAttribute('data-hear'); const r = await window.Hear.renderDays(t.slice(0, 16), 0.2);
       const svg = b.closest('figure').querySelector('svg.recg'); window.Hear.cellOnce(svg, 2, 7);
@@ -185,6 +242,7 @@ const out = process.argv[3] || 'site/screens';
       return { sec: r.seconds, peak: r.peak, cap: v.querySelector('.hearcap').textContent, ch: t.charAt(2 * 16 + 7), mark: !!svg.querySelector('.hd') }; });
     need(/^2017년 그 주말 토요일: /.test(made.cap) && made.mark, '기록표 칸을 훑어도 그날이 적히지 않음: ' + JSON.stringify(made));
     need(made.peak <= 1 && made.sec > 3, '칸 소리가 만들어지지 않음: ' + JSON.stringify(made));
+    await pg.evaluate(() => { document.getElementById('record').open = false; scrollTo(0, 0); });
     return `막대 훑기 “${years[0]}” → “${years[2]}” · 칸 훑기 “${made.cap}” · 한 줄 16칸 소리 ${made.sec.toFixed(1)}초`;
   });
   // 견본 답안지(고친 캡처의 윗부분)는 근거 구획에 실제 결과와 같은 규칙으로 그려져 있다
@@ -241,23 +299,26 @@ const out = process.argv[3] || 'site/screens';
     need(/찾지 못했어요/.test(m) && (await pg.$$('#ans-list li')).length === 0, m);
     return m;
   });
-  await step('AI 답을 붙여 넣으면 장소마다 날짜가 붙는다', async () => {
+  await step('AI 답을 붙여 넣으면 장소마다 이번 주말에 간 열 번 중 몇 번인지와 제철 주말이 붙는다', async () => {
     const ex = await pg.evaluate(() => JSON.parse(document.getElementById('data').textContent).ex);
     need(ex && ex.t, '예시로 쓸 AI 답이 없음');
     await pg.fill('#ans', ex.t);
     await pg.click('#ans-go');
     const found = await pg.$$eval('#ans-list li', ls => ls.map(li => ({ row: li.querySelector('.pname').textContent + ' ' + ((li.querySelector('.when b') || {}).textContent || '실내'),
+      ten: li.querySelector('.pname').textContent + ' ' + ((li.querySelector('.tenk b') || li.querySelector('.when b') || {}).textContent || ''), tenText: (li.querySelector('.tenk') || {}).textContent || '',
       ai: (li.querySelector('.ct .src') || {}).textContent || '', gr: (li.querySelector('.ct .src') || {}).href || '' })));
     const rows = found.map(x => x.row);
     need(rows.length >= 1, '찾은 곳 0');
     // 첫 화면의 예시 한 줄은 여기서 나온 결과(야외 여행지 앞의 두세 곳)와 같아야 하고, 결과가 나오면 접힌다.
     // 예시 줄은 곳마다 날짜 뒤에 "AI n/6"(GenRank.com 의 그 장소 쪽 링크)을 단다: 결과 목록의 같은 곳 숫자·주소와 같아야 한다
     const outdoor = found.filter(x => !/ 실내$/.test(x.row)).slice(0, demoLine.split(' · ').length);
-    const want = outdoor.map(x => x.row + ' ' + x.ai).join(' · ');
+    // 예시 줄의 곳마다 붙는 것은 수(이번 주말에 간 열 번 중 몇 번)다: 결과 목록의 같은 곳 첫 줄(.tenk)의 수와 같아야 한다
+    const want = outdoor.map(x => x.ten + ' ' + x.ai).join(' · ');
     need(demoLine.replace(/ 눈꽃 /g, ' ') === want, '예시 줄과 실제 결과가 다름: ' + demoLine + ' / ' + want);
+    need(outdoor.every(x => /에 간 열 번 중 \d+번/.test(x.tenText)), '결과 목록의 곳마다 "그 주말에 간 열 번 중 몇 번" 줄이 없음: ' + outdoor.map(x => x.tenText).join(' / '));
     need(JSON.stringify(demoLinks) === JSON.stringify(outdoor.map(x => x.gr)), '예시 줄의 GenRank.com 장소 링크가 결과 목록과 다름: ' + demoLinks.join(' ') + ' / ' + outdoor.map(x => x.gr).join(' '));
     need(await pg.$eval('#ex-demo', x => x.hidden), '결과가 나왔는데 예시 줄이 남아 있음');
-    return rows.join(', ');
+    return found.map(x => x.tenText ? x.row + ' (' + x.tenText.replace(/ \(.*$/, '') + ')' : x.row).join(', ');
   });
   await step('붙여 넣은 답이 날짜가 끼워진 채 그대로 돌아오고, 그 글과 AI에게 되물을 문장을 복사한다', async () => {
     const ex = await pg.evaluate(() => JSON.parse(document.getElementById('data').textContent).ex);
