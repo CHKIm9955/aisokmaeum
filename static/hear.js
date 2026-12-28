@@ -522,7 +522,7 @@
     // 좁은 화면에서는 단추 옆 안내를 두 줄로 줄인다
     var narrow = window.matchMedia && window.matchMedia("(max-width:600px)").matches;
     var GD = snow ? GW + "(눈 온 뒤 사흘 안의 맑고 추운 날)" : GW; // 눈꽃 볼 날은 뜻을 바로 옆에 적는다: 수만 보고는 무엇을 센 것인지 알기 어렵다는 지적(12/28)
-    var rest = vd ? "한 줄이 한 해, 한 칸이 하루. 진한 칸이 " + GD + ", 테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다."
+    var rest = vd ? "한 줄이 한 해, 한 칸이 하루. 진한 칸이 " + GD + (narrow ? "입니다." : ", 테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.")
       : narrow ? "진한 칸이 " + GD + ". 칸을 훑으면 소리가 납니다." : "진한 칸이 " + GD + ", 테두리가 그 주말입니다. 칸을 훑으면 그날의 소리가 납니다.";
     var verdict = (wins === n ? n + "년 모두" : n + "년 가운데 " + wins + "년은") + " " + R.when + " 무렵에 " + GW + "이 더 많았습니다. " +
       L.seen + "일 중 " + L.good + "일 대 " + R.seen + "일 중 " + R.good + "일.";
@@ -552,7 +552,7 @@
       if (ref.length === 3) rowsNew.push(row(" ref", el("span", "", "한 해 중 가장 잦은 주말 " + ref[0]), ref[2], document.createTextNode(ref[1]), pctOf(+ref[1], +ref[2])));
       score.textContent = "";
       rowsNew.forEach(function (r) { score.appendChild(r); });
-      hero.insertBefore(el("span", "vwhy", "지난 " + n + "년 그 무렵, " + (R.good && R.seen / R.good >= 1.5 ? Math.round(R.seen / R.good) + "일에 하루꼴로 " : R.seen + "일 중 " + R.good + "일이 ") + GW + "이었습니다."), score);
+      hero.insertBefore(el("span", "vwhy", "지난 " + n + "년 그 무렵, " + (R.good && R.seen / R.good >= 1.5 ? Math.round(R.seen / R.good) + "일에 하루꼴로 " : R.seen + "일 중 " + R.good + "일이 ") + GW + (narrow ? "" : "이었습니다.")), score);
     }
     if (!vd) score.setAttribute("role", "img"); // 막대 줄은 글 그대로 읽힌다
     if (!vd) score.setAttribute("aria-label", GW + ": " + L.name + " 무렵 " + L.seen + "일 중 " + L.good + "일, " + R.name + " 무렵 " + R.seen + "일 중 " + R.good + "일");
