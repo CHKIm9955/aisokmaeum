@@ -43,7 +43,7 @@ RANGES = {"near": ("가까운 곳 60km", 60), "day": ("당일치기 150km", 150)
 # 빠지거나 두 쪽이 같은 제목·설명·그림을 쓰면 check_site.py 가 배포를 멈춘다.
 PAGES = {
     # 종류       주소              제목                                               공유 그림
-    "home":     ("",              "{site} | AI가 말한 풍경, 열 번 중 몇 번", "og/index.png"),
+    "home":     ("",              "{site} | 이름을 가리고 고르는 두 곳", "og/index.png"),
     "place":    ("p/{id}.html",   "{name} {what} | {site}",                           "og/p/{id}.png"),
     "month":    ("m/{id}.html",   "{id}월에 가기 좋은 AI 추천 여행지 {n}곳 | {site}",    "og/m/{id}.png"),
     "question": ("q/{id}.html",   "“{name}” AI 답 속 여행지의 제철 주말 | {site}",       "og/q/{id}.png"),
@@ -2280,10 +2280,13 @@ def build(today: date | None = None):
     ks = [p for p in places if p.get("korea") and p["w"]]
     chosen = [r for r in yearplan.plan([(p, km(ORIGINS["서울"], (p["lat"], p["lng"]))) for p in ks], sat) if r]
     sats = climate.saturdays(sat)
-    og.render(SITE / "og/index.png", "AI 추천 여행지, 언제 가야 할까",
-              f"AI {total}곳이 추천한 곳마다, 지난 10년 날씨로 찾은 제철 주말",
-              [(f"{sats[i].month}월 {p['name']}", yearplan.wk(sats[i]), "snow" if k == "snow" else "best") for p, _, k, i, _ in chosen[:4]]
-              or [(p["name"], p["w"]["sat"]["label"], p["w"]["sat"]["verdict"]) for p, _ in (good[:2] + avoid[:2])])
+    if len(blind.pairs(ks, sat, total)) >= 3:   # 첫 화면과 같은 말을 하는 공유 그림: 이름을 가린 두 귀
+        og.ears(SITE / "og/index.png", "이름을 가리면, 어디에 더 머물고 싶나요?", f"AI가 권한 두 곳을 소리로만 듣고 고릅니다. 한쪽은 AI {total}곳이 모두 권한 곳")
+    else:
+        og.render(SITE / "og/index.png", "AI 추천 여행지, 언제 가야 할까",
+                  f"AI {total}곳이 추천한 곳마다, 지난 10년 날씨로 찾은 제철 주말",
+                  [(f"{sats[i].month}월 {p['name']}", yearplan.wk(sats[i]), "snow" if k == "snow" else "best") for p, _, k, i, _ in chosen[:4]]
+                  or [(p["name"], p["w"]["sat"]["label"], p["w"]["sat"]["verdict"]) for p, _ in (good[:2] + avoid[:2])])
 
     og.render(SITE / "og/about.png", "판정 규칙과 데이터 출처", "AI 추천 × 주말 예보 × 10년 관측 기록 · GenRank.com · Open-Meteo · NOAA", [])
     names, qtexts = {}, {}
