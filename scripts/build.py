@@ -43,7 +43,7 @@ RANGES = {"near": ("가까운 곳 60km", 60), "day": ("당일치기 150km", 150)
 # 빠지거나 두 쪽이 같은 제목·설명·그림을 쓰면 check_site.py 가 배포를 멈춘다.
 PAGES = {
     # 종류       주소              제목                                               공유 그림
-    "home":     ("",              "{site} | 이름을 가리고 고르는 두 곳", "og/index.png"),
+    "home":     ("",              "{site} | AI가 권하면 내 선택이 바뀔까", "og/index.png"),
     "place":    ("p/{id}.html",   "{name} {what} | {site}",                           "og/p/{id}.png"),
     "month":    ("m/{id}.html",   "{id}월에 가기 좋은 AI 추천 여행지 {n}곳 | {site}",    "og/m/{id}.png"),
     "question": ("q/{id}.html",   "“{name}” AI 답 속 여행지의 제철 주말 | {site}",       "og/q/{id}.png"),
@@ -88,7 +88,7 @@ def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
     # 캡처에 빨간 펜: 캡처 올리기 칸이 있는 쪽(첫 화면)에만 싣는다
     capture = f'<script src="{depth}static/capture.js?v={ver}" defer></script>' if 'id="cap-file"' in body else ""
     # 10년 기록표를 소리로: 듣기 단추가 있는 쪽에만 싣는다 (첫 화면은 붙여 넣기 결과의 줄마다도 단추가 붙는다)
-    hear = f'<script src="{depth}static/hear.js?v={ver}" defer></script>' if 'data-hear' in body or 'id="cap-file"' in body else ""
+    hear = f'<script src="{depth}static/sound.js?v={ver}" defer></script><script src="{depth}static/hear.js?v={ver}" defer></script>' if 'data-hear' in body or 'id="cap-file"' in body else ""
     if 'id="blind"' in body:
         hear += f'<script src="{depth}static/blind.js?v={ver}" defer></script>'
     mock = META.get("mock")
@@ -580,6 +580,15 @@ def ten_hero(quote, p, first, sat, snow=False, said=""):
     return html, data
 
 
+def sway_fact(ks, total):
+    """추천 수가 많은 곳은 날씨도 좋은가: [모두 권한 곳 수, 그 10년 좋은 날 평균 %, 2~3곳만 권한 곳 수, 그 평균 %, "2~3"] (1년 52주말의 평균)"""
+    def mean(rows):
+        return round(sum(sum(p["o"]["pct"]) / len(p["o"]["pct"]) for p in rows) / len(rows)) if rows else None
+    ok = [p for p in ks if (p.get("o") or {}).get("pct")]
+    a, b = [p for p in ok if p["ai_count"] >= total], [p for p in ok if p["ai_count"] in blind.FEW]
+    return [len(a), mean(a), len(b), mean(b), f"{blind.FEW[0]}~{blind.FEW[1]}"] if a and b else None
+
+
 def blind_hero(ks, sat, said, total):
     """첫 화면의 맨 위: 이름을 가린 두 곳을 두 귀에 맞대어 듣고 고른다(static/blind.js). (첫 HTML, 화면 스크립트가 쓰는 자료).
     짝을 셋도 못 만드는 주에는 ("", None): 그때는 열 번의 그 주말(ten_hero)이 첫 화면의 맨 위에 온다."""
@@ -590,21 +599,20 @@ def blind_hero(ks, sat, said, total):
 
     def side(p):
         q, ph = blind.quote_of(p), p["photo"]
-        return {"s": p["slug"], "n": p["name"], "a": p["ai_count"], "u": purl(p["slug"]), "g": gr_entity(p["slug"]),
+        return {"s": p["slug"], "n": p["name"], "a": p["ai_count"], "u": purl(p["slug"]), "g": gr_entity(p["slug"]), "best": [p["o"]["day"], yearplan.wk(date.fromisoformat(p["o"]["day"]))] if p.get("o") else None,
                 "snd": [[k, blind.NAMES[k], why] for k, why in blind.sounds(p)], "d": blind.days(p, sat),
                 "q": [ko_model(q["model"]), q["text"], gr_question(q["question_slug"])], "ph": [ph["src"], photo_credit(ph)]}
     # 어느 귀에 놓을지는 이름의 글자로 정한다(측정 주가 같으면 늘 같은 자리). 화면에는 고르기 전까지 적지 않는다
     flip = lambda a, b: zlib.crc32((a["slug"] + b["slug"]).encode("utf-8")) & 1  # noqa: E731
     data = {"wk": yearplan.wk(sat), "y0": climate.YEARS[0], "total": total, "week": str(META.get("week") or ""),
-            "p": [[side(b), side(a)] if flip(a, b) else [side(a), side(b)] for a, b in prs]}
-    none = f"무엇이 <b>들리는지</b> 말한 문장은 {heard}개" + ("입니다" if not heard else "뿐입니다")
-    ear = lambda i, t: (f'<button class="ear" data-side="{i}" disabled><b>{t}</b><span class="eyr"></span><span class="ename">이름 가림</span></button>')  # noqa: E731
-    html = (f'<h1>이름을 가리면, <span class="nw">어디에 더 머물고 싶나요?</span></h1>\n'
+            "fact": sway_fact(ks, total), "p": [[side(b), side(a)] if flip(a, b) else [side(a), side(b)] for a, b in prs]}
+    ear = lambda i, t: (f'<button class="ear" data-side="{i}" disabled><b>{t}</b><span class="eyr">10초</span><span class="ename">이름 가림</span></button>')  # noqa: E731
+    html = (f'<h1>AI {total}곳이 권하면, <span class="nw">내 선택이 바뀔까?</span></h1>\n'
             f'<div id="blind" data-said="{n}" data-seen="{seen}" data-heard="{heard}" data-quiet="{quiet}">'
-            f'<p class="brule">한쪽은 AI {total}곳이 모두, 다른 쪽은 {blind.FEW[0]}~{blind.FEW[1]}곳만 권한 곳. 더 머물고 싶은 쪽을 누르면 이름이 열립니다.</p>'
+f'<p class="brule">이름을 가린 여행지 두 곳을 10초씩 듣고 고르세요. AI 몇 곳이 권했는지는 고른 뒤에 알려 드립니다. 그때 바꿔도 됩니다.</p>'
             f'<div class="ears">{ear(0, "왼쪽 귀")}{ear(1, "오른쪽 귀")}</div>'
             f'<button class="btn bplay">▶ 눈 감고 두 곳 듣기</button><p class="bsay" role="status"></p><div class="bopen"></div>'
-            f'<p class="bfact">AI가 여행지를 소개한 <a href="said.html">{n}문장</a> 중 보이는 것을 말한 문장은 {seen}개, {none}. '
+            f'<p class="bfact">왜 소리인가: AI가 여행지를 소개한 <a href="said.html">{n}문장</a> 중 들리는 것을 말한 문장은 {heard}개. '
             f'<a class="src" href="{GR}">GenRank.com {week_short()}</a></p></div>')
     return html, data
 
@@ -835,7 +843,7 @@ def asset_ver():
     """style.css 와 화면 스크립트 내용으로 만든 짧은 판 번호. 배포 직후에도 브라우저·CDN이 옛 파일을 쓰지 않게 주소에 붙인다."""
     import hashlib
     h = hashlib.sha1()
-    for n in ("style.css", "app.js", "calendar.js", "since.js", "capture.js", "hear.js", "blind.js"):
+    for n in ("style.css", "app.js", "calendar.js", "since.js", "capture.js", "sound.js", "hear.js", "blind.js"):
         h.update((ROOT / "static" / n).read_bytes())
     h.update(json.dumps(NOTICES, ensure_ascii=False).encode())
     return h.hexdigest()[:8]
@@ -1436,7 +1444,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 </details>
 </div>"""
     # 설명은 짧게: 첫 HTML 5,000자 안에 예시 줄의 GenRank.com 질문 링크가 끝까지 들어가야 한다 (check_site.py 가 지킨다)
-    page = page_of("home", "AI가 권한 두 곳을 이름을 가리고 소리로만 듣습니다. 눈을 감고 더 머물고 싶은 쪽을 고르면 이름이 열립니다.",
+    page = page_of("home", "이름을 가린 여행지 두 곳을 소리로 고른 뒤 AI 추천 수를 봅니다. 그대로 갈까요, 바꿀까요? 내 선택이 추천 수에 몇 번 흔들리는지 셉니다.",
                    body, cal=cal_name, data_json=data_script(places, sat, sun, tw_data, bl_data))
     # 예시 줄의 GenRank.com 링크(곳마다의 장소 쪽, 끝의 질문 쪽)는 첫 HTML 5,000자 안에서 끝나야 한다.
     # 새 측정 주에 이름이 길어져 밀리면 한 곳을 덜어 다시 짓는다 (두 곳으로도 넘치면 check_site.py 가 배포를 멈춘다)
@@ -2169,11 +2177,11 @@ def about_page():
 <h2>10년 기록표: 비율이 아니라 날 하나하나</h2>
 <p>첫 화면 근거 구획과 장소 페이지의 격자 그림입니다. <b>칸 하나가 하루, 한 줄이 한 해</b>(위가 2015년, 아래가 2024년)이고, 그 주말과 앞뒤 일주일씩 16일을 늘어놓았습니다. 칸의 색은 그날이 좋은 날이었는지, 아니면 비·눈, 강풍, 추움, 더움 가운데 무엇 때문에 아니었는지입니다. 같은 곳의 이맘때와 제철 주말을 나란히 놓아, “160일 중 124일”이라는 숫자가 어떤 날들로 이루어졌는지 그대로 보입니다. 그 아래에는 그 주말 이틀이 모두 좋았던 해가 10년 중 몇 번이었는지와 어긋난 해의 까닭을 적습니다. 그림을 볼 수 없는 사람에게는 판정별 날 수를 글로 읽어 줍니다.</p>
 <h2>이름을 가리고 소리로 고르기: 무엇이 들리나</h2>
-<p>첫 화면의 두 곳은 같은 주 AI 답에서 고릅니다. 한쪽은 AI 6곳이 모두 권한 곳, 다른 쪽은 2~3곳만 권한 곳입니다. 어느 쪽인지, 이름이 무엇인지는 고른 뒤에 열립니다. 소리는 두 겹입니다. 바탕은 <b>그곳에 있는 것</b>(섬과 해변은 파도, 계곡이 있는 산은 물소리, 절은 처마 끝 풍경, 습지는 갈대, 산은 숲, 궁과 마을은 발소리)이고, 그 위로 <b>이번 주말과 같은 날짜의 토요일과 일요일이 2015년부터 2024년까지</b> 하루 0.5초씩 지나갑니다. 가까운 관측소의 기록에서 비 온 날은 빗소리, 눈 온 날은 눈 소리, 바람이 센 날은 바람, 몹시 추운 날은 휘파람 같은 찬 바람, 포근한 날은 새소리입니다.</p>
-<p><b>그곳에서 녹음한 소리가 아닙니다.</b> 모두 브라우저가 그 자리에서 만든 소리이고(<code>static/blind.js</code>), 어떤 소리를 깔지는 장소의 분야와 이름으로 정합니다(<code>scripts/blind.py</code>). 소리의 크기는 비슷하게 맞춰, 더 큰 쪽을 고르게 되지 않도록 했습니다. 고른 결과는 이 기기에만 남습니다.</p>
+<p>첫 화면의 두 곳은 같은 주 AI 답에서 고릅니다. 한쪽은 AI 6곳이 모두 권한 곳, 다른 쪽은 2~3곳만 권한 곳입니다. 고르면 먼저 AI 몇 곳이 권했는지만 알려 주고 그대로 둘지 바꿀지 묻습니다. 이름은 그다음에 열립니다. 소리로 고른 마음이 추천 수 앞에서 몇 번 바뀌는지 세는 것이 이 화면이 하는 일입니다. 소리는 두 겹입니다. 바탕은 <b>그곳에 있는 것</b>(섬과 해변은 파도, 계곡이 있는 산은 물소리, 절은 처마 끝 풍경, 습지는 갈대, 산은 숲, 궁과 마을은 발소리)이고, 그 위로 <b>이번 주말과 같은 날짜의 토요일과 일요일이 2015년부터 2024년까지</b> 하루 0.5초씩 지나갑니다. 가까운 관측소의 기록에서 비 온 날은 빗소리, 눈 온 날은 눈 소리, 바람이 센 날은 바람, 몹시 추운 날은 휘파람 같은 찬 바람, 포근한 날은 새소리입니다.</p>
+<p><b>그곳에서 녹음한 소리가 아닙니다.</b> 모두 브라우저가 그 자리에서 만든 소리이고(재료는 <code>static/sound.js</code>, 장소별 소리는 <code>static/blind.js</code>), 어떤 소리를 깔지는 장소의 분야와 이름으로 정합니다(<code>scripts/blind.py</code>). 소리의 크기는 비슷하게 맞춰, 더 큰 쪽을 고르게 되지 않도록 했습니다. 고른 결과는 이 기기에만 남습니다.</p>
 <h2>10년을 소리로: 기록표를 귀로 듣는 법</h2>
 <p>기록표 아래 <b>▶ 10년 듣기</b>를 누르면 위에서부터 <b>한 줄(한 해)이 1.15초</b>씩, 10년이 12초로 지나갑니다. 그해 16일 가운데 판정별 날 수만큼 소리가 섞입니다: 좋은 날은 새소리(날이 많을수록 자주 웁니다), 비나 눈은 빗소리, 강풍은 센 바람, 추운 날은 휘파람 같은 찬 바람, 더운 날은 매미, 눈꽃 날은 맑은 종, 기록이 없는 날은 조용함. 그래서 12월의 불국사는 10년 내내 찬 바람이고, 10월 넷째 주말은 새소리로 들립니다.</p>
-<p><b>녹음한 소리는 하나도 없습니다.</b> 소리는 모두 브라우저의 Web Audio로 그 자리에서 만듭니다(<code>static/hear.js</code>: 걸러 낸 잡음과 짧은 음). 같은 기록표는 언제 들어도 같은 소리이고, 다른 기록표는 다른 소리입니다(배포마다 두 번 만들어 견줍니다). 소리를 내지 못하는 기기나 소리를 꺼 둔 때에는 같은 박자로 해마다의 막대와 글자(“2019년 새소리 14일 · 빗소리 2일”)가 지나가고, 화면을 읽어 주는 도구는 그 글자를 읽습니다. 다 들은 뒤에는 그 12초를 소리 파일(WAV)로 보내거나 저장할 수 있습니다. 숫자 “82%”를 읽는 대신 듣게 한 것이고, 숫자와 기록표는 그대로 함께 둡니다.</p>
+<p><b>녹음한 소리는 하나도 없습니다.</b> 소리는 모두 브라우저의 Web Audio로 그 자리에서 만듭니다(<code>static/hear.js</code>, 재료는 <code>static/sound.js</code>: 걸러 낸 잡음과 물방울 같은 짧은 알갱이, 종소리, 계산으로 만든 울림). 같은 기록표는 언제 들어도 같은 소리이고, 다른 기록표는 다른 소리입니다(배포마다 두 번 만들어 견줍니다). 소리를 내지 못하는 기기나 소리를 꺼 둔 때에는 같은 박자로 해마다의 막대와 글자(“2019년 새소리 14일 · 빗소리 2일”)가 지나가고, 화면을 읽어 주는 도구는 그 글자를 읽습니다. 다 들은 뒤에는 그 12초를 소리 파일(WAV)로 보내거나 저장할 수 있습니다. 숫자 “82%”를 읽는 대신 듣게 한 것이고, 숫자와 기록표는 그대로 함께 둡니다.</p>
 <h2>다시 올 이유: 무엇이 언제 바뀌나</h2>
 <ul>
 <li><b>매주 월요일 아침, 새 주말판.</b> 이번 주말이 제철인 곳과 4주 안에 제철을 맞는 곳이 바뀝니다. 모든 화면 맨 위 줄에 GenRank.com 측정 주와 다음 판까지 남은 날(D-n)을 적습니다.</li>
@@ -2281,7 +2289,7 @@ def build(today: date | None = None):
     chosen = [r for r in yearplan.plan([(p, km(ORIGINS["서울"], (p["lat"], p["lng"]))) for p in ks], sat) if r]
     sats = climate.saturdays(sat)
     if len(blind.pairs(ks, sat, total)) >= 3:   # 첫 화면과 같은 말을 하는 공유 그림: 이름을 가린 두 귀
-        og.ears(SITE / "og/index.png", "이름을 가리면, 어디에 더 머물고 싶나요?", f"AI가 권한 두 곳을 소리로만 듣고 고릅니다. 한쪽은 AI {total}곳이 모두 권한 곳")
+        og.ears(SITE / "og/index.png", f"AI {total}곳이 권하면, 내 선택이 바뀔까?", "이름을 가린 여행지 두 곳을 소리로 고르고, AI 추천 수를 본 뒤 다시 정합니다")
     else:
         og.render(SITE / "og/index.png", "AI 추천 여행지, 언제 가야 할까",
                   f"AI {total}곳이 추천한 곳마다, 지난 10년 날씨로 찾은 제철 주말",
