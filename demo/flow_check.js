@@ -64,7 +64,7 @@ const out = process.argv[3] || 'site/screens';
     });
     need(r.y === 0 && r.goTop > 0 && r.go <= r.vh && r.ex <= r.vh && r.boxBottom <= r.vh && r.ex <= r.boxTop + 1, '붙여 넣는 칸이나 단추가 첫 화면 밖: ' + JSON.stringify(r));
     need(r.textGo, "글을 쓰기 전인데 '제철 주말 찾기' 단추가 보임");
-    need(r.order === 'lead → paste → evid', '첫 화면 순서: ' + r.order);
+    need(r.order === 'lead → paste', '첫 화면 순서: ' + r.order);
     need(r.folds.length >= 3 && !r.folds.some(x => /펼쳐짐/.test(x)), '접어 두어야 할 구획이 처음부터 펼쳐져 있음: ' + r.folds.join(', '));
     need(r.shown && r.shown.split(' · ').length >= 2 && r.shown === r.first, '예시 줄이 첫 HTML과 다름: ' + r.first + ' / ' + r.shown);
     need(r.links.length === r.shown.split(' · ').length && r.links.every(u => /\/ko-kr\/e\//.test(u)) && JSON.stringify(r.links) === JSON.stringify(r.firstLinks),
@@ -90,28 +90,28 @@ const out = process.argv[3] || 'site/screens';
     const k = a.a[0] < a.a[1] ? 0 : 1, key = i => pg.keyboard.press(i ? 'ArrowRight' : 'ArrowLeft'); // 덜 권한 쪽을 고르고, 추천 수를 본 뒤 바꾼다
     await key(k); await pg.waitForTimeout(200);
     const w = await read();
-    need(/바꿀까요/.test(w.res) && w.ears.every((x, i) => !x.d && x.n === '이름 가림' && x.c.includes(a.a[i] + '곳')) && w.acts.length === 2 && /그대로/.test(w.acts[0]) && /바꾸기/.test(w.acts[1]) && !w.tally && !w.names.some(n => w.shown.includes(n)), '추천 수만 보여 주는 화면이 다름: ' + JSON.stringify(w));
+    need(/어느 쪽으로 정할까요/.test(w.res) && w.ears.every((x, i) => !x.d && x.n === '이름 가림' && x.c.includes(a.a[i] + '곳')) && w.acts.length === 2 && /그대로/.test(w.acts[0]) && /바꾸기/.test(w.acts[1]) && !w.tally && !w.names.some(n => w.shown.includes(n)), '추천 수만 보여 주는 화면이 다름: ' + JSON.stringify(w));
     await key(1 - k); await pg.waitForTimeout(200);
     const e = await read(), n = e.ears.map(x => x.n);
-    need(n[0] === e.names[0] && n[1] === e.names[1] && e.res.includes(n[1 - k]) && /바꿨습니다/.test(e.res) && /genrank\.com\/ko-kr\/q\//.test(e.src) && /“.+”/.test(e.q) && /다음 두 곳/.test(e.acts[0]) && /내 달력에 담기/.test(e.acts[1]) && /친구/.test(e.acts[2]) && /1번 중 1번/.test(e.tally), '정한 뒤의 화면이 다름: ' + JSON.stringify(e));
+    need(n[0] === e.names[0] && n[1] === e.names[1] && e.res.includes(n[1 - k]) && /바꿔 정했습니다/.test(e.res) && /genrank\.com\/ko-kr\/q\//.test(e.src) && /“.+”/.test(e.q) && /다음 두 곳/.test(e.acts[0]) && /내 달력에 담기/.test(e.acts[1]) && /친구/.test(e.acts[2]) && /1번 중 몇 번.*소리만 듣고0번추천 수를 알고1번/.test(e.tally), '정한 뒤의 화면이 다름: ' + JSON.stringify(e));
     const wh = await pg.evaluate(() => ({ when: document.querySelector('.bwhen').textContent, gr: [...document.querySelectorAll('.bopen a')].map(x => decodeURI(x.href)).filter(u => /ko-kr\/e\//.test(u)).length }));
-    need(wh.gr === 2 && /가기 좋은 주말은 \d+\//.test(wh.when), '정한 곳의 주말이나 두 곳의 GenRank.com 장소 링크가 없음: ' + JSON.stringify(wh));
+    need(wh.gr === 2 && /가장 잦던 주말은 \d+\//.test(wh.when), '정한 곳의 주말이나 두 곳의 GenRank.com 장소 링크가 없음: ' + JSON.stringify(wh));
     await pg.click('.bacts .btn:nth-child(2)');
     need((await pg.evaluate(() => JSON.parse(localStorage.getItem('weekend-cal')).pin.length)) === 1 && /담았어요/.test(await pg.textContent('.bacts .btn:nth-child(2)')), '정한 곳이 내 달력에 담기지 않음');
     await pg.evaluate(() => localStorage.removeItem('weekend-cal'));
     const said = (await (await pg.request.get(new URL('said.html', pg.url()).href)).text()).replace(/<[^>]+>/g, '');
     need(said.includes((e.q.match(/“(.+)”/) || [])[1]), '열린 AI 답이 근거 쪽의 원문에 없음: ' + e.q);
     const wav = await pg.evaluate(async () => { const out = []; for (let i = 0; i < 2; i++) for (let s = 0; s < 2; s++) { const x = await Blind.render(i, s), d = x.buffer.getChannelData(0); let q = 0; for (const c of [0, 1]) for (const v of x.buffer.getChannelData(c)) q += v * v; out.push({ rms: Math.sqrt(q / d.length / 2), wav: x.wav, d }); }
-      const again = await Blind.render(0, 0); const e = again.buffer.getChannelData(0); // 같은 씨앗이면 같은 소리(울림을 계산하는 순서의 반올림 차이만 허용: 16비트 몇 눈금)
-      return { same: e.length === out[0].d.length && e.every((v, k) => Math.abs(v - out[0].d[k]) < 2e-4), diff: out[0].wav !== out[1].wav, rms: out.map(x => +x.rms.toFixed(3)) }; });
+      const again = await Blind.render(0, 0); const e = again.buffer.getChannelData(0); // 같은 씨앗이면 같은 소리(브라우저가 울림을 나눠 계산하며 생기는 차이는 소리의 1,000분의 1(-60dB)까지)
+      return { same: e.length === out[0].d.length && Math.sqrt(e.reduce((q, v, k) => q + (v - out[0].d[k]) ** 2, 0) / e.reduce((q, v) => q + v * v, 0)) < 1e-3, diff: out[0].wav !== out[1].wav, rms: out.map(x => +x.rms.toFixed(3)) }; });
     need(wav.same && wav.diff && wav.rms.every(x => x > 0.02) && Math.max(...wav.rms) / Math.min(...wav.rms) < 2.5, '소리가 비었거나 두 곳이 같거나 크기가 크게 다름: ' + JSON.stringify(wav.rms));
     await pg.reload({ waitUntil: 'load' }); await pg.waitForTimeout(400);
     const back = await read();
-    need(/1번 중 1번/.test(back.tally) && back.tally.includes(n[1 - k]) && back.ears[0].n === '이름 가림', '다시 열었을 때 고른 곳이 남아 있지 않음: ' + back.tally);
+    need(/소리만 듣고0번추천 수를 알고1번/.test(back.tally) && back.tally.includes(n[1 - k]) && back.ears[0].n === '이름 가림', '다시 열었을 때 고른 곳이 남아 있지 않음: ' + back.tally);
     // 다섯 번을 다 고르면 결과가, 지난 측정 주의 기록이 있으면 그것과 함께 나온다
-    await pg.evaluate(() => { localStorage.setItem('blind-sway-log', JSON.stringify([['2000-01-02', 5, 4]])); for (let i = 1; i < Blind.pairs.length; i++) { const b = document.querySelector('.bnext'); if (b) b.click(); Blind.pick(0); Blind.pick(0); } });
+    await pg.evaluate(() => { localStorage.setItem('blind-sway-log', JSON.stringify([['2000-01-02', 5, 1, 4]])); for (let i = 1; i < Blind.pairs.length; i++) { const b = document.querySelector('.bnext'); if (b) b.click(); Blind.pick(0); Blind.pick(0); } });
     const end = await read(), all = end.names.length / 2;
-    need(new RegExp(all + '번 중 1번').test(end.tally) && /지난번\(01\/02 측정\)에는 5번 중 4번/.test(end.tally) && /추천 수가 많으면 날씨도 좋을까요.+\d+%/.test(end.tally) && /내 결과 보내기/.test(end.tally), '다섯 번 뒤의 결과가 다름: ' + end.tally);
+    need(new RegExp(all + '번 중 몇 번').test(end.tally) && /더 많이 권한 쪽으로 1번, 덜 권한 쪽으로 0번 바꿨고, 4번은 그대로/.test(end.tally) && /지난번\(01\/02 측정\)에는 소리만 듣고 1번, 추천 수를 알고 4번/.test(end.tally) && /추천 수가 많으면 날씨도 좋을까요.+\d+%/.test(end.tally) && /내 결과 보내기/.test(end.tally), '다섯 번 뒤의 결과가 다름: ' + end.tally);
     await pg.evaluate(() => { localStorage.removeItem('blind-sway'); localStorage.removeItem('blind-sway-log'); }); await pg.reload({ waitUntil: 'load' }); await pg.waitForTimeout(400);
     return `${n.join(' 대 ')} (AI ${e.a.join('곳, ')}곳), 추천 수를 본 뒤: ${w.res} → ${e.res} 다섯 번 뒤: ${end.tally.slice(0, 60)}… 소리 크기 ${wav.rms.join('·')}`;
   });
@@ -289,7 +289,8 @@ const out = process.argv[3] || 'site/screens';
     return `막대 훑기 “${years[0]}” → “${years[2]}” · 칸 훑기 “${made.cap}” · 한 줄 16칸 소리 ${made.sec.toFixed(1)}초`;
   });
   // 견본 답안지(고친 캡처의 윗부분)는 근거 구획에 실제 결과와 같은 규칙으로 그려져 있다
-  await step('근거 구획에 견본 답안지가 단추를 누르지 않아도 그려져 있고, 맨 위 총평이 같은 답을 실제로 돌린 결과와 같다', async () => {
+  await step('근거 구획을 펼치면 견본 답안지가 단추를 누르지 않아도 그려져 있고, 맨 위 총평이 같은 답을 실제로 돌린 결과와 같다', async () => {
+    await openFold(pg, '#why');
     await pg.waitForFunction(() => { const f = document.querySelector('#sample'); return f && (f.hidden || f.getAttribute('data-ready')); }, null, { timeout: 10000 });
     const r = await pg.evaluate(() => {
       const f = document.querySelector('#sample'), c = document.querySelector('#sample-canvas'), b = c.getBoundingClientRect(), W = window.WD, ex = W.D.ex;
@@ -686,6 +687,7 @@ const out = process.argv[3] || 'site/screens';
     const link = await pg.$('.lead .sub[data-said] a[href="said.html"]');
     const sub = link ? await link.evaluate(a => { const p = a.closest('.sub'); return { n: +p.dataset.said, when: +p.dataset.when, text: p.textContent.replace(/\s+/g, ' ').trim() }; }) : null;
     const said = sub && sub.text;
+    if (sub) await openFold(pg, '#why');
     need(!sub || await pg.isVisible('#why a[href="said.html"]'), '근거 구획에 문장 전부 보기 링크가 없음');
     if (link) await Promise.all([pg.waitForNavigation({ waitUntil: 'load' }), link.click()]);
     else await pg.goto(new URL('said.html', base).href, { waitUntil: 'load' });

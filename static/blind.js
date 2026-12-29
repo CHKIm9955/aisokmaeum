@@ -1,5 +1,5 @@
 /* 이름을 가리고 소리로 고른 뒤, AI 추천 수를 알고도 그대로인지 보기 (첫 화면 #blind).
-   ① 왼쪽 귀에 한 곳, 오른쪽 귀에 다른 한 곳을 10초씩 듣는다. 한 해가 1초, 토요일과 일요일이 0.5초씩이다. ② 더 머물고 싶은 쪽을 고른다.
+   ① 왼쪽 귀에 한 곳, 오른쪽 귀에 다른 한 곳을 7초씩 듣는다. 한 해가 0.7초, 토요일과 일요일이 반씩이다. ② 더 머물고 싶은 쪽을 고른다.
    ③ 이름은 가린 채 AI 몇 곳이 권한 곳인지만 알려 주고, 그대로 둘지 바꿀지 묻는다. ④ 이름·사진·AI 문장이 열리고, 추천 수를 보고 몇 번 바꿨는지가 쌓인다.
    한 곳은 GenRank.com 측정에서 AI가 모두 권한 곳, 다른 한 곳은 두세 곳의 AI만 권한 곳이고, ④ 전에는 화면에도 글에도 이름이 없다.
    소리의 재료 (녹음한 소리는 없다, 전부 Web Audio. 재료는 static/sound.js):
@@ -12,7 +12,7 @@
   if (!box || !H) return;
   try { D = JSON.parse(document.getElementById("data").textContent).bl; } catch (e) { D = null; }
   if (!D || !D.p || !D.p.length) return;
-  var T = H.tools, S = window.Snd, el = T.el, YEAR = 1, YEARS = 10, SIDE = YEARS * YEAR, GAP = 0.7;
+  var T = H.tools, S = window.Snd, el = T.el, YEAR = 0.7, YEARS = 10, SIDE = YEARS * YEAR, GAP = 0.5;
   var EAR = ["왼쪽 귀", "오른쪽 귀"], KEY = "blind-sway", LOG = "blind-sway-log";
   var go = box.querySelector(".bplay"), say = box.querySelector(".bsay"), open = box.querySelector(".bopen"), ears = [].slice.call(box.querySelectorAll(".ear"));
   var ctx = null, now = null, cur = 0, first = -1, picked = false, mine = load();
@@ -21,7 +21,7 @@
     try { var o = JSON.parse(localStorage.getItem(KEY) || "null"); if (o && o.week === D.week && o.k) return o; } catch (e) { /* 담아 둘 수 없는 브라우저 */ }
     return { week: D.week, k: {} };
   }
-  function weeks(add) { // 다섯 번을 다 고른 주의 기록 [[측정 주, 고른 수, 바꾼 수]…]: 지난번과 견준다
+  function weeks(add) { // 다섯 번을 다 고른 주의 기록 [[측정 주, 고른 수, 소리만 듣고 모두 권한 곳을 고른 수, 추천 수를 알고 고른 수]…]: 지난번과 견준다
     var l = []; try { l = JSON.parse(localStorage.getItem(LOG) || "[]") || []; } catch (e) { /* 없음 */ }
     if (add) { l = l.filter(function (x) { return x[0] !== add[0]; }).concat([add]).slice(-20); try { localStorage.setItem(LOG, JSON.stringify(l)); } catch (e) { /* 이번 방문에만 */ } }
     return l;
@@ -99,16 +99,16 @@
       });
     }
   };
-  var LOUD = { wave: 0.85, stream: 0.95, temple: 1.1, reed: 1.15, forest: 0.97, steps: 1.08 }; // 어느 쪽이 더 크게 들려 고르지 않게, 소리마다 크기를 비슷하게 맞춘다
+  var LOUD = { wave: 0.85, stream: 0.95, temple: 0.7, reed: 1.15, forest: 0.97, steps: 1.08 }; // 어느 쪽이 더 크게 들려 고르지 않게, 소리마다 크기를 비슷하게 맞춘다
   var ROOM = { wave: [0.7, 0.35], stream: [1.1, 0.6], temple: [2.4, 1], reed: [0.5, 0.25], forest: [1.6, 0.7], steps: [1, 0.8] }; // 그곳의 울림 [초, 크기]
-  function flow(d, t, test) { // 하루(0.5초)마다 끊지 않고 다음 날로 번지는 크기의 흐름. test(날) 은 0~1. 한 번도 없으면 null
+  function flow(d, t, test) { // 하루마다 끊지 않고 다음 날로 번지는 크기의 흐름. test(날) 은 0~1. 한 번도 없으면 null
     var v = d.map(test), H = YEAR / 2, g = [[t, v[0] * 0.6]];
     if (!v.some(function (x) { return x > 0; })) return null;
     v.forEach(function (x, i) { g.push([t + i * H + 0.12, x], [t + (i + 1) * H - 0.1, x]); });
     g.push([t + v.length * H + 0.25, 0]);
     return g;
   }
-  function weather(ctx, buf, out, veil, d, t, r) { // 그 주말의 10년: 하루 0.5초씩 20일
+  function weather(ctx, buf, out, veil, d, t, r) { // 그 주말의 10년: 하루 0.35초씩 20일
     var ok = function (x) { return x[0] != null && x[1] !== "n"; }, H = YEAR / 2, chill = function (x) { return Math.max(0, Math.min(1, (5 - x[0]) / 12)); }, g;
     if ((g = flow(d, t, function (x) { return ok(x) && x[1] === "r" ? 1 : 0; }))) S.rain(ctx, buf, out, S.scaled(g, 1.15), r, 1.2);
     if ((g = flow(d, t, function (x) { return ok(x) && x[1] === "w" ? 1 : 0; }))) S.wind(ctx, buf, out, S.scaled(g, 0.9), 430, r);
@@ -161,11 +161,11 @@
   function reset() {
     picked = false; first = -1; open.textContent = "";
     ears.forEach(function (e, k) {
-      e.className = "ear"; e.removeAttribute("aria-pressed"); e.querySelector(".eyr").textContent = "10초";
+      e.className = "ear"; e.removeAttribute("aria-pressed"); e.querySelector(".eyr").textContent = "7초";
       e.querySelector("b").textContent = EAR[k]; e.querySelector(".ename").textContent = "이름 가림";
     });
     lock(true); go.hidden = false;
-    go.textContent = "▶ 눈 감고 두 곳 듣기"; go.setAttribute("aria-pressed", "false");
+    go.textContent = mine.k[cur] ? "▶ 이 짝 다시 듣기 (다시 세지 않습니다)" : "▶ 눈 감고 두 곳 듣기"; go.setAttribute("aria-pressed", "false");
   }
   function halt() {
     if (!now) return;
@@ -200,17 +200,18 @@
         return;
       }
       if (last === side + ":" + i) return;
-      if (last.charAt(0) !== String(side)) { say.textContent = EAR[side] + ", 지난 10년 " + D.wk + "의 소리"; T.buzz(side ? [30, 80, 30] : 30); if (side) { ears[0].querySelector(".ename").textContent = "이름 가림"; lock(false); } } // 두 곳을 다 듣기 시작해야 고를 수 있다
+      if (last.charAt(0) !== String(side)) { say.textContent = D.p.length + "짝 중 " + (cur + 1) + "번째 · " + EAR[side] + ", 지난 10년 " + D.wk + "의 소리"; T.buzz(side ? [30, 80, 30] : 30); if (side) ears[0].querySelector(".ename").textContent = "이름 가림"; }
+      if (side && i >= 4) lock(false); // 두 번째 곳도 어느 만큼 들은 뒤에야 고를 수 있다
       last = side + ":" + i; light(side, i); ears[side].querySelector(".ename").textContent = (D.y0 + i) + "년 " + sky(pair[side], i);
     }, 60) };
   }
   function avg(p) { var t = p.d.map(function (x) { return x[0]; }).filter(function (x) { return x != null; }); return Math.round(t.reduce(function (a, b) { return a + b; }, 0) / t.length); }
   function wet(p) { return p.d.filter(function (x) { return x[1] === "r" || x[1] === "s"; }).length; }
   function link(t, href, cls) { var a = el("a", cls || "", t); a.href = href; if (/^https/.test(href)) a.rel = "noopener"; return a; }
+  function ro(w) { var c = (w.charCodeAt(w.length - 1) - 0xAC00) % 28; return w + (c && c !== 8 ? "으로" : "로"); } // 받침이 없거나 ㄹ이면 "로"
   function josa(w, a, b) { var c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); }
 
   function button(t, cls, f) { var b = el("button", "btn " + cls, t); b.type = "button"; b.addEventListener("click", function () { f(b); }); return b; }
-  function sway(k) { var v = mine.k[k]; return v && v[0] !== v[1]; }
 
   function pick(k) { // 첫 번째로 누르면 AI 추천 수만, 두 번째로 누르면(그대로든 바꾸든) 이름까지 열린다
     if (picked) return;
@@ -225,27 +226,28 @@
       var y = e.querySelector(".eyr"); y.textContent = ""; y.appendChild(el("span", "ecnt", "AI " + D.total + "곳 중 ")); y.appendChild(el("strong", "ecnt", pair[j].a + "곳"));
     });
     open.textContent = "";
-    open.appendChild(el("strong", "bres", me.a < ot.a ? "AI " + ot.a + "곳은 모두 반대쪽을 권했습니다. 바꿀까요?" : "AI " + me.a + "곳도 모두 이쪽을 권했습니다. 그대로 갈까요?"));
-    var acts = el("p", "bacts"); acts.appendChild(button("그대로 " + EAR[k].slice(0, -2), "", function () { settle(k); }));
+    open.appendChild(el("strong", "bres", "AI " + D.total + "곳 중 왼쪽은 " + pair[0].a + "곳, 오른쪽은 " + pair[1].a + "곳이 권했습니다. 어느 쪽으로 정할까요?"));
+    var acts = el("p", "bacts"); acts.appendChild(button("그대로 " + EAR[k].slice(0, -2), "ghost", function () { settle(k); }));
     acts.appendChild(button(EAR[1 - k].slice(0, -2) + "으로 바꾸기", "ghost", function () { settle(1 - k); }));
     open.appendChild(acts);
+    var g = el("p", "bquote", "추천 수: "); g.appendChild(link("GenRank.com " + D.week.slice(5).replace("-", "/") + " 주 측정", "https://www.genrank.com/ko-kr", "src")); open.appendChild(g);
     lock(false); var h = open.firstChild; h.tabIndex = -1; h.focus({ preventScroll: true }); // 어느 단추도 먼저 고르지 않게, 초점은 물음에
-    speak(EAR[k].slice(0, -2) + "을 골랐습니다. AI는 왼쪽을 " + pair[0].a + "곳, 오른쪽을 " + pair[1].a + "곳이 권했습니다. 그대로 갈까요, 바꿀까요?");
+    speak(EAR[k].slice(0, -2) + "을 골랐습니다. AI는 왼쪽을 " + pair[0].a + "곳, 오른쪽을 " + pair[1].a + "곳이 권했습니다. 어느 쪽으로 정할까요?");
   }
   function settle(k) { // 두 곳의 이름이 열린다
     picked = true; lock(true);
     var pair = D.p[cur], me = pair[k], ot = pair[1 - k], turned = k !== first;
-    mine.k[cur] = [first, k]; save();
+    if (!mine.k[cur]) { mine.k[cur] = [first, k]; save(); } // 이름을 아는 짝을 다시 들으면 세지 않는다
     ears.forEach(function (e, j) {
       e.className = "ear named" + (j === k ? " chosen" : ""); e.setAttribute("aria-pressed", j === k ? "true" : "false");
       e.querySelector("b").textContent = j === k ? (turned ? "바꿔 고른 곳" : "그대로 고른 곳") : "다른 쪽"; e.querySelector(".ename").textContent = pair[j].n;
       e.querySelector(".eyr").textContent = "AI " + D.total + "곳 중 " + pair[j].a + "곳이 권함";
     });
     say.textContent = ""; open.textContent = "";
-    open.appendChild(el("strong", "bres", turned ? "추천 수를 보고 " + josa(me.n, "으로", "로") + " 바꿨습니다." : me.a < D.total ? "AI " + ot.a + "곳이 반대쪽을 권해도 " + josa(me.n, "을", "를") + " 지켰습니다." : "귀도 AI " + me.a + "곳도 " + josa(me.n, "을", "를") + " 골랐습니다."));
+    open.appendChild(el("strong", "bres", turned ? ro(me.n) + " 바꿔 정했습니다." : josa(me.n, "을", "를") + " 그대로 정했습니다."));
     // 정한 곳에 언제 갈지까지: 10년 기록에서 가장 좋은 주말을 바로 내 달력에 담는다
     if (me.best) {
-      var w = el("p", "bwhen", me.n + "에 가기 좋은 주말은 " + me.best[1] + ". ");
+      var w = el("p", "bwhen", me.n + "에서 지난 10년에 " + me.best[2] + "이 가장 잦던 주말은 " + me.best[1] + ". ");
       w.appendChild(link("10년 기록", me.u)); open.appendChild(w);
     }
     var left = D.p.length - Object.keys(mine.k).length, acts = el("p", "bacts");
@@ -266,29 +268,40 @@
     if (b.getAttribute("data-on")) { location.hash = "#cal"; return; }
     try {
       var o = JSON.parse(localStorage.getItem("weekend-cal") || "{}") || {}; if (!Array.isArray(o.pin)) o.pin = [];
-      ps.forEach(function (p) { if (p.best && !o.pin.some(function (x) { return x.s === p.s && x.d === p.best[0]; })) o.pin.push({ s: p.s, d: p.best[0], k: "" }); });
+      ps.forEach(function (p) { if (p.best && !o.pin.some(function (x) { return x.s === p.s && x.d === p.best[0]; })) o.pin.push({ s: p.s, d: p.best[0], k: p.best[3] }); });
       o.pin = o.pin.slice(-40); localStorage.setItem("weekend-cal", JSON.stringify(o));
       b.textContent = "담았어요. 내 달력 보기"; b.setAttribute("data-on", "1");
     } catch (e) { b.textContent = "이 브라우저에는 담아 둘 수 없어요"; b.disabled = true; }
   }
-  function tally() { // 이번 주에 추천 수를 보고 몇 번 바꿨나: 다시 열어도 남아 있고, 새 측정 주에 새 짝으로 바뀐다
-    var ks = Object.keys(mine.k).filter(function (i) { return D.p[i] && mine.k[i].length === 2; }), old = box.querySelector(".btally"), n = ks.filter(sway).length, end = ks.length === D.p.length;
+  function tally() { // 이번 주에 AI가 모두 권한 곳을 몇 번 골랐나: 소리만 듣고, 그리고 추천 수를 알고. 새 측정 주에 새 짝으로 바뀐다
+    var ks = Object.keys(mine.k).filter(function (i) { return D.p[i] && mine.k[i].length === 2; }), old = box.querySelector(".btally"), end = ks.length === D.p.length;
+    var top = function (i, t) { return D.p[i][mine.k[i][t]].a >= D.total; }, cnt = function (f) { return ks.filter(f).length; };
+    var ear = cnt(function (i) { return top(i, 0); }), after = cnt(function (i) { return top(i, 1); }), up = cnt(function (i) { return !top(i, 0) && top(i, 1); }), down = cnt(function (i) { return top(i, 0) && !top(i, 1); });
     if (old) old.remove();
-    var past = weeks(end ? [D.week, ks.length, n] : null).filter(function (x) { return x[0] !== D.week; }).pop();
+    var past = weeks(end ? [D.week, ks.length, ear, after] : null).filter(function (x) { return x[0] !== D.week && x.length === 4; }).pop();
     if (!ks.length && !past) return;
     var p = el("div", "btally" + (end ? " end" : ""));
     if (ks.length) {
-      p.appendChild(el("b", "", "AI 추천 수를 알고 나서 " + ks.length + "번 중 " + n + "번 바꿨습니다"));
+      p.appendChild(el("b", "", "AI " + D.total + "곳이 모두 권한 곳을 " + ks.length + "번 중 몇 번 골랐나"));
+      [["소리만 듣고", ear], ["추천 수를 알고", after]].forEach(function (x) {
+        var r = el("p", "brow"), m = el("span", "bbox"); m.setAttribute("aria-hidden", "true");
+        for (var i = 0; i < D.p.length; i++) m.appendChild(el("i", i < x[1] ? "f" : ""));
+        r.appendChild(el("span", "", x[0])); r.appendChild(m); r.appendChild(el("strong", "", x[1] + "번")); p.appendChild(r);
+      });
+      p.appendChild(el("p", "bdir", "AI가 더 많이 권한 쪽으로 " + up + "번, 덜 권한 쪽으로 " + down + "번 바꿨고, " + (ks.length - up - down) + "번은 그대로였습니다."));
       var names = el("p", "bnames");
       ks.forEach(function (i, j) { var x = D.p[i][mine.k[i][1]]; if (j) names.appendChild(document.createTextNode(" · ")); names.appendChild(link(x.n, x.u)); if (end && x.best) names.appendChild(document.createTextNode(" " + x.best[1])); });
       p.appendChild(names);
     }
-    if (past) p.appendChild(el("p", "bpast", "지난번(" + past[0].slice(5).replace("-", "/") + " 측정)에는 " + past[1] + "번 중 " + past[2] + "번 바꿨습니다."));
+    if (past) p.appendChild(el("p", "bpast", "지난번(" + past[0].slice(5).replace("-", "/") + " 측정)에는 소리만 듣고 " + past[2] + "번, 추천 수를 알고 " + past[3] + "번이었습니다."));
     if (end) {
-      if (D.fact) p.appendChild(el("p", "bh", "추천 수가 많으면 날씨도 좋을까요? 지난 10년 좋은 날은 AI " + D.total + "곳이 모두 권한 " + D.fact[0] + "곳이 평균 " + D.fact[1] + "%, " + D.fact[4] + "곳만 권한 " + D.fact[2] + "곳이 " + D.fact[3] + "%였습니다."));
+      p.appendChild(button("내 결과 보내기", "ghost", function (b) { share(b, (ear === after && !up ? "이름 가리고 소리로 여행지를 골랐는데, AI 추천 수를 보고도 " + ks.length + "번 다 안 바꿨어. " : "소리만 듣고 고를 땐 AI " + D.total + "곳이 다 권한 곳이 " + ks.length + "번 중 " + ear + "번이었는데, 추천 수를 보고 나니 " + after + "번이 됐어. ") + "너는 안 흔들릴 자신 있어?", location.href.split("#")[0]); }));
       p.appendChild(button("고른 " + ks.length + "곳을 내 달력에 담기", "ghost", function (b) { keep(ks.map(function (i) { return D.p[i][mine.k[i][1]]; }), b); }));
-      p.appendChild(button("내 결과 보내기", "ghost", function (b) { share(b, "이름을 가리고 여행지를 골랐는데, AI 추천 수를 알고 나서 " + ks.length + "번 중 " + n + "번 바꿨어. 너는 몇 번 넘어갈까?", location.href.split("#")[0]); }));
-      p.appendChild(el("p", "bh", "새 두 곳 다섯 짝은 다음 측정 주에 옵니다."));
+      if (D.fact) {
+        var f = el("p", "bh", "추천 수가 많으면 날씨도 좋을까요? 지난 10년 좋은 날은 AI " + D.total + "곳이 모두 권한 " + D.fact[0] + "곳이 평균 " + D.fact[1] + "%, " + D.fact[4] + "곳만 권한 " + D.fact[2] + "곳이 " + D.fact[3] + "%였습니다. ");
+        f.appendChild(link("GenRank.com " + D.week.slice(5).replace("-", "/") + " 주 측정", "https://www.genrank.com/ko-kr", "src")); f.appendChild(document.createTextNode(" · ")); f.appendChild(link("세는 법", "about.html")); p.appendChild(f);
+      }
+      p.appendChild(el("p", "bh", "이번 주 다섯 짝을 다 골랐습니다. 새 짝은 다음 측정 주에 옵니다."));
     }
     open.parentNode.insertBefore(p, open.nextSibling);
   }
