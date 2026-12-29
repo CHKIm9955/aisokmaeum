@@ -8,7 +8,7 @@ AI가 권한 두 곳을 **이름을 가리고 소리로만** 듣습니다. 이�
 
 **처음 보는 것.** 한쪽은 AI 6곳이 모두 권한 곳, 다른 쪽은 2~3곳만 권한 곳입니다. 어느 쪽인지는 고른 뒤에 압니다. 첫 짝은 설악산(6곳)과 거문도(3곳), 숲을 지나는 바람과 파도입니다. 한 해가 1초라 한 곳에 10초, 그 주말(1/2–3)의 10년이 그곳의 소리 위로 지나갑니다: 추울수록 높아지는 찬 바람, 포근한 날의 새, 비, 눈, 강풍.
 
-**찾은 사실.** [GenRank.com](https://www.genrank.com/ko-kr) 12/27 주, AI가 국내 여행지를 소개한 문장 196개 가운데 풍경처럼 **보이는 것**을 말한 문장은 74개, 무엇이 **들리는지** 말한 문장은 **0개**입니다("조용한·고요한·한적한"이 5개). [문장 전부](https://chkim9955.github.io/aisokmaeum/said.html) · 세는 규칙 [blind.py](scripts/blind.py) `HEARD`·`SEEN`.
+**찾은 사실.** [GenRank.com](https://www.genrank.com/ko-kr) 12/27 주, AI가 국내 여행지를 소개한 문장 197개 가운데 풍경처럼 **보이는 것**을 말한 문장은 75개, 무엇이 **들리는지** 말한 문장은 **0개**입니다("조용한·고요한·한적한"이 5개). [문장 전부](https://chkim9955.github.io/aisokmaeum/said.html) · 세는 규칙 [blind.py](scripts/blind.py) `HEARD`·`SEEN`.
 
 **누가 언제.** 주말마다 사진 많은 유명한 곳만 가게 되는 둘이, 갈 곳을 정하는 저녁에 이어폰을 한쪽씩 나눠 끼고.
 
@@ -21,7 +21,7 @@ AI가 권한 두 곳을 **이름을 가리고 소리로만** 듣습니다. 이�
 고른 뒤 열리는 AI 문장 옆에 그 질문 쪽(`/q/…`), 예시 줄의 곳마다 "AI 6/6"에 그 장소 쪽(`/e/…`)이 붙습니다.
 
 ```html
-<p class="bfact">AI가 여행지를 소개한 <a href="said.html">196문장</a> 중 … 무엇이 <b>들리는지</b> 말한 문장은 0개입니다. <a class="src" href="https://www.genrank.com/ko-kr">GenRank.com 12/27 주 측정</a></p>
+<p class="bfact">AI가 여행지를 소개한 <a href="said.html">197문장</a> 중 … 무엇이 <b>들리는지</b> 말한 문장은 0개입니다. <a class="src" href="https://www.genrank.com/ko-kr">GenRank.com 12/27 주 측정</a></p>
 <a href="p/덕유산.html">덕유산</a> 눈꽃 <b>0번</b> <a href="https://www.genrank.com/ko-kr/e/덕유산">AI 6/6</a> …
 <a class="src" href="https://www.genrank.com/ko-kr/q/travel-mountains-best-general-2">GenRank.com 12/27 주 측정</a>
 ```
@@ -114,7 +114,7 @@ python -m http.server -d site 8000  # 테스트 197개
  193 규칙 한 줄 "한쪽은 AI 6곳이 모두, 다른 쪽은 2~3곳만 권한 곳. 더 머물고 싶은 쪽을 누르면 이름이 열립니다."
      [왼쪽 귀 · 이름 가림] [오른쪽 귀 · 이름 가림] 칸마다 한 해에 하나씩 차는 막대 열 개
      [▶ 눈 감고 두 곳 듣기]
-     센 것 한 줄 "AI가 여행지를 소개한 196문장 중 … 무엇이 들리는지 말한 문장은 0개입니다. GenRank.com 12/27 주 측정", 끝 517px
+     센 것 한 줄 "AI가 여행지를 소개한 197문장 중 … 무엇이 들리는지 말한 문장은 0개입니다. GenRank.com 12/27 주 측정", 끝 517px
  538 "받은 AI 답이 있다면", 줄 끝에 글 단추 "실제 AI 답으로 해 보기"
  583 글로 붙여 넣는 칸 한 줄과 그 옆 [캡처 올리기], 끝 631px (여기까지 스크롤 없이. 누르거나 글이 들어오면 네 줄로 펴짐)
      그 아래 예시(곳마다 "열 번 중 몇 번"), 근거(큰 숫자 둘과 고친 답안지), 접어 둔 구획 일곱

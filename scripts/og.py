@@ -66,3 +66,30 @@ def render(path: Path, title: str, subtitle: str, rows: list[tuple[str, str, str
     d.text((72, H - 60), "AI 추천: GenRank.com · 예보: Open-Meteo · 10년 기록: NOAA", font=font(26), fill=MUTED)
     path.parent.mkdir(parents=True, exist_ok=True)
     im.save(path, "PNG")
+
+
+def ears(path: Path, title: str, subtitle: str):
+    """첫 화면의 공유 그림: 이름을 가린 왼쪽 귀와 오른쪽 귀 (칸 열 개는 한 해씩 열 해)."""
+    im = Image.new("RGB", (W, H), PAPER)
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, W, 10), fill=INK)
+    d.text((72, 52), "AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다", font=font(30), fill=INK)
+    d.line((72, 104, W - 72, 104), fill=RULE, width=2)
+    t, f = _fit(d, title, 60, W - 144)
+    d.text((72, 128), t, font=f, fill=INK)
+    sub, sf = _fit(d, subtitle, 32, W - 144)
+    d.text((72, 212), sub, font=sf, fill=MUTED)
+    w = (W - 144 - 32) // 2
+    for k, name in enumerate(("왼쪽 귀", "오른쪽 귀")):
+        x, on = 72 + k * (w + 32), k == 0
+        c = PAPER if on else INK
+        d.rectangle((x, 280, x + w, 524), fill=INK if on else PAPER, outline=INK, width=3)
+        d.text((x + 28, 300), name, font=font(34), fill=c)
+        for i in range(10):
+            bx = x + 28 + i * (w - 56) // 10
+            d.rectangle((bx, 368, bx + (w - 56) // 10 - 8, 412), fill=c if on and i < 7 else None, outline=c, width=2)
+        d.text((x + 28, 440), "이름 가림", font=font(48), fill=c)
+    d.line((72, H - 76, W - 72, H - 76), fill=RULE, width=2)
+    d.text((72, H - 60), "AI 추천: GenRank.com · 10년 기록: NOAA", font=font(26), fill=MUTED)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    im.save(path, "PNG")
