@@ -339,6 +339,7 @@
   });
   originSel.addEventListener("change", function () { W.setOrigin(originSel.value); });
   document.addEventListener("originchange", function () { syncOrigin(); render(); });
+  document.addEventListener("pinchange", function () { store = read(); if (!shared) render(); });  // 듣기 줄이 담은 주말을 새로고침 없이 달력에
   rangeSel.addEventListener("change", function () { store.range = rangeSel.value; save(); render(); });
   if (shared) note("받은 달력을 보고 있습니다. 내가 만든 달력은 그대로 있습니다.");
   syncOrigin();

@@ -238,7 +238,7 @@
         if (!Array.isArray(o.pin)) o.pin = [];
         if (!o.pin.some(function (x) { return x.s === pin.s && x.d === pin.d; })) o.pin.push({ s: pin.s, d: pin.d, k: pin.k });
         o.pin = o.pin.slice(-40);
-        localStorage.setItem("weekend-cal", JSON.stringify(o));
+        localStorage.setItem("weekend-cal", JSON.stringify(o)); document.dispatchEvent(new CustomEvent("pinchange"));
         b.textContent = "담았어요. 내 달력 보기"; b.setAttribute("data-on", "1");
       } catch (e) { b.textContent = "이 브라우저에는 담아 둘 수 없어요"; b.disabled = true; }
     });
@@ -774,7 +774,7 @@
           if (!Array.isArray(o.pin)) o.pin = [];
           if (!o.pin.some(function (x) { return x.s === D.s && x.d === w[1]; })) o.pin.push({ s: D.s, d: w[1], k: snow ? "snow" : "" });
           o.pin = o.pin.slice(-40);
-          localStorage.setItem("weekend-cal", JSON.stringify(o));
+          localStorage.setItem("weekend-cal", JSON.stringify(o)); document.dispatchEvent(new CustomEvent("pinchange"));
         } catch (e) { /* 담아 둘 수 없는 브라우저: 달력 파일만 */ }
         var p = w[1].split("-"), fri = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] - 1)), z = function (v) { return (v < 10 ? "0" : "") + v; };
         var ymd = fri.getUTCFullYear() + z(fri.getUTCMonth() + 1) + z(fri.getUTCDate()), esc = function (t) { return t.replace(/([,;\\])/g, "\\$1"); };

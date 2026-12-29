@@ -269,7 +269,7 @@
     try {
       var o = JSON.parse(localStorage.getItem("weekend-cal") || "{}") || {}; if (!Array.isArray(o.pin)) o.pin = [];
       ps.forEach(function (p) { if (p.best && !o.pin.some(function (x) { return x.s === p.s && x.d === p.best[0]; })) o.pin.push({ s: p.s, d: p.best[0], k: p.best[3] }); });
-      o.pin = o.pin.slice(-40); localStorage.setItem("weekend-cal", JSON.stringify(o));
+      o.pin = o.pin.slice(-40); localStorage.setItem("weekend-cal", JSON.stringify(o)); document.dispatchEvent(new CustomEvent("pinchange"));
       b.textContent = "담았어요. 내 달력 보기"; b.setAttribute("data-on", "1");
     } catch (e) { b.textContent = "이 브라우저에는 담아 둘 수 없어요"; b.disabled = true; }
   }
@@ -283,27 +283,32 @@
     var p = el("div", "btally" + (end ? " end" : ""));
     if (ks.length) {
       p.appendChild(el("b", "", "AI " + D.total + "곳이 모두 권한 곳을 " + ks.length + "번 중 몇 번 골랐나"));
-      [["소리만 듣고", ear], ["추천 수를 알고", after]].forEach(function (x) {
+      [["추천 수를 보기 전", ear], ["추천 수를 본 뒤", after]].forEach(function (x) {
         var r = el("p", "brow"), m = el("span", "bbox"); m.setAttribute("aria-hidden", "true");
         for (var i = 0; i < D.p.length; i++) m.appendChild(el("i", i < x[1] ? "f" : ""));
         r.appendChild(el("span", "", x[0])); r.appendChild(m); r.appendChild(el("strong", "", x[1] + "번")); p.appendChild(r);
       });
-      p.appendChild(el("p", "bdir", "AI가 더 많이 권한 쪽으로 " + up + "번, 덜 권한 쪽으로 " + down + "번 바꿨고, " + (ks.length - up - down) + "번은 그대로였습니다."));
+      p.appendChild(el("p", "bdir", moved(up, down, ks.length - up - down)));
       var names = el("p", "bnames");
       ks.forEach(function (i, j) { var x = D.p[i][mine.k[i][1]]; if (j) names.appendChild(document.createTextNode(" · ")); names.appendChild(link(x.n, x.u)); if (end && x.best) names.appendChild(document.createTextNode(" " + x.best[1])); });
       p.appendChild(names);
     }
-    if (past) p.appendChild(el("p", "bpast", "지난번(" + past[0].slice(5).replace("-", "/") + " 측정)에는 소리만 듣고 " + past[2] + "번, 추천 수를 알고 " + past[3] + "번이었습니다."));
+    if (past) p.appendChild(el("p", "bpast", "지난번(" + past[0].slice(5).replace("-", "/") + " 측정)에는 추천 수를 보기 전 " + past[2] + "번, 본 뒤 " + past[3] + "번이었습니다."));
     if (end) {
       p.appendChild(button("내 결과 보내기", "ghost", function (b) { share(b, (ear === after && !up ? "이름 가리고 소리로 여행지를 골랐는데, AI 추천 수를 보고도 " + ks.length + "번 다 안 바꿨어. " : "소리만 듣고 고를 땐 AI " + D.total + "곳이 다 권한 곳이 " + ks.length + "번 중 " + ear + "번이었는데, 추천 수를 보고 나니 " + after + "번이 됐어. ") + "너는 안 흔들릴 자신 있어?", location.href.split("#")[0]); }));
       p.appendChild(button("고른 " + ks.length + "곳을 내 달력에 담기", "ghost", function (b) { keep(ks.map(function (i) { return D.p[i][mine.k[i][1]]; }), b); }));
       if (D.fact) {
         var f = el("p", "bh", "추천 수가 많으면 날씨도 좋을까요? 지난 10년 좋은 날은 AI " + D.total + "곳이 모두 권한 " + D.fact[0] + "곳이 평균 " + D.fact[1] + "%, " + D.fact[4] + "곳만 권한 " + D.fact[2] + "곳이 " + D.fact[3] + "%였습니다. ");
-        f.appendChild(link("GenRank.com " + D.week.slice(5).replace("-", "/") + " 주 측정", "https://www.genrank.com/ko-kr", "src")); f.appendChild(document.createTextNode(" · ")); f.appendChild(link("세는 법", "about.html")); p.appendChild(f);
+        f.appendChild(link("GenRank.com " + D.week.slice(5).replace("-", "/") + " 주 측정", "https://www.genrank.com/ko-kr", "src")); f.appendChild(document.createTextNode(" · ")); f.appendChild(link("비교한 " + (D.fact[0] + D.fact[2]) + "곳 전부와 세는 법", "about.html#sway")); p.appendChild(f);
       }
       p.appendChild(el("p", "bh", "이번 주 다섯 짝을 다 골랐습니다. 새 짝은 다음 측정 주에 옵니다."));
     }
     open.parentNode.insertBefore(p, open.nextSibling);
+  }
+  function moved(up, down, same) { // 0번인 말은 적지 않는다
+    if (!up && !down) return "추천 수를 보고도 " + (same > 1 ? same + "번 다 " : "") + "바꾸지 않았습니다.";
+    var t = [up ? "AI가 더 많이 권한 쪽으로 " + up + "번" : "", down ? "덜 권한 쪽으로 " + down + "번" : ""].filter(Boolean).join(", ");
+    return t + (same ? " 바꿨고, " + same + "번은 그대로였습니다." : " 바꿨습니다.");
   }
   function share(b, text, url) {
     if (navigator.share) { navigator.share({ text: text, url: url }).then(function () { b.textContent = "보냈어요"; }, function () { /* 닫음 */ }); return; }
@@ -322,13 +327,13 @@
 
   // 받은 주소에 짝이 적혀 있으면(#b=곳~곳) 그 짝부터. 지난 측정 주의 짝이면 그렇다고 알린다
   var m = location.hash.match(/^#b=([^~]+)~(.+)$/);
-  reset();
   if (m) {
     var a = decodeURIComponent(m[1]), b = decodeURIComponent(m[2]), at = -1;
     D.p.forEach(function (x, i) { if (x[0].s === a && x[1].s === b) at = i; });
     if (at >= 0) { cur = at; say.textContent = "친구가 고른 두 곳입니다. 이름은 끝에 열립니다."; }
     else say.textContent = "받은 두 곳은 지난 측정 주의 것이라, 이번 주의 두 곳을 들려 드립니다.";
   } else for (var i = 0; i < D.p.length; i++) if (!mine.k[i]) { cur = i; break; }
+  reset(); // 들을 짝을 정한 뒤에: 단추 글이 그 짝을 따라간다
   tally();
   window.Blind = { render: render, place: place, NAMES: Object.keys(PLACE), pairs: D.p, pick: pick, SIDE: SIDE, GAP: GAP };
 })();
