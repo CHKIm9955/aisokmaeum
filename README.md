@@ -62,7 +62,7 @@ def page_of(kind, desc, body, id="", …):  # :66 쪽마다 주소·제목·설�
 ## 안 될 때 화면에 나오는 말
 
 ```js
-// hear.js:972 느린 응답과 요청 실패를 단추 아래에 적는다
+// hear.js:970 느린 응답과 요청 실패를 단추 아래에 적는다
 capOf(v).textContent = "10년 기록을 받는 중…";
 .catch(function () { capOf(v).textContent = "10년 기록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요."; });
 ```
