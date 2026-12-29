@@ -13,10 +13,12 @@ import re
 import shutil
 import sys
 import urllib.parse
+import zlib
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import blind  # noqa: E402
 import climate  # noqa: E402
 import feed  # noqa: E402
 import og  # noqa: E402
@@ -87,6 +89,8 @@ def page(title, desc, body, path, og_path, data_json="", depth="", ld_tag=""):
     capture = f'<script src="{depth}static/capture.js?v={ver}" defer></script>' if 'id="cap-file"' in body else ""
     # 10년 기록표를 소리로: 듣기 단추가 있는 쪽에만 싣는다 (첫 화면은 붙여 넣기 결과의 줄마다도 단추가 붙는다)
     hear = f'<script src="{depth}static/hear.js?v={ver}" defer></script>' if 'data-hear' in body or 'id="cap-file"' in body else ""
+    if 'id="blind"' in body:
+        hear += f'<script src="{depth}static/blind.js?v={ver}" defer></script>'
     mock = META.get("mock")
     banner = '<p class="mockbar">예시 데이터로 만든 화면입니다. 실제 수치가 아닙니다.</p>' if mock else ""
     return f"""<!doctype html>
@@ -576,6 +580,35 @@ def ten_hero(quote, p, first, sat, snow=False, said=""):
     return html, data
 
 
+def blind_hero(ks, sat, said, total):
+    """첫 화면의 맨 위: 이름을 가린 두 곳을 두 귀에 맞대어 듣고 고른다(static/blind.js). (첫 HTML, 화면 스크립트가 쓰는 자료).
+    짝을 셋도 못 만드는 주에는 ("", None): 그때는 열 번의 그 주말(ten_hero)이 첫 화면의 맨 위에 온다."""
+    prs = blind.pairs(ks, sat, total)
+    if len(prs) < 3 or len(said) < SAID_MIN:
+        return "", None
+    n, seen, heard, quiet = blind.said_words(said)
+
+    def side(p):
+        q, ph = blind.quote_of(p), p["photo"]
+        return {"s": p["slug"], "n": p["name"], "a": p["ai_count"], "u": purl(p["slug"]), "g": gr_entity(p["slug"]),
+                "snd": [[k, blind.NAMES[k], why] for k, why in blind.sounds(p)], "d": blind.days(p, sat),
+                "q": [ko_model(q["model"]), q["text"], gr_question(q["question_slug"])], "ph": [ph["src"], photo_credit(ph)]}
+    # 어느 귀에 놓을지는 이름의 글자로 정한다(측정 주가 같으면 늘 같은 자리). 화면에는 고르기 전까지 적지 않는다
+    flip = lambda a, b: zlib.crc32((a["slug"] + b["slug"]).encode("utf-8")) & 1  # noqa: E731
+    data = {"wk": yearplan.wk(sat), "y0": climate.YEARS[0], "total": total, "week": str(META.get("week") or ""),
+            "p": [[side(b), side(a)] if flip(a, b) else [side(a), side(b)] for a, b in prs]}
+    none = f"무엇이 <b>들리는지</b> 말한 문장은 {heard}개" + ("입니다" if not heard else "뿐입니다")
+    ear = lambda i, t: (f'<button class="ear" data-side="{i}" disabled><b>{t}</b><span class="eyr"></span><span class="ename">이름 가림</span></button>')  # noqa: E731
+    html = (f'<h1>이름을 가리면, <span class="nw">어디에 더 머물고 싶나요?</span></h1>\n'
+            f'<div id="blind" data-said="{n}" data-seen="{seen}" data-heard="{heard}" data-quiet="{quiet}">'
+            f'<p class="brule">한쪽은 AI {total}곳이 모두 권한 곳, 다른 쪽은 {blind.FEW[0]}~{blind.FEW[1]}곳만 권한 곳. 눈을 감고 듣다가 더 머물고 싶은 쪽을 누르면 이름이 열립니다.</p>'
+            f'<div class="ears">{ear(0, "왼쪽 귀")}{ear(1, "오른쪽 귀")}</div>'
+            f'<button class="btn bplay">▶ 눈 감고 두 곳 듣기</button><p class="bsay" role="status"></p><div class="bopen"></div>'
+            f'<p class="bfact">AI가 여행지를 소개한 <a href="said.html">{n}문장</a> 중 보이는 것을 말한 문장은 {seen}개, {none}. '
+            f'<a class="src" href="{GR}">GenRank.com {week_short()}</a></p></div>')
+    return html, data
+
+
 def verdict_hero(quote, vline, left, right, years, ref="", kind="", snow=False, hid="hero"):
     """두 주말을 맞대어 듣는 줄(첫 화면 아래 접어 둔 기록 구획의 맨 위, id="duo"): 결론 한 줄을 크게(.vline), 그 아래 두 주말의 날 수, 맞대어 듣기 단추 하나.
     quote 는 AI 답 한 문장과 GenRank.com 링크(.hq 안), left·right 는 (이름, 그 토요일, 기록이 있는 날, 센 날, 기록표 단추의 id).
@@ -802,7 +835,7 @@ def asset_ver():
     """style.css 와 화면 스크립트 내용으로 만든 짧은 판 번호. 배포 직후에도 브라우저·CDN이 옛 파일을 쓰지 않게 주소에 붙인다."""
     import hashlib
     h = hashlib.sha1()
-    for n in ("style.css", "app.js", "calendar.js", "since.js", "capture.js", "hear.js"):
+    for n in ("style.css", "app.js", "calendar.js", "since.js", "capture.js", "hear.js", "blind.js"):
         h.update((ROOT / "static" / n).read_bytes())
     h.update(json.dumps(NOTICES, ensure_ascii=False).encode())
     return h.hexdigest()[:8]
@@ -897,7 +930,7 @@ def cal_title(sat):
     return f"{y0}년 여행 달력" if y0 == y1 else f"{y0}년 {ahead[0][1]}월부터 1년 여행 달력"
 
 
-def data_script(places, sat, sun, tw=None):
+def data_script(places, sat, sun, tw=None, bl=None):
     """화면 스크립트가 쓰는 자료 전부를 HTML 끝에 JSON 으로 넣는다 (첫 화면과 이번 주말 쪽이 같은 것을 쓴다). 서버를 부르지 않는다."""
     ks = ks_all(places)
     wk_next = next_week()
@@ -908,7 +941,7 @@ def data_script(places, sat, sun, tw=None):
                        "news": [[r[0]["slug"], r[1], r[2]] for r in yearplan.news(ks, sat)],
                        "prevNews": [r[0]["slug"] for r in yearplan.news(ks, sat, back=1)], "hol": hol,
                        "calName": cal_title(sat), "weekShort": week_short(), "words": climate.SPAN_WORD, "ex": example_answer(places, sat),
-                       "sat": ko_day(sat), "satWk": yearplan.wk(sat), "sun": ko_day(sun), "satISO": sat.isoformat(), "sunISO": sun.isoformat(), "tw": tw,
+                       "sat": ko_day(sat), "satWk": yearplan.wk(sat), "sun": ko_day(sun), "satISO": sat.isoformat(), "sunISO": sun.isoformat(), "tw": tw, "bl": bl,
                        "origins": ORIGINS, "ranges": {k: v[1] for k, v in RANGES.items()},
                        "themes": THEME_NAME, "places": [compact(p) for p in places if p.get("korea") and p["w"]]},
                       ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -1334,19 +1367,24 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
                         f'<b>{lo if lo == hi else f"{lo}~{hi}"}번</b>입니다. ') + lead_sub
     else:
         lead_sub, sub_attr = "AI 추천에 빠진 <b>몇 월</b>을 적고, 그 주말의 10년을 들려 드립니다. 비 온 해는 빗소리, 좋았던 해는 새소리. 한 해가 1초입니다.", ""
+    blind_html, bl_data = blind_hero(ks, sat, said, total)
+    ten = ""
+    if blind_html:   # 이름을 가리고 고르기가 맨 위, 열 번의 그 주말은 붙여 넣는 칸 아래의 한 구획으로
+        ten = f'<section class="block ten" aria-labelledby="h-ten">\n<h2 id="h-ten">AI가 말한 풍경, <span class="nw">그 주말에 가면 만날까</span></h2>\n{hero}\n</section>'
+        hero = ""
     vlead = " vlead" if 'class="hearline tw' in hero else ""   # 결론 줄이 있는 주에는 머리글을 작게: 가장 큰 글씨는 결론 하나
     sub_p = f'<p class="sub"{sub_attr}>{lead_sub}</p>'   # 결론 줄이 있는 주에는 붙여 넣는 칸과 예시 아래로 내린다: 첫 화면에 칸이 들어오게
     body = f"""
-<section class="lead{vlead}">
-<h1 id="h-paste"><label for="ans">{headline}</label></h1>
+{f'<section class="lead blead">{blind_html}</section>' if blind_html else f"""<section class="lead{vlead}">
+<h1><label for="ans">{headline}</label></h1>
 {hero}
 {"" if vlead else sub_p}
-</section>
-<section class="paste" id="paste" aria-labelledby="h-paste">
+</section>"""}
+<section class="paste" id="paste" aria-label="받은 AI 답 붙여 넣기">
 <p class="mine">받은 AI 답이 있다면 <button class="lnk" id="ans-ex">실제 AI 답으로 해 보기</button></p>
-<div class="inrow"><textarea id="ans" name="ans" autocomplete="off" placeholder="받은 답 붙여 넣기…"></textarea><button class="btn ghost" id="cap-go">캡처 올리기</button></div>
+<div class="inrow"><textarea id="ans" name="ans" aria-label="받은 AI 답" autocomplete="off" placeholder="받은 답 붙여 넣기…"></textarea><button class="btn ghost" id="cap-go">캡처 올리기</button></div>
 {ex_block}
-{sub_p if vlead else ""}
+{sub_p if vlead or blind_html else ""}
 <button class="btn ghost" id="ans-go" hidden>제철 주말 찾기</button>
 <input type="file" id="cap-file" accept="image/*" hidden>
 <p class="status" id="ans-msg" role="status" aria-live="polite"></p>
@@ -1368,6 +1406,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 <p class="status" id="status" role="status" aria-live="polite"></p>
 </section>
 <p class="backline" id="back" hidden></p>
+{ten}
 {weekline}
 <section class="evid" id="why" aria-labelledby="h-why">
 <h2 id="h-why">이번 주 AI 답에 <b>빨간 펜</b>을 대 보니</h2>
@@ -1397,8 +1436,8 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 </details>
 </div>"""
     # 설명은 짧게: 첫 HTML 5,000자 안에 예시 줄의 GenRank.com 질문 링크가 끝까지 들어가야 한다 (check_site.py 가 지킨다)
-    page = page_of("home", "AI가 권한 풍경을 내가 가려는 주말에 간 열 번 중 몇 번 만났는지, 지난 10년 기록을 소리로 듣습니다. 만난 해에만 종이 울립니다.",
-                   body, cal=cal_name, data_json=data_script(places, sat, sun, tw_data))
+    page = page_of("home", "AI가 권한 두 곳을 이름을 가리고 소리로만 듣습니다. 눈을 감고 더 머물고 싶은 쪽을 고르면 이름이 열립니다.",
+                   body, cal=cal_name, data_json=data_script(places, sat, sun, tw_data, bl_data))
     # 예시 줄의 GenRank.com 링크(곳마다의 장소 쪽, 끝의 질문 쪽)는 첫 HTML 5,000자 안에서 끝나야 한다.
     # 새 측정 주에 이름이 길어져 밀리면 한 곳을 덜어 다시 짓는다 (두 곳으로도 넘치면 check_site.py 가 배포를 멈춘다)
     if ex_n > 2 and ex_links_end(page) > EX_LINK_BUDGET:
@@ -2129,6 +2168,9 @@ def about_page():
 <p><b>쓰는 장면.</b> 1월 초, 올해 연차 계획을 내야 하는 직장인이 AI에게 “올해 꼭 가 볼 국내 여행지”를 물어 목록을 받았습니다. 목록에는 날짜가 없어 연차를 어느 주에 붙일지 정할 수 없습니다. 받은 답을 <a href="index.html#paste">첫 화면</a>에 붙여 넣으면 곳마다 제철 주말이 붙고, <a href="index.html#holidays">2027년 연휴 {len(yearplan.HOLIDAYS)}번</a>마다 그때 제철인 곳이 따로 나옵니다. 고른 주말은 캘린더에 넣어 두고, 떠나기 전날 알림을 눌러 실제 예보를 확인합니다.</p>
 <h2>10년 기록표: 비율이 아니라 날 하나하나</h2>
 <p>첫 화면 근거 구획과 장소 페이지의 격자 그림입니다. <b>칸 하나가 하루, 한 줄이 한 해</b>(위가 2015년, 아래가 2024년)이고, 그 주말과 앞뒤 일주일씩 16일을 늘어놓았습니다. 칸의 색은 그날이 좋은 날이었는지, 아니면 비·눈, 강풍, 추움, 더움 가운데 무엇 때문에 아니었는지입니다. 같은 곳의 이맘때와 제철 주말을 나란히 놓아, “160일 중 124일”이라는 숫자가 어떤 날들로 이루어졌는지 그대로 보입니다. 그 아래에는 그 주말 이틀이 모두 좋았던 해가 10년 중 몇 번이었는지와 어긋난 해의 까닭을 적습니다. 그림을 볼 수 없는 사람에게는 판정별 날 수를 글로 읽어 줍니다.</p>
+<h2>이름을 가리고 소리로 고르기: 무엇이 들리나</h2>
+<p>첫 화면의 두 곳은 같은 주 AI 답에서 고릅니다. 한쪽은 AI 6곳이 모두 권한 곳, 다른 쪽은 2~3곳만 권한 곳입니다. 어느 쪽인지, 이름이 무엇인지는 고른 뒤에 열립니다. 소리는 두 겹입니다. 바탕은 <b>그곳에 있는 것</b>(섬과 해변은 파도, 계곡이 있는 산은 물소리, 절은 처마 끝 풍경, 습지는 갈대, 산은 숲, 궁과 마을은 발소리)이고, 그 위로 <b>이번 주말과 같은 날짜의 토요일과 일요일이 2015년부터 2024년까지</b> 하루 0.5초씩 지나갑니다. 가까운 관측소의 기록에서 비 온 날은 빗소리, 눈 온 날은 눈 소리, 바람이 센 날은 바람, 몹시 추운 날은 휘파람 같은 찬 바람, 포근한 날은 새소리입니다.</p>
+<p><b>그곳에서 녹음한 소리가 아닙니다.</b> 모두 브라우저가 그 자리에서 만든 소리이고(<code>static/blind.js</code>), 어떤 소리를 깔지는 장소의 분야와 이름으로 정합니다(<code>scripts/blind.py</code>). 소리의 크기는 비슷하게 맞춰, 더 큰 쪽을 고르게 되지 않도록 했습니다. 고른 결과는 이 기기에만 남습니다.</p>
 <h2>10년을 소리로: 기록표를 귀로 듣는 법</h2>
 <p>기록표 아래 <b>▶ 10년 듣기</b>를 누르면 위에서부터 <b>한 줄(한 해)이 1.15초</b>씩, 10년이 12초로 지나갑니다. 그해 16일 가운데 판정별 날 수만큼 소리가 섞입니다: 좋은 날은 새소리(날이 많을수록 자주 웁니다), 비나 눈은 빗소리, 강풍은 센 바람, 추운 날은 휘파람 같은 찬 바람, 더운 날은 매미, 눈꽃 날은 맑은 종, 기록이 없는 날은 조용함. 그래서 12월의 불국사는 10년 내내 찬 바람이고, 10월 넷째 주말은 새소리로 들립니다.</p>
 <p><b>녹음한 소리는 하나도 없습니다.</b> 소리는 모두 브라우저의 Web Audio로 그 자리에서 만듭니다(<code>static/hear.js</code>: 걸러 낸 잡음과 짧은 음). 같은 기록표는 언제 들어도 같은 소리이고, 다른 기록표는 다른 소리입니다(배포마다 두 번 만들어 견줍니다). 소리를 내지 못하는 기기나 소리를 꺼 둔 때에는 같은 박자로 해마다의 막대와 글자(“2019년 새소리 14일 · 빗소리 2일”)가 지나가고, 화면을 읽어 주는 도구는 그 글자를 읽습니다. 다 들은 뒤에는 그 12초를 소리 파일(WAV)로 보내거나 저장할 수 있습니다. 숫자 “82%”를 읽는 대신 듣게 한 것이고, 숫자와 기록표는 그대로 함께 둡니다.</p>
