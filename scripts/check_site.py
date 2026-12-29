@@ -96,7 +96,24 @@ def main() -> int:
                 errors.append("index.html: 머리글 아래에 '실제 AI 답으로 해 보기', 붙여 넣는 칸, '캡처 올리기', '제철 주말 찾기' 단추가 이 순서로 있지 않음")
             # 머리글 바로 다음이 듣기 줄이다: 그 사이에 읽을 문단(<p>)이 끼지 않는다 (11차 심사: 설명 문단이 먼저 놓여 바로 쓰기까지 읽을 것이 많다)
             between = re.search(r"</h1>(.*?)<p class=\"hearline[^\"]*\" id=\"hero\"", html, re.S)
-            if between and "<p" in between.group(1):
+            blind_ = re.search(r'<div id="blind"[^>]*>(.*?)</div>\s*<button class="btn bplay">.*?<p class="bfact">(.*?)</p>', html, re.S)
+            if blind_:
+                # 맨 위가 이름을 가리고 고르기(#blind)인 주: 고르기 전의 글에 짝의 이름이 없어야 하고, 짝마다 한쪽은 모두 권한 곳, 다른 쪽은 두세 곳만 권한 곳이다
+                bl = json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', html, re.S).group(1).replace("<\\/", "</"))["bl"]
+                shown = html[html.find("<h1"):blind_.end()]
+                for pair in bl["p"]:
+                    n = sorted(x["a"] for x in pair)
+                    if not (n[0] in (2, 3) and n[1] == bl["total"]) or any(len(x["d"]) != 20 or not x["snd"] for x in pair):
+                        errors.append(f"index.html: 소리로 고르는 짝이 규칙과 다름 ({pair[0]['n']}, {pair[1]['n']})")
+                    for x in pair:
+                        if x["n"] in shown:
+                            errors.append(f"index.html: 고르기 전의 글에 가려야 할 이름이 있음 ({x['n']})")
+                if len(bl["p"]) < 3 or len(re.findall(r'<button class="ear"', html)) != 2:
+                    errors.append("index.html: 소리로 고르는 짝이 셋 미만이거나 귀 단추가 둘이 아님")
+                gr_ = re.search(r'href="https://www\.genrank\.com', blind_.group(2))
+                if not gr_ or blind_.end() > 4950:
+                    errors.append("index.html: 소리로 고르는 구획의 GenRank.com 링크가 없거나 첫 HTML 4,950자 밖에서 끝남")
+            if not blind_ and between and "<p" in between.group(1):
                 errors.append("index.html: 머리글과 듣기 줄 사이에 문단이 있음 (듣기 단추가 머리글 바로 아래에 와야 함)")
             elif any(0 <= at[k] < at["go"] for k in ("rec", "since")):
                 errors.append("index.html: 붙여 넣기 칸이 10년 기록표나 '지난 판과 달라진 것'보다 아래에 있음")
@@ -136,7 +153,7 @@ def main() -> int:
                     if hero.group(1) != want or int(said.group(1)) != want.count("1"):
                         errors.append(f"index.html: 듣기 줄의 결론({said.group(1)}번, {hero.group(1)})이 기록표에서 센 값({want.count('1')}번, {want})과 다름")
                 gr = re.search(r'href="(https://www\.genrank\.com/ko-kr/e/[^"]+)"', body_)
-                if not gr or hero.start(2) + gr.end() > 4950:
+                if not gr or (not blind_ and hero.start(2) + gr.end() > 4950):
                     errors.append("index.html: 듣기 줄에 GenRank.com 장소 링크가 없거나 첫 HTML 4,950자 밖에서 끝남")
             # 두 주말을 맞대어 듣는 줄(#duo)은 접어 둔 기록 구획 안에 있다: 두 주말의 이름(글) 둘이 기록표 단추(160글자)를 가리키고, 단추는 맞대어 듣기 하나
             duo = re.search(r'<p class="hearline vd(?: vsnow)?" id="duo"[^>]*>(.*?)</p>', html, re.S)

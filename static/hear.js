@@ -981,5 +981,6 @@
   document.addEventListener("visibilitychange", function () { if (document.hidden) { stop(); tiltOff(); } });
 
   window.Hear = { render: render, renderDays: renderDays, renderDuel: renderDuel, renderTen: renderTen, STEP: STEP, HALF: HALF, summary: summary, yearLine: yearLine, rowsOf: rowsOf, counts: counts, stop: stop, YEAR: YEAR, TAIL: TAIL,
+                  tools: { noise: noise, bed: bed, ping: ping, rng: rng, seedOf: seedOf, wavOf: wavOf, buzz: buzz, el: el },
                   playing: function () { return !!now; }, yearOnce: yearOnce, cellOnce: cellOnce };
 })();

@@ -73,7 +73,36 @@ const out = process.argv[3] || 'site/screens';
     demoLinks = r.links;
     return `글로 붙여 넣는 칸 ${r.boxTop}~${r.boxBottom}px, 그 옆 '캡처 올리기' 아래 끝 ${r.go}px (화면 ${r.vh}px) · 순서 ${r.order} · 접어 둔 구획 ${r.folds.length}개(${r.folds.join(', ')}) · 쪽 전체 ${r.pageH}px(화면 ${(r.pageH / r.vh).toFixed(1)}장) · 예시: ${r.shown}`;
   });
+  // 이름을 가리고 소리로 고르기(#blind): 고르기 전에는 이름이 없고, 누르면 두 귀가 차례로 들리고, 고르면 두 곳의 이름과 AI 답이 열린다
+  const blindTop = await pg.evaluate(() => !!document.querySelector('#blind'));
+  if (blindTop) await step('이름을 가리고 고르기: 첫 화면에 두 귀와 듣기 단추 하나가 보이고, 고르기 전에는 이름이 없으며, 누르면 왼쪽부터 한 해씩 차고, ← → 로 고르면 이름과 AI 추천 수와 답 원문이 열리고, 다음 두 곳과 친구에게 보내기가 남는다. 다시 열어도 고른 곳이 남는다', async () => {
+    const read = () => pg.evaluate(() => { const b = document.querySelector('#blind'), t = q => (b.querySelector(q) || {}).textContent || '', r = b.querySelector('.bplay').getBoundingClientRect();
+      return { names: window.Blind.pairs.flat().map(x => x.n), a: window.Blind.pairs[0].map(x => x.a), shown: document.querySelector('.lead').innerText, ears: [...b.querySelectorAll('.ear')].map(x => ({ d: x.disabled, h: Math.round(x.getBoundingClientRect().height), w: Math.round(x.getBoundingClientRect().width), n: x.querySelector('.ename').textContent, f: x.querySelectorAll('i.f').length })),
+        go: t('.bplay'), goB: Math.round(r.bottom + scrollY), goH: Math.round(r.height), vh: innerHeight, res: t('.bres'), q: t('.bq'), src: (b.querySelector('.bq a') || {}).href || '', acts: [...b.querySelectorAll('.bacts .btn')].map(x => x.textContent), tally: t('.btally'), say: t('.bsay') }; });
+    await pg.evaluate(() => scrollTo(0, 0));
+    const a = await read();
+    need(a.ears.length === 2 && a.ears.every(x => x.d && x.h >= 100 && x.n === '이름 가림') && a.goH >= 44 && a.goB <= a.vh, '두 귀나 듣기 단추가 첫 화면에 없음: ' + JSON.stringify(a.ears) + ' ' + a.goB);
+    need(!a.names.some(n => a.shown.includes(n)), '고르기 전에 이름이 보임');
+    await pg.click('.bplay'); await pg.waitForTimeout(2600);
+    const m = await read();
+    need(m.ears[0].f >= 2 && m.ears[1].f === 0 && m.ears.every(x => !x.d) && /멈추기/.test(m.go) && /왼쪽 귀/.test(m.say) && !m.names.some(n => m.shown.includes(n)), '듣는 동안의 화면이 다름: ' + JSON.stringify(m.ears) + m.say);
+    await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(200);
+    const e = await read(), n = e.ears.map(x => x.n);
+    need(n[0] === e.names[0] && n[1] === e.names[1] && e.res.includes(n[1]) && /genrank\.com\/ko-kr\/q\//.test(e.src) && /“.+”/.test(e.q) && /다음 두 곳/.test(e.acts[0]) && /친구/.test(e.acts[1]) && /1번 중/.test(e.tally), '고른 뒤의 화면이 다름: ' + JSON.stringify(e));
+    const said = (await (await pg.request.get(new URL('said.html', pg.url()).href)).text()).replace(/<[^>]+>/g, '');
+    need(said.includes((e.q.match(/“(.+)”/) || [])[1]), '열린 AI 답이 근거 쪽의 원문에 없음: ' + e.q);
+    const wav = await pg.evaluate(async () => { const out = []; for (let i = 0; i < 2; i++) for (let s = 0; s < 2; s++) { const x = await Blind.render(i, s), d = x.buffer.getChannelData(0); let q = 0; for (const v of d) q += v * v; out.push({ rms: Math.sqrt(q / d.length), wav: x.wav, d }); }
+      const again = await Blind.render(0, 0); const e = again.buffer.getChannelData(0); // 같은 씨앗이면 같은 소리(더하는 순서의 반올림 차이만 허용)
+      return { same: e.length === out[0].d.length && e.every((v, k) => Math.abs(v - out[0].d[k]) < 1e-5), diff: out[0].wav !== out[1].wav, rms: out.map(x => +x.rms.toFixed(3)) }; });
+    need(wav.same && wav.diff && wav.rms.every(x => x > 0.02) && Math.max(...wav.rms) / Math.min(...wav.rms) < 2.5, '소리가 비었거나 두 곳이 같거나 크기가 크게 다름: ' + JSON.stringify(wav.rms));
+    await pg.reload({ waitUntil: 'load' }); await pg.waitForTimeout(400);
+    const back = await read();
+    need(/1번 중/.test(back.tally) && back.tally.includes(n[1]) && back.ears[0].n === '이름 가림', '다시 열었을 때 고른 곳이 남아 있지 않음: ' + back.tally);
+    await pg.evaluate(() => localStorage.removeItem('blind-ear')); await pg.reload({ waitUntil: 'load' }); await pg.waitForTimeout(400);
+    return `${n.join(' 대 ')} (AI ${e.a.join('곳, ')}곳), 고른 뒤: ${e.res} 소리 크기 ${wav.rms.join('·')}`;
+  });
   // 첫 화면의 듣기 줄(#hero.tw): 날짜는 넣는 값(내가 가려는 주말), 결과는 그 주말에 간 열 번 중 몇 번. 수와 동그라미는 HTML 끝 자료(#data.tw)의 기록표에서 센 것과 같아야 한다
+  if (await pg.$('details#ten')) await openFold(pg, '#ten');
   await step('첫 화면의 듣기 줄: AI 답 한 문장 아래 결론 한 줄(그 주말에 간 열 번 중 몇 번)과 해마다의 동그라미 열 개, 올해 하나가 보이고, 누를 것은 주말 고르기와 듣기 단추 하나이며, 누르면 한 해씩 켜지고, 끝나면 몇 번이었는지 한 줄, 올해 예보(열한 번째), 같이 갈 사람에게 보내기와 전날 저녁 알림 단추가 남는다', async () => {
     const read = () => pg.evaluate(() => {
       const h = document.querySelector('#hero'), D = JSON.parse(document.getElementById('data').textContent).tw, q = s => h.querySelector(s), go = q('.tplay'), sel = q('#tw-w');
@@ -89,9 +118,9 @@ const out = process.argv[3] || 'site/screens';
     const a = await read(), k = (a.want.match(/1/g) || []).length;
     need(a.hits === a.want && a.em === k + '번' && a.vline.includes(a.name) && /에\s간/.test(a.vline), '결론 한 줄이 기록표에서 센 값과 다름: ' + a.vline + ' / ' + a.hits + ' / ' + a.want);
     need(a.lamps.length === 10 && a.lamps.every((c, y) => c === (a.want[y] === '1' ? 'on' : a.want[y] === '0' ? 'off' : 'na')) && /y11/.test(a.y11), '해마다의 동그라미가 기록표와 다름: ' + a.lamps.join(' '));
-    need(a.btns.length === 1 && /tplay/.test(a.btns[0]) && /듣기/.test(a.go) && a.goH >= 44 && a.bottom <= a.vh, '듣기 단추가 하나가 아니거나 낮거나 첫 화면 밖: ' + a.btns.join(' | ') + ' ' + a.goH + 'px, 아래 끝 ' + a.bottom + 'px');
+    need(a.btns.length === 1 && /tplay/.test(a.btns[0]) && /듣기/.test(a.go) && a.goH >= 44 && (blindTop || a.bottom <= a.vh), '듣기 단추가 하나가 아니거나 낮거나 첫 화면 밖: ' + a.btns.join(' | ') + ' ' + a.goH + 'px, 아래 끝 ' + a.bottom + 'px');
     // 듣기 전에도 올해(예보)의 한 칸과 보내기·알림 단추가 첫 화면에 보인다: 다 듣지 않아도 다음에 할 일이 있다
-    need(/올해/.test(a.t11) && a.pre.length === 2 && /보내기/.test(a.pre[0].t) && /알림/.test(a.pre[1].t) && a.pre.every(x => x.h >= 44 && x.b <= a.vh), '듣기 전의 올해 칸이나 보내기·알림 단추가 없거나 낮거나 첫 화면 밖: ' + a.t11 + ' ' + JSON.stringify(a.pre));
+    need(/올해/.test(a.t11) && a.pre.length === 2 && /보내기/.test(a.pre[0].t) && /알림/.test(a.pre[1].t) && a.pre.every(x => x.h >= 44 && (blindTop || x.b <= a.vh)), '듣기 전의 올해 칸이나 보내기·알림 단추가 없거나 낮거나 첫 화면 밖: ' + a.t11 + ' ' + JSON.stringify(a.pre));
     need(a.opts >= 8 && /genrank\.com\/ko-kr\/e\//.test(a.gr), '주말 고르기가 없거나 GenRank.com 장소 링크가 없음: ' + a.opts);
     // 듣기 줄의 AI 답 한 문장은 근거 쪽(said.html)의 AI 답 원문에 있다
     if (/“/.test(a.quote)) {
