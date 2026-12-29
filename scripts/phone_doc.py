@@ -81,7 +81,7 @@ def cell(text):
 def render(report, css_text, screens="screens"):
     fs = report["first_screen"]
     w, h = (int(v) for v in fs["viewport"].split("×"))
-    blocks = fs["blocks"]
+    blocks = [b for b in fs["blocks"] if not b["block"].startswith("듣기 줄(")]  # 접힌 구획 안의 줄은 자리를 재지 않는다
     when = datetime.datetime.fromisoformat(report["checked_at"].replace("Z", "+00:00")).astimezone(KST)
     ds = report["design_summary"]
     out = [
@@ -107,8 +107,8 @@ def render(report, css_text, screens="screens"):
     go_end = go["top"] + go["height"] if go else fs.get("find_button_bottom_px")
     if use is not None:
         out += [
-            f"10년을 소리로 듣는 줄(내가 가려는 주말, 결론 한 줄, 해마다의 동그라미, 단추는 듣기 하나)과 그 아래 붙여 넣는 칸, '캡처 올리기', '실제 AI 답으로 해 보기'는 스크롤 없이 통째로 {'보입니다' if use else '보이지 않습니다'}. "
-            f"듣기 줄의 아래 끝이 위에서 {hear_end}px, 붙여 넣는 칸과 '캡처 올리기'의 아래 끝이 {go_end}px이고 화면 높이는 {h}px입니다. "
+            f"이름을 가리고 고르기(귀 두 칸, 단추는 듣기 하나)와 그 아래 붙여 넣는 칸, '캡처 올리기', '실제 AI 답으로 해 보기'는 스크롤 없이 통째로 {'보입니다' if use else '보이지 않습니다'}. "
+            f"고르는 구획의 아래 끝이 위에서 {hear_end}px, 붙여 넣는 칸과 '캡처 올리기'의 아래 끝이 {go_end}px이고 화면 높이는 {h}px입니다. "
             "이 조건이 깨지면 실측 전체가 실패로 기록됩니다(`all_ok`).",
             "",
         ]

@@ -91,6 +91,9 @@ const out = process.argv[3] || 'site/screens';
     await key(k); await pg.waitForTimeout(200);
     const w = await read();
     need(/어느 쪽으로 정할까요/.test(w.res) && w.ears.every((x, i) => !x.d && x.n === '이름 가림' && x.c.includes(a.a[i] + '곳')) && w.acts.length === 2 && /그대로/.test(w.acts[0]) && /바꾸기/.test(w.acts[1]) && !w.tally && !w.names.some(n => w.shown.includes(n)), '추천 수만 보여 주는 화면이 다름: ' + JSON.stringify(w));
+    await pg.hover('.ear.chosen'); await pg.waitForTimeout(100); // 마우스를 얹어도 고른 칸의 흰 글자가 묻히지 않아야 한다
+    const hv = await pg.evaluate(() => { const c = getComputedStyle(document.querySelector('.ear.chosen')); return [c.color, c.backgroundColor]; });
+    need(hv[1] === 'rgb(28, 27, 24)' && hv[0] !== hv[1], '고른 칸에 마우스를 얹으면 글자가 묻힘: ' + hv);
     await key(1 - k); await pg.waitForTimeout(200);
     const e = await read(), n = e.ears.map(x => x.n);
     need(n[0] === e.names[0] && n[1] === e.names[1] && e.res.includes(n[1 - k]) && /바꿔 정했습니다/.test(e.res) && /genrank\.com\/ko-kr\/q\//.test(e.src) && /“.+”/.test(e.q) && /다음 두 곳/.test(e.acts[0]) && /내 달력에 담기/.test(e.acts[1]) && /친구/.test(e.acts[2]) && /1번 중 몇 번.*소리만 듣고0번추천 수를 알고1번/.test(e.tally), '정한 뒤의 화면이 다름: ' + JSON.stringify(e));

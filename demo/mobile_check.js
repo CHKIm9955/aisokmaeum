@@ -153,7 +153,7 @@ const out = process.argv[3] || 'site/screens';
       const cols = sel => { const el = document.querySelector(sel); return el ? getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length : null; };
       const px = (sel, prop) => { const el = document.querySelector(sel); return el ? Math.round(parseFloat(getComputedStyle(el)[prop]) * 10) / 10 : null; };
       const lines = sel => { const el = document.querySelector(sel); if (!el) return null; const st = getComputedStyle(el); return Math.round(el.getBoundingClientRect().height / parseFloat(st.lineHeight)); };
-      const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['출처와 다음 판 줄', '.folio'], ['하는 일 한 줄(머리글, 칸의 이름표)', 'main h1'], ['이름을 가리고 고르기(규칙 한 줄, 왼쪽 귀와 오른쪽 귀, 듣기 단추 하나, 이번 주 답에서 센 것)', '#blind'], ['듣기 줄(붙여 넣는 칸 아래: AI 답 한 문장, 내가 가려는 주말 고르기, 결론 한 줄(그 주말에 간 열 번 중 몇 번), 해마다의 동그라미 열 개와 올해, 듣기 단추 하나)', '#hero'], ['이번 주 답에서 센 것(예시 줄 아래)', '.paste .sub'], ["'받은 AI 답이 있다면' 이름표", '.mine'],
+      const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['출처와 다음 판 줄', '.folio'], ['하는 일 한 줄(머리글, 칸의 이름표)', 'main h1'], ['이름을 가리고 고르기(규칙 한 줄, 왼쪽 귀와 오른쪽 귀, 듣기 단추 하나, 이번 주 답에서 센 것)', '#blind'], ['접어 둔 구획: AI가 말한 풍경과 열 번의 겨울 듣기', '#ten'], ['이번 주 답에서 센 것(예시 줄 아래)', '.paste .sub'], ["'받은 AI 답이 있다면' 이름표", '.mine'],
         ["이름표 줄 끝의 '실제 AI 답으로 해 보기'(글 단추)", '#ans-ex'], ['AI 답 붙여 넣기 칸', '#ans'], ["칸 옆의 '캡처 올리기' 단추", '#cap-go'], ['예시 답에 붙는 날짜', '#ex-demo'],
         ['다시 올 이유 한 줄', '#back-why'], ['이번 주말 한 줄(이번 주말이 제철인 곳)', '#weekline'], ['접어 둔 구획: 빨간 펜을 대 본 근거', '#why'], ['접어 둔 구획: 한 곳의 10년 기록표', '#record'],
         ['접어 둔 구획: 지난 판과 달라진 것', '#since'], ['접어 둔 구획: 이번 주 제철 소식', '#now'],
