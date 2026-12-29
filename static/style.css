@@ -901,7 +901,7 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 .ear b{font-size:.93rem}
 .ear .ename{font:700 1.35rem/1.25 var(--serif);letter-spacing:-.02em;color:var(--muted)}
 .ear:disabled{cursor:default}
-.ear:not(:disabled):hover{background:var(--paper2)}
+.ear:not(:disabled):not(.on):not(.chosen):hover{background:var(--paper2)}
 .ear.on{background:var(--ink);color:var(--paper)}.ear.on .ename{color:var(--paper)}
 .eyr{display:flex;gap:3px;width:100%;font-size:.82rem;color:var(--muted)}
 .eyr i{flex:1;height:26px;border:1px solid currentColor;opacity:.55}
