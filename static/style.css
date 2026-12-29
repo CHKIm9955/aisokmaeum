@@ -907,6 +907,7 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 .ear.on{background:var(--ink);color:var(--paper)}.ear.on .ename{color:var(--paper)}
 .eyr{display:flex;gap:3px;width:100%;font-size:.82rem;color:var(--muted)}
 .eyr i{flex:1;height:26px;border:1px solid currentColor;opacity:.55}
+.eyr .ecnt{align-self:baseline}.eyr strong.ecnt{font:700 1.7rem/1 var(--serif);color:var(--ink)}.ear.chosen .eyr strong.ecnt{color:var(--paper)}
 .eyr i.f{background:currentColor;opacity:1}
 .ear.on .eyr{color:var(--paper)}
 .ear.named .ename{color:var(--ink)}
@@ -918,10 +919,10 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 .bph{margin:0 0 8px;max-width:20em}.bph img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
 .bph figcaption{font-size:12px;color:var(--muted)}
 .bq,.bh{margin:0 0 6px;font-size:.93rem;line-height:1.55}.bh{color:var(--muted)}
-.bacts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0}
+.bacts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 14px}.bres:focus{outline:none}
 .bacts .btn{padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}.bacts .ghost{background:none;color:var(--ink)}
 .bmore{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ink)}
-.btally{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:.93rem;line-height:1.6}.btally a{display:inline-block;padding:3px 0;color:inherit}
+.btally{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:.93rem;line-height:1.6}.btally a{display:inline-block;padding:3px 0;color:inherit}.btally p{margin:2px 0 0}.bwhen{margin:0;font-size:1rem;line-height:1.55;font-weight:600}.bwhen a{color:inherit}.btally .btn{margin:8px 8px 2px 0;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;background:none;color:var(--ink)}.btally.end>b{display:block;font:700 1.35rem/1.35 var(--serif);letter-spacing:-.02em;text-wrap:balance}
 .bfact{margin:10px 0 0;font-size:.86rem;line-height:1.55;color:var(--muted)}.bfact a{display:inline-block;padding:3px 0;color:inherit;font-weight:700}
 .block.ten h2{margin-bottom:8px}
 @media (max-width:600px){.brule{font-size:14px;line-height:1.5;margin-bottom:10px}.ear{min-height:126px;padding:10px 12px}.ear .ename{font-size:1.15rem}.bacts .btn{flex:1 1 100%}}

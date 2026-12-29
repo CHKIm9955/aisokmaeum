@@ -26,109 +26,28 @@
     for (var i = 0; i < row.length; i++) c[row[i]] = (c[row[i]] || 0) + 1;
     return c;
   }
-  function seedOf(text) {
-    var h = 2166136261;
-    for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return h >>> 0;
-  }
-  function rng(seed) { // mulberry32: 같은 기록표는 같은 소리
-    var a = seed >>> 0;
-    return function () {
-      a = (a + 0x6D2B79F5) >>> 0;
-      var t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
+  var S = window.Snd, seedOf = S.seedOf, rng = S.rng, noise = S.noise, wavOf = S.wavOf; // 소리의 재료: static/sound.js
 
   // ---------------------------------------------------------------- 소리 만들기 (AudioContext 와 OfflineAudioContext 에 같이 쓴다)
-  function noise(ctx, rand) {
-    var n = Math.floor(ctx.sampleRate * 2), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
-    for (var i = 0; i < n; i++) d[i] = rand() * 2 - 1;
-    return buf;
-  }
-  function swell(g, t0, dur, peak) {
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.linearRampToValueAtTime(peak, t0 + 0.12);
-    g.gain.setValueAtTime(peak, t0 + dur - 0.2);
-    g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
-  }
-  function bed(ctx, buf, out, t0, dur, peak, type, f0, f1, q) { // 걸러 낸 바람·빗소리
-    var src = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
-    src.buffer = buf; src.loop = true;
-    flt.type = type; flt.Q.value = q || 0.7;
-    flt.frequency.setValueAtTime(f0, t0);
-    flt.frequency.linearRampToValueAtTime(f1, t0 + dur * 0.5);
-    flt.frequency.linearRampToValueAtTime(f0 * 1.1, t0 + dur);
-    swell(g, t0, dur, peak);
-    src.connect(flt); flt.connect(g); g.connect(out);
-    src.start(t0); src.stop(t0 + dur + 0.05);
-  }
-  function ping(ctx, out, t, f0, f1, dur, peak, type) { // 짧은 음 하나 (새, 빗방울, 종)
-    var o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type || "sine";
-    o.frequency.setValueAtTime(f0, t);
-    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(peak, t + Math.min(0.012, dur / 3));
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(out);
-    o.start(t); o.stop(t + dur + 0.02);
-  }
   function year(ctx, buf, out, t0, row, rand, len) { // len: 한 해의 길이(초). 주지 않으면 1.15초, 맞대기는 0.58초
-    var c = counts(row), n = row.length, dur = len || YEAR, i, k, t, f;
-    var share = function (ch) { return (c[ch] || 0) / n; }, amp = function (ch) { return Math.pow(share(ch), 0.85); }; // 날 수에 거의 비례: 16일 중 이틀 온 비가 그해를 덮지 않게
-    ping(ctx, out, t0, 520, 500, 0.05, 0.035, "triangle"); // 해가 바뀌는 자리
-    if (c.r) {
-      bed(ctx, buf, out, t0, dur, 0.6 * amp("r"), "bandpass", 2600, 3400, 0.5);
-      for (i = 0, k = Math.round(share("r") * 16); i < k; i++) {
-        t = t0 + 0.05 + rand() * (dur - 0.15); f = 1700 + rand() * 2600;
-        ping(ctx, out, t, f, f * 0.55, 0.035, 0.1);
-      }
-    }
-    if (c.w) bed(ctx, buf, out, t0, dur, 1.1 * amp("w"), "bandpass", 380, 1100, 1.4); // 휴대폰 스피커로도 들리는 높이
-    if (c.c) {
-      bed(ctx, buf, out, t0, dur, 0.75 * amp("c"), "bandpass", 1350, 2300, 14);
-      bed(ctx, buf, out, t0, dur, 0.4 * amp("c"), "bandpass", 420, 640, 0.9);
-    }
-    if (c.x) bed(ctx, buf, out, t0, dur, 0.5 * amp("x"), "bandpass", 420, 620, 0.8);
-    if (c.h) { // 매미: 높은 톱니파를 잘게 떨게 하고 두 번 운다
-      var o = ctx.createOscillator(), o2 = ctx.createOscillator(), trem = ctx.createOscillator(), tg = ctx.createGain(), g = ctx.createGain(), hp = ctx.createBiquadFilter();
-      o.type = "sawtooth"; o.frequency.value = 4150; o2.type = "sawtooth"; o2.frequency.value = 4420;
-      trem.type = "square"; trem.frequency.value = 44; tg.gain.value = 0.5;
-      hp.type = "highpass"; hp.frequency.value = 2500;
-      g.gain.setValueAtTime(0.0001, t0);
-      for (i = 0; i < 2; i++) {
-        t = t0 + 0.05 + i * (dur / 2 - 0.02);
-        g.gain.linearRampToValueAtTime(0.13 * amp("h"), t + 0.16);
-        g.gain.linearRampToValueAtTime(0.0001, t + dur / 2 - 0.06);
-      }
-      var am = ctx.createGain(); am.gain.value = 0.5;
-      trem.connect(tg); tg.connect(am.gain);
-      o.connect(hp); o2.connect(hp); hp.connect(am); am.connect(g); g.connect(out);
-      o.start(t0); o2.start(t0); trem.start(t0); o.stop(t0 + dur); o2.stop(t0 + dur); trem.stop(t0 + dur);
-    }
-    if (c.g) { // 새: 좋은 날이 많을수록 자주 운다
-      for (i = 0, k = 1 + Math.round(share("g") * 7); i < k; i++) {
-        t = t0 + 0.04 + rand() * (dur - 0.3); f = 2300 + rand() * 1500;
-        ping(ctx, out, t, f, f * 1.45, 0.07, 0.3);
-        ping(ctx, out, t + 0.085, f * 1.3, f * 0.92, 0.08, 0.25);
-        if (rand() < 0.5) ping(ctx, out, t + 0.18, f * 1.1, f * 1.5, 0.06, 0.2);
-      }
-    }
-    if (c.s) { // 눈꽃 날: 맑은 종
-      var bell = [1760, 2093, 2637, 3136];
-      for (i = 0, k = 1 + Math.round(share("s") * 6); i < k; i++) {
-        t = t0 + 0.03 + rand() * (dur - 0.45);
-        ping(ctx, out, t, bell[Math.floor(rand() * 4)], bell[0] * 0.999, 0.55, 0.2, "triangle");
-      }
-    }
+    var c = counts(row), n = row.length, dur = len || YEAR, i, k, over = Math.min(0.24, dur * 0.3);
+    var share = function (ch) { return (c[ch] || 0) / n; }, amp = function (ch) { return Math.pow(share(ch), 0.8); }; // 날 수에 거의 비례: 16일 중 이틀 온 비가 그해를 덮지 않게
+    var g = function (ch) { var a = amp(ch); return [[t0, 0], [t0 + over, a], [t0 + dur * 0.8, a * 0.92], [t0 + dur + over, 0]]; }; // 다음 해로 번지며 이어진다
+    S.tick(ctx, out, t0, 0.05); // 해가 바뀌는 자리
+    if (c.r) S.rain(ctx, buf, out, g("r"), rand, 1.6);
+    if (c.w) S.wind(ctx, buf, out, S.scaled(g("w"), 0.8), 420, rand);
+    if (c.c) S.cold(ctx, buf, out, g("c"), [[t0, 1250], [t0 + dur * 0.45, 1750 + rand() * 250], [t0 + dur + over, 1350]], rand);
+    if (c.x) S.layer(ctx, buf, out, { f: [[t0, 300], [t0 + dur * 0.5, 430], [t0 + dur + over, 290]], q: 0.8, g: S.scaled(g("x"), 0.8) });
+    if (c.h) S.cicada(ctx, out, t0 + 0.02, dur - 0.04, 0.21 * amp("h"), 0.2);
+    if (c.g) for (i = 0, k = Math.max(1, Math.round(share("g") * 4 * dur / YEAR)); i < k; i++) // 새: 좋은 날이 많을수록 자주 운다
+      S.bird(ctx, out, t0 + 0.05 + (i + rand() * 0.6) * (dur - 0.3) / k, rand, 0.15 + 0.05 * rand());
+    if (c.s) for (i = 0, k = 1 + Math.round(share("s") * 5); i < k; i++) // 눈꽃 날: 맑은 종
+      S.chime(ctx, out, t0 + 0.04 + (i + rand() * 0.5) * (dur - 0.1) / k, BELL[Math.floor(rand() * BELL.length)], 0.1, 1.5, rand() * 0.8 - 0.4);
   }
+  var BELL = [1568, 1760, 2093, 2349, 2637];
   function schedule(ctx, text, t0) {
-    var rows = rowsOf(text), rand = rng(seedOf(text)), buf = noise(ctx, rand);
-    var master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
-    master.gain.value = 1.25;
-    master.connect(comp); comp.connect(ctx.destination);
+    var rows = rowsOf(text), rand = rng(seedOf(text)), buf = noise(ctx, rand), master = S.bus(ctx, 1, 0.5, 1.2);
+    S.air(ctx, buf, master, t0, t0 + rows.length * YEAR + TAIL, 0.1);
     for (var y = 0; y < rows.length; y++) year(ctx, buf, master, t0 + y * YEAR, rows[y], rand);
     return { master: master, seconds: rows.length * YEAR + TAIL, rows: rows };
   }
@@ -137,7 +56,7 @@
   function render(text) {
     var Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!Off) return Promise.reject(new Error("OfflineAudioContext 없음"));
-    var sr = 44100, secs = rowsOf(text).length * YEAR + TAIL, ctx = new Off(1, Math.ceil(sr * secs), sr);
+    var sr = 44100, secs = rowsOf(text).length * YEAR + TAIL, ctx = new Off(2, Math.ceil(sr * secs), sr);
     schedule(ctx, text, 0);
     return ctx.startRendering().then(function (buf) { return wavOf(buf, sr, secs); });
   }
@@ -145,66 +64,35 @@
   function renderDays(chars, step) {
     var Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!Off) return Promise.reject(new Error("OfflineAudioContext 없음"));
-    var sr = 44100, secs = chars.length * step + TAIL, ctx = new Off(1, Math.ceil(sr * secs), sr);
-    var rand = rng(seedOf(chars)), buf = noise(ctx, rand), master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
-    master.gain.value = 1.25; master.connect(comp); comp.connect(ctx.destination);
+    var sr = 44100, secs = chars.length * step + TAIL, ctx = new Off(2, Math.ceil(sr * secs), sr);
+    var rand = rng(seedOf(chars)), buf = noise(ctx, rand), master = S.bus(ctx, 1, 0.5, 1.2);
     for (var i = 0; i < chars.length; i++) day(ctx, buf, master, 0.02 + i * step, chars.charAt(i), rand);
     return ctx.startRendering().then(function (b) { return wavOf(b, sr, secs); });
   }
   // 맞대어 듣기(첫 화면)의 소리: 한 해씩 왼쪽 반 박, 오른쪽 반 박. 화면과 파일(시연 영상용 renderDuel)이 같은 줄을 쓴다
   function duelSchedule(ctx, out, rowsL, rowsR, t0, rand) {
     var buf = noise(ctx, rand);
+    S.air(ctx, buf, out, t0, t0 + 2 * rowsL.length * HALF + TAIL, 0.1);
     for (var k = 0; k < 2 * rowsL.length; k++) year(ctx, buf, out, t0 + k * HALF, (k & 1 ? rowsR : rowsL)[k >> 1], rand, HALF - 0.02);
   }
   function renderDuel(textL, textR) {
     var Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!Off) return Promise.reject(new Error("OfflineAudioContext 없음"));
-    var rowsL = rowsOf(textL), rowsR = rowsOf(textR), sr = 44100, secs = 2 * rowsL.length * HALF + TAIL, ctx = new Off(1, Math.ceil(sr * secs), sr);
-    var master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
-    master.gain.value = 1.25; master.connect(comp); comp.connect(ctx.destination);
+    var rowsL = rowsOf(textL), rowsR = rowsOf(textR), sr = 44100, secs = 2 * rowsL.length * HALF + TAIL, ctx = new Off(2, Math.ceil(sr * secs), sr);
+    var master = S.bus(ctx, 1, 0.5, 1.2);
     duelSchedule(ctx, master, rowsL, rowsR, 0.02, rng(seedOf(textL + textR)));
     return ctx.startRendering().then(function (b) { return wavOf(b, sr, secs); });
   }
-  function wavOf(buf, sr, secs) {
-    {
-      var d = buf.getChannelData(0), n = d.length, out = new DataView(new ArrayBuffer(44 + n * 2)), i;
-      var put = function (at, s) { for (var j = 0; j < s.length; j++) out.setUint8(at + j, s.charCodeAt(j)); };
-      put(0, "RIFF"); out.setUint32(4, 36 + n * 2, true); put(8, "WAVEfmt "); out.setUint32(16, 16, true); out.setUint16(20, 1, true);
-      out.setUint16(22, 1, true); out.setUint32(24, sr, true); out.setUint32(28, sr * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
-      put(36, "data"); out.setUint32(40, n * 2, true);
-      for (i = 0; i < n; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
-      var bytes = new Uint8Array(out.buffer), bin = "";
-      for (i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
-      return { wav: btoa(bin), seconds: secs, peak: d.reduce(function (m, v) { return Math.max(m, Math.abs(v)); }, 0) };
-    }
-  }
-
   // 하루 하나의 짧은 소리 (손가락으로 기록표를 훑을 때): 한 해 소리와 같은 재료를 0.2초로
-  function puff(ctx, buf, out, t, dur, peak, f0, f1, q) {
-    var src = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
-    src.buffer = buf; src.loop = true;
-    flt.type = "bandpass"; flt.Q.value = q;
-    flt.frequency.setValueAtTime(f0, t); flt.frequency.linearRampToValueAtTime(f1, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.03); g.gain.linearRampToValueAtTime(0.0001, t + dur);
-    src.connect(flt); flt.connect(g); g.connect(out);
-    src.start(t, (t * 7) % 1.5); src.stop(t + dur + 0.02);
-  }
   function day(ctx, buf, out, t, ch, rand) {
-    var f;
-    if (ch === "g") { f = 2300 + rand() * 1500; ping(ctx, out, t, f, f * 1.45, 0.07, 0.3); ping(ctx, out, t + 0.085, f * 1.3, f * 0.92, 0.08, 0.25); }
-    else if (ch === "r") { puff(ctx, buf, out, t, 0.2, 0.55, 2600, 3400, 0.5); f = 1700 + rand() * 2600; ping(ctx, out, t + 0.03, f, f * 0.55, 0.035, 0.12); ping(ctx, out, t + 0.11, f * 1.2, f * 0.6, 0.035, 0.1); }
-    else if (ch === "w") puff(ctx, buf, out, t, 0.22, 1.0, 380, 1100, 1.4);
-    else if (ch === "c") { puff(ctx, buf, out, t, 0.22, 0.7, 1350, 2300, 14); puff(ctx, buf, out, t, 0.22, 0.35, 420, 640, 0.9); }
-    else if (ch === "x") puff(ctx, buf, out, t, 0.2, 0.45, 420, 620, 0.8);
-    else if (ch === "s") ping(ctx, out, t, [1760, 2093, 2637, 3136][Math.floor(rand() * 4)], 1758, 0.45, 0.2, "triangle");
-    else if (ch === "h") {
-      var o = ctx.createOscillator(), trem = ctx.createOscillator(), tg = ctx.createGain(), am = ctx.createGain(), g = ctx.createGain(), hp = ctx.createBiquadFilter();
-      o.type = "sawtooth"; o.frequency.value = 4150; trem.type = "square"; trem.frequency.value = 44; tg.gain.value = 0.5; am.gain.value = 0.5;
-      hp.type = "highpass"; hp.frequency.value = 2500;
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.12, t + 0.05); g.gain.linearRampToValueAtTime(0.0001, t + 0.2);
-      trem.connect(tg); tg.connect(am.gain); o.connect(hp); hp.connect(am); am.connect(g); g.connect(out);
-      o.start(t); trem.start(t); o.stop(t + 0.22); trem.stop(t + 0.22);
-    }
+    var g = [[t, 0], [t + 0.05, 1], [t + 0.16, 0.7], [t + 0.34, 0]];
+    if (ch === "g") S.bird(ctx, out, t, rand, 0.2);
+    else if (ch === "r") S.rain(ctx, buf, out, g, rand, 1.5);
+    else if (ch === "w") S.wind(ctx, buf, out, g, 460, rand);
+    else if (ch === "c") S.cold(ctx, buf, out, g, [[t, 1350], [t + 0.15, 1900], [t + 0.34, 1600]], rand);
+    else if (ch === "x") S.layer(ctx, buf, out, { f: 380, q: 0.8, g: S.scaled(g, 0.8) });
+    else if (ch === "s") S.chime(ctx, out, t, BELL[Math.floor(rand() * BELL.length)], 0.16, 1.4, 0);
+    else if (ch === "h") S.cicada(ctx, out, t, 0.3, 0.22, 0);
   }
 
   // ---------------------------------------------------------------- 글자로 옮기기
@@ -364,8 +252,7 @@
     unlock();
     if (!ctx) return null;
     if (!hand) {
-      var master = ctx.createGain(), comp = ctx.createDynamicsCompressor(), rand = rng(20151024);
-      master.gain.value = 1.25; master.connect(comp); comp.connect(ctx.destination);
+      var rand = rng(20151024), master = S.bus(ctx, 1, 0.4, 0.9);
       hand = { out: master, buf: noise(ctx, rand), rand: rand };
     }
     return hand;
@@ -660,8 +547,7 @@
       try {
         unlock();
         t0 = ctx.currentTime + 0.08;
-        var comp = ctx.createDynamicsCompressor();
-        master = ctx.createGain(); master.gain.value = 1.25; master.connect(comp); comp.connect(ctx.destination);
+        master = S.bus(ctx, 1, 0.5, 1.2);
         duelSchedule(ctx, master, L.rows, R.rows, t0, rng(seedOf(L.text + R.text)));
       } catch (e) { silent = true; t0 = Date.now() / 1000; }
       var clock = function () { return silent ? Date.now() / 1000 : ctx.currentTime; }, last = -1;
@@ -698,32 +584,32 @@
     return rows.map(function (r) { var two = r.substr(7, 2); return /n/.test(two) ? "-" : (snow ? /s/.test(two) : two === "gg") ? "1" : "0"; }).join("");
   }
   function bellOne(ctx, out, t, hi) { // 맑은 종 한 번 (hi: 올해의 종은 한 음 높게)
-    var f = hi ? 2349 : 1760;
-    ping(ctx, out, t, f, f * 0.999, 0.95, 0.34, "triangle");
-    ping(ctx, out, t, f * 2.01, f * 2, 0.5, 0.11);
-    ping(ctx, out, t, f * 2.76, f * 2.75, 0.28, 0.05);
+    S.chime(ctx, out, t, hi ? 1976 : 1480, 0.26, 2.6, 0);
   }
   function tenOne(ctx, buf, out, t, row, h, snow, rand) { // 한 해: h 는 "1" 만난 해, "0" 못 만난 해, "-" 기록 없음
     var two = row.substr(7, 2);
     if (!snow && h !== "-") { year(ctx, buf, out, t, h === "1" ? "gg" : two.replace(/g/g, "") || "n", rand, STEP - 0.06); return; }
-    ping(ctx, out, t, 520, 500, 0.05, 0.035, "triangle"); // 해가 바뀌는 자리
+    S.tick(ctx, out, t, 0.05); // 해가 바뀌는 자리
     if (h === "1") bellOne(ctx, out, t + 0.12);
-    else if (h === "0") bed(ctx, buf, out, t + 0.06, STEP - 0.25, 0.5, "bandpass", 420, 620, 0.8);
+    else if (h === "0") low(ctx, buf, out, t + 0.04, 0.75);
+  }
+  function low(ctx, buf, out, t, k) { // 못 만난 겨울: 낮은 바람이 한 번 불고 지나간다
+    S.layer(ctx, buf, out, { f: [[t, 260], [t + 0.45, 440], [t + 1.1, 250]], q: 0.8, g: [[t, 0], [t + 0.35, k], [t + 1.1, 0]] });
   }
   function tenSchedule(ctx, out, rows, hit, snow, t0, rand, eleventh) { // eleventh: true 올해 조건이 맞음, false 안 맞음, null 예보 없음
     var buf = noise(ctx, rand), t = t0 + rows.length * STEP;
+    S.air(ctx, buf, out, t0, t + (eleventh == null ? 0 : STEP) + TAIL, 0.1);
     for (var y = 0; y < rows.length; y++) tenOne(ctx, buf, out, t0 + y * STEP, rows[y], hit.charAt(y), snow, rand);
     if (eleventh == null) return;
-    ping(ctx, out, t, 660, 640, 0.05, 0.04, "triangle");
+    S.tick(ctx, out, t, 0.07);
     if (eleventh) { if (snow) bellOne(ctx, out, t + 0.12, true); else year(ctx, buf, out, t, "gg", rand, STEP - 0.06); }
-    else bed(ctx, buf, out, t + 0.06, STEP - 0.25, 0.4, "bandpass", 420, 620, 0.8);
+    else low(ctx, buf, out, t + 0.04, 0.6);
   }
   function renderTen(text, snow, eleventh) { // 같은 소리를 파일로 (보내기, 시연 영상)
     var Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!Off) return Promise.reject(new Error("OfflineAudioContext 없음"));
-    var rows = rowsOf(text), sr = 44100, secs = (rows.length + (eleventh == null ? 0 : 1)) * STEP + TAIL, ctx = new Off(1, Math.ceil(sr * secs), sr);
-    var master = ctx.createGain(), comp = ctx.createDynamicsCompressor();
-    master.gain.value = 1.25; master.connect(comp); comp.connect(ctx.destination);
+    var rows = rowsOf(text), sr = 44100, secs = (rows.length + (eleventh == null ? 0 : 1)) * STEP + TAIL, ctx = new Off(2, Math.ceil(sr * secs), sr);
+    var master = S.bus(ctx, 1, 0.5, 1.2);
     tenSchedule(ctx, master, rows, hitsOf(rows, snow), snow, 0.02, rng(seedOf(text)), eleventh);
     return ctx.startRendering().then(function (b) { return wavOf(b, sr, secs); });
   }
@@ -915,8 +801,7 @@
       try {
         unlock();
         t0 = ctx.currentTime + 0.08;
-        var comp = ctx.createDynamicsCompressor();
-        master = ctx.createGain(); master.gain.value = 1.25; master.connect(comp); comp.connect(ctx.destination);
+        master = S.bus(ctx, 1, 0.5, 1.2);
         tenSchedule(ctx, master, rows, hit, snow, t0, rng(seedOf(D.w[cur][2])), e11 ? e11.ok : null);
       } catch (e) { silent = true; t0 = Date.now() / 1000; }
       var clock = function () { return silent ? Date.now() / 1000 : ctx.currentTime; }, last = -1;
@@ -981,6 +866,6 @@
   document.addEventListener("visibilitychange", function () { if (document.hidden) { stop(); tiltOff(); } });
 
   window.Hear = { render: render, renderDays: renderDays, renderDuel: renderDuel, renderTen: renderTen, STEP: STEP, HALF: HALF, summary: summary, yearLine: yearLine, rowsOf: rowsOf, counts: counts, stop: stop, YEAR: YEAR, TAIL: TAIL,
-                  tools: { noise: noise, bed: bed, ping: ping, rng: rng, seedOf: seedOf, wavOf: wavOf, buzz: buzz, el: el },
+                  tools: { buzz: buzz, el: el },
                   playing: function () { return !!now; }, yearOnce: yearOnce, cellOnce: cellOnce };
 })();

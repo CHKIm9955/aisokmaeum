@@ -1,101 +1,148 @@
-/* 이름을 가리고 소리로 고르기 (첫 화면 #blind).
-   왼쪽 귀에 한 곳, 오른쪽 귀에 다른 한 곳을 10초씩 들려준다. 한 해가 1초, 토요일과 일요일이 0.5초씩이다.
-   한 곳은 GenRank.com 측정에서 AI가 모두 권한 곳, 다른 한 곳은 두세 곳의 AI만 권한 곳이고, 고르기 전에는 화면에도 글에도 이름이 없다.
-   소리의 재료 (녹음한 소리는 없다, 전부 Web Audio):
+/* 이름을 가리고 소리로 고른 뒤, AI 추천 수를 알고도 그대로인지 보기 (첫 화면 #blind).
+   ① 왼쪽 귀에 한 곳, 오른쪽 귀에 다른 한 곳을 10초씩 듣는다. 한 해가 1초, 토요일과 일요일이 0.5초씩이다. ② 더 머물고 싶은 쪽을 고른다.
+   ③ 이름은 가린 채 AI 몇 곳이 권한 곳인지만 알려 주고, 그대로 둘지 바꿀지 묻는다. ④ 이름·사진·AI 문장이 열리고, 추천 수를 보고 몇 번 바꿨는지가 쌓인다.
+   한 곳은 GenRank.com 측정에서 AI가 모두 권한 곳, 다른 한 곳은 두세 곳의 AI만 권한 곳이고, ④ 전에는 화면에도 글에도 이름이 없다.
+   소리의 재료 (녹음한 소리는 없다, 전부 Web Audio. 재료는 static/sound.js):
      그곳에 있는 것  파도·계곡물·풍경(처마 끝의 종)·갈대·숲·발소리. GenRank.com 의 분야와 AI 답의 낱말, 이름이 정한다 (scripts/blind.py sounds)
      그 주말의 10년  낮 최고기온이 낮을수록 찬 바람이 높고 크게, 따뜻했던 날은 새, 비는 빗소리, 눈은 소리를 덮는 고요, 강풍은 센 바람
-   자료: HTML 끝의 #data.bl = {wk, y0, total, week, p: [[왼쪽, 오른쪽], …]}, 곳마다 {s, n, a, u, g, snd, d: [[기온, 날씨]…20], q, ph} */
+   자료: HTML 끝의 #data.bl = {wk, y0, total, week, fact, p: [[왼쪽, 오른쪽], …]}, 곳마다 {s, n, a, u, g, snd, d: [[기온, 날씨]…20], q, ph} */
 (function () {
   "use strict";
   var box = document.getElementById("blind"), H = window.Hear, D = null;
   if (!box || !H) return;
   try { D = JSON.parse(document.getElementById("data").textContent).bl; } catch (e) { D = null; }
   if (!D || !D.p || !D.p.length) return;
-  var T = H.tools, el = T.el, YEAR = 1, YEARS = 10, SIDE = YEARS * YEAR, GAP = 0.7;
-  var EAR = ["왼쪽 귀", "오른쪽 귀"], KEY = "blind-ear";
+  var T = H.tools, S = window.Snd, el = T.el, YEAR = 1, YEARS = 10, SIDE = YEARS * YEAR, GAP = 0.7;
+  var EAR = ["왼쪽 귀", "오른쪽 귀"], KEY = "blind-sway", LOG = "blind-sway-log";
   var go = box.querySelector(".bplay"), say = box.querySelector(".bsay"), open = box.querySelector(".bopen"), ears = [].slice.call(box.querySelectorAll(".ear"));
-  var ctx = null, now = null, cur = 0, picked = false, mine = load();
+  var ctx = null, now = null, cur = 0, first = -1, picked = false, mine = load();
 
-  function load() { // 이번 측정 주에 고른 것: {week, k: {짝 번호: 0|1}}. 새 측정 주가 오면 비운다
+  function load() { // 이번 측정 주에 고른 것: {week, k: {짝 번호: [처음 고른 쪽, 추천 수를 보고 정한 쪽]}}. 새 측정 주가 오면 비운다
     try { var o = JSON.parse(localStorage.getItem(KEY) || "null"); if (o && o.week === D.week && o.k) return o; } catch (e) { /* 담아 둘 수 없는 브라우저 */ }
     return { week: D.week, k: {} };
   }
+  function weeks(add) { // 다섯 번을 다 고른 주의 기록 [[측정 주, 고른 수, 바꾼 수]…]: 지난번과 견준다
+    var l = []; try { l = JSON.parse(localStorage.getItem(LOG) || "[]") || []; } catch (e) { /* 없음 */ }
+    if (add) { l = l.filter(function (x) { return x[0] !== add[0]; }).concat([add]).slice(-20); try { localStorage.setItem(LOG, JSON.stringify(l)); } catch (e) { /* 이번 방문에만 */ } }
+    return l;
+  }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (e) { /* 이번 방문에만 기억 */ } }
 
-  // ------------------------------------------------ 소리
-  function env(g, points) { g.gain.setValueAtTime(points[0][1], points[0][0]); for (var i = 1; i < points.length; i++) g.gain.linearRampToValueAtTime(points[i][1], points[i][0]); }
-  function hiss(ctx, buf, out, type, freq, q, points) { // 걸러 낸 잡음 한 줄: points 는 [시각, 크기]
-    var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    s.buffer = buf; s.loop = true; f.type = type; f.Q.value = q;
-    if (freq.length) { f.frequency.setValueAtTime(freq[0], points[0][0]); f.frequency.linearRampToValueAtTime(freq[1], points[points.length - 1][0]); } else f.frequency.value = freq;
-    env(g, points); s.connect(f); f.connect(g); g.connect(out);
-    s.start(points[0][0]); s.stop(points[points.length - 1][0] + 0.05);
+  // ------------------------------------------------ 소리 (재료는 static/sound.js)
+  function gusts(r, t, len, gap, lo) { // 바람이 부풀었다 꺼지는 흐름 [[시각, 크기 0~1]…] 과 가장 센 때들
+    var g = [[t, 0]], tops = [], x = t + 0.15;
+    while (x < t + len - 0.6) { var up = 0.5 + r() * 0.6, h = 0.55 + r() * 0.45, top = Math.min(x + up, t + len - 0.5); g.push([top, h]); tops.push([top, h]); x = top + gap * (0.6 + r() * 0.8); g.push([Math.min(x, t + len - 0.3), lo + r() * 0.12]); }
+    g.push([t + len, 0]);
+    return { g: g, tops: tops, at: function (y) { for (var i = 1; i < g.length; i++) if (y <= g[i][0]) return g[i - 1][1] + (g[i][1] - g[i - 1][1]) * (y - g[i - 1][0]) / Math.max(0.001, g[i][0] - g[i - 1][0]); return 0; } };
   }
-  var PLACE = {
-    wave: function (ctx, buf, out, t, len, r) { // 파도: 밀려와 부서지고 물러난다
-      hiss(ctx, buf, out, "lowpass", 260, 0.6, [[t, 0], [t + 0.6, 0.5], [t + len - 0.6, 0.5], [t + len, 0]]);
-      for (var x = t - 0.6; x < t + len - 1.5; x += 3.1 + r() * 0.6) {
-        var a = Math.max(t, x), b = x + 1.5, c = Math.min(t + len, x + 4);
-        hiss(ctx, buf, out, "lowpass", [500, 2600], 0.4, [[a, 0], [b, 0.95], [b + 0.35, 0.7], [c, 0]]);
-        hiss(ctx, buf, out, "highpass", 3800, 0.5, [[b - 0.2 > a ? b - 0.2 : a, 0], [b + 0.15, 0.24], [c, 0]]);
+  function hold(t, len, v, edge) { return [[t, 0], [t + (edge || 0.5), v], [t + len - 0.6, v], [t + len, 0]]; }
+  var PLACE = { // (ctx, 잡음, 나가는 길, 잔향으로 가는 길, 시작, 길이, 난수)
+    wave: function (ctx, buf, out, wet, t, len, r) { // 파도: 차오르고, 부서지고, 거품이 남고, 자갈 사이로 길게 빠진다
+      S.layer(ctx, buf, out, { type: "lowpass", f: 190, q: 0.5, g: hold(t, len, 0.34) });
+      S.layer(ctx, buf, out, { f: 800, q: 0.35, g: hold(t, len, 0.12) });
+      for (var x = t + 0.9; x < t + len - 1.2; x += 3.7 + r() * 1.1) {
+        var h = 0.8 + r() * 0.2, a = Math.max(t, x - 1.9), z = Math.min(t + len, x + 4.2), side = r() * 0.5 - 0.25;
+        S.layer(ctx, buf, out, { type: "lowpass", f: [[a, 260], [x, 900]], q: 0.6, g: [[a, 0], [x - 0.15, 0.6 * h], [x + 0.6, 0.2], [z, 0]], pan: side });
+        S.layer(ctx, buf, out, { type: "lowpass", f: [[x - 0.12, 1400], [x + 0.12, 7000], [x + 1.1, 2600], [z, 900]], q: 0.4, g: [[x - 0.12, 0], [x + 0.1, 1.15 * h], [x + 0.55, 0.75 * h], [x + 1.6, 0.27], [z, 0]], pan: [[x, side], [z, -side]] });
+        S.layer(ctx, buf, out, { src: "white", f: [[x, 5200], [z, 2600]], q: 0.5, g: [[x, 0], [x + 0.25, 0.2 * h], [x + 1.5, 0.1], [z, 0]] });
+        (function (x0, span, h) { S.grains(ctx, out, x0, span, function (put) { for (var y = 0.1; y < span; y += 0.003 + r() * 0.012) { var k = Math.pow(1 - y / span, 1.4) * h; put(y, r() < 0.4 ? S.bubble(1100 + r() * 3200, 0.5, 0.003 + r() * 0.006) : S.crackle(r, 0.002 + r() * 0.004, 0.75), 0.03, k * (0.05 + r() * r() * 0.3), r() * 1.8 - 0.9); } }); })(x, z - x, h);
       }
     },
-    stream: function (ctx, buf, out, t, len, r) { // 계곡물: 낮은 물살 위로 물방울이 쉼 없이
-      hiss(ctx, buf, out, "bandpass", 900, 0.5, [[t, 0], [t + 0.5, 0.42], [t + len - 0.5, 0.42], [t + len, 0]]);
-      for (var x = t + 0.1; x < t + len - 0.15; x += 0.018 + r() * 0.055) { var f = 420 + r() * 1300; T.ping(ctx, out, x, f, f * (1.25 + r() * 0.5), 0.035 + r() * 0.05, 0.05 + r() * 0.09); }
+    stream: function (ctx, buf, out, wet, t, len, r) { // 계곡물: 낮은 물살, 돌에 부딪는 물, 크고 작은 물방울
+      S.layer(ctx, buf, out, { f: 450, q: 0.7, g: hold(t, len, 0.26) });
+      S.layer(ctx, buf, out, { f: [[t, 1500], [t + len * 0.4, 1900], [t + len * 0.7, 1400], [t + len, 1700]], q: 0.5, g: hold(t, len, 0.17), pan: 0.25 });
+      S.layer(ctx, buf, out, { src: "white", type: "highpass", f: 4200, q: 0.4, g: hold(t, len, 0.022) });
+      var go = function (to, k, every) { S.grains(ctx, to, t, len, function (put) {
+        for (var y = 0.05; y < len - 0.3; y += every * (0.3 + r() * 1.4)) { var f = 380 * Math.pow(2, Math.pow(r(), 1.2) * 2.9), e = Math.min(1, y * 2.5, (len - y) * 1.6); put(y, S.bubble(f, 0.05 + r() * r() * 0.7, 7 / f + r() * 0.012), 0.14, k * e * (0.05 + Math.pow(r(), 2.5) * 0.5) * Math.pow(500 / f, 0.35), r() * 1.7 - 0.85); }
+      }); };
+      go(out, 0.95, 0.014); go(wet, 0.6, 0.06);
     },
-    temple: function (ctx, buf, out, t, len, r) { // 처마 끝 풍경: 드문드문, 길게 남는다
-      hiss(ctx, buf, out, "bandpass", 340, 0.7, [[t, 0], [t + 1, 0.22], [t + len - 1, 0.22], [t + len, 0]]);
-      for (var x = t + 0.4; x < t + len - 1.6; x += 1.3 + r() * 1.5) {
-        for (var i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) {
-          var f = [1568, 1760, 2093, 2349][Math.floor(r() * 4)], y = x + i * (0.12 + r() * 0.2);
-          T.ping(ctx, out, y, f, f * 0.999, 1.7, 0.2, "sine"); T.ping(ctx, out, y, f * 2.76, f * 2.75, 0.8, 0.07);
-        }
-      }
+    temple: function (ctx, buf, out, wet, t, len, r) { // 처마 끝 풍경: 바람이 불 때만, 작은 종 하나가 고르지 않게 부딪히고 마당에 길게 남는다
+      var w = gusts(r, t, len, 1.6, 0.15), f = 1420 + r() * 420;
+      S.layer(ctx, buf, out, { f: 340, q: 0.6, g: S.scaled(w.g, 0.2) });
+      S.layer(ctx, buf, out, { f: 1900, q: 0.5, g: S.scaled(w.g, 0.07), pan: 0.3 });
+      w.tops.forEach(function (x, k) {
+        for (var i = 0, n = 2 + Math.floor(r() * 3 * x[1]), y = x[0] - 0.35; i < n; i++) { if (y < t + len - 1.2 && y > t) { var v = 0.2 * x[1] * (0.45 + r() * 0.55); S.chime(ctx, out, y, f, v, 2.6, 0.15); S.chime(ctx, wet, y, f, v * 0.9, 2.2, 0); } y += 0.13 + r() * r() * 0.75; }
+        if (k % 2) S.chime(ctx, wet, x[0] + 0.3 + r() * 0.4, f * 0.84, 0.12, 2.4, -0.5); // 건너편 처마의 종은 멀리서
+      });
     },
-    reed: function (ctx, buf, out, t, len, r) { // 갈대: 마른 잎이 쓸린다
-      for (var x = t; x < t + len - 0.8; x += 0.9 + r() * 0.9) hiss(ctx, buf, out, "highpass", 2600 + r() * 900, 0.7, [[x, 0.02], [x + 0.35, 0.3 + r() * 0.2], [Math.min(t + len, x + 1.7), 0]]);
+    reed: function (ctx, buf, out, wet, t, len, r) { // 갈대: 돌풍이 한쪽에서 다른 쪽으로 지나며 마른 잎과 빈 줄기를 비빈다
+      var w = gusts(r, t, len, 1.1, 0.16);
+      S.layer(ctx, buf, out, { f: 520, q: 0.5, g: S.scaled(w.g, 0.2) });
+      S.layer(ctx, buf, out, { src: "white", f: 2300, q: 0.9, g: S.scaled(w.g, 0.2), pan: [[t, -0.5], [t + len / 2, 0.5], [t + len, -0.4]] });
+      S.layer(ctx, buf, out, { src: "white", f: 5200, q: 0.7, g: S.scaled(w.g, 0.14), pan: [[t, 0.3], [t + len / 2, -0.5], [t + len, 0.5]] });
+      S.grains(ctx, out, t, len, function (put) {
+        for (var y = 0.05; y < len - 0.2; y += 0.0022 + r() * 0.011) { var k = w.at(t + y), p = Math.sin(y * 0.9) * 0.6 + r() * 0.8 - 0.4; if (r() < 0.25 + k) put(y, S.crackle(r, 0.002 + r() * 0.009, 0.55 + r() * 0.4), 0.05, k * k * (0.08 + Math.pow(r(), 3) * 0.9), Math.max(-1, Math.min(1, p))); }
+        w.tops.forEach(function (x) { for (var i = 0; i < 4; i++) { var y = x[0] - t + r() * 0.7 - 0.25, f = 520 + r() * 500; if (y > 0 && y < len - 0.3) put(y, S.bubble(f, 0, 0.011), 0.06, 0.16 * x[1] * r(), r() * 1.4 - 0.7); } });
+      });
     },
-    forest: function (ctx, buf, out, t, len, r) { // 숲: 큰 바람이 나무 사이를 지난다
-      for (var x = t; x < t + len - 1.2; x += 1.9 + r() * 1.2) {
-        var c = Math.min(t + len, x + 3.4), m = x + 1.2;
-        hiss(ctx, buf, out, "bandpass", [360, 620], 0.8, [[x, 0.03], [m, 0.75 + r() * 0.3], [c, 0]]);
-        hiss(ctx, buf, out, "highpass", 4200, 0.4, [[x, 0], [m, 0.1], [c, 0]]);
-      }
+    forest: function (ctx, buf, out, wet, t, len, r) { // 숲: 멀리서 온 돌풍이 나무 위를 지나고, 가까운 잎이 뒤따라 떤다
+      var w = gusts(r, t, len, 2, 0.22), late = w.g.map(function (x, i) { return [Math.min(t + len, x[0] + (i && i < w.g.length - 1 ? 0.25 : 0)), x[1]]; });
+      S.layer(ctx, buf, out, { type: "lowpass", f: 260, q: 0.5, g: S.scaled(w.g, 0.3) });
+      S.layer(ctx, buf, out, { f: w.g.map(function (x) { return [x[0], 380 + 420 * x[1]]; }), q: 0.7, g: S.scaled(w.g, 0.7), pan: [[t, -0.4], [t + len / 2, 0.4], [t + len, -0.3]] });
+      S.layer(ctx, buf, wet, { f: 900, q: 0.5, g: S.scaled(w.g, 0.3) });
+      S.layer(ctx, buf, out, { src: "white", f: 3600, q: 0.45, g: S.scaled(late, 0.17), pan: 0.2 });
+      S.grains(ctx, out, t, len, function (put) { for (var y = 0.05; y < len - 0.2; y += 0.004 + r() * 0.022) { var k = w.at(t + y - 0.2); if (r() < k) put(y, S.crackle(r, 0.003 + r() * 0.012, 0.35 + r() * 0.35), 0.06, k * k * (0.05 + Math.pow(r(), 4) * 0.7), r() * 1.8 - 0.9); } });
     },
-    steps: function (ctx, buf, out, t, len, r) { // 발소리: 마당과 골목을 걷는다
-      for (var x = t + 0.25, k = 0; x < t + len - 0.2; x += 0.52 + r() * 0.05, k++) {
-        hiss(ctx, buf, out, "bandpass", k % 2 ? 1500 : 1250, 1.1, [[x, 0], [x + 0.012, 1], [x + 0.09, 0.12], [x + 0.17, 0]]);
-        T.ping(ctx, out, x, 150, 70, 0.09, 0.4);
-      }
+    steps: function (ctx, buf, out, wet, t, len, r) { // 발소리: 뒤꿈치가 닿고 앞꿈치로 밀며 자갈이 눌린다. 걸음마다 조금씩 다르다
+      S.layer(ctx, buf, out, { f: 500, q: 0.4, g: hold(t, len, 0.07) });
+      [[out, 1], [wet, 0.45]].forEach(function (o) {
+        var q = S.rng(77); // 마른 소리와 울림이 같은 걸음이 되게
+        S.grains(ctx, o[0], t, len, function (put) {
+          for (var y = 0.18, k = 0; y < len - 0.5; y += 0.54 + q() * 0.07, k++) {
+            var p = k % 2 ? 0.28 : -0.28, v = o[1] * (0.8 + q() * 0.3), i, f = 92 + q() * 16;
+            put(y, function (x) { return Math.sin(2 * Math.PI * (f * x - 180 * x * x)) * Math.exp(-x / 0.035) * Math.min(1, x * 300); }, 0.16, v * 0.55, p);
+            for (i = 0; i < 26; i++) put(y + Math.pow(q(), 1.6) * 0.1, S.crackle(q, 0.003 + q() * 0.012, q() * 0.45), 0.06, v * (0.16 + q() * q() * 1.1), p + q() * 0.4 - 0.2);
+            for (i = 0; i < 20; i++) put(y + 0.17 + q() * 0.13, S.crackle(q, 0.002 + q() * 0.008, 0.1 + q() * 0.5), 0.045, v * (0.09 + q() * q() * 0.65), p + q() * 0.4 - 0.2);
+          }
+        });
+      });
     }
   };
-  var LOUD = { wave: 1, stream: 1.3, temple: 1.8, reed: 1.5, forest: 1.7, steps: 1.7 }; // 어느 쪽이 더 크게 들려 고르지 않게, 소리마다 크기를 비슷하게 맞춘다
-  function day(ctx, buf, out, t, len, d, r) { // 하루 0.5초: 기온과 날씨
-    var c = d[0], w = d[1];
-    if (w === "n" || c == null) return;
-    if (w === "s") { hiss(ctx, buf, out, "lowpass", 500, 0.5, [[t, 0], [t + 0.1, 0.25], [t + len, 0]]); for (var i = 0; i < 3; i++) T.ping(ctx, out, t + r() * len * 0.8, 3136 + r() * 900, 3100, 0.18, 0.05); return; }
-    if (w === "r") { hiss(ctx, buf, out, "bandpass", 3000, 0.5, [[t, 0], [t + 0.06, 0.5], [t + len - 0.06, 0.5], [t + len, 0]]); for (i = 0; i < 9; i++) { var f = 1700 + r() * 2600; T.ping(ctx, out, t + r() * (len - 0.05), f, f * 0.55, 0.035, 0.09); } return; }
-    if (w === "w") hiss(ctx, buf, out, "bandpass", [380, 1000], 1.4, [[t, 0], [t + len * 0.4, 1], [t + len, 0]]);
-    if (c <= 4) { var p = Math.min(1, (5 - c) / 12); hiss(ctx, buf, out, "bandpass", [1100 + 900 * p, 1500 + 1100 * p], 14, [[t, 0], [t + len * 0.4, 0.25 + 0.85 * p], [t + len, 0]]); }
-    else if (c >= 8) for (i = 0; i < 1 + Math.min(3, Math.floor((c - 8) / 3)); i++) { var b = t + 0.03 + r() * (len - 0.28), g = 2300 + r() * 1400; T.ping(ctx, out, b, g, g * 1.4, 0.07, 0.17); T.ping(ctx, out, b + 0.085, g * 1.3, g * 0.92, 0.08, 0.15); }
+  var LOUD = { wave: 0.85, stream: 0.95, temple: 1.1, reed: 1.15, forest: 0.97, steps: 1.08 }; // 어느 쪽이 더 크게 들려 고르지 않게, 소리마다 크기를 비슷하게 맞춘다
+  var ROOM = { wave: [0.7, 0.35], stream: [1.1, 0.6], temple: [2.4, 1], reed: [0.5, 0.25], forest: [1.6, 0.7], steps: [1, 0.8] }; // 그곳의 울림 [초, 크기]
+  function flow(d, t, test) { // 하루(0.5초)마다 끊지 않고 다음 날로 번지는 크기의 흐름. test(날) 은 0~1. 한 번도 없으면 null
+    var v = d.map(test), H = YEAR / 2, g = [[t, v[0] * 0.6]];
+    if (!v.some(function (x) { return x > 0; })) return null;
+    v.forEach(function (x, i) { g.push([t + i * H + 0.12, x], [t + (i + 1) * H - 0.1, x]); });
+    g.push([t + v.length * H + 0.25, 0]);
+    return g;
+  }
+  function weather(ctx, buf, out, veil, d, t, r) { // 그 주말의 10년: 하루 0.5초씩 20일
+    var ok = function (x) { return x[0] != null && x[1] !== "n"; }, H = YEAR / 2, chill = function (x) { return Math.max(0, Math.min(1, (5 - x[0]) / 12)); }, g;
+    if ((g = flow(d, t, function (x) { return ok(x) && x[1] === "r" ? 1 : 0; }))) S.rain(ctx, buf, out, S.scaled(g, 1.15), r, 1.2);
+    if ((g = flow(d, t, function (x) { return ok(x) && x[1] === "w" ? 1 : 0; }))) S.wind(ctx, buf, out, S.scaled(g, 0.9), 430, r);
+    if ((g = flow(d, t, function (x) { return ok(x) && x[0] <= 4 && x[1] !== "s" ? 0.22 + 0.78 * chill(x) : 0; }))) // 추울수록 높고 크게
+      S.cold(ctx, buf, out, S.scaled(g, 0.62), d.map(function (x, i) { return [t + (i + 0.5) * H, 1050 + 1300 * (ok(x) ? chill(x) : 0.2)]; }), r);
+    if ((g = flow(d, t, function (x) { return x[1] === "s" ? 1 : 0; }))) { // 눈: 그곳의 소리가 솜에 덮인 듯 먹먹해지고, 눈송이가 드문드문 반짝인다
+      S.curve(veil.frequency, g.map(function (x) { return [x[0], 18000 * Math.pow(0.03, x[1])]; }));
+      S.layer(ctx, buf, out, { type: "lowpass", f: 420, q: 0.4, g: S.scaled(g, 0.3) });
+    } else veil.frequency.value = 18000;
+    d.forEach(function (x, i) {
+      var at = t + i * H;
+      if (!ok(x)) return;
+      if (x[1] === "s") for (var k = 0; k < 3; k++) S.chime(ctx, out, at + 0.05 + r() * 0.4, 2900 + r() * 1300, 0.022, 0.7, r() * 1.4 - 0.7);
+      else if (x[1] !== "r" && x[1] !== "w" && x[0] >= 8 && (x[0] >= 14 || r() < 0.45 + (x[0] - 8) * 0.09)) S.bird(ctx, out, at + r() * 0.15, r, 0.085 + 0.03 * r());
+    });
   }
   function place(ctx, out, p, side, t0) {
-    var pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null, dst = out, r = T.rng(T.seedOf(p.s)), buf = T.noise(ctx, r);
-    if (pan) { pan.pan.value = side ? 0.92 : -0.92; pan.connect(out); dst = pan; }
-    p.snd.forEach(function (x, i) { var g = ctx.createGain(); g.gain.value = (i ? 0.4 : 1) * LOUD[x[0]]; g.connect(dst); PLACE[x[0]](ctx, buf, g, t0, SIDE, r); });
-    p.d.forEach(function (d, i) { day(ctx, buf, dst, t0 + i * YEAR / 2, YEAR / 2, d, r); });
+    var r = S.rng(S.seedOf(p.s)), buf = S.noise(ctx, r), dry = ctx.createGain(), wet = ctx.createGain(), veil = ctx.createBiquadFilter(), big = ROOM[p.snd[0][0]], k = side ? 1 : -1;
+    // 가까운 소리는 그쪽 귀에, 울림은 머리 둘레로 넓게: 반대쪽 귀가 텅 비지 않는다
+    veil.type = "lowpass"; veil.Q.value = 0.4; S.pan(ctx, veil, out, k * 0.72);
+    dry.connect(veil); var back = ctx.createGain(); S.pan(ctx, back, out, k * 0.3); wet.connect(S.room(ctx, back, big[0], big[1])); dry.connect(S.room(ctx, back, big[0], 0.22 * big[1]));
+    p.snd.forEach(function (x, i) { var a = ctx.createGain(), b = ctx.createGain(); a.gain.value = b.gain.value = (i ? 0.45 : 1) * LOUD[x[0]]; a.connect(dry); b.connect(wet); PLACE[x[0]](ctx, buf, a, b, t0, SIDE, r); });
+    var sky = ctx.createGain(); S.pan(ctx, sky, out, k * 0.5); sky.connect(wet);
+    weather(ctx, buf, sky, veil, p.d, t0, r);
   }
   function start(ctx, pair, t0) {
-    var m = ctx.createGain(), comp = ctx.createDynamicsCompressor();
-    m.gain.value = 1.8; m.connect(comp); comp.connect(ctx.destination);
+    var m = S.bus(ctx, 1, 0);
     place(ctx, m, pair[0], 0, t0); place(ctx, m, pair[1], 1, t0 + SIDE + GAP);
     return m;
   }
   function render(i, side) { // 화면 밖에서 같은 소리를 파일로 (검사와 시연 영상): side 를 주면 한쪽만
-    var Off = window.OfflineAudioContext || window.webkitOfflineAudioContext, sr = 44100, secs = side == null ? SIDE * 2 + GAP + 0.6 : SIDE + 0.4, c = new Off(side == null ? 2 : 1, Math.ceil(sr * secs), sr);
-    if (side == null) start(c, D.p[i], 0.02); else place(c, c.destination, D.p[i][side], side, 0.02);
-    return c.startRendering().then(function (b) { var w = T.wavOf(b, sr, secs); w.buffer = b; return w; });
+    var Off = window.OfflineAudioContext || window.webkitOfflineAudioContext, sr = 44100, secs = side == null ? SIDE * 2 + GAP + 0.6 : SIDE + 0.4, c = new Off(2, Math.ceil(sr * secs), sr);
+    if (side == null) start(c, D.p[i], 0.02); else place(c, S.bus(c, 1, 0), D.p[i][side], side, 0.02);
+    return c.startRendering().then(function (b) { var w = S.wavOf(b, sr, secs); w.buffer = b; return w; });
   }
 
   // ------------------------------------------------ 화면
@@ -107,10 +154,14 @@
     });
   }
   function lock(v) { ears.forEach(function (e) { e.disabled = v; }); }
+  function sky(p, i) { // 그해 이틀의 날씨를 한 낱말로 (소리를 못 듣는 사람도 따라오게)
+    var a = p.d[i * 2], b = p.d[i * 2 + 1], w = a[1] + b[1], t = a[0] == null ? b[0] : a[0];
+    return w === "nn" ? "기록 없음" : /s/.test(w) ? "눈" : /r/.test(w) ? "비" : /w/.test(w) ? "강풍" : t == null ? "" : t <= 0 ? "몹시 참" : t >= 8 ? "포근함" : "쌀쌀함";
+  }
   function reset() {
-    picked = false; open.textContent = "";
+    picked = false; first = -1; open.textContent = "";
     ears.forEach(function (e, k) {
-      e.className = "ear"; e.removeAttribute("aria-pressed"); bars(e);
+      e.className = "ear"; e.removeAttribute("aria-pressed"); e.querySelector(".eyr").textContent = "10초";
       e.querySelector("b").textContent = EAR[k]; e.querySelector(".ename").textContent = "이름 가림";
     });
     lock(true); go.hidden = false;
@@ -127,9 +178,9 @@
     try { var u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* 글자로만 */ }
   }
   function listen() {
-    if (now) { halt(); light(-1, 0); say.textContent = "멈췄습니다."; go.textContent = "▶ 처음부터 다시 듣기"; go.setAttribute("aria-pressed", "false"); return; }
+    if (now) { halt(); reset(); say.textContent = "멈췄습니다."; go.textContent = "▶ 처음부터 다시 듣기"; go.setAttribute("aria-pressed", "false"); return; }
     H.stop(); try { speechSynthesis.cancel(); } catch (e) { /* 없음 */ }
-    reset();
+    reset(); ears.forEach(bars);
     var pair = D.p[cur], silent = false, m = null, t0;
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
@@ -139,18 +190,18 @@
     } catch (e) { silent = true; t0 = Date.now() / 1000; }
     var clock = function () { return silent ? Date.now() / 1000 : ctx.currentTime; }, last = "";
     go.textContent = "■ 멈추기"; go.setAttribute("aria-pressed", "true");
-    box.classList.add("live"); lock(false);
+    box.classList.add("live");
     now = { m: m, timer: setInterval(function () {
       var x = clock() - t0, side = x < SIDE + GAP ? 0 : 1, i = Math.min(YEARS - 1, Math.floor((side ? x - SIDE - GAP : x) / YEAR));
       if (x < 0) return;
       if (x >= SIDE * 2 + GAP + 0.3) {
-        halt(); light(-1, 1); go.textContent = "▶ 다시 듣기"; go.setAttribute("aria-pressed", "false");
+        halt(); light(-1, 1); ears[1].querySelector(".ename").textContent = "이름 가림"; go.textContent = "▶ 다시 듣기"; go.setAttribute("aria-pressed", "false");
         say.textContent = "더 머물고 싶은 쪽을 누르세요. 키보드는 ← → 입니다." + (silent ? " 이 브라우저는 소리를 내지 못합니다." : "");
         return;
       }
       if (last === side + ":" + i) return;
-      if (last.charAt(0) !== String(side)) { say.textContent = EAR[side] + ", " + (D.y0) + "년부터 " + (D.y0 + YEARS - 1) + "년까지 " + D.wk + "의 소리"; T.buzz(side ? [30, 80, 30] : 30); }
-      last = side + ":" + i; light(side, i);
+      if (last.charAt(0) !== String(side)) { say.textContent = EAR[side] + ", 지난 10년 " + D.wk + "의 소리"; T.buzz(side ? [30, 80, 30] : 30); if (side) { ears[0].querySelector(".ename").textContent = "이름 가림"; lock(false); } } // 두 곳을 다 듣기 시작해야 고를 수 있다
+      last = side + ":" + i; light(side, i); ears[side].querySelector(".ename").textContent = (D.y0 + i) + "년 " + sky(pair[side], i);
     }, 60) };
   }
   function avg(p) { var t = p.d.map(function (x) { return x[0]; }).filter(function (x) { return x != null; }); return Math.round(t.reduce(function (a, b) { return a + b; }, 0) / t.length); }
@@ -158,44 +209,90 @@
   function link(t, href, cls) { var a = el("a", cls || "", t); a.href = href; if (/^https/.test(href)) a.rel = "noopener"; return a; }
   function josa(w, a, b) { var c = w.charCodeAt(w.length - 1); return w + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b); }
 
-  function pick(k, quiet) { // 고르면 두 곳의 이름이 열린다
+  function button(t, cls, f) { var b = el("button", "btn " + cls, t); b.type = "button"; b.addEventListener("click", function () { f(b); }); return b; }
+  function sway(k) { var v = mine.k[k]; return v && v[0] !== v[1]; }
+
+  function pick(k) { // 첫 번째로 누르면 AI 추천 수만, 두 번째로 누르면(그대로든 바꾸든) 이름까지 열린다
     if (picked) return;
-    halt(); picked = true; lock(true);
-    var pair = D.p[cur], me = pair[k], other = pair[1 - k], few = me.a < D.total;
-    mine.k[cur] = k; save();
+    if (first < 0) ask(k); else settle(k);
+  }
+  function ask(k) {
+    halt(); first = k; go.hidden = true; say.textContent = "";
+    var pair = D.p[cur], me = pair[k], ot = pair[1 - k];
     ears.forEach(function (e, j) {
-      var p = pair[j]; e.className = "ear named" + (j === k ? " chosen" : ""); e.setAttribute("aria-pressed", j === k ? "true" : "false");
-      e.querySelector("b").textContent = j === k ? "내 귀가 고른 곳" : "다른 쪽"; e.querySelector(".ename").textContent = p.n;
-      var y = e.querySelector(".eyr"); y.textContent = "AI " + D.total + "곳 중 " + p.a + "곳이 권함";
+      e.className = "ear" + (j === k ? " chosen" : ""); e.setAttribute("aria-pressed", j === k ? "true" : "false");
+      e.querySelector("b").textContent = EAR[j] + (j === k ? ", 내가 고름" : ""); e.querySelector(".ename").textContent = "이름 가림";
+      var y = e.querySelector(".eyr"); y.textContent = ""; y.appendChild(el("span", "ecnt", "AI " + D.total + "곳 중 ")); y.appendChild(el("strong", "ecnt", pair[j].a + "곳"));
     });
-    say.textContent = "";
     open.textContent = "";
-    open.appendChild(el("strong", "bres", few ? "AI " + D.total + "곳 중 " + me.a + "곳만 권한 " + josa(me.n, "을", "를") + " 골랐습니다." : "AI " + D.total + "곳이 모두 권한 " + josa(me.n, "을", "를") + " 골랐습니다."));
+    open.appendChild(el("strong", "bres", me.a < ot.a ? "AI " + ot.a + "곳은 모두 반대쪽을 권했습니다. 바꿀까요?" : "AI " + me.a + "곳도 모두 이쪽을 권했습니다. 그대로 갈까요?"));
+    var acts = el("p", "bacts"); acts.appendChild(button("그대로 " + EAR[k].slice(0, -2), "", function () { settle(k); }));
+    acts.appendChild(button(EAR[1 - k].slice(0, -2) + "으로 바꾸기", "ghost", function () { settle(1 - k); }));
+    open.appendChild(acts);
+    lock(false); var h = open.firstChild; h.tabIndex = -1; h.focus({ preventScroll: true }); // 어느 단추도 먼저 고르지 않게, 초점은 물음에
+    speak(EAR[k].slice(0, -2) + "을 골랐습니다. AI는 왼쪽을 " + pair[0].a + "곳, 오른쪽을 " + pair[1].a + "곳이 권했습니다. 그대로 갈까요, 바꿀까요?");
+  }
+  function settle(k) { // 두 곳의 이름이 열린다
+    picked = true; lock(true);
+    var pair = D.p[cur], me = pair[k], ot = pair[1 - k], turned = k !== first;
+    mine.k[cur] = [first, k]; save();
+    ears.forEach(function (e, j) {
+      e.className = "ear named" + (j === k ? " chosen" : ""); e.setAttribute("aria-pressed", j === k ? "true" : "false");
+      e.querySelector("b").textContent = j === k ? (turned ? "바꿔 고른 곳" : "그대로 고른 곳") : "다른 쪽"; e.querySelector(".ename").textContent = pair[j].n;
+      e.querySelector(".eyr").textContent = "AI " + D.total + "곳 중 " + pair[j].a + "곳이 권함";
+    });
+    say.textContent = ""; open.textContent = "";
+    open.appendChild(el("strong", "bres", turned ? "추천 수를 보고 " + josa(me.n, "으로", "로") + " 바꿨습니다." : me.a < D.total ? "AI " + ot.a + "곳이 반대쪽을 권해도 " + josa(me.n, "을", "를") + " 지켰습니다." : "귀도 AI " + me.a + "곳도 " + josa(me.n, "을", "를") + " 골랐습니다."));
+    // 정한 곳에 언제 갈지까지: 10년 기록에서 가장 좋은 주말을 바로 내 달력에 담는다
+    if (me.best) {
+      var w = el("p", "bwhen", me.n + "에 가기 좋은 주말은 " + me.best[1] + ". ");
+      w.appendChild(link("10년 기록", me.u)); open.appendChild(w);
+    }
+    var left = D.p.length - Object.keys(mine.k).length, acts = el("p", "bacts");
+    if (left) acts.appendChild(button("▶ 다음 두 곳 듣기 (" + left + "번 남음)", "bnext", function () { do { cur = (cur + 1) % D.p.length; } while (mine.k[cur]); listen(); }));
+    if (me.best) acts.appendChild(button(me.best[1] + " 주말을 내 달력에 담기", "ghost", function (b) { keep([me], b); }));
+    acts.appendChild(button("이 두 곳, 친구도 눈 감고 고르게", "ghost", function (b) { share(b, "눈 감고 두 곳을 들어 봐. 이름은 안 알려 줄게. AI가 몇 곳이나 권했는지 알고도 안 바꿀 수 있어?", location.href.split("#")[0] + "#b=" + encodeURIComponent(pair[0].s) + "~" + encodeURIComponent(pair[1].s)); }));
+    open.appendChild(acts);
     if (me.ph) { var fig = el("figure", "bph"), im = el("img"); im.src = me.ph[0]; im.alt = me.n; im.loading = "lazy"; im.width = 320; im.height = 180; im.onerror = function () { fig.remove(); }; fig.appendChild(im); fig.appendChild(el("figcaption", "", me.ph[1])); open.appendChild(fig); }
     var q = el("p", "bq", me.q[0] + ": “" + me.q[1] + "” "); q.appendChild(link("GenRank.com 원문", me.q[2], "src")); open.appendChild(q);
-    open.appendChild(el("p", "bh", "들은 소리: " + me.snd.map(function (x) { return x[1] + "(" + x[2] + ")"; }).join(" · ") + ". 지난 10년 " + D.wk + "의 낮 최고기온은 평균 " + avg(me) + "°, 비나 눈은 20일 중 " + wet(me) + "일."));
-    var acts = el("p", "bacts"), done = Object.keys(mine.k).length, left = D.p.length - done;
-    if (left) { var nx = el("button", "btn bnext", "▶ 다음 두 곳 듣기 (" + left + "번 남음)"); nx.type = "button"; nx.addEventListener("click", function () { do { cur = (cur + 1) % D.p.length; } while (mine.k[cur] != null); listen(); }); acts.appendChild(nx); }
-    var sh = el("button", "btn ghost", "이 두 곳, 친구도 눈 감고 고르게"); sh.type = "button"; sh.addEventListener("click", function () { share(sh, k); }); acts.appendChild(sh);
-    acts.appendChild(link(me.n + " 언제 갈까", me.u, "bmore"));
-    open.appendChild(acts);
-    tally();
-    go.hidden = true;
-    if (!quiet) speak(me.n + ". AI " + D.total + "곳 중 " + me.a + "곳이 권했습니다. 다른 쪽은 " + other.n + ".");
+    var g = el("p", "bh", "AI 추천 수: ");
+    [me, ot].forEach(function (p, j) { if (j) g.appendChild(document.createTextNode(" · ")); g.appendChild(document.createTextNode(p.n + " ")); g.appendChild(link("AI " + p.a + "/" + D.total, p.g)); });
+    g.appendChild(document.createTextNode(" (GenRank.com " + D.week.slice(5).replace("-", "/") + " 주 측정)")); open.appendChild(g);
+    var h = el("p", "bh", "지난 10년 " + D.wk + ", " + [me, ot].map(function (p) { return p.n + " 낮 최고 평균 " + avg(p) + "°, 비나 눈 20일 중 " + wet(p) + "일"; }).join(" · ") + ". 들은 소리: " + me.snd.map(function (x) { return x[1] + "(" + x[2] + ")"; }).join(" · ") + "."); open.appendChild(h);
+    tally(); go.hidden = true;
+    speak(me.n + ". 다른 쪽은 " + ot.n + "이었습니다.");
   }
-  function tally() { // 이번 주에 고른 곳 모두: 다시 열어도 남아 있고, 새 측정 주에 새 짝으로 바뀐다
-    var ks = Object.keys(mine.k), old = box.querySelector(".btally"), few = 0;
+  function keep(ps, b) { // 내 달력(calendar.js 와 같은 자리)에 담고, 다시 누르면 달력으로
+    if (b.getAttribute("data-on")) { location.hash = "#cal"; return; }
+    try {
+      var o = JSON.parse(localStorage.getItem("weekend-cal") || "{}") || {}; if (!Array.isArray(o.pin)) o.pin = [];
+      ps.forEach(function (p) { if (p.best && !o.pin.some(function (x) { return x.s === p.s && x.d === p.best[0]; })) o.pin.push({ s: p.s, d: p.best[0], k: "" }); });
+      o.pin = o.pin.slice(-40); localStorage.setItem("weekend-cal", JSON.stringify(o));
+      b.textContent = "담았어요. 내 달력 보기"; b.setAttribute("data-on", "1");
+    } catch (e) { b.textContent = "이 브라우저에는 담아 둘 수 없어요"; b.disabled = true; }
+  }
+  function tally() { // 이번 주에 추천 수를 보고 몇 번 바꿨나: 다시 열어도 남아 있고, 새 측정 주에 새 짝으로 바뀐다
+    var ks = Object.keys(mine.k).filter(function (i) { return D.p[i] && mine.k[i].length === 2; }), old = box.querySelector(".btally"), n = ks.filter(sway).length, end = ks.length === D.p.length;
     if (old) old.remove();
-    if (!ks.length) return;
-    var p = el("p", "btally"), names = el("span");
-    ks.forEach(function (i, j) { var x = D.p[i] && D.p[i][mine.k[i]]; if (!x) return; if (x.a < D.total) few++; if (j) names.appendChild(document.createTextNode(", ")); names.appendChild(link(x.n, x.u)); });
-    p.appendChild(el("b", "", ks.length + "번 중 " + few + "번, 내 귀는 AI가 덜 권한 쪽을 골랐습니다. "));
-    p.appendChild(names);
-    if (ks.length === D.p.length) p.appendChild(el("span", "", ". 새 두 곳은 다음 측정 주에 바뀝니다."));
+    var past = weeks(end ? [D.week, ks.length, n] : null).filter(function (x) { return x[0] !== D.week; }).pop();
+    if (!ks.length && !past) return;
+    var p = el("div", "btally" + (end ? " end" : ""));
+    if (ks.length) {
+      p.appendChild(el("b", "", "AI 추천 수를 알고 나서 " + ks.length + "번 중 " + n + "번 바꿨습니다"));
+      var names = el("p", "bnames");
+      ks.forEach(function (i, j) { var x = D.p[i][mine.k[i][1]]; if (j) names.appendChild(document.createTextNode(" · ")); names.appendChild(link(x.n, x.u)); if (end && x.best) names.appendChild(document.createTextNode(" " + x.best[1])); });
+      p.appendChild(names);
+    }
+    if (past) p.appendChild(el("p", "bpast", "지난번(" + past[0].slice(5).replace("-", "/") + " 측정)에는 " + past[1] + "번 중 " + past[2] + "번 바꿨습니다."));
+    if (end) {
+      if (D.fact) p.appendChild(el("p", "bh", "추천 수가 많으면 날씨도 좋을까요? 지난 10년 좋은 날은 AI " + D.total + "곳이 모두 권한 " + D.fact[0] + "곳이 평균 " + D.fact[1] + "%, " + D.fact[4] + "곳만 권한 " + D.fact[2] + "곳이 " + D.fact[3] + "%였습니다."));
+      p.appendChild(button("고른 " + ks.length + "곳을 내 달력에 담기", "ghost", function (b) { keep(ks.map(function (i) { return D.p[i][mine.k[i][1]]; }), b); }));
+      p.appendChild(button("내 결과 보내기", "ghost", function (b) { share(b, "이름을 가리고 여행지를 골랐는데, AI 추천 수를 알고 나서 " + ks.length + "번 중 " + n + "번 바꿨어. 너는 몇 번 넘어갈까?", location.href.split("#")[0]); }));
+      p.appendChild(el("p", "bh", "새 두 곳 다섯 짝은 다음 측정 주에 옵니다."));
+    }
     open.parentNode.insertBefore(p, open.nextSibling);
   }
-  function share(b, k) {
-    var pr = D.p[cur], url = location.href.split("#")[0] + "#b=" + encodeURIComponent(pr[0].s) + "~" + encodeURIComponent(pr[1].s), text = "눈 감고 두 곳을 들어 봐. 이름은 안 알려 줄게. 나는 " + (k ? "오른쪽" : "왼쪽") + "을 골랐어. 너는?";
+  function share(b, text, url) {
     if (navigator.share) { navigator.share({ text: text, url: url }).then(function () { b.textContent = "보냈어요"; }, function () { /* 닫음 */ }); return; }
     if (navigator.clipboard) navigator.clipboard.writeText(text + " " + url).then(function () { b.textContent = "보낼 글과 주소를 복사했어요"; }, function () { b.textContent = "복사하지 못했어요. 주소창의 주소를 보내 주세요"; });
     history.replaceState(null, "", url);
@@ -205,7 +302,7 @@
   go.type = "button"; go.addEventListener("click", listen);
   document.addEventListener("keydown", function (ev) { // 눈을 감은 채로: ← → 로 고른다
     if (picked || ears[0].disabled || /^(INPUT|TEXTAREA|SELECT)$/.test((ev.target || {}).tagName || "")) return;
-    if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") { ev.preventDefault(); pick(ev.key === "ArrowRight" ? 1 : 0); }
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") { ev.preventDefault(); if (ev.repeat) return; pick(ev.key === "ArrowRight" ? 1 : 0); }
   });
   document.addEventListener("visibilitychange", function () { if (document.hidden && now) { listen(); } });
   document.addEventListener("click", function (ev) { if (now && ev.target.closest && ev.target.closest("[data-hear],[data-hear-for],[data-hear-slug],.tplay,.dplay")) { halt(); reset(); say.textContent = ""; } }, true);
@@ -216,9 +313,9 @@
   if (m) {
     var a = decodeURIComponent(m[1]), b = decodeURIComponent(m[2]), at = -1;
     D.p.forEach(function (x, i) { if (x[0].s === a && x[1].s === b) at = i; });
-    if (at >= 0) { cur = at; say.textContent = "친구가 고른 두 곳입니다. 이름은 고른 뒤에 열립니다."; }
+    if (at >= 0) { cur = at; say.textContent = "친구가 고른 두 곳입니다. 이름은 끝에 열립니다."; }
     else say.textContent = "받은 두 곳은 지난 측정 주의 것이라, 이번 주의 두 곳을 들려 드립니다.";
-  } else for (var i = 0; i < D.p.length; i++) if (mine.k[i] == null) { cur = i; break; }
+  } else for (var i = 0; i < D.p.length; i++) if (!mine.k[i]) { cur = i; break; }
   tally();
-  window.Blind = { render: render, pairs: D.p, pick: pick, SIDE: SIDE, GAP: GAP };
+  window.Blind = { render: render, place: place, NAMES: Object.keys(PLACE), pairs: D.p, pick: pick, SIDE: SIDE, GAP: GAP };
 })();
