@@ -1,6 +1,6 @@
 {
   "viewport": "360×740",
-  "checked_at": "2026-12-29T18:42:40.301Z",
+  "checked_at": "2026-12-29T19:14:49.229Z",
   "all_ok": true,
   "calendar": {
     "months": 12,
@@ -20,7 +20,7 @@
   },
   "design_summary": {
     "pages": 11,
-    "elements": 10860,
+    "elements": 11137,
     "gradients": 0,
     "shadows": 0,
     "filters": 0,
@@ -101,7 +101,7 @@
       ],
       "closed_by_default": 8,
       "box_height_px": 48,
-      "text_chars_folded": 540,
+      "text_chars_folded": 552,
       "all_open_px": 14048
     },
     "find_button_bottom_px": 630,
@@ -157,7 +157,7 @@
       },
       {
         "block": "이름을 가리고 고르기(규칙 한 줄, 왼쪽 귀와 오른쪽 귀, 듣기 단추 하나, 이번 주 답에서 센 것)",
-        "text": "이름을 가린 여행지 두 곳을 7초씩 듣고 고르세요. 그다음 AI 몇 곳이 권했는지 보고 한 번 더 정합니다. 모두 다섯 짝, …",
+        "text": "이번 주말의 지난 10년 날씨를 7초 소리로 만든 여행지 두 곳. 이름을 가린 채 듣고 고른 뒤, AI 추천 수를 보고 한 번…",
         "top": 193,
         "left": 20,
         "width": 320,
@@ -168,12 +168,12 @@
         "whole_in_first_view": true
       },
       {
-        "block": "듣기 줄(붙여 넣는 칸 아래: AI 답 한 문장, 내가 가려는 주말 고르기, 결론 한 줄(그 주말에 간 열 번 중 몇 번), 해마다의 동그라미 열 개와 올해, 듣기 단추 하나)",
-        "text": "",
-        "top": 980,
-        "left": 21,
-        "width": 154,
-        "height": 748,
+        "block": "접어 둔 구획: AI가 말한 풍경과 열 번의 겨울 듣기",
+        "text": "AI가 말한 풍경, 가면 만날까",
+        "top": 895,
+        "left": 20,
+        "width": 156,
+        "height": 84,
         "font": "Pretendard Variable 400 15px",
         "color": "#1c1b18",
         "in_first_view": false,
@@ -448,7 +448,7 @@
       "lowest_button_px": 44,
       "smallest_text_px": 12,
       "masthead": "제호 아래 메뉴",
-      "listen_buttons_bottom_px": 467,
+      "listen_buttons_bottom_px": 488,
       "listen_buttons_without_scrolling": true
     },
     {
@@ -1229,13 +1229,13 @@
     {
       "page": "방법 페이지",
       "path": "about.html",
-      "folds": 0,
-      "closed_by_default": 0,
-      "page_height_folded_px": 9503,
-      "page_height_all_open_px": 9503,
+      "folds": 2,
+      "closed_by_default": 2,
+      "page_height_folded_px": 9753,
+      "page_height_all_open_px": 11238,
       "overflow_px": 0,
       "targets_under_24px": [],
-      "text_nodes": 209,
+      "text_nodes": 748,
       "text_under_12px": [],
       "text_low_contrast": [],
       "scroll_padding_top": "64px",
@@ -1257,7 +1257,7 @@
         ]
       },
       "design": {
-        "elements": 176,
+        "elements": 453,
         "gradients": 0,
         "shadows": 0,
         "filters": 0,

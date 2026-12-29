@@ -81,7 +81,7 @@ def cell(text):
 def render(report, css_text, screens="screens"):
     fs = report["first_screen"]
     w, h = (int(v) for v in fs["viewport"].split("×"))
-    blocks = [b for b in fs["blocks"] if not b["block"].startswith("듣기 줄(")]  # 접힌 구획 안의 줄은 자리를 재지 않는다
+    blocks = sorted(fs["blocks"], key=lambda b: (b["top"], b["left"]))
     when = datetime.datetime.fromisoformat(report["checked_at"].replace("Z", "+00:00")).astimezone(KST)
     ds = report["design_summary"]
     out = [
