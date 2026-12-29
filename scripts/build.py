@@ -580,6 +580,16 @@ def ten_hero(quote, p, first, sat, snow=False, said=""):
     return html, data
 
 
+def best_of(p, q):
+    """정한 곳에 언제 갈까: [그 토요일, 주말, 무엇이 잦은 주말인가, 달력에 담을 때의 갈래]. AI가 그곳의 눈 풍경을 말했으면 눈꽃 볼 날로, 아니면 그곳의 좋은 날로 고른다."""
+    o = p.get("o")
+    if not o:
+        return None
+    snow = o.get("snow") if re.search("눈꽃|상고대|설경|겨울", q["text"]) else None
+    x = snow or o
+    return [x["day"], yearplan.wk(date.fromisoformat(x["day"])), "눈꽃 볼 날" if snow else climate.SPAN_WORD.get(o["kind"], "좋은 날"), "snow" if snow else ""]
+
+
 def sway_fact(ks, total):
     """추천 수가 많은 곳은 날씨도 좋은가: [모두 권한 곳 수, 그 10년 좋은 날 평균 %, 2~3곳만 권한 곳 수, 그 평균 %, "2~3"] (1년 52주말의 평균)"""
     def mean(rows):
@@ -599,17 +609,17 @@ def blind_hero(ks, sat, said, total):
 
     def side(p):
         q, ph = blind.quote_of(p), p["photo"]
-        return {"s": p["slug"], "n": p["name"], "a": p["ai_count"], "u": purl(p["slug"]), "g": gr_entity(p["slug"]), "best": [p["o"]["day"], yearplan.wk(date.fromisoformat(p["o"]["day"]))] if p.get("o") else None,
+        return {"s": p["slug"], "n": p["name"], "a": p["ai_count"], "u": purl(p["slug"]), "g": gr_entity(p["slug"]), "best": best_of(p, q),
                 "snd": [[k, blind.NAMES[k], why] for k, why in blind.sounds(p)], "d": blind.days(p, sat),
                 "q": [ko_model(q["model"]), q["text"], gr_question(q["question_slug"])], "ph": [ph["src"], photo_credit(ph)]}
     # 어느 귀에 놓을지는 이름의 글자로 정한다(측정 주가 같으면 늘 같은 자리). 화면에는 고르기 전까지 적지 않는다
     flip = lambda a, b: zlib.crc32((a["slug"] + b["slug"]).encode("utf-8")) & 1  # noqa: E731
     data = {"wk": yearplan.wk(sat), "y0": climate.YEARS[0], "total": total, "week": str(META.get("week") or ""),
             "fact": sway_fact(ks, total), "p": [[side(b), side(a)] if flip(a, b) else [side(a), side(b)] for a, b in prs]}
-    ear = lambda i, t: (f'<button class="ear" data-side="{i}" disabled><b>{t}</b><span class="eyr">10초</span><span class="ename">이름 가림</span></button>')  # noqa: E731
+    ear = lambda i, t: (f'<button class="ear" data-side="{i}" disabled><b>{t}</b><span class="eyr">7초</span><span class="ename">이름 가림</span></button>')  # noqa: E731
     html = (f'<h1>AI {total}곳이 권하면, <span class="nw">내 선택이 바뀔까?</span></h1>\n'
             f'<div id="blind" data-said="{n}" data-seen="{seen}" data-heard="{heard}" data-quiet="{quiet}">'
-f'<p class="brule">이름을 가린 여행지 두 곳을 10초씩 듣고 고르세요. AI 몇 곳이 권했는지는 고른 뒤에 알려 드립니다. 그때 바꿔도 됩니다.</p>'
+f'<p class="brule">이름을 가린 여행지 두 곳을 7초씩 듣고 고르세요. 그다음 AI 몇 곳이 권했는지 보고 한 번 더 정합니다. 모두 다섯 짝, 1분 남짓입니다.</p>'
             f'<div class="ears">{ear(0, "왼쪽 귀")}{ear(1, "오른쪽 귀")}</div>'
             f'<button class="btn bplay">▶ 눈 감고 두 곳 듣기</button><p class="bsay" role="status"></p><div class="bopen"></div>'
             f'<p class="bfact">왜 소리인가: AI가 여행지를 소개한 <a href="said.html">{n}문장</a> 중 들리는 것을 말한 문장은 {heard}개. '
@@ -1415,12 +1425,12 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 </section>
 <p class="backline" id="back" hidden></p>
 {weekline}
-<section class="evid" id="why" aria-labelledby="h-why">
-<h2 id="h-why">이번 주 AI 답에 <b>빨간 펜</b>을 대 보니</h2>
-{facts_html}{swap}{ex_sample}
-</section>
 <div class="folds">
 {ten}
+<details class="block fold evid" id="why">
+<summary><h2 id="h-why">이번 주 AI 답에 빨간 펜을 대 보니 <small>말한 것과 기록이 얼마나 다른가</small></h2></summary>
+{facts_html}{swap}{ex_sample}
+</details>
 {rec_fold}
 {since_section(places, sat)}
 {news}
@@ -1444,7 +1454,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 </details>
 </div>"""
     # 설명은 짧게: 첫 HTML 5,000자 안에 예시 줄의 GenRank.com 질문 링크가 끝까지 들어가야 한다 (check_site.py 가 지킨다)
-    page = page_of("home", "이름을 가린 여행지 두 곳을 소리로 고른 뒤 AI 추천 수를 봅니다. 그대로 갈까요, 바꿀까요? 내 선택이 추천 수에 몇 번 흔들리는지 셉니다.",
+    page = page_of("home", "이름을 가린 여행지 두 곳을 소리로 고른 뒤 AI 추천 수를 봅니다. 추천 수를 알기 전과 안 뒤, 내 선택은 몇 번 달라질까요?",
                    body, cal=cal_name, data_json=data_script(places, sat, sun, tw_data, bl_data))
     # 예시 줄의 GenRank.com 링크(곳마다의 장소 쪽, 끝의 질문 쪽)는 첫 HTML 5,000자 안에서 끝나야 한다.
     # 새 측정 주에 이름이 길어져 밀리면 한 곳을 덜어 다시 짓는다 (두 곳으로도 넘치면 check_site.py 가 배포를 멈춘다)
@@ -2177,7 +2187,7 @@ def about_page():
 <h2>10년 기록표: 비율이 아니라 날 하나하나</h2>
 <p>첫 화면 근거 구획과 장소 페이지의 격자 그림입니다. <b>칸 하나가 하루, 한 줄이 한 해</b>(위가 2015년, 아래가 2024년)이고, 그 주말과 앞뒤 일주일씩 16일을 늘어놓았습니다. 칸의 색은 그날이 좋은 날이었는지, 아니면 비·눈, 강풍, 추움, 더움 가운데 무엇 때문에 아니었는지입니다. 같은 곳의 이맘때와 제철 주말을 나란히 놓아, “160일 중 124일”이라는 숫자가 어떤 날들로 이루어졌는지 그대로 보입니다. 그 아래에는 그 주말 이틀이 모두 좋았던 해가 10년 중 몇 번이었는지와 어긋난 해의 까닭을 적습니다. 그림을 볼 수 없는 사람에게는 판정별 날 수를 글로 읽어 줍니다.</p>
 <h2>이름을 가리고 소리로 고르기: 무엇이 들리나</h2>
-<p>첫 화면의 두 곳은 같은 주 AI 답에서 고릅니다. 한쪽은 AI 6곳이 모두 권한 곳, 다른 쪽은 2~3곳만 권한 곳입니다. 고르면 먼저 AI 몇 곳이 권했는지만 알려 주고 그대로 둘지 바꿀지 묻습니다. 이름은 그다음에 열립니다. 소리로 고른 마음이 추천 수 앞에서 몇 번 바뀌는지 세는 것이 이 화면이 하는 일입니다. 소리는 두 겹입니다. 바탕은 <b>그곳에 있는 것</b>(섬과 해변은 파도, 계곡이 있는 산은 물소리, 절은 처마 끝 풍경, 습지는 갈대, 산은 숲, 궁과 마을은 발소리)이고, 그 위로 <b>이번 주말과 같은 날짜의 토요일과 일요일이 2015년부터 2024년까지</b> 하루 0.5초씩 지나갑니다. 가까운 관측소의 기록에서 비 온 날은 빗소리, 눈 온 날은 눈 소리, 바람이 센 날은 바람, 몹시 추운 날은 휘파람 같은 찬 바람, 포근한 날은 새소리입니다.</p>
+<p>첫 화면의 두 곳은 같은 주 AI 답에서 고릅니다. 한쪽은 AI 6곳이 모두 권한 곳, 다른 쪽은 2~3곳만 권한 곳입니다. 고르면 먼저 AI 몇 곳이 권했는지만 알려 주고 그대로 둘지 바꿀지 묻습니다. 이름은 그다음에 열립니다. AI가 모두 권한 곳을 소리만 듣고는 몇 번, 추천 수를 알고는 몇 번 골랐는지 견주는 것이 이 화면이 하는 일입니다. 다섯 번 뒤에 나오는 “좋은 날”의 평균은, 그 묶음에 든 곳마다 1년 52주말의 지난 10년 좋은 날 비율을 고르게 더한 값입니다(<code>scripts/build.py</code> <code>sway_fact</code>). 소리는 두 겹입니다. 바탕은 <b>그곳에 있는 것</b>(섬과 해변은 파도, 계곡이 있는 산은 물소리, 절은 처마 끝 풍경, 습지는 갈대, 산은 숲, 궁과 마을은 발소리)이고, 그 위로 <b>이번 주말과 같은 날짜의 토요일과 일요일이 2015년부터 2024년까지</b> 하루 0.35초씩 지나갑니다. 가까운 관측소의 기록에서 비 온 날은 빗소리, 눈 온 날은 눈 소리, 바람이 센 날은 바람, 몹시 추운 날은 휘파람 같은 찬 바람, 포근한 날은 새소리입니다.</p>
 <p><b>그곳에서 녹음한 소리가 아닙니다.</b> 모두 브라우저가 그 자리에서 만든 소리이고(재료는 <code>static/sound.js</code>, 장소별 소리는 <code>static/blind.js</code>), 어떤 소리를 깔지는 장소의 분야와 이름으로 정합니다(<code>scripts/blind.py</code>). 소리의 크기는 비슷하게 맞춰, 더 큰 쪽을 고르게 되지 않도록 했습니다. 고른 결과는 이 기기에만 남습니다.</p>
 <h2>10년을 소리로: 기록표를 귀로 듣는 법</h2>
 <p>기록표 아래 <b>▶ 10년 듣기</b>를 누르면 위에서부터 <b>한 줄(한 해)이 1.15초</b>씩, 10년이 12초로 지나갑니다. 그해 16일 가운데 판정별 날 수만큼 소리가 섞입니다: 좋은 날은 새소리(날이 많을수록 자주 웁니다), 비나 눈은 빗소리, 강풍은 센 바람, 추운 날은 휘파람 같은 찬 바람, 더운 날은 매미, 눈꽃 날은 맑은 종, 기록이 없는 날은 조용함. 그래서 12월의 불국사는 10년 내내 찬 바람이고, 10월 넷째 주말은 새소리로 들립니다.</p>

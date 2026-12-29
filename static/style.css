@@ -375,8 +375,6 @@ h1 label{cursor:pointer}
 .anno .ins{color:var(--good);font-variant-numeric:tabular-nums}
 .annos{margin:0 0 8px;font-size:.92rem;font-variant-numeric:tabular-nums}
 /* 근거: 붙여 넣기 칸 아래. 큰 숫자 두 개(AI가 '언제'를 말한 문장 수, 이맘때와 제철 주말의 좋은 날)와 10년 기록표 */
-.evid{padding:20px 0 22px;border-top:1px solid var(--ink)}
-.evid h2{font-size:1.25rem;margin-bottom:10px}
 .facts{margin:0 0 14px;max-width:40em}
 .facts div{display:grid;grid-template-columns:minmax(5.2em,auto) 1fr;gap:0 14px;align-items:baseline;padding:10px 0;border-top:1px solid var(--rule)}
 .facts dt{font:700 1.55rem/1.2 var(--serif);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -922,7 +920,7 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 .bacts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 14px}.bres:focus{outline:none}
 .bacts .btn{padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}.bacts .ghost{background:none;color:var(--ink)}
 .bmore{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ink)}
-.btally{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:.93rem;line-height:1.6}.btally a{display:inline-block;padding:3px 0;color:inherit}.btally p{margin:2px 0 0}.bwhen{margin:0;font-size:1rem;line-height:1.55;font-weight:600}.bwhen a{color:inherit}.btally .btn{margin:8px 8px 2px 0;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;background:none;color:var(--ink)}.btally.end>b{display:block;font:700 1.35rem/1.35 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+.btally{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:.93rem;line-height:1.6}.btally a{display:inline-block;padding:3px 0;color:inherit}.btally p{margin:2px 0 0}.bwhen{margin:0;font-size:1rem;line-height:1.55;font-weight:600}.bwhen a{color:inherit}.btally .btn{margin:8px 8px 2px 0;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;background:none;color:var(--ink)}.brow{display:grid;grid-template-columns:7em 1fr 3em;align-items:center;gap:8px}.bbox{display:flex;gap:3px;max-width:12em}.bbox i{flex:1;height:18px;border:1px solid var(--ink)}.bbox i.f{background:var(--ink)}.btally .bdir{margin-top:6px}.btally.end>b{display:block;font:700 1.35rem/1.35 var(--serif);letter-spacing:-.02em;text-wrap:balance}
 .bfact{margin:10px 0 0;font-size:.86rem;line-height:1.55;color:var(--muted)}.bfact a{display:inline-block;padding:3px 0;color:inherit;font-weight:700}
 .block.ten h2{margin-bottom:8px}
 @media (max-width:600px){.brule{font-size:14px;line-height:1.5;margin-bottom:10px}.ear{min-height:126px;padding:10px 12px}.ear .ename{font-size:1.15rem}.bacts .btn{flex:1 1 100%}}
