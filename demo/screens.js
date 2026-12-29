@@ -58,6 +58,7 @@ const scale = +process.env.SHOT_SCALE || 2;
       await pg.waitForFunction(() => { const m = document.querySelector('#cap-msg'); return m && m.classList.contains('ok'); }, null, { timeout: 8000 }).catch(() => {});
     }
     if (s.heard && await pg.$('#hero .tplay')) {
+      await pg.evaluate(() => { const d = document.querySelector('details#ten'); if (d) d.open = true; });
       await pg.click('#hero .tplay');
       await pg.waitForFunction(() => document.querySelector('#hero').getAttribute('data-state') === 'done', null, { timeout: 25000 }).catch(() => {});
     }

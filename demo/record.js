@@ -505,6 +505,7 @@ async function bestSetup(f) {
 
   // 첫 장면: 결론부터 보여 주고(첫 5초 안에 수가 보인다), 열 번을 듣고, 올해 예보와 다음에 할 일까지
   if (ten) {
+    if (await has(f, 'details#ten')) { await unfold(f, '#ten'); await to(f, '#hero', 10); }
     await sleep(300);
     await spot(f, '#hero .vline');
     await st('say', null, null, await voice('n00'));   // 내레이션 글은 기기 옆에 (아래 자막 자리는 휴대폰 틀과 겹친다)

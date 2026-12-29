@@ -601,7 +601,7 @@ def blind_hero(ks, sat, said, total):
     ear = lambda i, t: (f'<button class="ear" data-side="{i}" disabled><b>{t}</b><span class="eyr"></span><span class="ename">이름 가림</span></button>')  # noqa: E731
     html = (f'<h1>이름을 가리면, <span class="nw">어디에 더 머물고 싶나요?</span></h1>\n'
             f'<div id="blind" data-said="{n}" data-seen="{seen}" data-heard="{heard}" data-quiet="{quiet}">'
-            f'<p class="brule">한쪽은 AI {total}곳이 모두 권한 곳, 다른 쪽은 {blind.FEW[0]}~{blind.FEW[1]}곳만 권한 곳. 눈을 감고 듣다가 더 머물고 싶은 쪽을 누르면 이름이 열립니다.</p>'
+            f'<p class="brule">한쪽은 AI {total}곳이 모두, 다른 쪽은 {blind.FEW[0]}~{blind.FEW[1]}곳만 권한 곳. 더 머물고 싶은 쪽을 누르면 이름이 열립니다.</p>'
             f'<div class="ears">{ear(0, "왼쪽 귀")}{ear(1, "오른쪽 귀")}</div>'
             f'<button class="btn bplay">▶ 눈 감고 두 곳 듣기</button><p class="bsay" role="status"></p><div class="bopen"></div>'
             f'<p class="bfact">AI가 여행지를 소개한 <a href="said.html">{n}문장</a> 중 보이는 것을 말한 문장은 {seen}개, {none}. '
@@ -1370,7 +1370,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
     blind_html, bl_data = blind_hero(ks, sat, said, total)
     ten = ""
     if blind_html:   # 이름을 가리고 고르기가 맨 위, 열 번의 그 주말은 붙여 넣는 칸 아래의 한 구획으로
-        ten = f'<section class="block ten" aria-labelledby="h-ten">\n<h2 id="h-ten">AI가 말한 풍경, <span class="nw">그 주말에 가면 만날까</span></h2>\n{hero}\n</section>'
+        ten = (f'<details class="block fold ten" id="ten">\n<summary><h2 id="h-ten">AI가 말한 풍경, 가면 만날까 <small>그 주말에 간 열 번을 종으로 듣기</small></h2></summary>\n{hero}\n<p class="sub"{sub_attr}>{lead_sub}</p>\n</details>')
         hero = ""
     vlead = " vlead" if 'class="hearline tw' in hero else ""   # 결론 줄이 있는 주에는 머리글을 작게: 가장 큰 글씨는 결론 하나
     sub_p = f'<p class="sub"{sub_attr}>{lead_sub}</p>'   # 결론 줄이 있는 주에는 붙여 넣는 칸과 예시 아래로 내린다: 첫 화면에 칸이 들어오게
@@ -1384,7 +1384,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 <p class="mine">받은 AI 답이 있다면 <button class="lnk" id="ans-ex">실제 AI 답으로 해 보기</button></p>
 <div class="inrow"><textarea id="ans" name="ans" aria-label="받은 AI 답" autocomplete="off" placeholder="받은 답 붙여 넣기…"></textarea><button class="btn ghost" id="cap-go">캡처 올리기</button></div>
 {ex_block}
-{sub_p if vlead or blind_html else ""}
+{sub_p if vlead else ""}
 <button class="btn ghost" id="ans-go" hidden>제철 주말 찾기</button>
 <input type="file" id="cap-file" accept="image/*" hidden>
 <p class="status" id="ans-msg" role="status" aria-live="polite"></p>
@@ -1402,17 +1402,17 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 <p class="pact" aria-live="polite"><button type="button" class="btn" id="ans-copy">날짜 붙인 답 복사</button><button type="button" class="btn ghost" id="ans-ask">AI에게 되물을 문장 복사</button></p>
 </div>
 <ol class="found" id="ans-list"></ol>
-<p class="hint" id="back-why">적힌 날짜를 내 달력에 담아 두면, 다시 열 때 남은 주와 그 주말 예보부터 보여 드립니다. 캡처는 이 기기에서만 읽습니다.<span class="pconly"> ChatGPT·Claude·Gemini·네이버 AI의 휴대폰·PC 캡처를 읽고, PC는 복사한 캡처를 Ctrl+V로 붙이거나 끌어다 놓아도 됩니다.</span></p>
+<p class="hint" id="back-why">날짜를 담아 두면 다시 열 때 그 주말 예보부터 보여 드립니다. 캡처는 이 기기에서만 읽습니다.<span class="pconly"> ChatGPT·Claude·Gemini·네이버 AI의 휴대폰·PC 캡처를 읽고, PC는 복사한 캡처를 Ctrl+V로 붙이거나 끌어다 놓아도 됩니다.</span></p>
 <p class="status" id="status" role="status" aria-live="polite"></p>
 </section>
 <p class="backline" id="back" hidden></p>
-{ten}
 {weekline}
 <section class="evid" id="why" aria-labelledby="h-why">
 <h2 id="h-why">이번 주 AI 답에 <b>빨간 펜</b>을 대 보니</h2>
 {facts_html}{swap}{ex_sample}
 </section>
 <div class="folds">
+{ten}
 {rec_fold}
 {since_section(places, sat)}
 {news}

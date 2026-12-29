@@ -64,7 +64,7 @@ const out = process.argv[3] || 'site/screens';
     });
     need(r.y === 0 && r.goTop > 0 && r.go <= r.vh && r.ex <= r.vh && r.boxBottom <= r.vh && r.ex <= r.boxTop + 1, '붙여 넣는 칸이나 단추가 첫 화면 밖: ' + JSON.stringify(r));
     need(r.textGo, "글을 쓰기 전인데 '제철 주말 찾기' 단추가 보임");
-    need(r.order === (await pg.$('#blind') ? 'lead → paste → block' : 'lead → paste → evid'), '첫 화면 순서: ' + r.order);
+    need(r.order === 'lead → paste → evid', '첫 화면 순서: ' + r.order);
     need(r.folds.length >= 3 && !r.folds.some(x => /펼쳐짐/.test(x)), '접어 두어야 할 구획이 처음부터 펼쳐져 있음: ' + r.folds.join(', '));
     need(r.shown && r.shown.split(' · ').length >= 2 && r.shown === r.first, '예시 줄이 첫 HTML과 다름: ' + r.first + ' / ' + r.shown);
     need(r.links.length === r.shown.split(' · ').length && r.links.every(u => /\/ko-kr\/e\//.test(u)) && JSON.stringify(r.links) === JSON.stringify(r.firstLinks),
@@ -102,6 +102,7 @@ const out = process.argv[3] || 'site/screens';
     return `${n.join(' 대 ')} (AI ${e.a.join('곳, ')}곳), 고른 뒤: ${e.res} 소리 크기 ${wav.rms.join('·')}`;
   });
   // 첫 화면의 듣기 줄(#hero.tw): 날짜는 넣는 값(내가 가려는 주말), 결과는 그 주말에 간 열 번 중 몇 번. 수와 동그라미는 HTML 끝 자료(#data.tw)의 기록표에서 센 것과 같아야 한다
+  if (await pg.$('details#ten')) await openFold(pg, '#ten');
   await step('첫 화면의 듣기 줄: AI 답 한 문장 아래 결론 한 줄(그 주말에 간 열 번 중 몇 번)과 해마다의 동그라미 열 개, 올해 하나가 보이고, 누를 것은 주말 고르기와 듣기 단추 하나이며, 누르면 한 해씩 켜지고, 끝나면 몇 번이었는지 한 줄, 올해 예보(열한 번째), 같이 갈 사람에게 보내기와 전날 저녁 알림 단추가 남는다', async () => {
     const read = () => pg.evaluate(() => {
       const h = document.querySelector('#hero'), D = JSON.parse(document.getElementById('data').textContent).tw, q = s => h.querySelector(s), go = q('.tplay'), sel = q('#tw-w');
