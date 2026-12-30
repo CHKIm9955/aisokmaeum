@@ -84,6 +84,9 @@ def render(report, css_text, screens="screens"):
     fs = report["first_screen"]
     w, h = (int(v) for v in fs["viewport"].split("×"))
     blocks = sorted(fs["blocks"], key=lambda b: (b["top"], b["left"]))
+    row_end = fs.get("reply_row_bottom_px")   # 접은 줄 안의 칸과 구획은 펼쳤을 때의 자리라, 처음 연 화면의 배치도에는 넣지 않는다
+    if row_end:
+        blocks = [b for b in blocks if b["top"] + b["height"] <= row_end]
     when = datetime.datetime.fromisoformat(report["checked_at"].replace("Z", "+00:00")).astimezone(KST)
     ds = report["design_summary"]
     out = [
@@ -119,7 +122,7 @@ def render(report, css_text, screens="screens"):
         out += [
             f"쪽 전체 길이는 처음 열었을 때 {ln['folded_px']:,}px로 화면 {ln['folded_screens']}장입니다. "
             f"구획 {len(ln['folds'])}개({', '.join('#' + x for x in ln['folds'])})를 제목과 한 줄 요약만 보이게 접어 두었기 때문이고, "
-            f"모두 펼치면 {ln['all_open_px']:,}px입니다. 처음부터 펼쳐 둔 것은 붙여 넣기 칸(높이 {ln['box_height_px']}px)과 근거(큰 숫자와 10년 기록표)뿐입니다. "
+            f"모두 펼치면 {ln['all_open_px']:,}px입니다. 처음부터 펼쳐 둔 것은 이름을 가리고 고르기뿐이고, 붙여 넣는 칸(높이 {ln['box_height_px']}px)은 접은 줄 안에 있습니다. "
             f"접은 채로 본문에 보이는 글은 {ln['text_chars_folded']:,}자입니다.",
             "",
         ]
