@@ -134,7 +134,7 @@ const out = process.argv[3] || 'site/screens';
         text_contrast: ratio(rgb(body.color), bgOf(document.body)) + ':1',
         lowest_text_contrast: (lowest === 99 ? null : lowest + ':1'),
         colors: { paper: body.backgroundColor, ink: body.color },
-        sections: [...document.querySelectorAll('main > section, main > details, main > .folds > details')].map(s => ((s.querySelector('h1, h2') || {}).textContent || s.id || '').trim().replace(/\s+/g, ' ').slice(0, 24)),
+        sections: [...document.querySelectorAll('main > section, main > details, main .folds > details')].map(s => ((s.querySelector('h1, h2') || {}).textContent || s.id || '').trim().replace(/\s+/g, ' ').slice(0, 24)),
       };
       return { overflow_px: Math.max(0, overflow), targets_under_24px: small, text_nodes: texts, text_under_12px: [...tiny], text_low_contrast: [...faint], scroll_padding_top: sp, measured, design };
     });
@@ -176,7 +176,7 @@ const out = process.argv[3] || 'site/screens';
       const folds = [...document.querySelectorAll('main details.fold')], pageH = document.documentElement.scrollHeight;
       const length = { folded_px: pageH, folded_screens: Math.round(pageH / innerHeight * 10) / 10, folds: folds.map(d => d.id), closed_by_default: folds.filter(d => !d.open).length,
         box_height_px: box ? Math.round(box.getBoundingClientRect().height) : null, text_chars_folded: document.querySelector('main').innerText.length };
-      folds.forEach(d => { d.open = true; });
+      document.querySelectorAll('#more').forEach(d => { d.open = true; }); folds.forEach(d => { d.open = true; });
       length.all_open_px = document.documentElement.scrollHeight;
       return { viewport: innerWidth + '×' + innerHeight, listen_and_buttons_without_scrolling: use_now, length,
         find_button_bottom_px: go ? Math.round(go.getBoundingClientRect().bottom + scrollY) : null, listen_line_bottom_px: hero ? Math.round(bot(hero)) : null, blocks,

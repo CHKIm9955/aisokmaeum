@@ -330,6 +330,7 @@ const unfold = (f, sel) => f.evaluate((q) => {
   for (let el = document.querySelector(q); el; el = el.parentElement) if (el.tagName === 'DETAILS') el.open = true;
 }, sel).catch(() => {});
 async function tapFold(f, sel) {
+  await f.evaluate(() => { const m = document.getElementById('more'); if (m) m.open = true; }).catch(() => {});
   const closed = await f.$eval(sel, (d) => d.tagName === 'DETAILS' && !d.open).catch(() => false);
   if (!closed) return false;
   await tap(f, sel + ' > summary');
@@ -483,9 +484,38 @@ async function bestSetup(f) {
     '이맘때 좋은 날 평균 지난 기록 다시 올 이유 근거 지도 장소 페이지 이번 주말 판 어디는 있는데, 언제가 없습니다 물었습니다 측정 관측소 쪽 일 곳 숫자 0123456789%' +
     '10년 기록표: 칸 하나가 하루, 한 줄이 한 해 다시 열면, 달라진 것부터 캘린더 구독, 그리고 2027년 연휴 연차를 붙이면 길어지는 연휴 문장 중 몇 월을 말한 문장 개 전부 공개');
   await sleep(500);
+  // 첫 화면(눈 감고 두 곳 듣기)에 쓸 소리 셋: 첫 짝, 정한 뒤의 한 줄(3초), 다섯 짝 뒤의 이중주. 모두 사이트가 내는 그 소리다
+  // PICKS 는 [보기 전, 본 뒤] 고른 곳이 AI 6곳 모두 권한 곳인지(1): 첫 짝은 다른 쪽을 골랐다가 AI를 따라 바꾼다
+  const PICKS = [[0, 1], [1, 1], [0, 1], [0, 0], [0, 1]];
+  const pickAll = (n) => f.evaluate(([ps, k]) => { ps.slice(0, k).forEach((t, i) => {
+    const p = window.Blind.pairs[i], top = p[0].a >= p[1].a ? 0 : 1, next = document.querySelector('.bopen .bnext');
+    if (next) next.click();
+    window.Blind.pick(t[0] ? top : 1 - top); window.Blind.pick(t[1] ? top : 1 - top);
+  }); }, [PICKS, n]);
+  const blind = await f.evaluate(() => {
+    const B = window.Blind;
+    if (!B || !B.renderTune || !document.querySelector('#blind .bplay')) return null;
+    return B.render(0).then((r) => ({ wav: r.wav, sec: r.buffer.duration, top: B.pairs[0][0].a >= B.pairs[0][1].a ? 0 : 1 }));
+  }).catch(() => null);
+  if (blind) {
+    await pickAll(5);
+    const t = await f.evaluate(async () => {
+      const a = await window.Blind.renderTune(null, [0]), b = await window.Blind.renderTune();
+      return [[a.wav, a.buffer.duration], [b.wav, b.buffer.duration]];
+    });
+    blind.line = t[0][1]; blind.tune = t[1][1];
+    [['pair.wav', blind.wav], ['line.wav', t[0][0]], ['tune.wav', t[1][0]]].forEach(([n, w]) => fs.writeFileSync('demo/out/' + n, Buffer.from(w, 'base64')));
+    await f.evaluate(() => Object.keys(localStorage).filter((k) => /blind/.test(k)).forEach((k) => localStorage.removeItem(k)));
+    f = await open('');
+    await st('ready', 'AI 6곳이 권하면, 내 선택이 바뀔까? 이름은 가린 채 귀로만 왼쪽 귀 한 곳 오른쪽 귀 한 곳 추천 수만 공개 그대로 둘까, 바꿀까 두 귀로 한 줄 왼쪽은 AI, 오른쪽은 나 다섯 짝 뒤 보기 전의 나, 본 뒤의 나 ' +
+      'AI와 나의 이중주 다섯 짝이 한 곡으로 친구에게 내 성부 보내기 친구와 나의 이중주로 GenRank.com API가 모은 AI 답 × 지난 10년 날씨 기록');
+    await st('cardOn', false);
+    await st('swap', 0, 'phone', null, 'GenRank.com API가 모은 AI 답 × 지난 10년 날씨 기록', 'AI 6곳이 권하면, 내 선택이 바뀔까?', '');
+    await sleep(700);
+  }
   // 첫 장면에 쓸 것: 첫 화면 듣기 줄의 결론("…에 간 열 번의 겨울 중 4번")과 그 열 번의 소리. 화면에서 나는 소리는 녹화에 담기지 않으므로
   // 같은 기록으로 같은 소리를 파일로 만들어 둔다(Hear.renderTen: '이 12초 보내기'가 만드는 그 파일) → mix.py 가 단추를 누른 시각에 놓는다
-  const ten = await f.evaluate(async () => {
+  const ten = blind ? null : await f.evaluate(async () => {
     const h = document.getElementById('hero'), D = (JSON.parse(document.getElementById('data').textContent) || {}).tw;
     if (!h || !D || !h.querySelector('.tplay') || !window.Hear || !window.Hear.renderTen) return null;
     const y = h.querySelector('.twl .y11'), sel = h.querySelector('#tw-w');
@@ -502,6 +532,58 @@ async function bestSetup(f) {
     await sleep(700);
   }
   const start = Date.now();
+
+  // 첫 장면: 첫 화면 그대로. 이름을 가리고 두 곳을 듣고, 추천 수를 보고 바꾸고, 두 귀로 한 줄, 다섯 짝 뒤의 점수판과 이중주
+  if (blind) {
+    const sound = (file, sec) => sounds.push({ file, at: +((Date.now() - t00) / 1000 + 0.1).toFixed(2), sec: +sec.toFixed(2) });
+    await sleep(200);
+    await spot(f, '#blind .ears');
+    await st('say', null, null, await voice('v01'));
+    await rest(100);
+    await spot(f, '#blind .bplay');
+    await sleep(250);
+    await tap(f, '#blind .bplay');
+    sound('pair.wav', blind.sec);
+    await spot(f, '#blind .ears');
+    await st('say', '이름은 가린 채 귀로만', '왼쪽 귀 한 곳, 오른쪽 귀 한 곳', '');
+    await f.waitForFunction(() => /다시 듣기/.test(document.querySelector('#blind .bplay').textContent), null, { timeout: 25000 }).catch(() => {});
+    await sleep(250);
+    // 모두 권한 곳이 아닌 쪽을 먼저 고른다 → 이름은 아직, 추천 수만
+    await tap(f, `#blind .ear[data-side="${1 - blind.top}"]`);
+    await sleep(200);
+    await spot(f, '#blind .bopen .bacts');
+    await st('say', '추천 수만 공개', '그대로 둘까, 바꿀까', await voice('v02'));
+    await rest(100);
+    await tap(f, '#blind .bopen .bacts button:nth-child(2)');
+    sound('line.wav', blind.line);
+    await to(f, '#blind .ears', 60);
+    await spot(f, '#blind .bverse');
+    await st('say', '두 귀로 한 줄', '왼쪽은 AI, 오른쪽은 나', '');
+    await sleep(Math.max(600, blind.line * 1000 - 1300));
+    await st('say', null, null, await voice('v03'));
+    await rest(250);
+    // 다섯 짝을 다 고른 화면은 안 보이는 틀에 미리 열어 두었다가 올린다
+    await f.evaluate(() => Object.keys(localStorage).filter((k) => /blind/.test(k)).forEach((k) => localStorage.removeItem(k)));
+    const five = await prepare('phone', '', async (fr) => { f = fr; await pickAll(5); await sleep(300); await to(fr, '#blind .btally', 14, false); });
+    f = await show(five, null, '다섯 짝 뒤', '보기 전의 나, 본 뒤의 나', '');
+    await spot(f, '#blind .btally .bboard, #blind .btally');
+    await st('say', null, null, await voice('v04'));
+    await rest(100);
+    await to(f, '#blind .bsheet', 20);
+    await tap(f, '#blind .btune');
+    sound('tune.wav', blind.tune);
+    await spot(f, '#blind .bsheet');
+    await st('say', 'AI와 나의 이중주', '다섯 짝이 한 곡으로', '');
+    await sleep(blind.tune * 1000 + 200);
+    until = Date.now();
+    await to(f, '#blind .bsheet .btune', 200);
+    await spot(f, '#blind .btune');
+    await st('say', '친구에게 내 성부 보내기', '친구와 나의 이중주로', await voice('v05'));
+    await rest(400);
+    await wipe(async () => { await st('cc', ''); await st('hl', null); await st('cardOn', true); });
+    await f.evaluate(() => Object.keys(localStorage).filter((k) => /blind/.test(k)).forEach((k) => localStorage.removeItem(k)));
+    f = await load('v0', ''); cur = 0;   // 뒤 장면들은 첫째 틀에서 이어진다
+  }
 
   // 첫 장면: 결론부터 보여 주고(첫 5초 안에 수가 보인다), 열 번을 듣고, 올해 예보와 다음에 할 일까지
   if (ten) {
@@ -602,7 +684,7 @@ async function bestSetup(f) {
   // 10년을 소리로: 기록표 두 장의 듣기 단추를 차례로 눌러 다섯 해씩 듣는다.
   // 화면에서 나는 소리는 녹화에 담기지 않는다. 그래서 같은 기록표로 같은 소리를 파일로 만들어 두고(Hear.render → demo/out/hear-*.wav),
   // 단추를 누른 시각과 멈춘 시각을 cues.json 의 sounds 에 적어 mix.py 가 그 자리에 놓는다 (녹음한 효과음이 아니라 사이트가 내는 그 소리)
-  if (!ten && await has(f, '#rec button.hear')) {   // 첫 장면에서 열 번을 이미 들은 판에서는 건너뛴다
+  if (!ten && !blind && await has(f, '#rec button.hear')) {   // 첫 장면에서 열 번을 이미 들은 판에서는 건너뛴다
     const saidPair = await has(f, '#rec-said #hs-said');
     // 첫 화면에 맞대기(두 주말을 10년씩 마주 세운 그림)가 있으면 소리 장면은 거기서 찍는다: 한 해씩 번갈아 다섯 해
     const duel = await has(f, '#hero .dplay');

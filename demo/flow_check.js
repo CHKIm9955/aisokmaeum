@@ -38,7 +38,7 @@ const out = process.argv[3] || 'site/screens';
   const need = (cond, msg) => { if (!cond) throw new Error(msg); };
   const names = page => page.$$eval('#months li.cm', ls => ls.map(li => (li.querySelector('.pname') || {}).textContent || ''));
   // 첫 화면의 접어 둔 구획(<details class="fold">)은 사람이 하듯 제목 줄을 눌러 펼친 다음에 그 안을 누른다
-  const openFold = async (page, sel) => { if (!(await page.$eval(sel, d => d.open))) await page.click(sel + ' > summary'); };
+  const openFold = async (page, sel) => { if (await page.$(sel) && await page.$eval(sel, d => !!d.closest('#more:not([open])'))) await page.click('#more > summary'); if (!(await page.$eval(sel, d => d.open))) await page.click(sel + ' > summary'); };
   await pg.goto(base, { waitUntil: 'load' });
   await pg.evaluate(() => localStorage.clear());
   await pg.reload({ waitUntil: 'load' });
@@ -116,13 +116,22 @@ const out = process.argv[3] || 'site/screens';
     // 다섯 번을 다 고르면 결과가, 지난 측정 주의 기록이 있으면 그것과 함께 나온다
     await pg.evaluate(() => { localStorage.setItem('blind-sway-log', JSON.stringify([['2000-01-02', 5, 1, 4]])); for (let i = 1; i < Blind.pairs.length; i++) { const b = document.querySelector('.bnext'); if (b) b.click(); Blind.pick(0); Blind.pick(0); } });
     const end = await read(), all = end.names.length / 2;
-    need(new RegExp(all + '번 중 몇 번').test(end.tally) && /더 많이 권한 쪽으로 1번 바꿨고, 4번은 그대로/.test(end.tally) && /지난번\(01\/02 측정\)에는 추천 수를 보기 전 1번, 본 뒤 4번/.test(end.tally) && /추천 수가 많으면 날씨도 좋을까요.+\d+%/.test(end.tally) && /내 악보 듣기.*내 악보 보내기/.test(end.tally), '다섯 번 뒤의 결과가 다름: ' + end.tally);
+    need(new RegExp(all + '번 중 몇 번').test(end.tally) && /더 많이 권한 쪽으로 1번 바꿨고, 4번은 그대로/.test(end.tally) && /지난번\(01\/02 측정\)에는 추천 수를 보기 전 1번, 본 뒤 4번/.test(end.tally) && /추천 수가 많으면 날씨도 좋을까요.+\d+%/.test(end.tally) && /AI와 나의 이중주 듣기.*친구에게 내 성부 보내기/.test(end.tally), '다섯 번 뒤의 결과가 다름: ' + end.tally);
     const sh = await pg.evaluate(async () => { const L = [...document.querySelectorAll('.bsheet .bline')], w = await Blind.renderTune(), d = w.buffer ? w.buffer.getChannelData(0) : null, pic = await Blind.picture();
-      return { n: L.length, yr: L.map(x => x.querySelectorAll('.yr').length), sw: L.filter(x => x.classList.contains('sw')).length, wav: w.wav.length, pic: pic.size, demo: document.querySelector('.bdemo').hidden, gr: L.every(x => /ko-kr\/e\//.test(decodeURI(x.querySelector('.src').href))) }; });
-    need(sh.n === all && sh.yr.every(x => x === 10) && sh.sw === 1 && sh.wav > 1e6 && sh.pic > 20000 && sh.demo && sh.gr, '내 악보가 다름: ' + JSON.stringify(sh));
+      return { n: L.length, yr: L.map(x => x.querySelectorAll('.yr').length), sw: L.filter(x => /합쳐짐/.test(x.textContent)).length, gh: L.filter(x => x.querySelector('.gh')).length, split: Blind.pairs.filter((x, i) => i && x[0].a < x[1].a).length + 1, merge: await (async () => { const t = await Blind.renderTune(null, ['0']), b = t.buffer, l = b.getChannelData(0), r = b.getChannelData(1), sr = b.sampleRate, gap = (from, to) => { let q = 0, e = 0; for (let i = from * sr | 0; i < to * sr; i++) { q += (l[i] - r[i]) ** 2; e += (l[i] + r[i]) ** 2; } return Math.sqrt(q / e); }; return [gap(0.1, 1.2), gap(2.0, 2.6)]; })(), wav: w.wav.length, pic: pic.size, demo: document.querySelector('.bdemo').hidden, gr: L.every(x => /ko-kr\/e\//.test(decodeURI(x.querySelector('.src').href))) }; });
+    need(sh.n === all && sh.yr.every(x => x === 10 || x === 20) && sh.sw === 1 && sh.gh === sh.split && sh.merge[0] > sh.merge[1] * 1.3 && sh.wav > 1e6 && sh.pic > 20000 && sh.demo && sh.gr, '내 악보가 다름: ' + JSON.stringify(sh));
     await pg.click('.btune'); await pg.waitForTimeout(1500);
     need(await pg.evaluate(() => /멈추기/.test(document.querySelector('.btune').textContent) && document.querySelectorAll('.bsheet .yr.f').length >= 3), '내 악보 듣기가 나아가지 않음');
     await pg.click('.btune');
+    // 친구에게서 받은 성부: 내가 다섯 짝을 다 골랐으면 둘의 이중주 단추가, 지난 주의 것이면 그렇다는 말이 나온다
+    const code = await pg.evaluate(() => Blind.code()), at = pg.url().split('#')[0];
+    need(/^\d{4}-\d\d-\d\d\.[0-3]{5}$/.test(code), '친구에게 보내는 글자가 이상함: ' + code);
+    await pg.goto('about:blank'); await pg.goto(at + '#d=' + code); await pg.waitForTimeout(400);
+    const pal = await pg.evaluate(() => ({ say: document.querySelector('.bsay').textContent, b: (document.querySelector('.bpal') || {}).textContent, t: document.querySelector('.bsheet').textContent }));
+    need(/친구가 고른 다섯 짝/.test(pal.say) && /친구와 나의 이중주 듣기/.test(pal.b) && /친구와는 한 목소리 5줄\./.test(pal.t), '친구와의 이중주가 다름: ' + JSON.stringify(pal));
+    await pg.goto('about:blank'); await pg.goto(at + '#d=2000-01-02.00000'); await pg.waitForTimeout(400);
+    need(/지난 측정 주/.test(await pg.textContent('.bsay')) && !(await pg.$('.bpal')), '지난 주의 이중주를 가리지 못함');
+    await pg.goto('about:blank'); await pg.goto(at); await pg.waitForTimeout(300);
     await pg.evaluate(() => { localStorage.removeItem('blind-sway'); localStorage.removeItem('blind-sway-log'); }); await pg.reload({ waitUntil: 'load' }); await pg.waitForTimeout(400);
     return `${n.join(' 대 ')} (AI ${e.a.join('곳, ')}곳), 추천 수를 본 뒤: ${w.res} → ${e.res} 다섯 번 뒤: ${end.tally.slice(0, 60)}… 소리 크기 ${wav.rms.join('·')}`;
   });
@@ -193,7 +202,7 @@ const out = process.argv[3] || 'site/screens';
         btns: [...h.querySelectorAll('button')].map(x => x.className), years: [...h.querySelectorAll('.dyr i')].map(x => x.textContent), go: go ? go.textContent : '', goH: go ? Math.round(go.getBoundingClientRect().height) : 0, bottom: Math.round(h.getBoundingClientRect().bottom), vh: innerHeight,
         wins: (() => { let w = 0; for (let y = 0; y < 10; y++) if (good(t[1].slice(y * 16, y * 16 + 16)) > good(t[0].slice(y * 16, y * 16 + 16))) w++; return w; })(), playing: window.Hear.playing() };
     });
-    await pg.evaluate(() => { document.getElementById('record').open = true; document.querySelector('#duo').scrollIntoView({ block: 'start' }); });
+    await pg.evaluate(() => { document.getElementById('more').open = document.getElementById('record').open = true; document.querySelector('#duo').scrollIntoView({ block: 'start' }); });
     await pg.waitForTimeout(200);
     const a = await read();
     need(a.l === a.want[0] && a.r === a.want[1], '맞대기의 좋은 날 수가 기록표와 다름: ' + a.l + ' : ' + a.r + ' / ' + a.want.join(' : '));
