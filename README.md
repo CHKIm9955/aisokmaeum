@@ -1,6 +1,6 @@
 # AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다
 
-**https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/qnT3QdgtIIc
+**https://chkim9955.github.io/aisokmaeum/** · 시연 영상: https://youtu.be/xtMaHj-Ewio
 
 <img src="docs/screens/mobile-home.png" width="190" align="right" alt="휴대폰 첫 화면">
 
