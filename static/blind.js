@@ -364,7 +364,7 @@
     box.appendChild(el("b", "", "AI와 나의 이중주"));
     ls.forEach(function (x) {
       var r = el("div", "bline"), h = el("p", "bln"); h.appendChild(link(x.p.n, x.p.u)); h.appendChild(document.createTextNode(" ")); h.appendChild(link("AI " + x.p.a + "/" + D.total, x.p.g, "src"));
-      h.appendChild(el(x.k === 2 ? "em" : "span", "", HOW[x.k])); r.appendChild(h); r.appendChild(staff(x, lim)); box.appendChild(r);
+      h.appendChild(el(x.k === 2 ? "em" : "span", "", HOW[x.k])); if (x.k & 1) { var o = el("span", "blo", "옅은 음 "); o.appendChild(link(x.o.n, x.o.u)); o.appendChild(document.createTextNode(" ")); o.appendChild(link("AI " + x.o.a + "/" + D.total, x.o.g, "src")); h.appendChild(o); } r.appendChild(h); r.appendChild(staff(x, lim)); box.appendChild(r);
     });
     box.appendChild(button("▶ AI와 나의 이중주 듣기 (" + secs + "초)", "bnext btune", function (b) { play(b, ls, box); }));
     if (end && pal) { var fs = lines(ks, pal); box.appendChild(button("▶ 친구와 나의 이중주 듣기 (" + secs + "초)", "ghost bpal", function (b) { play(b, fs, box); })); box.appendChild(el("p", "bdir", sum(fs, "친구와는"))); }
