@@ -691,6 +691,7 @@
   }
   box.addEventListener("input", function () { if (box.value.indexOf("\n") >= 0 || box.scrollHeight > box.clientHeight + 2) fitBox(); });
   function look() {
+    unfold(box);
     if (box.value.trim()) fitBox();
     list.textContent = "";
     anno.hidden = true;

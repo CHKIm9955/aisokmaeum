@@ -330,7 +330,7 @@ const unfold = (f, sel) => f.evaluate((q) => {
   for (let el = document.querySelector(q); el; el = el.parentElement) if (el.tagName === 'DETAILS') el.open = true;
 }, sel).catch(() => {});
 async function tapFold(f, sel) {
-  await f.evaluate(() => { const m = document.getElementById('more'); if (m) m.open = true; }).catch(() => {});
+  await f.evaluate((q) => { const d = document.querySelector(q), m = d && d.closest('#more'); if (m) m.open = true; }, sel).catch(() => {});
   const closed = await f.$eval(sel, (d) => d.tagName === 'DETAILS' && !d.open).catch(() => false);
   if (!closed) return false;
   await tap(f, sel + ' > summary');
@@ -789,6 +789,7 @@ async function bestSetup(f) {
   await st('extra', '');
   await st('chapter', 1);
   await st('say', 'AI 답 캡처에 빨간 펜', '캡처를 올리면 그 그림 위에 갈 날짜가 적힙니다', await voice('n06p'));
+  if (await has(f, '#reply')) await tapFold(f, '#reply');
   await to(f, '#paste');
   await sleep(900);
   const penDone = (ms) => f.waitForFunction(() => document.querySelector('#cap-msg').classList.contains('ok'), null, { timeout: ms }).then(() => true, () => false);

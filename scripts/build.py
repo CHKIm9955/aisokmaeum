@@ -639,7 +639,7 @@ def blind_hero(ks, sat, said, total):
     ear = lambda i, t: (f'<button class="ear" data-side="{i}" disabled><b>{t}</b><span class="eyr"></span><span class="ename">이름 가림</span></button>')  # noqa: E731
     html = (f'<h1>AI {total}곳이 권하면, <span class="nw">내 선택이 바뀔까?</span></h1>\n'
             f'<div id="blind" data-said="{n}" data-seen="{seen}" data-heard="{heard}" data-quiet="{quiet}">'
-f'<p class="brule">지난 10년, 이번 주말의 날씨를 소리로 만든 여행지 두 곳. 이름을 가린 채 듣고 더 끌리는 쪽을 고르세요.</p>'
+f'<p class="brule">지난 10년, 이번 주말 날씨를 소리로 만든 두 곳. 이름을 가린 채 이어폰으로 듣고 고르세요.</p>'
             f'<div class="ears">{ear(0, "왼쪽 귀")}{ear(1, "오른쪽 귀")}</div>'
             f'<button class="btn bplay">▶ 눈 감고 두 곳 듣기</button><p class="bsay" role="status"></p><div class="bopen"></div>'
             f'<div class="bdemo" data-r="1,4"><b>다섯 짝 뒤의 결과 (예시)</b> AI {total}곳이 다 권한 곳을 추천 수 보기 전 1번, 본 뒤 4번. 그리고 AI와 나의 이중주: 왼쪽 귀에 AI가 고른 곳, 오른쪽 귀에 내가 고른 곳.</div>'
@@ -1419,8 +1419,10 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 {hero}
 {"" if vlead else sub_p}
 </section>"""}
+<details class="fall" id="reply">
+<summary><h2>받은 AI 답에 갈 날짜 달기 <small>글을 붙여 넣거나 캡처 올리기</small></h2></summary>
 <section class="paste" id="paste" aria-label="받은 AI 답 붙여 넣기">
-<p class="mine">받은 AI 답이 있다면 <button class="lnk" id="ans-ex">실제 AI 답으로 해 보기</button></p>
+<p class="mine">받은 답이 없다면 <button class="lnk" id="ans-ex">실제 AI 답으로 해 보기</button></p>
 <div class="inrow"><textarea id="ans" name="ans" aria-label="받은 AI 답" autocomplete="off" placeholder="받은 답 붙여 넣기…"></textarea><button class="btn ghost" id="cap-go">캡처 올리기</button></div>
 {ex_block}
 {sub_p if vlead else ""}
@@ -1442,8 +1444,9 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 </div>
 <ol class="found" id="ans-list"></ol>
 <p class="hint" id="back-why">캡처는 이 기기에서만 읽습니다.<span class="pconly"> ChatGPT·Claude·Gemini·네이버 AI의 휴대폰·PC 캡처를 읽고, PC는 복사한 캡처를 Ctrl+V로 붙이거나 끌어다 놓아도 됩니다.</span></p>
-<p class="status" id="status" role="status" aria-live="polite"></p>
 </section>
+</details>
+<p class="status outst" id="status" role="status" aria-live="polite"></p>
 <p class="backline" id="back" hidden></p>
 {weekline}
 <details class="fall" id="more">
@@ -2270,9 +2273,9 @@ def about_page(ks, total):
 <p>AI 답은 GenRank.com이 매주 측정하고, 이 사이트는 매일 오전 6시와 금요일 오후 5시(KST)에 GenRank.com 응답과 예보를 다시 읽어 새로 만듭니다. 판정 규칙과 10년 기록을 세는 규칙은 <a href="{REPO}/tree/main/tests" rel="noopener">테스트</a>로 고정해 두었습니다.</p>
 <h2>배포할 때마다 스스로 재는 것</h2>
 <ul>
-<li><b>휴대폰 360px 실측</b> (<a href="screens/mobile-check.json">mobile-check.json</a>): 11쪽을 열어 가로 넘침, 누르는 곳 24px, 글자 12px, 명암비 4.5:1, 첫 HTML의 달력이 스크립트가 그린 달력과 같은지, 첫 화면에서 ‘캡처 올리기’ 단추와 AI 답 붙여 넣기 칸이 스크롤 없이 보이는지 잽니다. 같은 첫 화면을 1280px 폭으로도 열어 휴대폰에서 달라지는 배치(글자 크기, 단 수, 줄 수)를 나란히 적습니다.</li>
+<li><b>휴대폰 360px 실측</b> (<a href="screens/mobile-check.json">mobile-check.json</a>): 11쪽을 열어 가로 넘침, 누르는 곳 24px, 글자 12px, 명암비 4.5:1, 첫 HTML의 달력이 스크립트가 그린 달력과 같은지, 첫 화면에서 두 귀와 듣기 단추, ‘받은 AI 답에 갈 날짜 달기’ 줄이 스크롤 없이 보이는지 잽니다. 같은 첫 화면을 1280px 폭으로도 열어 휴대폰에서 달라지는 배치(글자 크기, 단 수, 줄 수)를 나란히 적습니다.</li>
 <li><b>디자인 전수 검사</b> (같은 파일의 design_summary): 11쪽에서 보이는 요소 전부의 계산된 스타일을 읽어 그라데이션, 그림자, 흐림 효과, 모서리를 둥글린 상자, 한쪽에만 두른 색 띠, 이모지가 몇 개인지 세고, 실제로 쓰인 글꼴과 글자 색, 바탕색을 모두 적습니다.</li>
-<li><b>핵심 흐름 {FLOW_STEPS}단계</b> (<a href="screens/flow-check.json">flow-check.json</a>): 첫 화면에서 스크롤 없이 ‘캡처 올리기’ 단추와 붙여 넣기 칸이 보이는지, 캡처를 올리면 붙여 넣었을 때와 같은 곳에 같은 판정이 적히고 그림이 밖으로 나가지 않는지(휴대폰 캡처, PC 전체 화면 캡처, <a href="screens/mobile-capture.png">그림</a>), 접어 둔 구획이 제목 줄이나 메뉴로 펼쳐지는지, 붙여 넣기, 담기, 바꾸기, 캘린더 파일, 보낸 링크, 다시 온 사람의 화면(<a href="screens/return-visit.png">그림</a>), 구독 파일, 연휴, 연차를 붙인 연휴, 근거 쪽을 실제 브라우저로 눌러 봅니다.</li>
+<li><b>핵심 흐름 {FLOW_STEPS}단계</b> (<a href="screens/flow-check.json">flow-check.json</a>): 첫 화면에서 스크롤 없이 듣기 단추와 ‘받은 AI 답에 갈 날짜 달기’ 줄이 보이고 누르면 붙여 넣는 칸이 나오는지, 캡처를 올리면 붙여 넣었을 때와 같은 곳에 같은 판정이 적히고 그림이 밖으로 나가지 않는지(휴대폰 캡처, PC 전체 화면 캡처, <a href="screens/mobile-capture.png">그림</a>), 접어 둔 구획이 제목 줄이나 메뉴로 펼쳐지는지, 붙여 넣기, 담기, 바꾸기, 캘린더 파일, 보낸 링크, 다시 온 사람의 화면(<a href="screens/return-visit.png">그림</a>), 구독 파일, 연휴, 연차를 붙인 연휴, 근거 쪽을 실제 브라우저로 눌러 봅니다.</li>
 <li><b>상태 안내</b>: 같은 검사가 빈 결과, 느린 응답, 요청 실패를 일부러 일으켜 화면에 뜬 문구를 적고 화면을 남깁니다. <a href="screens/state-capture-empty.png">캡처에서 글자를 읽지 못했을 때</a>, <a href="screens/state-empty.png">조건에 맞는 곳이 없을 때</a>, <a href="screens/state-slow.png">지도를 받는 동안</a>, <a href="screens/state-error.png">지도를 받지 못했을 때</a>.</li>
 <li><b>모든 주소</b> (<a href="screens/url-check.json">url-check.json</a>): sitemap.xml의 주소를 하나씩 요청해 200으로 열리는지, 쪽마다 제목·설명·공유 그림·출처 줄이 있는지 종류별(장소, 질문, 달, 테마, 근거)로 세고, 종류마다 실제 주소 하나와 그 쪽의 제목·설명·공유 그림 주소를 적습니다. 제목·설명·공유 그림이 쪽마다 다른지(서로 다른 값의 수)와 공유 그림 파일이 200으로 열리는지도 셉니다.</li>
 </ul>

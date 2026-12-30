@@ -54,6 +54,7 @@ const scale = +process.env.SHOT_SCALE || 2;
     const ctx = await b.newContext({ viewport: { width: s.w, height: s.h }, deviceScaleFactor: scale, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
     const pg = await ctx.newPage();
     await pg.goto(base + s.path, { waitUntil: 'networkidle' });
+    if (s.click && await pg.$('#reply:not([open])')) await pg.click('#reply > summary');
     if (s.click && await pg.$(s.click + ':not([hidden])')) {
       await pg.click(s.click);
       await pg.waitForFunction(() => { const m = document.querySelector('#cap-msg'); return m && m.classList.contains('ok'); }, null, { timeout: 8000 }).catch(() => {});
