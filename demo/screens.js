@@ -30,6 +30,7 @@ const scale = +process.env.SHOT_SCALE || 2;
   const shots = [
     { name: 'mobile-home', w: 390, h: 844, path: '' },
     { name: 'mobile-heard', w: 390, h: 844, path: '', heard: true, go: '.twpick' },  // 열 번의 겨울을 다 들은 뒤: 올해 예보(열한 번째), 보내기, 전날 저녁 알림
+    { name: 'mobile-duet', w: 390, h: 844, path: '', duet: true, go: '.btally' },  // 다섯 짝을 다 고른 뒤: 점수판과 AI와 나의 이중주 (보기 전 1번, 본 뒤 4번)
     { name: 'mobile-home-whole', w: 390, h: 844, path: '', full: true },  // 처음 열었을 때의 쪽 전체 (구획을 접은 채)
     { name: 'mobile-paste', w: 390, h: 844, path: '', click: '#ans-ex', go: '#paste' },
     { name: 'mobile-sample', w: 390, h: 844, path: '', click: '#ans-ex', go: '#cap-out' },  // 견본 답을 캡처로 그려 빨간 펜으로 채점한 그림
@@ -53,9 +54,14 @@ const scale = +process.env.SHOT_SCALE || 2;
     const ctx = await b.newContext({ viewport: { width: s.w, height: s.h }, deviceScaleFactor: scale, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
     const pg = await ctx.newPage();
     await pg.goto(base + s.path, { waitUntil: 'networkidle' });
+    if (s.click && await pg.$('#reply:not([open])')) await pg.click('#reply > summary');
     if (s.click && await pg.$(s.click + ':not([hidden])')) {
       await pg.click(s.click);
       await pg.waitForFunction(() => { const m = document.querySelector('#cap-msg'); return m && m.classList.contains('ok'); }, null, { timeout: 8000 }).catch(() => {});
+    }
+    if (s.duet) { // 실제로 다섯 짝을 고른다: 보기 전에는 1번, 본 뒤에는 4번 모두 권한 곳
+      await pg.evaluate(() => { [[0, 1], [1, 1], [0, 1], [0, 0], [0, 1]].forEach((t, i) => { const p = Blind.pairs[i], top = p[0].a >= p[1].a ? 0 : 1, n = document.querySelector('.bopen .bnext'); if (n) n.click(); Blind.pick(t[0] ? top : 1 - top); Blind.pick(t[1] ? top : 1 - top); }); });
+      await pg.waitForTimeout(4500);
     }
     if (s.heard && await pg.$('#hero .tplay')) {
       await pg.evaluate(() => { const d = document.querySelector('details#ten'); if (d) d.open = true; });

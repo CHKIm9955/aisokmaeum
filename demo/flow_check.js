@@ -38,7 +38,7 @@ const out = process.argv[3] || 'site/screens';
   const need = (cond, msg) => { if (!cond) throw new Error(msg); };
   const names = page => page.$$eval('#months li.cm', ls => ls.map(li => (li.querySelector('.pname') || {}).textContent || ''));
   // 첫 화면의 접어 둔 구획(<details class="fold">)은 사람이 하듯 제목 줄을 눌러 펼친 다음에 그 안을 누른다
-  const openFold = async (page, sel) => { if (!(await page.$eval(sel, d => d.open))) await page.click(sel + ' > summary'); };
+  const openFold = async (page, sel) => { if (await page.$(sel) && await page.$eval(sel, d => !!d.closest('#more:not([open])'))) await page.click('#more > summary'); if (!(await page.$eval(sel, d => d.open))) await page.click(sel + ' > summary'); };
   await pg.goto(base, { waitUntil: 'load' });
   await pg.evaluate(() => localStorage.clear());
   await pg.reload({ waitUntil: 'load' });
@@ -47,7 +47,7 @@ const out = process.argv[3] || 'site/screens';
 
   // 설명을 읽지 않고 바로 쓸 수 있는가: 휴대폰 화면(390×844)을 열자마자 칸과 단추가 보이고, 그 아래 예시 한 줄이 무엇이 나오는지 알려 준다
   let demoLine = '', demoLinks = [];
-  await step("첫 화면을 열면 스크롤 없이 글로 붙여 넣는 칸과 그 옆의 '캡처 올리기', 이름표 줄의 '실제 AI 답으로 해 보기'가 보이고, 예시 답의 곳마다 붙는 수(이번 주말에 간 열 번 중 몇 번)가 첫 HTML에도 같게 적혀 있다", async () => {
+  await step("첫 화면을 열면 스크롤 없이 고르기와 '받은 AI 답에 갈 날짜 달기' 줄이 보이고, 그 줄을 누르면 붙여 넣는 칸과 '캡처 올리기'가 나오며, 예시 답의 곳마다 붙는 수(이번 주말에 간 열 번 중 몇 번)가 첫 HTML에도 같게 적혀 있다", async () => {
     const r = await pg.evaluate(async () => {
       const q = sel => document.querySelector(sel).getBoundingClientRect();
       const norm = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
@@ -55,23 +55,25 @@ const out = process.argv[3] || 'site/screens';
       let res = await fetch(location.pathname, { cache: 'no-store' });
       for (let i = 1; !res.ok && i <= 3; i++) { await new Promise(ok => setTimeout(ok, 1500 * i)); res = await fetch(location.pathname, { cache: 'no-store' }); }
       const raw = new DOMParser().parseFromString(await res.text(), 'text/html');
-      return { y: scrollY, vh: innerHeight, boxTop: Math.round(q('#ans').top), boxBottom: Math.round(q('#ans').bottom), go: Math.round(q('#cap-go').bottom), ex: Math.round(q('#ans-ex').bottom), goTop: Math.round(q('#cap-go').top), textGo: document.querySelector('#ans-go').hidden,
-        order: [...document.querySelectorAll('main > section')].slice(0, 3).map(x => x.className.split(' ')[0]).join(' → '),
+      const rep = document.querySelector('#reply'), was = rep.open, row = Math.round(q('#reply > summary').bottom); rep.querySelector('summary').click();
+      const shut = document.documentElement.scrollHeight;
+      return { was, row, opened: rep.open, shut, y: scrollY, vh: innerHeight, boxTop: Math.round(q('#ans').top), boxBottom: Math.round(q('#ans').bottom), go: Math.round(q('#cap-go').bottom), ex: Math.round(q('#ans-ex').bottom), goTop: Math.round(q('#cap-go').top), textGo: document.querySelector('#ans-go').hidden,
+        order: [...document.querySelectorAll('main > section, main > details')].slice(0, 3).map(x => x.id || x.className.split(' ')[0]).join(' → '),
         folds: [...document.querySelectorAll('main details.fold')].map(d => d.id + (d.open ? '(펼쳐짐)' : '')), pageH: document.documentElement.scrollHeight,
         shown: norm(document.querySelector('#ex-out')), first: norm(raw.querySelector('#ex-out')), lead: norm(document.querySelector('#ex-demo')).slice(0, 60),
         // 예시 줄의 곳마다 붙는 GenRank.com 장소 쪽 링크: 화면에 그려진 것과 첫 HTML에 적힌 것 (한글 주소는 같은 꼴로 바꿔 견준다)
         links: gr(document), firstLinks: gr(raw) };
     });
-    need(r.y === 0 && r.goTop > 0 && r.go <= r.vh && r.ex <= r.vh && r.boxBottom <= r.vh && r.ex <= r.boxTop + 1, '붙여 넣는 칸이나 단추가 첫 화면 밖: ' + JSON.stringify(r));
+    need(r.y === 0 && !r.was && r.row > 0 && r.row <= r.vh && r.opened && r.goTop > r.row && r.boxTop > r.row, "'받은 AI 답' 줄이 첫 화면 밖이거나 눌러도 칸이 안 나옴: " + JSON.stringify(r));
     need(r.textGo, "글을 쓰기 전인데 '제철 주말 찾기' 단추가 보임");
-    need(r.order === 'lead → paste', '첫 화면 순서: ' + r.order);
+    need(r.order === 'lead → reply → more', '첫 화면 순서: ' + r.order);
     need(r.folds.length >= 3 && !r.folds.some(x => /펼쳐짐/.test(x)), '접어 두어야 할 구획이 처음부터 펼쳐져 있음: ' + r.folds.join(', '));
     need(r.shown && r.shown.split(' · ').length >= 2 && r.shown === r.first, '예시 줄이 첫 HTML과 다름: ' + r.first + ' / ' + r.shown);
     need(r.links.length === r.shown.split(' · ').length && r.links.every(u => /\/ko-kr\/e\//.test(u)) && JSON.stringify(r.links) === JSON.stringify(r.firstLinks),
       '예시 줄의 곳마다 GenRank.com 장소 링크가 없거나 첫 HTML과 다름: ' + r.firstLinks.join(' ') + ' / ' + r.links.join(' '));
     demoLine = r.shown;
     demoLinks = r.links;
-    return `글로 붙여 넣는 칸 ${r.boxTop}~${r.boxBottom}px, 그 옆 '캡처 올리기' 아래 끝 ${r.go}px (화면 ${r.vh}px) · 순서 ${r.order} · 접어 둔 구획 ${r.folds.length}개(${r.folds.join(', ')}) · 쪽 전체 ${r.pageH}px(화면 ${(r.pageH / r.vh).toFixed(1)}장) · 예시: ${r.shown}`;
+    return `'받은 AI 답에 갈 날짜 달기' 줄 아래 끝 ${r.row}px (화면 ${r.vh}px), 누르면 칸 ${r.boxTop}~${r.boxBottom}px · 순서 ${r.order} · 접어 둔 구획 ${r.folds.length}개(${r.folds.join(', ')}) · 쪽 전체 ${r.pageH}px(화면 ${(r.pageH / r.vh).toFixed(1)}장) · 예시: ${r.shown}`;
   });
   // 이름을 가리고 소리로 고르기(#blind): 고르기 전에는 이름이 없고, 누르면 두 귀가 차례로 들리고, 고르면 두 곳의 이름과 AI 답이 열린다
   const blindTop = await pg.evaluate(() => !!document.querySelector('#blind'));
@@ -116,13 +118,22 @@ const out = process.argv[3] || 'site/screens';
     // 다섯 번을 다 고르면 결과가, 지난 측정 주의 기록이 있으면 그것과 함께 나온다
     await pg.evaluate(() => { localStorage.setItem('blind-sway-log', JSON.stringify([['2000-01-02', 5, 1, 4]])); for (let i = 1; i < Blind.pairs.length; i++) { const b = document.querySelector('.bnext'); if (b) b.click(); Blind.pick(0); Blind.pick(0); } });
     const end = await read(), all = end.names.length / 2;
-    need(new RegExp(all + '번 중 몇 번').test(end.tally) && /더 많이 권한 쪽으로 1번 바꿨고, 4번은 그대로/.test(end.tally) && /지난번\(01\/02 측정\)에는 추천 수를 보기 전 1번, 본 뒤 4번/.test(end.tally) && /추천 수가 많으면 날씨도 좋을까요.+\d+%/.test(end.tally) && /내 악보 듣기.*내 악보 보내기/.test(end.tally), '다섯 번 뒤의 결과가 다름: ' + end.tally);
+    need(new RegExp(all + '번 중 몇 번').test(end.tally) && /더 많이 권한 쪽으로 1번 바꿨고, 4번은 그대로/.test(end.tally) && /지난번\(01\/02 측정\)에는 추천 수를 보기 전 1번, 본 뒤 4번/.test(end.tally) && /추천 수가 많으면 날씨도 좋을까요.+\d+%/.test(end.tally) && /AI와 나의 이중주 듣기.*친구에게 내 성부 보내기/.test(end.tally), '다섯 번 뒤의 결과가 다름: ' + end.tally);
     const sh = await pg.evaluate(async () => { const L = [...document.querySelectorAll('.bsheet .bline')], w = await Blind.renderTune(), d = w.buffer ? w.buffer.getChannelData(0) : null, pic = await Blind.picture();
-      return { n: L.length, yr: L.map(x => x.querySelectorAll('.yr').length), sw: L.filter(x => x.classList.contains('sw')).length, wav: w.wav.length, pic: pic.size, demo: document.querySelector('.bdemo').hidden, gr: L.every(x => /ko-kr\/e\//.test(decodeURI(x.querySelector('.src').href))) }; });
-    need(sh.n === all && sh.yr.every(x => x === 10) && sh.sw === 1 && sh.wav > 1e6 && sh.pic > 20000 && sh.demo && sh.gr, '내 악보가 다름: ' + JSON.stringify(sh));
+      return { n: L.length, yr: L.map(x => x.querySelectorAll('.yr').length), sw: L.filter(x => /합쳐짐/.test(x.textContent)).length, gh: L.filter(x => x.querySelector('.gh')).length, split: Blind.pairs.filter((x, i) => i && x[0].a < x[1].a).length + 1, merge: await (async () => { const t = await Blind.renderTune(null, ['0']), b = t.buffer, l = b.getChannelData(0), r = b.getChannelData(1), sr = b.sampleRate, gap = (from, to) => { let q = 0, e = 0; for (let i = from * sr | 0; i < to * sr; i++) { q += (l[i] - r[i]) ** 2; e += (l[i] + r[i]) ** 2; } return Math.sqrt(q / e); }; return [gap(0.1, 1.2), gap(2.0, 2.6)]; })(), wav: w.wav.length, pic: pic.size, demo: document.querySelector('.bdemo').hidden, gr: L.every(x => /ko-kr\/e\//.test(decodeURI(x.querySelector('.src').href))) }; });
+    need(sh.n === all && sh.yr.every(x => x === 10 || x === 20) && sh.sw === 1 && sh.gh === sh.split && sh.merge[0] > sh.merge[1] * 1.3 && sh.wav > 1e6 && sh.pic > 20000 && sh.demo && sh.gr, '내 악보가 다름: ' + JSON.stringify(sh));
     await pg.click('.btune'); await pg.waitForTimeout(1500);
     need(await pg.evaluate(() => /멈추기/.test(document.querySelector('.btune').textContent) && document.querySelectorAll('.bsheet .yr.f').length >= 3), '내 악보 듣기가 나아가지 않음');
     await pg.click('.btune');
+    // 친구에게서 받은 성부: 내가 다섯 짝을 다 골랐으면 둘의 이중주 단추가, 지난 주의 것이면 그렇다는 말이 나온다
+    const code = await pg.evaluate(() => Blind.code()), at = pg.url().split('#')[0];
+    need(/^\d{4}-\d\d-\d\d\.[0-3]{5}$/.test(code), '친구에게 보내는 글자가 이상함: ' + code);
+    await pg.goto('about:blank'); await pg.goto(at + '#d=' + code); await pg.waitForTimeout(400);
+    const pal = await pg.evaluate(() => ({ say: document.querySelector('.bsay').textContent, b: (document.querySelector('.bpal') || {}).textContent, t: document.querySelector('.bsheet').textContent }));
+    need(/친구가 고른 다섯 짝/.test(pal.say) && /친구와 나의 이중주 듣기/.test(pal.b) && /친구와는 한 목소리 5줄\./.test(pal.t), '친구와의 이중주가 다름: ' + JSON.stringify(pal));
+    await pg.goto('about:blank'); await pg.goto(at + '#d=2000-01-02.00000'); await pg.waitForTimeout(400);
+    need(/지난 측정 주/.test(await pg.textContent('.bsay')) && !(await pg.$('.bpal')), '지난 주의 이중주를 가리지 못함');
+    await pg.goto('about:blank'); await pg.goto(at); await pg.waitForTimeout(300);
     await pg.evaluate(() => { localStorage.removeItem('blind-sway'); localStorage.removeItem('blind-sway-log'); }); await pg.reload({ waitUntil: 'load' }); await pg.waitForTimeout(400);
     return `${n.join(' 대 ')} (AI ${e.a.join('곳, ')}곳), 추천 수를 본 뒤: ${w.res} → ${e.res} 다섯 번 뒤: ${end.tally.slice(0, 60)}… 소리 크기 ${wav.rms.join('·')}`;
   });
@@ -193,7 +204,7 @@ const out = process.argv[3] || 'site/screens';
         btns: [...h.querySelectorAll('button')].map(x => x.className), years: [...h.querySelectorAll('.dyr i')].map(x => x.textContent), go: go ? go.textContent : '', goH: go ? Math.round(go.getBoundingClientRect().height) : 0, bottom: Math.round(h.getBoundingClientRect().bottom), vh: innerHeight,
         wins: (() => { let w = 0; for (let y = 0; y < 10; y++) if (good(t[1].slice(y * 16, y * 16 + 16)) > good(t[0].slice(y * 16, y * 16 + 16))) w++; return w; })(), playing: window.Hear.playing() };
     });
-    await pg.evaluate(() => { document.getElementById('record').open = true; document.querySelector('#duo').scrollIntoView({ block: 'start' }); });
+    await pg.evaluate(() => { document.getElementById('more').open = document.getElementById('record').open = true; document.querySelector('#duo').scrollIntoView({ block: 'start' }); });
     await pg.waitForTimeout(200);
     const a = await read();
     need(a.l === a.want[0] && a.r === a.want[1], '맞대기의 좋은 날 수가 기록표와 다름: ' + a.l + ' : ' + a.r + ' / ' + a.want.join(' : '));
@@ -339,6 +350,7 @@ const out = process.argv[3] || 'site/screens';
     return "제목 줄로 펼치고 접기 · 메뉴 '여행 달력' → 달력이 위에서 " + calTop + 'px' + (leaveTop === null ? '' : ' · #leave 로 열면 연차 계획표가 위에서 ' + leaveTop + 'px');
   });
   await step("글을 쓰면 '제철 주말 찾기' 단추가 나오고, 칸을 비우고 누르면 안내", async () => {
+    await openFold(pg, '#reply');
     await pg.fill('#ans', '가');
     need(await pg.isVisible('#ans-go'), "글을 써도 '제철 주말 찾기' 단추가 안 나옴");
     await pg.fill('#ans', '');
@@ -579,6 +591,7 @@ const out = process.argv[3] || 'site/screens';
     // 제철 주말 하나를 담아 두고, 한 주 전에 다녀간 기록(지난 판, 지난 측정 주, 그때 본 제철 소식)을 넣은 뒤 새 방문으로 연다
     const [octx, p2] = await fresh();
     await p2.goto(base, { waitUntil: 'load' });
+    await openFold(p2, '#reply');
     await p2.click('#ans-ex');
     const btn = await p2.$('#ans-list .cact button');
     if (btn) await btn.click();
@@ -809,6 +822,7 @@ const out = process.argv[3] || 'site/screens';
   await step("캡처가 없으면 '실제 AI 답으로 해 보기'가 GenRank.com의 답을 캡처로 그려 같은 펜으로 채점하고, 적힌 날짜를 그 아래 단추로 내 달력에 담는다", async () => {
     const [octx, p2] = await fresh();
     await p2.goto(base, { waitUntil: 'load' });
+    await openFold(p2, '#reply');
     await p2.click('#ans-ex');
     await capDone(p2);
     const r = await p2.evaluate(() => ({ msg: document.querySelector('#cap-msg').textContent.trim(), shown: !document.querySelector('#cap-out').hidden,
@@ -921,6 +935,7 @@ const out = process.argv[3] || 'site/screens';
     await p2.unroute(u => /weekend\.html$/.test(u.pathname)).catch(() => {});
     await p2.route(/data\/hear\.json/, async r => { await new Promise(f => setTimeout(f, 1200)); await r.abort(); });
     await p2.goto(base, { waitUntil: 'load' });
+    await openFold(p2, '#reply');
     await p2.fill('#ans', await p2.evaluate(() => JSON.parse(document.getElementById('data').textContent).ex.t));
     await p2.click('#ans-go');
     await p2.click('#ans-list [data-hear-slug]');

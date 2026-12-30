@@ -759,7 +759,7 @@
       alarmBtn(nx, w, full ? "떠나기 전날 저녁 8시에 알림 받기" : "전날 저녁 8시 알림");
       if (full && document.getElementById("duo")) {
         var more = el("a", "twmore", "다른 주말과 맞대어 듣기"); more.href = "#record"; nx.appendChild(more);
-        more.addEventListener("click", function () { var d = document.getElementById("record"); if (d) d.open = true; });
+        more.addEventListener("click", function () { for (var d = document.getElementById("record"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true; });
       }
       if (full) nx.insertBefore(el("span", "dq", "“" + q + "”"), nx.firstChild);
       after.appendChild(nx);

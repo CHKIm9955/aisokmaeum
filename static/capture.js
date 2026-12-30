@@ -11,7 +11,7 @@
   if (!P) return;
   var $ = W.$, el = W.el, N = W.N, D = W.D, SATS = P.SATS;
   var fileIn = $("#cap-file"), goBtn = $("#cap-go"), fig = $("#cap-out"), canvas = $("#cap-canvas"), cap = $("#cap-cap"), msg = $("#cap-msg");
-  var saveBtn = $("#cap-save"), shareBtn = $("#cap-share"), box = $("#ans"), textBtn = $("#ans-go"), zone = $("#paste");
+  var saveBtn = $("#cap-save"), shareBtn = $("#cap-share"), box = $("#ans"), textBtn = $("#ans-go"), zone = $("#reply") || $("#paste");
   // 날짜를 내 달력에 담기: 붙여 넣기 쪽 목록의 '모두 담기'(곳이 하나면 그 곳의 담기)를 고친 캡처 바로 아래에서 누르게 한다
   var pinBtn = $("#cap-pin"), pinTo = null;
   if (pinBtn) pinBtn.addEventListener("click", function () {
@@ -703,6 +703,7 @@
   }
   function read(file) {
     var src = null;
+    if (zone.tagName === "DETAILS") zone.open = true; // 접어 둔 채로 캡처를 붙이거나 끌어다 놓아도 결과가 보이게
     busy(true);
     fig.hidden = true;
     say(N.slow.cap_open);

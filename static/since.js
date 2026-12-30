@@ -90,6 +90,7 @@
     seenOn = md(new Date((prev.at || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10));
     var newEd = prev.ed !== cur.ed, newWk = !!cur.wk && prev.wk !== cur.wk;
     box.classList.add("back");
+    for (var up = box.parentElement && box.parentElement.closest("details"); up; up = up.parentElement && up.parentElement.closest("details")) up.open = true;
     box.open = true;  // 다시 온 사람에게는 접어 둔 이 구획을 펼쳐서 보여 준다
     if (newEd || newWk) {
       var list = $("#since-list"), up = $("#since-up");

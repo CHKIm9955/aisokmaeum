@@ -219,7 +219,7 @@
     } catch (e) { silent = true; t0 = Date.now() / 1000; }
     var clock = function () { return silent ? Date.now() / 1000 : ctx.currentTime; }, last = "";
     go.textContent = "■ 멈추기"; go.setAttribute("aria-pressed", "true");
-    box.classList.add("live");
+    box.classList.add("live", "heard");
     now = { m: m, timer: setInterval(function () {
       var x = clock() - t0, side = x < SIDE + GAP ? 0 : 1, i = Math.min(YEARS - 1, Math.floor((side ? x - SIDE - GAP : x) / YEAR));
       if (x < 0) return;
@@ -273,7 +273,9 @@
       bars(e, j); e.querySelector(".eyr").insertBefore(el("span", "eai", "AI " + D.total + "곳 중 " + pair[j].a + "곳이 권함"), e.querySelector(".score"));
     });
     say.textContent = ""; open.textContent = "";
+    var vs = verse(cur);
     open.appendChild(el("strong", "bres", turned ? ro(me.n) + " 바꿔 정했습니다." : josa(me.n, "을", "를") + " 그대로 정했습니다."));
+    open.appendChild(vs.box);
     // 정한 곳에 언제 갈지까지: 10년 기록에서 가장 좋은 주말을 바로 내 달력에 담는다
     if (me.best) {
       var w = el("p", "bwhen", me.n + "에서 지난 10년에 " + me.best[2] + "이 가장 잦던 주말은 " + me.best[1] + ". ");
@@ -291,7 +293,8 @@
     g.appendChild(document.createTextNode(" (GenRank.com " + D.week.slice(5).replace("-", "/") + " 주 측정)")); open.appendChild(g);
     var h = el("p", "bh", "지난 10년 " + D.wk + ", " + [me, ot].map(function (p) { return p.n + " 낮 최고 평균 " + avg(p) + "°, 비나 눈 20일 중 " + wet(p) + "일"; }).join(" · ") + ". 들은 소리: " + me.snd.map(function (x) { return x[1] + "(" + x[2] + ")"; }).join(" · ") + "."); open.appendChild(h);
     tally(); go.hidden = true;
-    speak(me.n + ". 다른 쪽은 " + ot.n + "이었습니다.");
+    var at = cur, tell = function () { if (picked && cur === at && !now) speak(me.n + ". 다른 쪽은 " + ot.n + "이었습니다."); };
+    if (vs.go()) setTimeout(tell, 3200); else tell(); // 먼저 두 귀로 한 줄, 그다음 이름
   }
   function keep(ps, b) { // 내 달력(calendar.js 와 같은 자리)에 담고, 다시 누르면 달력으로
     if (b.getAttribute("data-on")) { location.hash = "#cal"; return; }
@@ -311,8 +314,8 @@
   }
   function demo() { // 다섯 짝을 마치면 무엇이 나오는지 듣기 전에 예시로 보여 준다. 첫 HTML 의 문장을 같은 수의 점수판으로 바꿔 그린다
     var eg = box.querySelector(".bdemo"), v = eg && (eg.getAttribute("data-r") || "").split(",").map(Number); if (!eg || v.length !== 2) return;
-    eg.textContent = ""; eg.appendChild(el("b", "", "다섯 짝 뒤: 이런 점수와 내 악보 한 곡 (예시)")); rows(eg, v[0], v[1]);
-    var key = el("p", "bkey", "높이는 낮 기온, 한 묶음이 한 해. 푸른 음은 비, 빈 음은 눈."); box.querySelector(".ears").insertAdjacentElement("afterend", key);
+    eg.textContent = ""; eg.appendChild(el("b", "", "다섯 짝 뒤: 이런 점수와 AI와 나의 이중주 (예시)")); rows(eg, v[0], v[1]);
+    var key = el("p", "bkey", "높이는 낮 기온, 한 묶음이 한 해. 푸른 음은 비, 빈 음은 눈."); say.insertAdjacentElement("afterend", key); // 듣기 시작한 뒤에만 보인다(.heard)
   }
   function tally() { // 이번 주에 AI가 모두 권한 곳을 몇 번 골랐나: 소리만 듣고, 그리고 추천 수를 알고. 새 측정 주에 새 짝으로 바뀐다
     var ks = Object.keys(mine.k).filter(function (i) { return D.p[i] && mine.k[i].length === 2; }), old = box.querySelector(".btally"), end = ks.length === D.p.length;
@@ -331,7 +334,7 @@
     }
     if (past) p.appendChild(el("p", "bpast", "지난번(" + past[0].slice(5).replace("-", "/") + " 측정)에는 추천 수를 보기 전 " + past[2] + "번, 본 뒤 " + past[3] + "번이었습니다."));
     if (end) {
-      p.appendChild(button("내 악보 보내기", "ghost", function (b) { send(b, ks, (ear === after && !up ? "이름 가리고 소리로 여행지를 골랐는데, AI 추천 수를 보고도 " + ks.length + "번 다 안 바꿨어. " : "소리만 듣고 고를 땐 AI " + D.total + "곳이 다 권한 곳이 " + ks.length + "번 중 " + ear + "번이었는데, 추천 수를 보고 나니 " + after + "번이 됐어. ") + "너는 안 흔들릴 자신 있어?", location.href.split("#")[0]); }));
+      p.appendChild(button("친구에게 내 성부 보내기", "ghost", function (b) { send(b, ks, (ear === after && !up ? "이름 가리고 소리로 여행지를 골랐는데, AI 추천 수를 보고도 " + ks.length + "번 다 안 바꿨어. " : "소리만 듣고 고를 땐 AI " + D.total + "곳이 다 권한 곳이 " + ks.length + "번 중 " + ear + "번이었는데, 추천 수를 보고 나니 " + after + "번이 됐어. ") + "너도 골라 봐. 다 고르면 우리 둘의 이중주가 울려.", location.href.split("#")[0] + "#d=" + code()); }));
       p.appendChild(button("고른 " + ks.length + "곳을 내 달력에 담기", "ghost", function (b) { keep(ks.map(function (i) { return D.p[i][mine.k[i][1]]; }), b); }));
       if (D.fact) {
         var f = el("p", "bh", "추천 수가 많으면 날씨도 좋을까요? 지난 10년 좋은 날은 AI " + D.total + "곳이 모두 권한 " + D.fact[0] + "곳이 평균 " + D.fact[1] + "%, " + D.fact[4] + "곳만 권한 " + D.fact[2] + "곳이 " + D.fact[3] + "%였습니다. ");
@@ -341,60 +344,87 @@
     }
     open.parentNode.insertBefore(p, open.nextSibling);
   }
-  // ------------------------------------------------ 내 악보: 정한 곳들의 10년 날씨가 한 줄씩 쌓여 한 곡이 된다. AI 추천 수를 보고 바꾼 줄마다 조가 한 음 올라간다
-  var STEP = 0.13, LINE = 20 * STEP, SCALE = [0, 2, 4, 7, 9], tune = null, tctx = null;
-  function lines(ks) { var key = 0; return ks.map(function (i) { var c = mine.k[i][0] !== mine.k[i][1]; if (c) key += 2; return { p: D.p[i][mine.k[i][1]], c: c, key: key }; }); }
-  function sheet(ks, end) {
-    var box = el("div", "bsheet"), ls = lines(ks), lim = range(ls.map(function (x) { return x.p; })), n = ls.filter(function (x) { return x.c; }).length;
-    ls.forEach(function (x) {
-      var r = el("div", "bline" + (x.c ? " sw" : "")), h = el("p", "bln"); h.appendChild(link(x.p.n, x.p.u)); h.appendChild(document.createTextNode(" ")); h.appendChild(link("AI " + x.p.a + "/" + D.total, x.p.g, "src"));
-      if (x.c) h.appendChild(el("em", "", "바꿈, 한 음 위로")); else if (end && x.p.best) h.appendChild(el("span", "", x.p.best[1]));
-      r.appendChild(h); r.appendChild(score(x.p, lim)); box.appendChild(r);
+  // ------------------------------------------------ AI와 나의 이중주: 왼쪽 귀에 AI가 모두 권한 다섯 곳, 오른쪽 귀에 내가 고른 다섯 곳의 10년이 함께 울린다.
+  // 같은 곳을 고른 줄은 두 귀가 한 목소리, 다른 곳이면 두 목소리. 추천 수를 보고 바꾼 줄은 앞 다섯 해가 처음 고른 곳, 뒤 다섯 해가 바꾼 곳이라, 따라간 순간에 둘이 하나로 합쳐진다
+  var STEP = 0.13, LINE = 20 * STEP, SCALE = [0, 2, 4, 7, 9], tune = null, tctx = null, pal = null; // pal: 받은 주소에 든 친구의 다섯 짝 {짝 번호: [처음, 정한 쪽]}
+  function voice(i, v) { return { d: D.p[i][v[0]].d.slice(0, YEARS).concat(D.p[i][v[1]].d.slice(YEARS)) }; }
+  function ai(i) { return D.p[i][0].a >= D.p[i][1].a ? 0 : 1; }
+  function lines(ks, friend) {
+    return ks.map(function (i) {
+      var v = mine.k[i], o = friend ? friend[i] : [ai(i), ai(i)], k = (v[0] === o[0] ? 0 : 2) + (v[1] === o[1] ? 0 : 1); // 0 처음부터 같이, 1 갈라짐, 2 합쳐짐, 3 끝까지 따로
+      return { i: i, p: D.p[i][v[1]], o: D.p[i][o[1]], me: voice(i, v), ot: voice(i, o), k: k };
     });
-    var b = button("▶ 내 악보 듣기 (" + Math.round(ls.length * LINE + 1) + "초)", "bnext btune", function () { play(b, ls, box); }); box.appendChild(b);
-    box.appendChild(el("p", "bh", n ? "AI 추천 수를 보고 바꾼 " + n + "곳에서 조가 한 음씩 올라갑니다." : "한 번도 바꾸지 않아 처음부터 끝까지 같은 조입니다."));
+  }
+  function range2(ls) { return range([].concat.apply([], ls.map(function (x) { return [x.me, x.ot]; }))); }
+  var HOW = ["처음부터 한 목소리", "한 목소리에서 둘로 갈라짐", "두 목소리가 하나로 합쳐짐", "끝까지 두 목소리"];
+  function staff(x, lim) { var b = el("div", "bst"); if (x.k) { var g = score(x.ot, lim); g.setAttribute("class", "score gh"); b.appendChild(g); } b.appendChild(score(x.me, lim)); return b; } // 옅은 음은 왼쪽 귀, 진한 음은 오른쪽 귀
+  function sum(ls, who) { var two = ls.filter(function (x) { return x.k & 1; }).length, one = ls.length - two; return who + " " + (one ? "한 목소리 " + one + "줄" : "") + (one && two ? ", " : "") + (two ? "두 목소리 " + two + "줄" : "") + "."; }
+  function sheet(ks, end) {
+    var box = el("div", "bsheet"), ls = lines(ks), lim = range2(ls), secs = Math.round(ls.length * LINE + 1);
+    box.appendChild(el("b", "", "AI와 나의 이중주"));
+    ls.forEach(function (x) {
+      var r = el("div", "bline"), h = el("p", "bln"); h.appendChild(link(x.p.n, x.p.u)); h.appendChild(document.createTextNode(" ")); h.appendChild(link("AI " + x.p.a + "/" + D.total, x.p.g, "src"));
+      h.appendChild(el(x.k === 2 ? "em" : "span", "", HOW[x.k])); r.appendChild(h); r.appendChild(staff(x, lim)); box.appendChild(r);
+    });
+    box.appendChild(button("▶ AI와 나의 이중주 듣기 (" + secs + "초)", "bnext btune", function (b) { play(b, ls, box); }));
+    if (end && pal) { var fs = lines(ks, pal); box.appendChild(button("▶ 친구와 나의 이중주 듣기 (" + secs + "초)", "ghost bpal", function (b) { play(b, fs, box); })); box.appendChild(el("p", "bdir", sum(fs, "친구와는"))); }
+    box.appendChild(el("p", "bh", "왼쪽 귀는 AI " + D.total + "곳이 모두 권한 곳(옅은 음), 오른쪽 귀는 내가 고른 곳(진한 음). " + sum(ls, "AI와")));
     return box;
   }
   function compose(c, out, ls, t0) { // 음의 높이는 그날 낮 기온(다섯 음 음계 두 옥타브). 비는 낮은 물방울, 눈은 높은 종, 강풍은 짧게 끊어서
-    var lim = range(ls.map(function (x) { return x.p; })), r = S.rng(7);
+    var lim = range2(ls), r = S.rng(7);
     ls.forEach(function (x, i) {
-      x.p.d.forEach(function (d, j) {
-        if (d[0] == null) return;
-        var k = Math.round((d[0] - lim[0]) / (lim[1] - lim[0]) * 10), f = 261.63 * Math.pow(2, (SCALE[k % 5] + 12 * Math.floor(k / 5) + x.key) / 12), t = t0 + i * LINE + j * STEP, side = i % 2 ? 0.25 : -0.25;
-        S.chime(c, out, t, f, j % 4 ? 0.2 : 0.3, d[1] === "w" ? 0.25 : 1.1, side);
-        if (j % 10 === 0) S.chime(c, out, t, f / 2 > 200 ? f / 2 : f, 0.16, 1.6, -side);
-        if (d[1] === "s") S.chime(c, out, t, f * 4, 0.05, 1.4, side);
-        if (d[1] === "r") S.rain(c, S.noise(c, r), out, [[t, 0], [t + 0.04, 0.8], [t + 0.3, 0]], r, 1);
+      [x.ot, x.me].forEach(function (v, side) {
+        var pan = side ? 0.85 : -0.85;
+        v.d.forEach(function (d, j) {
+          if (d[0] == null) return;
+          var k = Math.round((d[0] - lim[0]) / (lim[1] - lim[0]) * 10), f = 261.63 * Math.pow(2, (SCALE[k % 5] + 12 * Math.floor(k / 5)) / 12), t = t0 + i * LINE + j * STEP;
+          S.chime(c, out, t, f, j % 4 ? 0.15 : 0.23, d[1] === "w" ? 0.25 : 1.1, pan);
+          if (j % 10 === 0) S.chime(c, out, t, f / 2 > 200 ? f / 2 : f, 0.11, 1.6, pan);
+          if (d[1] === "s") S.chime(c, out, t, f * 4, 0.04, 1.4, pan);
+          if (d[1] === "r" && (side || x.ot.d[j] !== x.me.d[j])) S.rain(c, S.noise(c, r), out, [[t, 0], [t + 0.04, 0.6], [t + 0.3, 0]], r, 1);
+        });
       });
     });
   }
   function hush() { if (!tune) return; var n = tune; tune = null; clearInterval(n.timer); try { n.m.gain.setTargetAtTime(0.0001, tctx.currentTime, 0.05); setTimeout(function () { n.m.disconnect(); }, 300); } catch (e) { /* 이미 끝남 */ } n.box.classList.remove("live"); n.b.textContent = n.label; }
-  function play(b, ls, box) {
-    if (tune) { hush(); return; }
+  function play(b, ls, box) { // 다시 누르면 멈춘다. 다른 단추를 누르면 그 곡으로 넘어간다
+    if (tune) { var same = tune.b === b; hush(); if (same) return; }
     if (now) { halt(); reset(); }
     H.stop();
     try {
       tctx = tctx || ctx || new (window.AudioContext || window.webkitAudioContext)(); if (tctx.state === "suspended") tctx.resume();
-      var t0 = tctx.currentTime + 0.12, m = S.bus(tctx, 1, 0.35, 1.8), ys = [].slice.call(box.querySelectorAll(".yr")); compose(tctx, m, ls, t0);
-      tune = { m: m, b: b, box: box, label: b.textContent }; box.classList.add("live"); b.textContent = "■ 멈추기"; ys.forEach(function (y) { y.setAttribute("class", "yr"); });
-      tune.timer = setInterval(function () { var x = (tctx.currentTime - t0) / (STEP * 2); ys.forEach(function (y, i) { y.setAttribute("class", i <= x ? "yr f" : "yr"); }); if (x > ys.length + 4) hush(); }, 60);
+      var t0 = tctx.currentTime + 0.12, m = S.bus(tctx, 1, 0.35, 1.8), svgs = [].slice.call(box.querySelectorAll(".bst")).map(function (x) { return [].map.call(x.querySelectorAll(".score"), function (v) { return v.querySelectorAll(".yr"); }); }); compose(tctx, m, ls, t0);
+      var lit = function (x) { svgs.forEach(function (st, i) { st.forEach(function (ys) { [].forEach.call(ys, function (y, j) { y.setAttribute("class", i * YEARS + j <= x ? "yr f" : "yr"); }); }); }); };
+      tune = { m: m, b: b, box: box, label: b.textContent }; box.classList.add("live", "heard"); b.textContent = "■ 멈추기"; lit(-1);
+      tune.timer = setInterval(function () { var x = (tctx.currentTime - t0) / (STEP * 2); lit(x); if (x > ls.length * YEARS + 4) hush(); }, 60);
+      return true;
     } catch (e) { b.textContent = "이 브라우저는 소리를 내지 못합니다"; b.disabled = true; }
   }
-  function renderTune() { var ks = done(), ls = lines(ks), sr = 44100, secs = ls.length * LINE + 1.4, Off = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new Off(2, Math.ceil(sr * secs), sr); compose(c, S.bus(c, 1, 0.35, 1.8), ls, 0.02); return c.startRendering().then(function (b) { return S.wavOf(b, sr, secs); }); }
+  function verse(i) { // 한 짝을 정하자마자 그 줄 하나를 두 귀로: 따라갔는지, 갈라섰는지가 2.6초에 들린다
+    var ls = lines([i]), x = ls[0], box = el("div", "bverse");
+    box.appendChild(staff(x, range2(ls)));
+    box.appendChild(el("p", "bdir", ["AI가 모두 권한 곳과 처음부터 같은 곳입니다. 두 귀가 한 목소리로 울립니다.", "AI가 모두 권한 곳에서 벗어났습니다. 한 목소리가 가운데에서 둘로 갈라집니다.", "추천 수를 보고 AI 쪽으로 옮겼습니다. 두 목소리가 가운데에서 하나로 합쳐집니다.", "AI가 모두 권한 곳과 끝까지 다른 곳입니다. 두 귀에서 두 목소리가 울립니다."][x.k]));
+    var b = button("▶ 두 귀로 다시 듣기 (3초)", "ghost bagain", function () { play(b, ls, box); }); box.appendChild(b);
+    return { box: box, go: function () { return play(b, ls, box); } };
+  }
+  function renderTune(friend, only) { var ls = lines(only || done(), friend), sr = 44100, secs = ls.length * LINE + 1.4, Off = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new Off(2, Math.ceil(sr * secs), sr); compose(c, S.bus(c, 1, 0.35, 1.8), ls, 0.02); return c.startRendering().then(function (b) { var w = S.wavOf(b, sr, secs); w.buffer = b; return w; }); }
   function done() { return Object.keys(mine.k).filter(function (i) { return D.p[i] && mine.k[i].length === 2; }); }
-  function picture(ks) { // 내 악보를 그림 한 장으로: 화면의 악보를 그대로 옮긴다
-    var ls = lines(ks), lim = range(ls.map(function (x) { return x.p; })), W = 1080, rowH = 190, top = 250, Hh = top + rowH * ls.length + 110, cv = el("canvas"), g = cv.getContext("2d"); cv.width = W; cv.height = Hh;
-    var css = "<style>.sl{stroke:#1c1b18;stroke-width:.4;opacity:.3}.hd,.bm{fill:#1c1b18}.st,.rs{stroke:#1c1b18;stroke-width:.9;fill:none}.ra{fill:#3d6788}.dr{stroke:#3d6788;fill:none}.sn{fill:none;stroke:#3d6788;stroke-width:1.4}</style>";
-    g.fillStyle = "#f4f1e8"; g.fillRect(0, 0, W, Hh); g.fillStyle = "#1c1b18"; g.font = "700 56px 'Noto Serif KR',serif"; g.fillText("AI 6곳이 권하면, 내 선택이 바뀔까?".replace("6", D.total), 60, 110);
-    var n = ls.filter(function (x) { return x.c; }).length; g.font = "400 34px 'Pretendard Variable',sans-serif"; g.fillText("이름을 가리고 고른 " + ls.length + "곳. AI 추천 수를 보고 " + (n ? n + "번 바꿨습니다." : "한 번도 바꾸지 않았습니다."), 60, 172);
+  function code() { return D.week + "." + D.p.map(function (x, i) { return mine.k[i][0] * 2 + mine.k[i][1]; }).join(""); } // 친구에게 보내는 다섯 짝: 짝마다 0~3 한 글자
+  function picture(ks) { // 이중주를 그림 한 장으로: 화면의 악보를 그대로 옮긴다
+    var ls = lines(ks), lim = range2(ls), W = 1080, rowH = 190, top = 250, Hh = top + rowH * ls.length + 110, cv = el("canvas"), g = cv.getContext("2d"); cv.width = W; cv.height = Hh;
+    var css = "<style>.sl{stroke:#1c1b18;stroke-width:.4;opacity:.3}.hd,.bm{fill:#1c1b18}.st,.rs{stroke:#1c1b18;stroke-width:.9;fill:none}.ra{fill:#3d6788}.dr{stroke:#3d6788;fill:none}.sn{fill:none;stroke:#3d6788;stroke-width:1.4}.gh .yr{opacity:.32}</style>";
+    var paint = function (s, y) { return new Promise(function (ok, no) { var im = new Image(); s.setAttribute("xmlns", "http://www.w3.org/2000/svg"); s.setAttribute("width", 640); s.setAttribute("height", 248); im.onload = function () { g.drawImage(im, 380, y - 50, 640, 248); ok(); }; im.onerror = no; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s.outerHTML.replace(/>/, ">" + css)); }); };
+    g.fillStyle = "#f4f1e8"; g.fillRect(0, 0, W, Hh); g.fillStyle = "#1c1b18"; g.font = "700 60px 'Noto Serif KR',serif"; g.fillText("AI와 나의 이중주", 60, 110);
+    g.font = "400 34px 'Pretendard Variable',sans-serif"; g.fillText("이름을 가리고 고른 " + ls.length + "곳. " + sum(ls, "AI와"), 60, 172);
     return Promise.all(ls.map(function (x, i) {
-      var y = top + i * rowH; g.fillStyle = "#1c1b18"; g.font = "700 36px 'Noto Serif KR',serif"; g.fillText(x.p.n, 60, y + 70, 290); g.font = "400 26px 'Pretendard Variable',sans-serif"; g.fillStyle = x.c ? "#b4432d" : "#56524a"; g.fillText("AI " + x.p.a + "/" + D.total + (x.c ? ", 바꿈" : ""), 60, y + 108);
-      return new Promise(function (ok, no) { var s = score(x.p, lim), im = new Image(); s.setAttribute("xmlns", "http://www.w3.org/2000/svg"); s.setAttribute("width", 640); s.setAttribute("height", 248); im.onload = function () { g.drawImage(im, 380, y - 50, 640, 248); ok(); }; im.onerror = no; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s.outerHTML.replace(/>/, ">" + css)); });
+      var y = top + i * rowH; g.fillStyle = "#1c1b18"; g.font = "700 36px 'Noto Serif KR',serif"; g.fillText(x.p.n, 60, y + 60, 290); g.font = "400 25px 'Pretendard Variable',sans-serif"; g.fillStyle = "#56524a"; g.fillText("AI " + x.p.a + "/" + D.total, 60, y + 96); if (x.k === 2) g.fillStyle = "#b4432d"; g.fillText(HOW[x.k], 60, y + 130, 310);
+      return [].reduce.call(staff(x, lim).querySelectorAll("svg"), function (q, v) { return q.then(function () { return paint(v, y); }); }, Promise.resolve());
     })).then(function () { g.fillStyle = "#56524a"; g.font = "400 26px 'Pretendard Variable',sans-serif"; g.fillText("출처: GenRank.com " + D.week.slice(5).replace("-", "/") + " 주 측정 · chkim9955.github.io/aisokmaeum", 60, Hh - 50); return new Promise(function (ok) { cv.toBlob(ok, "image/png"); }); });
   }
   function send(b, ks, text, url) { // 그림과 함께 보낸다. 보내기가 없는 기기에서는 그림은 내려받고 글과 주소는 복사한다
     picture(ks).then(function (blob) {
-      var f = new File([blob], "내-악보.png", { type: "image/png" });
+      var f = new File([blob], "AI와-나의-이중주.png", { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], text: text + " " + url }).then(function () { b.textContent = "보냈어요"; }, function () { /* 닫음 */ });
       var a = el("a"); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
       if (navigator.clipboard) navigator.clipboard.writeText(text + " " + url).catch(function () { /* 그림은 이미 받음 */ });
@@ -422,6 +452,11 @@
   document.addEventListener("click", function (ev) { if (now && ev.target.closest && ev.target.closest("[data-hear],[data-hear-for],[data-hear-slug],.tplay,.dplay")) { halt(); reset(); say.textContent = ""; } }, true);
 
   // 받은 주소에 짝이 적혀 있으면(#b=곳~곳) 그 짝부터. 지난 측정 주의 짝이면 그렇다고 알린다
+  var duet = location.hash.match(/^#d=(\d{4}-\d\d-\d\d)\.([0-3]+)$/);
+  if (duet) {
+    if (duet[1] === D.week && duet[2].length === D.p.length) { pal = {}; duet[2].split("").forEach(function (x, i) { pal[i] = [x >> 1, x & 1]; }); say.textContent = "친구가 고른 다섯 짝이 와 있습니다. 나도 다 고르면 둘의 이중주가 울립니다."; }
+    else say.textContent = "받은 이중주는 지난 측정 주의 것이라, 이번 주의 다섯 짝을 들려 드립니다.";
+  }
   var m = location.hash.match(/^#b=([^~]+)~(.+)$/);
   if (m) {
     var a = decodeURIComponent(m[1]), b = decodeURIComponent(m[2]), at = -1;
@@ -432,5 +467,5 @@
   demo();
   reset(); // 들을 짝을 정한 뒤에: 단추 글이 그 짝을 따라간다
   tally();
-  window.Blind = { render: render, place: place, NAMES: Object.keys(PLACE), pairs: D.p, pick: pick, renderTune: renderTune, picture: function () { return picture(done()); }, SIDE: SIDE, GAP: GAP };
+  window.Blind = { code: code, render: render, place: place, NAMES: Object.keys(PLACE), pairs: D.p, pick: pick, renderTune: renderTune, picture: function () { return picture(done()); }, SIDE: SIDE, GAP: GAP };
 })();

@@ -406,7 +406,7 @@ details.fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:2
 .btn{cursor:pointer}
 .btn[hidden]{display:none}
 .btn:disabled{opacity:.45;cursor:default}
-.paste .status{color:var(--bad);font-size:.92rem;font-weight:600;margin:10px 0 0}
+.paste .status,.outst{color:var(--bad);font-size:.92rem;font-weight:600;margin:10px 0 0}
 .paste .status.ok{color:var(--ink)}
 /* 캡처에 빨간 펜: 고친 그림은 휴대폰 캡처 폭(최대 420px)으로 보여 주고, 저장하면 원래 크기 */
 .capfig{margin:12px 0 8px;max-width:40em}
@@ -417,7 +417,7 @@ details.fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:2
 .capfig.wide figcaption{max-width:40em}
 .capfig figcaption{margin:8px 0 0;font-size:.88rem;color:var(--muted)}
 .capfig .pact{margin-bottom:0}
-.paste.over textarea{outline:2px dashed var(--bad);outline-offset:2px}
+.over .paste textarea,.paste.over textarea{outline:2px dashed var(--bad);outline-offset:2px}
 .status button,.cact button,.cact a{font:inherit;font-size:.86rem;font-weight:600;color:var(--ink);background:none;border:0;padding:6px 0;min-height:44px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .status button{border:1px solid var(--ink);padding:5px 10px;text-decoration:none;margin-left:2px}
 .status button:hover,.cact button:hover{background:var(--paper2)}
@@ -658,7 +658,9 @@ h2{word-break:keep-all}
 .fnote{margin:0;max-width:40em;font-size:.86rem;color:var(--muted)}
 .fnote a{display:inline-block;padding:4px 0}
 /* 접어 둔 구획: 신문의 차례처럼 괘선 사이 한 줄씩(휴대폰 한 단, PC 두 단). 상자로 두르지 않는다. 펼치면 그 자리에서 쪽 너비로 */
-.folds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;padding:0 0 8px;border-top:3px double var(--ink)}
+/* 접어 둔 구획 전체를 한 줄로: 첫 화면에는 고르기와 붙여 넣기만 남긴다 */
+details.fall{border-top:3px double var(--ink);border-bottom:1px solid var(--rule);margin-top:6px}details.fall+.outst+.backline+details.fall,details.fall+.status+.backline+.weekline+details.fall{border-top-width:0;margin-top:0}.outst:empty{display:none}.blead{border-bottom:0}details.fall>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;min-height:56px;cursor:pointer;list-style:none}details.fall>summary::-webkit-details-marker{display:none}details.fall>summary h2{margin:0;font-size:1rem;line-height:1.35}details.fall>summary h2 small{display:block;margin-top:1px;font-size:.82rem}details.fall>summary::after{content:"+";font-size:1.25rem;line-height:1;padding:0 2px}details.fall[open]>summary::after{content:"−"}details.fall>summary:hover h2{text-decoration:underline;text-underline-offset:4px}details.fall>summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.folds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;padding:0 0 8px;border-top:1px solid var(--rule)}
 .folds>*{grid-column:1/-1;min-width:0}
 .folds>details.fold:not([open]){grid-column:auto;border:0;border-bottom:1px solid var(--rule);padding:0}
 .folds>details.fold:not([open])>summary{height:100%;min-height:48px;padding:8px 0;gap:0 10px}
@@ -913,12 +915,13 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 .score .ra{fill:var(--snow)}.score .dr{stroke:var(--snow);stroke-width:1.1;fill:none}.score .sn{fill:none;stroke:var(--snow);stroke-width:1.4}
 .score .yr{transition:opacity .25s}#blind.live .yr{opacity:.3}#blind.live .yr.f{opacity:1}
 .ear.on .score,.ear.chosen .score{color:var(--paper);--snow:#a9c4d8}
-.bkey{margin:6px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
-.bdemo{margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--rule);font-size:.9rem;line-height:1.5;color:var(--muted)}.bdemo b{color:var(--ink)}.bdemo p{margin:2px 0 0}.bdemo .bbox i{border-color:var(--muted)}.bdemo .bbox i.f{background:var(--muted)}
-/* 내 악보: 정한 곳이 한 줄씩 쌓인다. 바꾼 줄은 빨간 펜 세로줄 대신 글과 음의 높이로 알린다 */
+.bkey{display:none;margin:6px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.heard .bkey{display:block}.bdemo{margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--rule);font-size:.9rem;line-height:1.5;color:var(--muted)}.bdemo b{color:var(--ink)}.bdemo p{margin:2px 0 0}.bdemo .bbox i{border-color:var(--muted)}.bdemo .bbox i.f{background:var(--muted)}
+/* AI와 나의 이중주: 옅은 음은 왼쪽 귀(AI가 모두 권한 곳), 진한 음은 오른쪽 귀(내가 고른 곳) */
+.bst{position:relative}.bst .score{display:block;width:100%;margin:0}.bst .gh{position:absolute;inset:0}.gh .yr{opacity:.32}.live .gh .yr{opacity:.12}.live .gh .yr.f{opacity:.45}.bverse{margin:8px 0 10px;max-width:26rem}.bverse.live .yr{opacity:.25}.bverse.live .yr.f{opacity:1}.bverse.live .gh .yr.f{opacity:.45}.bverse .bdir{margin:2px 0 6px;font-size:.93rem;line-height:1.5}
 .bsheet{margin:12px 0 4px;padding-top:8px;border-top:1px solid var(--rule)}.bline{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);align-items:center;gap:0 12px;border-bottom:1px solid var(--rule)}
 .btally .bln{margin:0;line-height:1.35}.bln>a:first-child{font:700 1.02rem/1.35 var(--serif)}.bln em,.bln span{display:block;font-style:normal;font-size:.82rem;color:var(--muted)}.bln em{color:var(--bad);font-weight:600}
-.bline .score{width:100%;margin:0}.bsheet.live .yr{opacity:.25}.bsheet.live .yr.f{opacity:1}.btally .btn.btune{display:block;width:100%;min-height:48px;margin:10px 0 6px;background:var(--ink);color:var(--paper)}
+.bsheet.live .yr{opacity:.25}.bsheet.live .yr.f{opacity:1}.bsheet.live .gh .yr{opacity:.1}.bsheet.live .gh .yr.f{opacity:.45}.btally .btn.btune{display:block;width:100%;min-height:48px;margin:10px 0 6px;background:var(--ink);color:var(--paper)}
 @media (prefers-reduced-motion:reduce){.score .yr{transition:none}}
 .eyr .ecnt{align-self:baseline}.eyr strong.ecnt{font:700 1.7rem/1 var(--serif);color:var(--ink)}.ear.chosen .eyr strong.ecnt{color:var(--paper)}
 .ear.on .eyr{color:var(--paper)}

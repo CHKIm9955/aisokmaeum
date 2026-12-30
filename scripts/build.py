@@ -639,10 +639,10 @@ def blind_hero(ks, sat, said, total):
     ear = lambda i, t: (f'<button class="ear" data-side="{i}" disabled><b>{t}</b><span class="eyr"></span><span class="ename">이름 가림</span></button>')  # noqa: E731
     html = (f'<h1>AI {total}곳이 권하면, <span class="nw">내 선택이 바뀔까?</span></h1>\n'
             f'<div id="blind" data-said="{n}" data-seen="{seen}" data-heard="{heard}" data-quiet="{quiet}">'
-f'<p class="brule">이번 주말의 지난 10년 날씨를 7초 소리로 만든 여행지 두 곳. 이름을 가린 채 듣고 고른 뒤, AI 추천 수를 보고 한 번 더 정합니다. 다섯 짝, 1분 남짓.</p>'
+f'<p class="brule">지난 10년, 이번 주말 날씨를 소리로 만든 두 곳. 이름을 가린 채 이어폰으로 듣고 고르세요.</p>'
             f'<div class="ears">{ear(0, "왼쪽 귀")}{ear(1, "오른쪽 귀")}</div>'
             f'<button class="btn bplay">▶ 눈 감고 두 곳 듣기</button><p class="bsay" role="status"></p><div class="bopen"></div>'
-            f'<div class="bdemo" data-r="1,4"><b>다섯 짝 뒤의 결과 (예시)</b> AI {total}곳이 다 권한 곳을 추천 수 보기 전 1번, 본 뒤 4번. 고른 곳은 내 악보 한 곡이 됩니다.</div>'
+            f'<div class="bdemo" data-r="1,4"><b>다섯 짝 뒤의 결과 (예시)</b> AI {total}곳이 다 권한 곳을 추천 수 보기 전 1번, 본 뒤 4번. 그리고 AI와 나의 이중주: 왼쪽 귀에 AI가 고른 곳, 오른쪽 귀에 내가 고른 곳.</div>'
             f'<p class="bfact">AI가 여행지를 소개한 <a href="said.html">{n}문장</a> 중 들리는 것을 말한 문장은 {heard}개. '
             f'<a class="src" href="{GR_TRAVEL}">GenRank.com {week_short()}</a></p></div>')
     return html, data
@@ -1419,8 +1419,10 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 {hero}
 {"" if vlead else sub_p}
 </section>"""}
+<details class="fall" id="reply">
+<summary><h2>받은 AI 답에 갈 날짜 달기 <small>글을 붙여 넣거나 캡처 올리기</small></h2></summary>
 <section class="paste" id="paste" aria-label="받은 AI 답 붙여 넣기">
-<p class="mine">받은 AI 답이 있다면 <button class="lnk" id="ans-ex">실제 AI 답으로 해 보기</button></p>
+<p class="mine">받은 답이 없다면 <button class="lnk" id="ans-ex">실제 AI 답으로 해 보기</button></p>
 <div class="inrow"><textarea id="ans" name="ans" aria-label="받은 AI 답" autocomplete="off" placeholder="받은 답 붙여 넣기…"></textarea><button class="btn ghost" id="cap-go">캡처 올리기</button></div>
 {ex_block}
 {sub_p if vlead else ""}
@@ -1441,11 +1443,14 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 <p class="pact" aria-live="polite"><button type="button" class="btn" id="ans-copy">날짜 붙인 답 복사</button><button type="button" class="btn ghost" id="ans-ask">AI에게 되물을 문장 복사</button></p>
 </div>
 <ol class="found" id="ans-list"></ol>
-<p class="hint" id="back-why">날짜를 담아 두면 다시 열 때 그 주말 예보부터 보여 드립니다. 캡처는 이 기기에서만 읽습니다.<span class="pconly"> ChatGPT·Claude·Gemini·네이버 AI의 휴대폰·PC 캡처를 읽고, PC는 복사한 캡처를 Ctrl+V로 붙이거나 끌어다 놓아도 됩니다.</span></p>
-<p class="status" id="status" role="status" aria-live="polite"></p>
+<p class="hint" id="back-why">캡처는 이 기기에서만 읽습니다.<span class="pconly"> ChatGPT·Claude·Gemini·네이버 AI의 휴대폰·PC 캡처를 읽고, PC는 복사한 캡처를 Ctrl+V로 붙이거나 끌어다 놓아도 됩니다.</span></p>
 </section>
+</details>
+<p class="status outst" id="status" role="status" aria-live="polite"></p>
 <p class="backline" id="back" hidden></p>
 {weekline}
+<details class="fall" id="more">
+<summary><h2>10년 기록, 여행 달력, 연휴 <small>접어 둔 여덟 구획 펼치기</small></h2></summary>
 <div class="folds">
 {ten}
 <details class="block fold evid" id="why">
@@ -1473,7 +1478,8 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 {srcs if swap_rows else ""}
 <ul class="qlist">{question_links(places)}</ul>
 </details>
-</div>"""
+</div>
+</details>"""
     # 설명은 짧게: 첫 HTML 5,000자 안에 예시 줄의 GenRank.com 질문 링크가 끝까지 들어가야 한다 (check_site.py 가 지킨다)
     page = page_of("home", "이름을 가린 여행지 두 곳을 소리로 고른 뒤 AI 추천 수를 봅니다. 추천 수를 알기 전과 안 뒤, 내 선택은 몇 번 달라질까요?",
                    body, cal=cal_name, data_json=data_script(places, sat, sun, tw_data, bl_data))
@@ -2210,8 +2216,10 @@ def about_page(ks, total):
 <h2>이름을 가리고 소리로 고르기: 무엇이 들리나</h2>
 <p>첫 화면의 두 곳은 같은 주 AI 답에서 고릅니다. 한쪽은 AI 6곳이 모두 권한 곳, 다른 쪽은 2~3곳만 권한 곳입니다. 고르면 먼저 AI 몇 곳이 권했는지만 알려 주고 그대로 둘지 바꿀지 묻습니다. 이름은 그다음에 열립니다. AI가 모두 권한 곳을 추천 수를 보기 전에는 몇 번, 본 뒤에는 몇 번 골랐는지 견주는 것이 이 화면이 하는 일입니다. 다섯 번 뒤에 나오는 “좋은 날”의 평균은, 그 묶음에 든 곳마다 1년 52주말의 지난 10년 좋은 날 비율을 고르게 더한 값입니다(<code>scripts/build.py</code> <code>sway_fact</code>). 소리는 두 겹입니다. 바탕은 <b>그곳에 있는 것</b>(섬과 해변은 파도, 계곡이 있는 산은 물소리, 절은 처마 끝 풍경, 습지는 갈대, 산은 숲, 궁과 마을은 발소리)이고, 그 위로 <b>이번 주말과 같은 날짜의 토요일과 일요일이 2015년부터 2024년까지</b> 하루 0.35초씩 지나갑니다. 가까운 관측소의 기록에서 비 온 날은 빗소리, 눈 온 날은 눈 소리, 바람이 센 날은 바람, 몹시 추운 날은 휘파람 같은 찬 바람, 포근한 날은 새소리입니다.</p>
 {sway_list(ks, total)}
-<h3 id="score">내 악보: 고른 다섯 곳이 한 곡이 된다</h3>
-<p>두 귀에 그린 오선은 그 주말의 10년입니다. 한 묶음이 한 해(토요일과 일요일 두 음)이고, 음의 높이는 그날의 낮 최고기온, 푸른 음은 비, 속이 빈 음은 눈, 짧은 가로줄은 기록이 없는 날입니다. 짝마다 정한 곳의 악보가 한 줄씩 쌓이고, <b>▶ 내 악보 듣기</b>를 누르면 한 곳에 2.6초씩 이어서 연주합니다. 음은 다섯 음 음계 두 옥타브에 기온 순서로 놓습니다. AI 추천 수를 보고 고른 곳을 바꾼 줄부터는 조가 한 음 올라갑니다. 한 번도 바꾸지 않은 사람의 곡은 끝까지 같은 조입니다. 그래서 같은 주에 같은 다섯 짝을 들어도, 무엇을 골랐고 어디서 흔들렸는지에 따라 곡이 달라집니다(<code>static/blind.js</code> <code>compose</code>).</p>
+<h3 id="score">AI와 나의 이중주</h3>
+<p>두 귀에 그린 오선은 그 주말의 10년입니다. 한 묶음이 한 해(토요일과 일요일 두 음)이고, 음의 높이는 그날의 낮 최고기온, 푸른 음은 비, 속이 빈 음은 눈, 짧은 가로줄은 기록이 없는 날입니다. 음은 다섯 음 음계 두 옥타브에 기온 순서로 놓습니다.</p>
+<p>짝을 하나 정할 때마다 그 줄이 2.6초 울립니다. <b>왼쪽 귀는 AI {total}곳이 모두 권한 곳, 오른쪽 귀는 내가 고른 곳</b>입니다. 같은 곳을 골랐으면 두 귀가 한 목소리이고, 다른 곳이면 두 목소리입니다. 추천 수를 보고 바꾼 줄은 앞 다섯 해를 처음 고른 곳으로, 뒤 다섯 해를 바꾼 곳으로 연주합니다. 그래서 AI를 따라간 사람은 두 목소리가 가운데에서 하나로 합쳐지는 것을 듣습니다. 다섯 짝이 끝나면 다섯 줄이 14초로 이어집니다(<code>static/blind.js</code> <code>lines</code>, <code>compose</code>).</p>
+<p>‘친구에게 내 성부 보내기’의 주소에는 측정 주와 짝마다 0~3 한 글자만 들어갑니다. 받은 친구가 다섯 짝을 다 고르면 왼쪽 귀에 보낸 사람, 오른쪽 귀에 친구가 울립니다. 서버에 남는 것은 없습니다.</p>
 <p><b>그곳에서 녹음한 소리가 아닙니다.</b> 모두 브라우저가 그 자리에서 만든 소리이고(재료는 <code>static/sound.js</code>, 장소별 소리는 <code>static/blind.js</code>), 어떤 소리를 깔지는 장소의 분야와 이름으로 정합니다(<code>scripts/blind.py</code>). 소리의 크기는 비슷하게 맞춰, 더 큰 쪽을 고르게 되지 않도록 했습니다. 고른 결과는 이 기기에만 남습니다.</p>
 <h2>10년을 소리로: 기록표를 귀로 듣는 법</h2>
 <p>기록표 아래 <b>▶ 10년 듣기</b>를 누르면 위에서부터 <b>한 줄(한 해)이 1.15초</b>씩, 10년이 12초로 지나갑니다. 그해 16일 가운데 판정별 날 수만큼 소리가 섞입니다: 좋은 날은 새소리(날이 많을수록 자주 웁니다), 비나 눈은 빗소리, 강풍은 센 바람, 추운 날은 휘파람 같은 찬 바람, 더운 날은 매미, 눈꽃 날은 맑은 종, 기록이 없는 날은 조용함. 그래서 12월의 불국사는 10년 내내 찬 바람이고, 10월 넷째 주말은 새소리로 들립니다.</p>
@@ -2265,9 +2273,9 @@ def about_page(ks, total):
 <p>AI 답은 GenRank.com이 매주 측정하고, 이 사이트는 매일 오전 6시와 금요일 오후 5시(KST)에 GenRank.com 응답과 예보를 다시 읽어 새로 만듭니다. 판정 규칙과 10년 기록을 세는 규칙은 <a href="{REPO}/tree/main/tests" rel="noopener">테스트</a>로 고정해 두었습니다.</p>
 <h2>배포할 때마다 스스로 재는 것</h2>
 <ul>
-<li><b>휴대폰 360px 실측</b> (<a href="screens/mobile-check.json">mobile-check.json</a>): 11쪽을 열어 가로 넘침, 누르는 곳 24px, 글자 12px, 명암비 4.5:1, 첫 HTML의 달력이 스크립트가 그린 달력과 같은지, 첫 화면에서 ‘캡처 올리기’ 단추와 AI 답 붙여 넣기 칸이 스크롤 없이 보이는지 잽니다. 같은 첫 화면을 1280px 폭으로도 열어 휴대폰에서 달라지는 배치(글자 크기, 단 수, 줄 수)를 나란히 적습니다.</li>
+<li><b>휴대폰 360px 실측</b> (<a href="screens/mobile-check.json">mobile-check.json</a>): 11쪽을 열어 가로 넘침, 누르는 곳 24px, 글자 12px, 명암비 4.5:1, 첫 HTML의 달력이 스크립트가 그린 달력과 같은지, 첫 화면에서 두 귀와 듣기 단추, ‘받은 AI 답에 갈 날짜 달기’ 줄이 스크롤 없이 보이는지 잽니다. 같은 첫 화면을 1280px 폭으로도 열어 휴대폰에서 달라지는 배치(글자 크기, 단 수, 줄 수)를 나란히 적습니다.</li>
 <li><b>디자인 전수 검사</b> (같은 파일의 design_summary): 11쪽에서 보이는 요소 전부의 계산된 스타일을 읽어 그라데이션, 그림자, 흐림 효과, 모서리를 둥글린 상자, 한쪽에만 두른 색 띠, 이모지가 몇 개인지 세고, 실제로 쓰인 글꼴과 글자 색, 바탕색을 모두 적습니다.</li>
-<li><b>핵심 흐름 {FLOW_STEPS}단계</b> (<a href="screens/flow-check.json">flow-check.json</a>): 첫 화면에서 스크롤 없이 ‘캡처 올리기’ 단추와 붙여 넣기 칸이 보이는지, 캡처를 올리면 붙여 넣었을 때와 같은 곳에 같은 판정이 적히고 그림이 밖으로 나가지 않는지(휴대폰 캡처, PC 전체 화면 캡처, <a href="screens/mobile-capture.png">그림</a>), 접어 둔 구획이 제목 줄이나 메뉴로 펼쳐지는지, 붙여 넣기, 담기, 바꾸기, 캘린더 파일, 보낸 링크, 다시 온 사람의 화면(<a href="screens/return-visit.png">그림</a>), 구독 파일, 연휴, 연차를 붙인 연휴, 근거 쪽을 실제 브라우저로 눌러 봅니다.</li>
+<li><b>핵심 흐름 {FLOW_STEPS}단계</b> (<a href="screens/flow-check.json">flow-check.json</a>): 첫 화면에서 스크롤 없이 듣기 단추와 ‘받은 AI 답에 갈 날짜 달기’ 줄이 보이고 누르면 붙여 넣는 칸이 나오는지, 캡처를 올리면 붙여 넣었을 때와 같은 곳에 같은 판정이 적히고 그림이 밖으로 나가지 않는지(휴대폰 캡처, PC 전체 화면 캡처, <a href="screens/mobile-capture.png">그림</a>), 접어 둔 구획이 제목 줄이나 메뉴로 펼쳐지는지, 붙여 넣기, 담기, 바꾸기, 캘린더 파일, 보낸 링크, 다시 온 사람의 화면(<a href="screens/return-visit.png">그림</a>), 구독 파일, 연휴, 연차를 붙인 연휴, 근거 쪽을 실제 브라우저로 눌러 봅니다.</li>
 <li><b>상태 안내</b>: 같은 검사가 빈 결과, 느린 응답, 요청 실패를 일부러 일으켜 화면에 뜬 문구를 적고 화면을 남깁니다. <a href="screens/state-capture-empty.png">캡처에서 글자를 읽지 못했을 때</a>, <a href="screens/state-empty.png">조건에 맞는 곳이 없을 때</a>, <a href="screens/state-slow.png">지도를 받는 동안</a>, <a href="screens/state-error.png">지도를 받지 못했을 때</a>.</li>
 <li><b>모든 주소</b> (<a href="screens/url-check.json">url-check.json</a>): sitemap.xml의 주소를 하나씩 요청해 200으로 열리는지, 쪽마다 제목·설명·공유 그림·출처 줄이 있는지 종류별(장소, 질문, 달, 테마, 근거)로 세고, 종류마다 실제 주소 하나와 그 쪽의 제목·설명·공유 그림 주소를 적습니다. 제목·설명·공유 그림이 쪽마다 다른지(서로 다른 값의 수)와 공유 그림 파일이 200으로 열리는지도 셉니다.</li>
 </ul>

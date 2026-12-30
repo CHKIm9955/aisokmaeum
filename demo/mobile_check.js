@@ -47,6 +47,7 @@ const out = process.argv[3] || 'site/screens';
   for (const [name, path, click] of pages) {
     await pg.goto(new URL(path, base).href, { waitUntil: 'load' });
     await pg.waitForTimeout(300);
+    if (click && await pg.$('#reply:not([open])')) await pg.click('#reply > summary');
     if (click && await pg.$(click + ':not([hidden])')) {
       await pg.click(click);
       // 견본 답을 캡처로 그려 빨간 펜으로 채점한 그림이 나올 때까지 기다린 다음 잰다
@@ -134,7 +135,7 @@ const out = process.argv[3] || 'site/screens';
         text_contrast: ratio(rgb(body.color), bgOf(document.body)) + ':1',
         lowest_text_contrast: (lowest === 99 ? null : lowest + ':1'),
         colors: { paper: body.backgroundColor, ink: body.color },
-        sections: [...document.querySelectorAll('main > section, main > details, main > .folds > details')].map(s => ((s.querySelector('h1, h2') || {}).textContent || s.id || '').trim().replace(/\s+/g, ' ').slice(0, 24)),
+        sections: [...document.querySelectorAll('main > section, main > details, main .folds > details')].map(s => ((s.querySelector('h1, h2') || {}).textContent || s.id || '').trim().replace(/\s+/g, ' ').slice(0, 24)),
       };
       return { overflow_px: Math.max(0, overflow), targets_under_24px: small, text_nodes: texts, text_under_12px: [...tiny], text_low_contrast: [...faint], scroll_padding_top: sp, measured, design };
     });
@@ -153,7 +154,7 @@ const out = process.argv[3] || 'site/screens';
       const cols = sel => { const el = document.querySelector(sel); return el ? getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length : null; };
       const px = (sel, prop) => { const el = document.querySelector(sel); return el ? Math.round(parseFloat(getComputedStyle(el)[prop]) * 10) / 10 : null; };
       const lines = sel => { const el = document.querySelector(sel); if (!el) return null; const st = getComputedStyle(el); return Math.round(el.getBoundingClientRect().height / parseFloat(st.lineHeight)); };
-      const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['출처와 다음 판 줄', '.folio'], ['하는 일 한 줄(머리글, 칸의 이름표)', 'main h1'], ['이름을 가리고 고르기(규칙 한 줄, 왼쪽 귀와 오른쪽 귀, 듣기 단추 하나, 이번 주 답에서 센 것)', '#blind'], ['접어 둔 구획: AI가 말한 풍경과 열 번의 겨울 듣기', '#ten'], ['이번 주 답에서 센 것(예시 줄 아래)', '.paste .sub'], ["'받은 AI 답이 있다면' 이름표", '.mine'],
+      const blocks = [['제호', '.brand'], ['메뉴', '.mast nav'], ['출처와 다음 판 줄', '.folio'], ['하는 일 한 줄(머리글, 칸의 이름표)', 'main h1'], ['이름을 가리고 고르기(규칙 한 줄, 왼쪽 귀와 오른쪽 귀, 듣기 단추 하나, 이번 주 답에서 센 것)', '#blind'], ['접어 둔 구획: AI가 말한 풍경과 열 번의 겨울 듣기', '#ten'], ['이번 주 답에서 센 것(예시 줄 아래)', '.paste .sub'], ["'받은 AI 답에 갈 날짜 달기' 줄(누르면 붙여 넣는 칸과 캡처 올리기)", '#reply > summary'],
         ["이름표 줄 끝의 '실제 AI 답으로 해 보기'(글 단추)", '#ans-ex'], ['AI 답 붙여 넣기 칸', '#ans'], ["칸 옆의 '캡처 올리기' 단추", '#cap-go'], ['예시 답에 붙는 날짜', '#ex-demo'],
         ['다시 올 이유 한 줄', '#back-why'], ['이번 주말 한 줄(이번 주말이 제철인 곳)', '#weekline'], ['접어 둔 구획: 빨간 펜을 대 본 근거', '#why'], ['접어 둔 구획: 한 곳의 10년 기록표', '#record'],
         ['접어 둔 구획: 지난 판과 달라진 것', '#since'], ['접어 둔 구획: 이번 주 제철 소식', '#now'],
@@ -168,18 +169,20 @@ const out = process.argv[3] || 'site/screens';
       }).filter(Boolean);
       const mast = document.querySelector('.mast');
       const rec = document.querySelector('#rec .recg') || document.querySelector('#rec .rec');
-      // 설명을 읽지 않고 바로 쓸 수 있는가: 두 귀와 듣기 단추 하나(#blind. 짝을 못 만든 주에는 듣기 줄 #hero)와 그 아래 붙여 넣는 칸, 그 옆의 '캡처 올리기', 이름표 줄의 '실제 AI 답으로 해 보기'가 스크롤 없이 통째로 보여야 한다
+      // 설명을 읽지 않고 바로 쓸 수 있는가: 두 귀와 듣기 단추 하나(#blind. 짝을 못 만든 주에는 듣기 줄 #hero)와 그 아래 '받은 AI 답에 갈 날짜 달기' 줄이 스크롤 없이 통째로 보여야 한다
       const go = document.querySelector('#cap-go'), exb = document.querySelector('#ans-ex'), box = document.querySelector('#ans'), blind = document.querySelector('#blind'), hero = blind || document.querySelector('#hero');
       const bot = el => el.getBoundingClientRect().bottom + scrollY;
-      const use_now = !!(go && exb && box && hero) && (blind ? blind.querySelectorAll('.ear').length === 2 && blind.querySelectorAll('.btn').length === 1 : hero.querySelectorAll('.twl button').length === 10 && !!hero.querySelector('.tplay')) && bot(hero) <= bot(go) && bot(go) <= innerHeight && bot(exb) <= innerHeight && bot(box) <= innerHeight;
+      const rep = document.querySelector('#reply > summary');
+      const use_now = !!(go && exb && box && hero && rep) && (blind ? blind.querySelectorAll('.ear').length === 2 && blind.querySelectorAll('.btn').length === 1 : hero.querySelectorAll('.twl button').length === 10 && !!hero.querySelector('.tplay')) && bot(hero) <= bot(rep) && bot(rep) <= innerHeight;
       // 쪽 길이: 처음 열었을 때(구획을 접은 채)와 모두 펼쳤을 때. 그 아래 치수는 펼친 채로 잰다
       const folds = [...document.querySelectorAll('main details.fold')], pageH = document.documentElement.scrollHeight;
       const length = { folded_px: pageH, folded_screens: Math.round(pageH / innerHeight * 10) / 10, folds: folds.map(d => d.id), closed_by_default: folds.filter(d => !d.open).length,
-        box_height_px: box ? Math.round(box.getBoundingClientRect().height) : null, text_chars_folded: document.querySelector('main').innerText.length };
-      folds.forEach(d => { d.open = true; });
+        text_chars_folded: document.querySelector('main').innerText.length, box_height_px: box ? (box.closest('details').open = true, Math.round(box.getBoundingClientRect().height)) : null };
+      const repBottom = rep ? Math.round(bot(rep)) : null;
+      document.querySelectorAll('#more').forEach(d => { d.open = true; }); folds.forEach(d => { d.open = true; });
       length.all_open_px = document.documentElement.scrollHeight;
       return { viewport: innerWidth + '×' + innerHeight, listen_and_buttons_without_scrolling: use_now, length,
-        find_button_bottom_px: go ? Math.round(go.getBoundingClientRect().bottom + scrollY) : null, listen_line_bottom_px: hero ? Math.round(bot(hero)) : null, blocks,
+        reply_row_bottom_px: repBottom, listen_line_bottom_px: hero ? Math.round(bot(hero)) : null, blocks,
         facts: { '제호와 메뉴': mast ? (getComputedStyle(mast).flexDirection === 'column' ? '두 줄로 쌓음' : '한 줄에 나란히') : null,
           '본문 글자': px('body', 'fontSize') + 'px', '머리글 글자': px('main h1', 'fontSize') + 'px', '머리글 줄 수': lines('main h1') + '줄',
           '붙여 넣기 칸 높이': length.box_height_px + 'px', '쪽 전체 길이(구획을 접은 채)': length.folded_px + 'px',
