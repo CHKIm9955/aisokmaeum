@@ -34,6 +34,7 @@ FLOW_STEPS = (ROOT / "demo" / "flow_check.js").read_text(encoding="utf-8").count
 SITE_URL = os.environ.get("SITE_URL", "https://chkim9955.github.io/aisokmaeum").rstrip("/")
 REPO = "https://github.com/" + os.environ.get("GITHUB_REPOSITORY", "CHKIm9955/aisokmaeum")
 GR = "https://www.genrank.com/ko-kr"
+GR_TRAVEL = GR + "/c/places-travel-attractions"   # 여러 분야를 함께 센 수의 출처: 첫 쪽이 아니라 여행지 분야의 순위 쪽으로
 NAME = "AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다"
 e = html.escape
 RANGES = {"near": ("가까운 곳 60km", 60), "day": ("당일치기 150km", 150), "any": ("거리 상관없이", 99999)}
@@ -605,7 +606,7 @@ def sway_list(ks, total):
                                 for p, v in sorted(rows, key=lambda x: -x[1]))
     a, b = sway_rows(ks, total)
     return (f'<h3 id="sway">추천 수가 많으면 날씨도 좋을까: 비교한 {f[0] + f[2]}곳 전부</h3>'
-            f'<p><a href="{GR}">{week_short()}</a>. AI {total}곳이 모두 권한 {f[0]}곳의 평균은 {f[1]}%, {f[4]}곳만 권한 {f[2]}곳의 평균은 {f[3]}%입니다. 이름 옆의 수가 그곳의 비율이고, 이름을 누르면 10년 기록표가 열립니다.</p>'
+            f'<p><a href="{GR_TRAVEL}">{week_short()}</a>. AI {total}곳이 모두 권한 {f[0]}곳의 평균은 {f[1]}%, {f[4]}곳만 권한 {f[2]}곳의 평균은 {f[3]}%입니다. 이름 옆의 수가 그곳의 비율이고, 이름을 누르면 10년 기록표가 열립니다.</p>'
             f'<details><summary>AI {total}곳이 모두 권한 {f[0]}곳</summary><p>{li(a)}</p></details>'
             f'<details><summary>AI {f[4]}곳만 권한 {f[2]}곳</summary><p>{li(b)}</p></details>')
 
@@ -634,15 +635,16 @@ def blind_hero(ks, sat, said, total):
     # 어느 귀에 놓을지는 이름의 글자로 정한다(측정 주가 같으면 늘 같은 자리). 화면에는 고르기 전까지 적지 않는다
     flip = lambda a, b: zlib.crc32((a["slug"] + b["slug"]).encode("utf-8")) & 1  # noqa: E731
     data = {"wk": yearplan.wk(sat), "y0": climate.YEARS[0], "total": total, "week": str(META.get("week") or ""),
-            "fact": sway_fact(ks, total), "p": [[side(b), side(a)] if flip(a, b) else [side(a), side(b)] for a, b in prs]}
-    ear = lambda i, t: (f'<button class="ear" data-side="{i}" disabled><b>{t}</b><span class="eyr">7초</span><span class="ename">이름 가림</span></button>')  # noqa: E731
+            "fact": sway_fact(ks, total), "cat": GR_TRAVEL, "p": [[side(b), side(a)] if flip(a, b) else [side(a), side(b)] for a, b in prs]}
+    ear = lambda i, t: (f'<button class="ear" data-side="{i}" disabled><b>{t}</b><span class="eyr"></span><span class="ename">이름 가림</span></button>')  # noqa: E731
     html = (f'<h1>AI {total}곳이 권하면, <span class="nw">내 선택이 바뀔까?</span></h1>\n'
             f'<div id="blind" data-said="{n}" data-seen="{seen}" data-heard="{heard}" data-quiet="{quiet}">'
 f'<p class="brule">이번 주말의 지난 10년 날씨를 7초 소리로 만든 여행지 두 곳. 이름을 가린 채 듣고 고른 뒤, AI 추천 수를 보고 한 번 더 정합니다. 다섯 짝, 1분 남짓.</p>'
             f'<div class="ears">{ear(0, "왼쪽 귀")}{ear(1, "오른쪽 귀")}</div>'
             f'<button class="btn bplay">▶ 눈 감고 두 곳 듣기</button><p class="bsay" role="status"></p><div class="bopen"></div>'
-            f'<p class="bfact">왜 소리인가: AI가 여행지를 소개한 <a href="said.html">{n}문장</a> 중 들리는 것을 말한 문장은 {heard}개. '
-            f'<a class="src" href="{GR}">GenRank.com {week_short()}</a></p></div>')
+            f'<div class="bdemo" data-r="1,4"><b>다섯 짝 뒤의 결과 (예시)</b> AI {total}곳이 다 권한 곳을 추천 수 보기 전 1번, 본 뒤 4번. 고른 곳은 내 악보 한 곡이 됩니다.</div>'
+            f'<p class="bfact">AI가 여행지를 소개한 <a href="said.html">{n}문장</a> 중 들리는 것을 말한 문장은 {heard}개. '
+            f'<a class="src" href="{GR_TRAVEL}">GenRank.com {week_short()}</a></p></div>')
     return html, data
 
 
@@ -1364,7 +1366,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
     if g and g[2] - g[1] >= 20:
         facts.append(f'<div><dt><span class="fl">이맘때</span> <b class="dn">{g[1]}%</b> <span class="sr">에서</span><span aria-hidden="true">→</span> '
                      f'<span class="fl">제철 주말</span> <b class="up">{g[2]}%</b></dt>'
-                     f'<dd>AI {total}곳이 모두 추천한 <a href="{GR}" rel="noopener">{g[0]}곳</a>에서 나들이하기 좋은 날의 비율</dd></div>')
+                     f'<dd>AI {total}곳이 모두 추천한 <a href="{GR_TRAVEL}" rel="noopener">{g[0]}곳</a>에서 나들이하기 좋은 날의 비율</dd></div>')
     # 둘: 눈꽃 볼 날의 범위 (문장마다의 판정은 said.html). 말한 철과 기록이 가장 크게 벌어진 한 문장은 싣지 않는다: 캡처 맨 위 총평(capture.js topOf)이 맡는다
     if pf["snow"]:
         n_ai, n_mt, lo, hi = pf["snow"]
@@ -1383,7 +1385,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
     if facts:
         more = (f' · <a href="said.html">{len(said)}문장 전부 보기</a>' if n_when is not None else "") + \
                (f' · <a href="said.html#h-pen">{pf["said"]}문장 채점표</a>' if pf["snow"] else "")
-        fnote = f'<p class="fnote"><a href="{GR}" rel="noopener">GenRank.com {week_short()}</a>, 지난 10년 평균{more}</p>'
+        fnote = f'<p class="fnote"><a href="{GR_TRAVEL}" rel="noopener">GenRank.com {week_short()}</a>, 지난 10년 평균{more}</p>'
     facts_html = f'<dl class="facts">{"".join(facts)}</dl>{fnote}' if facts else ""
     headline = ('AI가 추천한 여행지, <span class="nw">그 주말의 지난 10년을</span> '
                 '<span class="nw"><em>소리</em>로 들려 드립니다</span>')
@@ -1393,7 +1395,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
     if n_when is not None:
         gone = "에 <b>몇 월</b>에 가라는 말은 없었습니다" if not n_when else f" 가운데 <b>몇 월</b>에 가라고 말한 문장은 {n_when}개뿐입니다"
         # 숫자 바로 앞에 측정 주를 적는다 ("12/20 주 측정에서 AI 6곳이…"): 데이터 옆의 측정 주 (9차 심사에서 6명 중 1명이 깎은 조건)
-        lead_sub = (f'<a href="{GR}">{week_short()}</a>에서 AI {total}곳이 여행지를 소개한 <a href="said.html">{len(said)}문장</a>{gone}. '
+        lead_sub = (f'<a href="{GR_TRAVEL}">{week_short()}</a>에서 AI {total}곳이 여행지를 소개한 <a href="said.html">{len(said)}문장</a>{gone}. '
                     ).strip()
         sub_attr = f' data-said="{len(said)}" data-when="{n_when}"'
         # 이번 주 답에서 찾은 사실 하나 더: AI가 눈꽃 산행으로 권한 산마다, 이번 주말에 간 열 번의 겨울 중 눈꽃 볼 날을 만난 번 수의 범위
@@ -1456,7 +1458,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
 {holiday_section(places)}
 <details class="block cal fold" id="cal">
 <summary><h2 id="h-cal">{e(cal_name)} <small>한 달에 한 곳 · 내 캘린더에 넣기</small></h2></summary>
-<p class="hint">AI 2곳 이상이 추천한 곳 중 그 달이 제철인 곳입니다. 띠는 다음 주부터 1년이고, 진할수록 지난 10년에 좋은 날이 많았던 때, 테두리 친 칸이 고른 주말입니다. AI 추천은 <a href="{GR}" rel="noopener">GenRank.com</a> {e(str(META.get("week")))} 주 측정.</p>
+<p class="hint">AI 2곳 이상이 추천한 곳 중 그 달이 제철인 곳입니다. 띠는 다음 주부터 1년이고, 진할수록 지난 10년에 좋은 날이 많았던 때, 테두리 친 칸이 고른 주말입니다. AI 추천은 <a href="{GR_TRAVEL}" rel="noopener">GenRank.com</a> {e(str(META.get("week")))} 주 측정.</p>
 <div class="calbar"><label>출발<select id="corigin" name="corigin">{opts}</select></label><label>범위<select id="crange" name="crange">{crange_opts}</select></label></div>
 <p class="status" id="cal-msg" role="status" aria-live="polite"></p>
 <ol class="months" id="months">{months_html}</ol>
@@ -1530,7 +1532,7 @@ def weekend_page(places, sat, sun):
 <section class="block watch" id="s-watch" hidden aria-labelledby="h-watch"><h2 id="h-watch">지켜보는 곳의 이번 주말</h2>
 <p class="hint">장소 옆 '지켜보기'로 고른 곳. 이 기기에만 저장되고, 금요일 알림 링크에도 담깁니다.</p><ol class="wlist" id="watch"></ol></section>
 <div id="results">
-<section class="block" id="s-good"><h2 id="h-good">서울에서 토요일에 가기 좋은 곳</h2><p class="hint">AI 여러 곳이 추천했고 예보도 괜찮은 순서 · AI 답은 <a href="{GR}" rel="noopener">GenRank.com</a> {e(str(META.get("week")))} 주 측정</p>
+<section class="block" id="s-good"><h2 id="h-good">서울에서 토요일에 가기 좋은 곳</h2><p class="hint">AI 여러 곳이 추천했고 예보도 괜찮은 순서 · AI 답은 <a href="{GR_TRAVEL}" rel="noopener">GenRank.com</a> {e(str(META.get("week")))} 주 측정</p>
 <ol class="rows" id="good">{lis(good, "good") or f'<li class="empty">{NOTICES["empty"]["good"]}</li>'}</ol></section>
 <section class="block" id="s-avoid"><h2>AI는 추천했지만 이번엔 피하세요</h2><p class="hint">AI 2곳 이상이 추천했지만 그날 예보가 나쁜 곳. 이유와 AI 답 원문</p>
 <ol class="rows" id="avoid">{lis(avoid, "avoid") or f'<li class="empty">{NOTICES["empty"]["avoid"]}</li>'}</ol></section>
@@ -2208,6 +2210,8 @@ def about_page(ks, total):
 <h2>이름을 가리고 소리로 고르기: 무엇이 들리나</h2>
 <p>첫 화면의 두 곳은 같은 주 AI 답에서 고릅니다. 한쪽은 AI 6곳이 모두 권한 곳, 다른 쪽은 2~3곳만 권한 곳입니다. 고르면 먼저 AI 몇 곳이 권했는지만 알려 주고 그대로 둘지 바꿀지 묻습니다. 이름은 그다음에 열립니다. AI가 모두 권한 곳을 추천 수를 보기 전에는 몇 번, 본 뒤에는 몇 번 골랐는지 견주는 것이 이 화면이 하는 일입니다. 다섯 번 뒤에 나오는 “좋은 날”의 평균은, 그 묶음에 든 곳마다 1년 52주말의 지난 10년 좋은 날 비율을 고르게 더한 값입니다(<code>scripts/build.py</code> <code>sway_fact</code>). 소리는 두 겹입니다. 바탕은 <b>그곳에 있는 것</b>(섬과 해변은 파도, 계곡이 있는 산은 물소리, 절은 처마 끝 풍경, 습지는 갈대, 산은 숲, 궁과 마을은 발소리)이고, 그 위로 <b>이번 주말과 같은 날짜의 토요일과 일요일이 2015년부터 2024년까지</b> 하루 0.35초씩 지나갑니다. 가까운 관측소의 기록에서 비 온 날은 빗소리, 눈 온 날은 눈 소리, 바람이 센 날은 바람, 몹시 추운 날은 휘파람 같은 찬 바람, 포근한 날은 새소리입니다.</p>
 {sway_list(ks, total)}
+<h3 id="score">내 악보: 고른 다섯 곳이 한 곡이 된다</h3>
+<p>두 귀에 그린 오선은 그 주말의 10년입니다. 한 묶음이 한 해(토요일과 일요일 두 음)이고, 음의 높이는 그날의 낮 최고기온, 푸른 음은 비, 속이 빈 음은 눈, 짧은 가로줄은 기록이 없는 날입니다. 짝마다 정한 곳의 악보가 한 줄씩 쌓이고, <b>▶ 내 악보 듣기</b>를 누르면 한 곳에 2.6초씩 이어서 연주합니다. 음은 다섯 음 음계 두 옥타브에 기온 순서로 놓습니다. AI 추천 수를 보고 고른 곳을 바꾼 줄부터는 조가 한 음 올라갑니다. 한 번도 바꾸지 않은 사람의 곡은 끝까지 같은 조입니다. 그래서 같은 주에 같은 다섯 짝을 들어도, 무엇을 골랐고 어디서 흔들렸는지에 따라 곡이 달라집니다(<code>static/blind.js</code> <code>compose</code>).</p>
 <p><b>그곳에서 녹음한 소리가 아닙니다.</b> 모두 브라우저가 그 자리에서 만든 소리이고(재료는 <code>static/sound.js</code>, 장소별 소리는 <code>static/blind.js</code>), 어떤 소리를 깔지는 장소의 분야와 이름으로 정합니다(<code>scripts/blind.py</code>). 소리의 크기는 비슷하게 맞춰, 더 큰 쪽을 고르게 되지 않도록 했습니다. 고른 결과는 이 기기에만 남습니다.</p>
 <h2>10년을 소리로: 기록표를 귀로 듣는 법</h2>
 <p>기록표 아래 <b>▶ 10년 듣기</b>를 누르면 위에서부터 <b>한 줄(한 해)이 1.15초</b>씩, 10년이 12초로 지나갑니다. 그해 16일 가운데 판정별 날 수만큼 소리가 섞입니다: 좋은 날은 새소리(날이 많을수록 자주 웁니다), 비나 눈은 빗소리, 강풍은 센 바람, 추운 날은 휘파람 같은 찬 바람, 더운 날은 매미, 눈꽃 날은 맑은 종, 기록이 없는 날은 조용함. 그래서 12월의 불국사는 10년 내내 찬 바람이고, 10월 넷째 주말은 새소리로 들립니다.</p>

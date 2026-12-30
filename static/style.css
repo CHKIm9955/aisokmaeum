@@ -657,16 +657,17 @@ h2{word-break:keep-all}
 .paste>#ans-go{margin-top:8px}
 .fnote{margin:0;max-width:40em;font-size:.86rem;color:var(--muted)}
 .fnote a{display:inline-block;padding:4px 0}
-/* 접어 둔 구획 여섯: 닫혀 있을 때는 제목만 적힌 작은 단추로 나란히(휴대폰 두 칸, PC 세 칸), 펼치면 그 자리에서 쪽 너비로 */
-.folds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:18px 0 8px;border-top:1px solid var(--ink)}
+/* 접어 둔 구획: 신문의 차례처럼 괘선 사이 한 줄씩(휴대폰 한 단, PC 두 단). 상자로 두르지 않는다. 펼치면 그 자리에서 쪽 너비로 */
+.folds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;padding:0 0 8px;border-top:3px double var(--ink)}
 .folds>*{grid-column:1/-1;min-width:0}
-.folds>details.fold:not([open]){grid-column:auto;border:1px solid var(--ink);padding:0}
-.folds>details.fold:not([open])>summary{height:100%;min-height:56px;padding:9px 12px;gap:0 8px}
-.folds>details.fold:not([open])>summary h2{font-size:.98rem;line-height:1.35}
-.folds>details.fold:not([open])>summary h2 small{display:none}
-.folds>details.fold:not([open])>summary::after{content:"+";border:0;padding:0;font-size:1.2rem;font-weight:400;line-height:1}
+.folds>details.fold:not([open]){grid-column:auto;border:0;border-bottom:1px solid var(--rule);padding:0}
+.folds>details.fold:not([open])>summary{height:100%;min-height:48px;padding:8px 0;gap:0 10px}
+.folds>details.fold:not([open])>summary:hover h2{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.folds>details.fold:not([open])>summary h2{font-size:1rem;line-height:1.35}
+.folds>details.fold:not([open])>summary h2 small{display:block;margin:1px 0 0;font-size:.82rem;line-height:1.4}
+.folds>details.fold:not([open])>summary::after{content:"+";border:0;padding:0 2px;font-size:1.25rem;font-weight:400;line-height:1}
 .folds>details.fold[open]{border-top:1px solid var(--rule);padding-top:0}
-@media (max-width:600px){.folds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.folds{grid-template-columns:minmax(0,1fr)}.folds>details.fold:not([open])>summary{min-height:46px;padding:6px 0}.folds>details.fold:not([open])>summary h2 small{display:none}}
 
 /* 10년 기록표를 소리로 듣기 (static/hear.js). 첫 화면의 듣기 줄(.hearline), 기록표와 찾은 곳 줄의 단추(.hear), 트는 동안의 해마다 막대(.hearviz)
    막대의 색은 10년 기록표(.recg)와 같다: 한 막대가 한 해, 색의 높이가 그 판정의 날 수 */
@@ -904,9 +905,22 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 .ear:not(:disabled):not(.on):not(.chosen):hover{background:var(--paper2)}
 .ear.on{background:var(--ink);color:var(--paper)}.ear.on .ename{color:var(--paper)}
 .eyr{display:flex;gap:3px;width:100%;font-size:.82rem;color:var(--muted)}
-.eyr i{flex:1;height:26px;border:1px solid currentColor;opacity:.55}
+.eyr{flex-wrap:wrap}.eai{flex-basis:100%}
+/* 10년 날씨 악보(blind.js score): 오선 위에 한 해 두 음. 색은 날씨에만(비와 눈의 파랑), 나머지는 먹 */
+.score{display:block;width:calc(100% + 12px);margin:0 -6px;height:auto;overflow:visible;color:var(--ink)}
+.score .sl{stroke:currentColor;stroke-width:.5;opacity:.28;fill:none}
+.score .hd,.score .bm{fill:currentColor}.score .st,.score .rs{stroke:currentColor;stroke-width:.9;fill:none}
+.score .ra{fill:var(--snow)}.score .dr{stroke:var(--snow);stroke-width:1.1;fill:none}.score .sn{fill:none;stroke:var(--snow);stroke-width:1.4}
+.score .yr{transition:opacity .25s}#blind.live .yr{opacity:.3}#blind.live .yr.f{opacity:1}
+.ear.on .score,.ear.chosen .score{color:var(--paper);--snow:#a9c4d8}
+.bkey{margin:6px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.bdemo{margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--rule);font-size:.9rem;line-height:1.5;color:var(--muted)}.bdemo b{color:var(--ink)}.bdemo p{margin:2px 0 0}.bdemo .bbox i{border-color:var(--muted)}.bdemo .bbox i.f{background:var(--muted)}
+/* 내 악보: 정한 곳이 한 줄씩 쌓인다. 바꾼 줄은 빨간 펜 세로줄 대신 글과 음의 높이로 알린다 */
+.bsheet{margin:12px 0 4px;padding-top:8px;border-top:1px solid var(--rule)}.bline{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);align-items:center;gap:0 12px;border-bottom:1px solid var(--rule)}
+.btally .bln{margin:0;line-height:1.35}.bln>a:first-child{font:700 1.02rem/1.35 var(--serif)}.bln em,.bln span{display:block;font-style:normal;font-size:.82rem;color:var(--muted)}.bln em{color:var(--bad);font-weight:600}
+.bline .score{width:100%;margin:0}.bsheet.live .yr{opacity:.25}.bsheet.live .yr.f{opacity:1}.btally .btn.btune{display:block;width:100%;min-height:48px;margin:10px 0 6px;background:var(--ink);color:var(--paper)}
+@media (prefers-reduced-motion:reduce){.score .yr{transition:none}}
 .eyr .ecnt{align-self:baseline}.eyr strong.ecnt{font:700 1.7rem/1 var(--serif);color:var(--ink)}.ear.chosen .eyr strong.ecnt{color:var(--paper)}
-.eyr i.f{background:currentColor;opacity:1}
 .ear.on .eyr{color:var(--paper)}
 .ear.named .ename{color:var(--ink)}
 .ear.chosen{background:var(--ink);color:var(--paper)}.ear.chosen .ename,.ear.chosen .eyr{color:var(--paper)}
@@ -920,7 +934,7 @@ h2 small{line-height:1.5;letter-spacing:-.01em}
 .bacts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 14px}.bres:focus{outline:none}
 .bacts .btn{padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}.bacts .ghost{background:none;color:var(--ink)}
 .bmore{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ink)}
-.btally{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:.93rem;line-height:1.6}.btally a{display:inline-block;padding:3px 0;color:inherit}.btally p{margin:2px 0 0}.bwhen{margin:0;font-size:1rem;line-height:1.55;font-weight:600}.bwhen a{color:inherit}.btally .btn{margin:8px 8px 2px 0;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;background:none;color:var(--ink)}.brow{display:grid;grid-template-columns:7em 1fr 3em;align-items:center;gap:8px}.bbox{display:flex;gap:3px;max-width:12em}.bbox i{flex:1;height:18px;border:1px solid var(--ink)}.bbox i.f{background:var(--ink)}.btally .bdir{margin-top:6px}.btally.end>b{display:block;font:700 1.35rem/1.35 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+.btally{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--rule);font-size:.93rem;line-height:1.6}.btally a{display:inline-block;padding:3px 0;color:inherit}.btally p{margin:2px 0 0}.bwhen{margin:0;font-size:1rem;line-height:1.55;font-weight:600}.bwhen a{color:inherit}.btally .btn{margin:8px 8px 2px 0;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;background:none;color:var(--ink)}.brow{display:grid;max-width:27em;grid-template-columns:7.6em 1fr 2.4em;align-items:center;gap:8px}.bbox{display:flex;gap:3px}.bbox i{flex:1;height:18px;border:1px solid var(--ink)}.bbox i.f{background:var(--ink)}.btally .bdir{margin-top:6px}.btally.end>b{display:block;font:700 1.35rem/1.35 var(--serif);letter-spacing:-.02em;text-wrap:balance}
 .bfact{margin:10px 0 0;font-size:.86rem;line-height:1.55;color:var(--muted)}.bfact a{display:inline-block;padding:3px 0;color:inherit;font-weight:700}
 .block.ten h2{margin-bottom:8px}
-@media (max-width:600px){.brule{font-size:14px;line-height:1.5;margin-bottom:10px}.ear{min-height:126px;padding:10px 12px}.ear .ename{font-size:1.15rem}.bacts .btn{flex:1 1 100%}}
+@media (max-width:600px){.brule{font-size:14px;line-height:1.5;margin-bottom:10px}.ear{min-height:126px;padding:10px 12px}.ear .ename{font-size:1.15rem}.bacts .btn,.btally .btn{flex:1 1 100%}.bdemo{margin-top:10px;padding-top:8px}.bfact{margin-top:8px}.blead{padding-bottom:0}.blead+.paste .mine{margin-top:4px}.ears{gap:8px}}

@@ -77,7 +77,7 @@ const out = process.argv[3] || 'site/screens';
   const blindTop = await pg.evaluate(() => !!document.querySelector('#blind'));
   if (blindTop) await step('이름을 가리고 고른 뒤 추천 수를 보고 다시 정하기: 첫 화면에 두 귀와 듣기 단추 하나가 보이고, 두 번째 곳이 들리기 전에는 고를 수 없고, ← → 로 고르면 이름은 가린 채 AI 추천 수와 그대로·바꾸기가 나오고, 정하면 이름과 답 원문이 열린다. 몇 번 바꿨는지가 다시 열어도 남고, 다섯 번이 끝나면 결과와 지난번 기록이 나온다', async () => {
     const read = () => pg.evaluate(() => { const b = document.querySelector('#blind'), t = q => (b.querySelector(q) || {}).textContent || '', r = b.querySelector('.bplay').getBoundingClientRect();
-      return { names: window.Blind.pairs.flat().map(x => x.n), a: window.Blind.pairs[0].map(x => x.a), shown: document.querySelector('.lead').innerText, ears: [...b.querySelectorAll('.ear')].map(x => ({ d: x.disabled, h: Math.round(x.getBoundingClientRect().height), n: x.querySelector('.ename').textContent, c: x.querySelector('.eyr').textContent, f: x.querySelectorAll('i.f').length })),
+      return { names: window.Blind.pairs.flat().map(x => x.n), a: window.Blind.pairs[0].map(x => x.a), shown: document.querySelector('.lead').innerText, ears: [...b.querySelectorAll('.ear')].map(x => ({ d: x.disabled, h: Math.round(x.getBoundingClientRect().height), n: x.querySelector('.ename').textContent, c: x.querySelector('.eyr').textContent, f: x.querySelectorAll('.yr.f').length })),
         go: t('.bplay'), goB: Math.round(r.bottom + scrollY), goH: Math.round(r.height), vh: innerHeight, res: t('.bres'), q: t('.bq'), src: (b.querySelector('.bq a') || {}).href || '', acts: [...b.querySelectorAll('.bacts .btn')].map(x => x.textContent), tally: t('.btally'), say: t('.bsay') }; });
     await pg.evaluate(() => scrollTo(0, 0));
     const a = await read();
@@ -96,7 +96,7 @@ const out = process.argv[3] || 'site/screens';
     need(hv[1] === 'rgb(28, 27, 24)' && hv[0] !== hv[1], '고른 칸에 마우스를 얹으면 글자가 묻힘: ' + hv);
     await key(1 - k); await pg.waitForTimeout(200);
     const e = await read(), n = e.ears.map(x => x.n);
-    need(n[0] === e.names[0] && n[1] === e.names[1] && e.res.includes(n[1 - k]) && /바꿔 정했습니다/.test(e.res) && /genrank\.com\/ko-kr\/q\//.test(e.src) && /“.+”/.test(e.q) && /다음 두 곳/.test(e.acts[0]) && /내 달력에 담기/.test(e.acts[1]) && /친구/.test(e.acts[2]) && /1번 중 몇 번.*추천 수를 보기 전0번추천 수를 본 뒤1번/.test(e.tally), '정한 뒤의 화면이 다름: ' + JSON.stringify(e));
+    need(n[0] === e.names[0] && n[1] === e.names[1] && e.res.includes(n[1 - k]) && /바꿔 정했습니다/.test(e.res) && /genrank\.com\/ko-kr\/q\//.test(e.src) && /“.+”/.test(e.q) && /다음 두 곳/.test(e.acts[0]) && /내 달력에 담기/.test(e.acts[1]) && /친구/.test(e.acts[2]) && /1번 중 몇 번.*추천 수 보기 전0번본 뒤1번/.test(e.tally), '정한 뒤의 화면이 다름: ' + JSON.stringify(e));
     const wh = await pg.evaluate(() => ({ when: document.querySelector('.bwhen').textContent, gr: [...document.querySelectorAll('.bopen a')].map(x => decodeURI(x.href)).filter(u => /ko-kr\/e\//.test(u)).length }));
     need(wh.gr === 2 && /가장 잦던 주말은 \d+\//.test(wh.when), '정한 곳의 주말이나 두 곳의 GenRank.com 장소 링크가 없음: ' + JSON.stringify(wh));
     await pg.click('.bacts .btn:nth-child(2)');
@@ -111,12 +111,18 @@ const out = process.argv[3] || 'site/screens';
     need(wav.same && wav.diff && wav.rms.every(x => x > 0.02) && Math.max(...wav.rms) / Math.min(...wav.rms) < 2.5, '소리가 비었거나 두 곳이 같거나 크기가 크게 다름: ' + JSON.stringify(wav.rms));
     await pg.reload({ waitUntil: 'load' }); await pg.waitForTimeout(400);
     const back = await read();
-    need(/추천 수를 보기 전0번추천 수를 본 뒤1번/.test(back.tally) && back.tally.includes(n[1 - k]) && back.ears[0].n === '이름 가림', '다시 열었을 때 고른 곳이 남아 있지 않음: ' + back.tally);
+    need(/추천 수 보기 전0번본 뒤1번/.test(back.tally) && back.tally.includes(n[1 - k]) && back.ears[0].n === '이름 가림', '다시 열었을 때 고른 곳이 남아 있지 않음: ' + back.tally);
     need(/눈 감고 두 곳 듣기/.test(back.go), '다시 열면 아직 듣지 않은 짝부터여야 함: ' + back.go);
     // 다섯 번을 다 고르면 결과가, 지난 측정 주의 기록이 있으면 그것과 함께 나온다
     await pg.evaluate(() => { localStorage.setItem('blind-sway-log', JSON.stringify([['2000-01-02', 5, 1, 4]])); for (let i = 1; i < Blind.pairs.length; i++) { const b = document.querySelector('.bnext'); if (b) b.click(); Blind.pick(0); Blind.pick(0); } });
     const end = await read(), all = end.names.length / 2;
-    need(new RegExp(all + '번 중 몇 번').test(end.tally) && /더 많이 권한 쪽으로 1번 바꿨고, 4번은 그대로/.test(end.tally) && /지난번\(01\/02 측정\)에는 추천 수를 보기 전 1번, 본 뒤 4번/.test(end.tally) && /추천 수가 많으면 날씨도 좋을까요.+\d+%/.test(end.tally) && /내 결과 보내기/.test(end.tally), '다섯 번 뒤의 결과가 다름: ' + end.tally);
+    need(new RegExp(all + '번 중 몇 번').test(end.tally) && /더 많이 권한 쪽으로 1번 바꿨고, 4번은 그대로/.test(end.tally) && /지난번\(01\/02 측정\)에는 추천 수를 보기 전 1번, 본 뒤 4번/.test(end.tally) && /추천 수가 많으면 날씨도 좋을까요.+\d+%/.test(end.tally) && /내 악보 듣기.*내 악보 보내기/.test(end.tally), '다섯 번 뒤의 결과가 다름: ' + end.tally);
+    const sh = await pg.evaluate(async () => { const L = [...document.querySelectorAll('.bsheet .bline')], w = await Blind.renderTune(), d = w.buffer ? w.buffer.getChannelData(0) : null, pic = await Blind.picture();
+      return { n: L.length, yr: L.map(x => x.querySelectorAll('.yr').length), sw: L.filter(x => x.classList.contains('sw')).length, wav: w.wav.length, pic: pic.size, demo: document.querySelector('.bdemo').hidden, gr: L.every(x => /ko-kr\/e\//.test(decodeURI(x.querySelector('.src').href))) }; });
+    need(sh.n === all && sh.yr.every(x => x === 10) && sh.sw === 1 && sh.wav > 1e6 && sh.pic > 20000 && sh.demo && sh.gr, '내 악보가 다름: ' + JSON.stringify(sh));
+    await pg.click('.btune'); await pg.waitForTimeout(1500);
+    need(await pg.evaluate(() => /멈추기/.test(document.querySelector('.btune').textContent) && document.querySelectorAll('.bsheet .yr.f').length >= 3), '내 악보 듣기가 나아가지 않음');
+    await pg.click('.btune');
     await pg.evaluate(() => { localStorage.removeItem('blind-sway'); localStorage.removeItem('blind-sway-log'); }); await pg.reload({ waitUntil: 'load' }); await pg.waitForTimeout(400);
     return `${n.join(' 대 ')} (AI ${e.a.join('곳, ')}곳), 추천 수를 본 뒤: ${w.res} → ${e.res} 다섯 번 뒤: ${end.tally.slice(0, 60)}… 소리 크기 ${wav.rms.join('·')}`;
   });
