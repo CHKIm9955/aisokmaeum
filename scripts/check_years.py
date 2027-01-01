@@ -18,16 +18,16 @@ ROOT = Path(__file__).resolve().parent.parent
 VERB = re.compile("개관|개장|개원|개통|완공|준공|건립|설립|지어|지었|세워|세웠|중건|복원|열었|열고|열린|열렸|문 연|문을|조성|창건|개방|이전|오픈|개점|시작|open|built|found|생겨|운행|운항|공개|축조")
 
 
-def get(url, tries=3):
+def get(url, tries=2):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; year-check/1.0)"})
     for i in range(tries):
         try:
-            raw = urllib.request.urlopen(req, timeout=20).read()
+            raw = urllib.request.urlopen(req, timeout=12).read()
             break
         except Exception:
             if i == tries - 1:
                 raise
-            time.sleep(5 + 8 * i)
+            time.sleep(4)
     for enc in ("utf-8", "euc-kr"):
         try:
             return raw.decode(enc)
@@ -60,6 +60,13 @@ def find(text, year):
 
 
 def one(d):
+    name, r = look(d)
+    print("OK " if r["ok"] else "?? " if r["ok"] is None else "NO ", name, d.get("year"), d.get("prior", ""), "|",
+          r.get("why") or r.get("year"), "|", r.get("prior", ""), flush=True)
+    return name, r
+
+
+def look(d):
     try:
         t = text_of(d["src"])
     except Exception as e:  # noqa: BLE001
@@ -81,9 +88,6 @@ def main():
         out = dict(one(d) for d in wiki)
         out.update(f)
     (ROOT / "facts/born_check.json").write_text(json.dumps(out, ensure_ascii=False, indent=0) + "\n", "utf-8")
-    for d in rows:
-        r = out[d["name"]]
-        print("OK " if r["ok"] else "?? " if r["ok"] is None else "NO ", d["name"], d.get("year"), d.get("prior", ""), "|", r.get("why") or r.get("year"), "|", r.get("prior", ""))
     print("확인", sum(bool(r["ok"]) for r in out.values()), "/", len(out))
 
 
