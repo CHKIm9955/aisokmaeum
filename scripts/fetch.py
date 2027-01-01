@@ -24,9 +24,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
-from model import THEMES  # noqa: E402
-
+THEMES = [("sight", "places-travel-attractions"), ("indoor", "places-cultural")]  # 쓰는 분야: 명소, 문화 공간
 BASE = "https://www.genrank.com/api/v2"
 OUT = Path(__file__).resolve().parent.parent / "data" / "genrank"
 
@@ -42,7 +40,7 @@ def get(path, **params):
     params.setdefault("language", "ko")
     url = f"{BASE}{path}?{urllib.parse.urlencode(params)}"
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {key}",
-                                               "User-Agent": "ai-weekend-weather/1.0"})
+                                               "User-Agent": "geuhaeen/1.0"})
     for attempt in range(5):
         try:
             with urllib.request.urlopen(req, timeout=40) as r:
@@ -74,7 +72,7 @@ def fetch_all(out):
     save("models.json", get("/models"), out)
 
     questions, rankings = {}, {}
-    for theme, _, cat in THEMES:
+    for theme, cat in THEMES:
         qs = get(f"/categories/{cat}/questions", limit=100).get("questions", [])
         # 전국 단위, 지금도 묻고 있는 질문만
         questions[theme] = [q for q in qs if not q.get("region_id") and q.get("status", "active") == "active"]
@@ -101,7 +99,7 @@ def latest_week(runs):
 def main():
     """새로 받은 자료가 다 모였을 때만 data/genrank/ 를 바꾼다.
     실패하면 지난번 자료(Actions 캐시)를 그대로 쓰고, 까닭(한도 초과 quota / 그 밖 error)을 status.json 에 남긴다.
-    화면 안내는 한도를 다 썼을 때만 띄운다 (build.py stale_note)."""
+    화면 안내는 한도를 다 썼을 때만 띄운다 (build.py)."""
     now = datetime.now(timezone(timedelta(hours=9))).isoformat(timespec="minutes")
     tmp = OUT.parent / "genrank.new"
     shutil.rmtree(tmp, ignore_errors=True)
@@ -124,7 +122,7 @@ def main():
         print(f"GenRank 수집 실패: {msg}")
         print(f"::warning title=GenRank 수집 실패::{msg}")  # Actions 요약에 남긴다
         shutil.rmtree(tmp, ignore_errors=True)
-        if (OUT / "results.json").exists() or (OUT.parent / "prev_places.json").exists():
+        if (OUT / "results.json").exists():
             status_file.write_text(json.dumps({"genrank": "stale", "at": now, "error": msg,
                                                "reason": "quota" if isinstance(e, QuotaExceeded) else "error"},
                                               ensure_ascii=False), "utf-8")

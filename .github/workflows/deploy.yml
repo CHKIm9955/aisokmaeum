@@ -4,8 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "0 21 * * *"   # 매일 06:00 KST: 새 예보
-    - cron: "0 8 * * 5"    # 금요일 17:00 KST: 주말 직전 예보로 한 번 더
+    - cron: "0 21 * * *"   # 매일 06:00 KST: GenRank.com 에 새 주의 답이 나왔는지 본다
   workflow_dispatch:
 
 permissions:
@@ -28,55 +27,29 @@ jobs:
           python-version: "3.12"
       - name: 한글 글꼴, Pillow 설치 (공유 이미지용)
         run: |
-          # 패키지 목록 받기가 저장소 한 곳에서 멈추면 20초 뒤 그곳은 건너뛰고 있는 목록으로 계속한다 (demo.yml 과 같게)
+          # 패키지 목록 받기가 저장소 한 곳에서 멈추면 20초 뒤 그곳은 건너뛰고 있는 목록으로 계속한다
           sudo timeout 180 apt-get update -qq -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=1 || echo "apt-get update 가 다 받지 못함: 있는 목록으로 계속"
           sudo timeout 600 apt-get install -y -qq -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::Retries=2 fonts-noto-cjk
           pip install --quiet pillow
       - name: 규칙 테스트
         run: python -m unittest discover tests -v
-      - name: 좌표 캐시 불러오기
-        uses: actions/cache@v4
-        with:
-          path: data/coords.json
-          key: coords-v4-${{ github.run_id }}
-          restore-keys: coords-v4-
-      - name: 사진 정보 캐시 불러오기
-        uses: actions/cache@v4
-        with:
-          path: data/photos.json
-          key: photos-v1-${{ github.run_id }}
-          restore-keys: photos-v1-
-      - name: 최근 예보 캐시 불러오기 (3시간 안이면 다시 쓰기)
-        uses: actions/cache@v4
-        with:
-          path: data/forecasts.json
-          key: forecasts-v1-${{ github.run_id }}
-          restore-keys: forecasts-v1-
       - name: 지난번 GenRank 자료 불러오기 (응답 실패 대비)
         uses: actions/cache@v4
         with:
           path: data/genrank
           key: genrank-v1-${{ github.run_id }}
           restore-keys: genrank-v1-
-      - name: 지난 배포의 장소 목록 받기 (GenRank 자료가 캐시에 없을 때만)
-        run: |
-          if [ ! -f data/genrank/results.json ]; then
-            mkdir -p data
-            curl -fsSL "${{ vars.SITE_URL || 'https://chkim9955.github.io/aisokmaeum' }}/data/places.json" -o data/prev_places.json || echo "지난 배포 자료 없음"
-          fi
       - name: GenRank.com 데이터 받기
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
         run: python scripts/fetch.py
-      - name: 좌표(Wikidata)와 주말 예보(Open-Meteo) 붙이기
-        run: python scripts/enrich.py
       - name: 사이트 만들기
         env:
           SITE_URL: ${{ vars.SITE_URL || 'https://chkim9955.github.io/aisokmaeum' }}
         run: python scripts/build.py
-      - name: 배포 전 검사 (화면 맨 위 출처 줄, 쪽마다 다른 제목·설명·공유 그림, GenRank 링크, 키 노출, 흔한 AI 디자인 요소)
+      - name: 배포 전 검사 (맨 위 출처 줄, 쪽마다 다른 제목·설명·공유 그림, 끊긴 링크, 적힌 수, 키 노출)
         run: python scripts/check_site.py
-      - name: 화면 캡처, 휴대폰 360px 검사 (가로 넘침, 누르는 곳 24px, 글자 12px, 달력이 첫 HTML과 같은지), 핵심 흐름·상태 안내 검사, 모든 주소 200 확인
+      - name: 화면 캡처, 휴대폰·PC 흐름 검사, 모든 주소 200 확인
         continue-on-error: true
         run: |
           npm i --no-save --silent playwright@1
@@ -84,7 +57,6 @@ jobs:
           python -m http.server -d site 8000 > /dev/null 2>&1 &
           sleep 1
           node demo/screens.js http://localhost:8000/ site/screens
-          node demo/mobile_check.js http://localhost:8000/ site/screens
           node demo/flow_check.js http://localhost:8000/ site/screens
           node demo/url_check.js http://localhost:8000/ site/screens
       - uses: actions/upload-pages-artifact@v3
