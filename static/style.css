@@ -121,7 +121,7 @@ li.seen .pn>a:first-child{text-decoration:line-through;color:var(--muted)}
 .send small{display:block;color:var(--muted);margin-top:6px;font-size:.86rem;max-width:40em}
 .left{font-weight:600}
 .empty,.back{background:var(--paper);border:1px solid var(--ink);padding:12px 14px}
-.ylinks{display:flex;flex-wrap:wrap;gap:4px 16px}.ylinks a,.names a{display:inline-block;padding:5px 0}
+.more summary{padding:11px 0;font-weight:700;cursor:pointer}.ylinks{display:flex;flex-wrap:wrap;gap:4px 16px}.ylinks a,.names a{display:inline-block;padding:5px 0}
 
 /* 해 쪽, 장소 쪽, 표 */
 .tl li{display:flex;gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line)}
