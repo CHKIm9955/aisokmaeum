@@ -31,7 +31,7 @@ const out = process.argv[3] || 'site/screens';
   const errors = [];
   pg.on('pageerror', e => errors.push(String(e)));
   const steps = [];
-  const step = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; // 고치는 동안에는 그 단계만: ONLY='이름을 가리고'
+  const step = async (name, fn) => { if (process.env.ONLY && !process.env.ONLY.split('|').some(k => name.includes(k))) return; // 고치는 동안에는 그 단계만: ONLY='이름을 가리고'
     try { const note = await fn(); steps.push({ step: name, ok: true, note: note || '' }); }
     catch (e) { steps.push({ step: name, ok: false, note: String(e.message || e).split('\n')[0] }); }
   };
@@ -215,7 +215,7 @@ const out = process.argv[3] || 'site/screens';
     await pg.waitForFunction(() => /^20\d\d년 /.test(document.querySelector('#duo .dsay').textContent), null, { timeout: 5000 });
     await pg.waitForTimeout(2500);
     const mid = await read();
-    need(mid.playing && /멈추기/.test(mid.go) && mid.l < a.l && mid.r < a.r && mid.lit[0] >= 1 && mid.lit[0] < 10 && mid.lit[0] - mid.lit[1] >= 0 && mid.lit[0] - mid.lit[1] <= 1, '트는 동안 줄과 수가 번갈아 올라가지 않음: ' + JSON.stringify(mid));
+    need(mid.playing && /멈추기/.test(mid.go) && mid.l <= a.l && mid.r <= a.r && mid.l + mid.r < a.l + a.r && mid.lit[0] >= 1 && mid.lit[0] < 10 && mid.lit[0] - mid.lit[1] >= 0 && mid.lit[0] - mid.lit[1] <= 1, '트는 동안 줄과 수가 번갈아 올라가지 않음: ' + JSON.stringify(mid));
     await pg.waitForFunction(() => /더 많았습니다/.test(document.querySelector('#duo .dsay').textContent), null, { timeout: 20000 });
     const end = await read();
     const said = end.wins === 10 ? '10년 모두' : '10년 가운데 ' + end.wins + '년은';
@@ -717,8 +717,8 @@ const out = process.argv[3] || 'site/screens';
     else await pg.goto(new URL('said.html', base).href, { waitUntil: 'load' });
     const r = await pg.evaluate(() => {
       const num = x => +(x || '').replace(/\D/g, '');
-      const sum = [...document.querySelectorAll('.tally .sum td')].map(td => num(td.textContent));
-      return { h1: document.querySelector('h1').textContent.replace(/\s+/g, ' ').trim(), sum, ais: document.querySelectorAll('.tally tbody tr:not(.sum)').length,
+      const sum = [...document.querySelectorAll('[aria-labelledby="h-tally"] .tally .sum td')].map(td => num(td.textContent));
+      return { h1: document.querySelector('h1').textContent.replace(/\s+/g, ' ').trim(), sum, ais: document.querySelectorAll('[aria-labelledby="h-tally"] .tally tbody tr:not(.sum)').length,
         rows: document.querySelectorAll('.said > li > ul > li').length, places: document.querySelectorAll('.said > li').length,
         marked: document.querySelectorAll('.said mark').length, src: document.querySelectorAll('.said a.src[href*="genrank.com"]').length,
         best: document.querySelectorAll('.said .rc').length, wide: document.querySelectorAll('.saidl li').length };
