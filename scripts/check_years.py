@@ -60,6 +60,15 @@ def find(text, year):
     return s[max(0, i - 50):i + 90]
 
 
+def opening(t, d):
+    names = [re.sub(r"\s+", "", n) for n in [d["name"], *d.get("alias", [])]]
+    for x in re.split(r"(?<=[다요음]\.)\s+|\n+", t):
+        x = re.sub(r"\s+", " ", x).strip()
+        if len(x) < 400 and any(n in x.replace(" ", "") for n in names) and re.search("문을 연|문 연|문 열|개관|개장|개원|오픈|개통|개점|선보", x):
+            return x[:160]
+    return ""
+
+
 def near(t):
     """고칠 때 볼 문장: 해와 개관 같은 말이 함께 있는 곳."""
     return [re.sub(r"\s+", " ", m.group(0)) for m in re.finditer(r".{0,40}(?:1[0-9]|20)\d\d년?.{0,60}", t) if VERB.search(m.group(0))][:5]
@@ -83,6 +92,11 @@ def look(d):
             r[k] = find(t, d[k])
             if k == "year":
                 r["ok"] = bool(r[k] and VERB.search(r[k]))
+                if not r["ok"] and "wikipedia" not in d["src"]:
+                    # 기사: 그 해에 나온 글이고, 이름과 '문을 연다' 같은 말이 한 문장에 있으면 확인 ("오는 26일 문을 연다")
+                    said = opening(t, d)
+                    if said and re.search(rf"(?<!\d){d['year']}\s*(?:[.\-/년]\s*\d{{1,2}})", t + d["src"]):
+                        r["year"], r["ok"] = f"{d['year']}년 기사: {said}", True
                 if not r["ok"]:
                     r["why"] = "후보: " + " / ".join(near(t))
     return d["name"], r

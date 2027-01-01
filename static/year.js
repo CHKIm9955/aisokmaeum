@@ -98,6 +98,7 @@
     const who_ = who(), T = S.y && S.y !== NOW ? S.y : Y, age = y - T;
     const line = !y ? '산과 바다는 늘 있던 것으로 두었습니다.' : `${y}년에 지금 모습으로 문을 열었습니다.${p ? ` ${p}년부터 다른 자리나 다른 쓰임으로 있었습니다.` : ''}${T !== NOW && age > 0 ? ` ${ga(who_)} ${age}살 되던 해입니다.` : ''}`;
     const go = el('p', { class: 'go' }); go.append(el('a', { class: 'b', href: `${UP}p/${id}.html` }, '해의 근거'), act(id), el('a', { class: 'b', href: 'https://map.naver.com/p/search/' + encodeURIComponent(name) }, '길찾기'));
+    const o = $('.src', a.closest('.letter')); if (o) go.append(el('a', { class: 'src', href: o.href }, '이 답의 GenRank.com 원문'));
     card.append(x, el('h3', {}, name), el('p', {}, line), go); document.body.append(card); x.focus({ preventScroll: true });
     const r = a.getBoundingClientRect(), top = card.getBoundingClientRect().top; if (r.bottom > top - 10) scrollBy({ top: r.bottom - top + 40 });
   }
@@ -143,7 +144,7 @@
   };
   function row(p) {
     const li = el('li', { 'data-id': p.id, 'data-y': p.y }), pn = el('div', { class: 'pn' }), s = el('span', {}, p.y + '년'), nx = el('div', { class: 'next' });
-    s.append(el('em', { class: 'age' })); pn.append(el('a', { href: `${UP}p/${p.id}.html` }, p.n), s, el('a', { class: 'src', href: p.g }, `AI ${p.a}곳이 권함`));
+    s.append(el('em', { class: 'age' })); pn.append(el('a', { href: `${UP}p/${p.id}.html` }, p.n), s, el('a', { class: 'src', href: p.g }, `AI ${p.a}종이 권함`));
     nx.append(el('a', { href: 'https://map.naver.com/p/search/' + encodeURIComponent(p.n) }, '길찾기'), el('button', { type: 'button', class: 'ics' }, '일정에 넣기')); li.append(pn, act(p.id), nx); return li;
   }
   const day = $('#day'); const sat = new Date(); sat.setDate(sat.getDate() + ((6 - sat.getDay() + 7) % 7 || 7));
