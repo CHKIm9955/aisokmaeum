@@ -6,7 +6,7 @@ const base = process.argv[2] || 'http://localhost:8000/', out = process.argv[3] 
   require('fs').mkdirSync(out, { recursive: true });
   const b = await chromium.launch(), phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, pc = { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 };
   const shot = async (name, opt, url, act, full) => { const p = await (await b.newContext(opt)).newPage(); await p.goto(base + url, { waitUntil: 'load' }); await p.waitForTimeout(700); if (act) await act(p); await p.screenshot({ path: `${out}/${name}.png`, fullPage: !!full }); await p.context().close(); };
-  const go = async p => { await p.click('#jump'); await p.waitForTimeout(2300); };
+  const go = p => p.waitForTimeout(2600);   // 처음 열면 자가 저절로 1965년까지 간다
   await shot('phone-now', phone, '');
   await shot('phone-1965', phone, '', go);
   await shot('phone-card', phone, '', async p => { await go(p); await p.click('.say a.pl.gone'); await p.waitForTimeout(300); });

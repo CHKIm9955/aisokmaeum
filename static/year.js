@@ -49,11 +49,13 @@
       }
       c.classList.toggle('zero', zero); $('#cy').textContent = Y + '년';
       const g = sum.full.filter(x => x === 'gone').length, mv = sum.full.filter(x => x === 'moved').length;
-      $('#cm').textContent = Y === NOW ? `아래 자를 ${ga(who())} 태어난 해까지 당겨 보세요` : zero ? `지금 모습으로 문을 연 곳이 한 곳도 없습니다. ${mv ? `${g}곳은 아직 없었고 ${mv}곳은 다른 자리나 다른 쓰임이었습니다.` : ''}`
+      const young = sum.full.length && $$('[data-scope=full] a.pl').every(a => +a.dataset.y > Y);
+      $('#cm').textContent = Y === NOW ? `아래 자를 ${ga(who())} 태어난 해까지 당겨 보세요 ` : zero ? `${young ? `${sum.full.length}곳 모두 지금 모습으로는 ${who()}보다 어립니다.` : '지금 모습으로 문을 연 곳이 한 곳도 없습니다.'} ${mv ? `(아직 없었음 ${g}, 다른 자리나 쓰임 ${mv})` : ''}`
         : g + mv ? `${g}곳은 아직 없었습니다${mv ? `. ${mv}곳은 다른 자리나 다른 쓰임이었습니다` : ''}. 빈자리를 누르면 까닭이 나옵니다.` : '모두 있던 해입니다.';
+      if (Y === NOW) $('#cm').append(el('button', { type: 'button', class: 'tojump', id: 'jump', 'data-y': 1965 }, '1965년으로 돌려 보기'));
       // 센 결과 바로 아래에서 할 일로: 스무 살 뒤에 생긴 곳을 고르러 간다
       const late = new Set($$('[data-scope=full] a.pl').filter(a => +a.dataset.y > Y + 20).map(a => a.dataset.id)).size;
-      if (Y !== NOW && late) $('#cm').append(' ', el('a', { href: '#go', class: 'togo' }, `${ga(who())} 스무 살 넘어 생긴 ${late}곳 중 안 가 본 곳 고르기`));
+      if (Y !== NOW && late) $('#cm').append(' ', el('a', { href: '#go', class: 'togo' }, `${ga(who())} 스무 살 넘어 문을 연 ${late}곳 중 안 가 본 곳 고르기`));
     }
     const T = Y === NOW ? 1965 : Y;
     $$('.yl').forEach(x => x.textContent = T);
@@ -75,18 +77,20 @@
   if (R) {
     const sel = $('#who'); sel.value = who();
     sel.onchange = () => { S.w = sel.value; save(); names(); paint(); };
+    R.addEventListener('pointerdown', () => { run++; });
     $('#yr').oninput = ev => setYear(+ev.target.value);
     $('#ynum').onchange = ev => { const v = parseInt(ev.target.value, 10); if (okYear(v)) setYear(v); else { ev.target.value = Y; note(`${MIN}년부터 ${NOW}년 사이의 네 자리 해를 넣어 주세요.`); } };
     $('#ynum').onfocus = ev => ev.target.select();
     R.addEventListener('submit', () => $('#ynum').blur());
     $$('[data-step]', R).forEach(b => b.onclick = () => setYear(Y + +b.dataset.step));
-    $('#jump').onclick = () => slide(1965);
   }
   // 1965년으로: 자가 미끄러지며 이름이 하나씩 지워진다
-  function slide(to) {
-    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return setYear(to);
+  let run = 0;
+  function slide(to, keep = true) {
+    const me = ++run;
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return setYear(to, keep);
     const from = Y, t0 = performance.now(), ms = 1600;
-    const f = t => { const k = Math.min(1, (t - t0) / ms); setYear(from + (to - from) * k, k === 1); if (k < 1) requestAnimationFrame(f); };
+    const f = t => { if (me !== run) return; const k = Math.min(1, (t - t0) / ms); setYear(from + (to - from) * k, keep && k === 1); if (k < 1) requestAnimationFrame(f); };
     requestAnimationFrame(f);
   }
   const names = () => { $$('.who').forEach(x => x.textContent = who()); $$('.whog').forEach(x => x.textContent = ga(who())); const s = $('#sendp'); if (s) s.hidden = who() === '나'; };
@@ -114,6 +118,7 @@
   function act(id) { const d = el('span', { class: 'act', role: 'group' }); [['가 봤다', 1], ['아직', 0]].forEach(([t, v]) => d.append(el('button', { type: 'button', 'data-v': v, 'data-for': id, 'aria-pressed': S.v[id] === v }, t))); return d; }
   document.addEventListener('click', ev => {
     const b = ev.target.closest('.act button'); if (b) { const id = b.dataset.for || b.closest('li').dataset.id; return b.closest('.asks') ? pickAsk(b) : setSeen(id, +b.dataset.v); }
+    const j = ev.target.closest('.tojump'); if (j) { const y = +j.dataset.y; if (y > 1985) { S.w = '나'; $('#who').value = '나'; names(); scrollTo({ top: 0, behavior: 'smooth' }); } return slide(y); }
     const i = ev.target.closest('.ics'); if (i) ics($('a', i.closest('li')).textContent);
   });
   let showAll = false;
@@ -148,8 +153,8 @@
   };
   function row(p) {
     const li = el('li', { 'data-id': p.id, 'data-y': p.y }), pn = el('div', { class: 'pn' }), s = el('span', {}, p.y + '년'), nx = el('div', { class: 'next' });
-    s.append(el('em', { class: 'age' })); pn.append(el('a', { href: `${UP}p/${p.id}.html` }, p.n), s, el('a', { class: 'src', href: p.g }, `AI ${p.a}종이 권함`));
-    nx.append(el('a', { href: 'https://map.naver.com/p/search/' + encodeURIComponent(p.n) }, '길찾기'), el('button', { type: 'button', class: 'ics' }, '일정에 넣기')); li.append(pn, act(p.id), nx); return li;
+    s.append(el('em', { class: 'age' })); pn.append(el('a', { href: `${UP}p/${p.id}.html` }, p.n), s, el('a', { class: 'src', href: p.g }, `AI ${p.a}종이 권함`), ' ', el('a', { class: 'src', href: 'https://map.naver.com/p/search/' + encodeURIComponent(p.n) }, '길찾기'));
+    nx.append(el('button', { type: 'button', class: 'ics' }, '일정에 넣기')); li.append(pn, act(p.id), nx); return li;
   }
   const day = $('#day'); const sat = new Date(); sat.setDate(sat.getDate() + ((6 - sat.getDay() + 7) % 7 || 7));
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (day) day.value = iso(sat);
@@ -172,9 +177,11 @@
     const W = 1080, P = 84, LH = 104, cv = el('canvas', { width: W, height: 1350 }), g = cv.getContext('2d'), css = getComputedStyle(document.documentElement), c = n => css.getPropertyValue(n).trim(), F = s => `${s} ${css.getPropertyValue('--hand')}`;
     await Promise.all(['400 50px', '700 60px'].map(s => document.fonts.load(F(s), '엄마'))).catch(() => {});
     g.fillStyle = c('--paper'); g.fillRect(0, 0, W, 1350); g.textBaseline = 'alphabetic';
-    g.fillStyle = c('--ink'); g.font = F('700 60px'); g.fillText(`${Y}년에 AI에게 물었다면`, P, 150);
-    g.fillStyle = c('--muted'); g.font = F('400 36px'); g.fillText($('.asked').firstChild.textContent.trim(), P, 212);
-    let x = P, y = 350; const base = () => { g.strokeStyle = c('--line'); g.lineWidth = 2; g.beginPath(); g.moveTo(P, y + 22); g.lineTo(W - P, y + 22); g.stroke(); }; base();
+    const ids = new Map($$('[data-scope=full] a.pl').map(a => [a.dataset.id, +a.dataset.y || 0])), all = ids.size, yg = [...ids.values()].filter(v => v > Y).length, me = who() === '나';
+    const say = yg === all ? `여기 ${all}곳, 다 ${me ? '나' : who()}보다 어려` : `여기 ${all}곳 중 ${yg}곳은 ${me ? '나' : who()}보다 어려`;
+    g.fillStyle = c('--ink'); g.font = F('700 60px'); g.fillText(me ? say : `${who()},`, P, 120); if (!me) g.fillText(say, P, 200);
+    g.fillStyle = c('--muted'); g.font = F('400 36px'); g.fillText($('.asked').firstChild.textContent.trim(), P, 270);
+    let x = P, y = 390; const base = () => { g.strokeStyle = c('--line'); g.lineWidth = 2; g.beginPath(); g.moveTo(P, y + 22); g.lineTo(W - P, y + 22); g.stroke(); }; base();
     const put = (t, color, gap) => { const w = Math.max(g.measureText(t).width, gap || 0); if (x + w > W - P && x > P) { x = P; y += LH; base(); if (!t.trim()) return; } if (gap) { g.strokeStyle = color; g.lineWidth = 4; g.setLineDash([14, 9]); g.beginPath(); g.moveTo(x, y + 18); g.lineTo(x + w, y + 18); g.stroke(); g.setLineDash([]); } g.fillStyle = color; g.fillText(t, x + (w - g.measureText(t).width) / 2, y); x += w; };
     for (const n of $('.say').childNodes) {
       g.font = F('400 50px');
@@ -183,11 +190,10 @@
       if (n.classList.contains('gone')) put(n.dataset.t, c('--red'), w);
       else { const x0 = x; put(nm, c(n.classList.contains('moved') ? '--muted' : '--ink')); if (n.classList.contains('moved')) { g.fillRect(x - w, y - 17, w, 3); put(' ' + n.dataset.t, c('--red')); } }
     }
-    const left = $('[data-c=full]').textContent, all = new Set($$('[data-scope=full] a.pl').map(a => a.dataset.id)).size;
-    y += 190; g.fillStyle = c('--ink'); g.font = F('700 50px'); g.fillText(`AI가 권한 ${all}곳 중 그해 이 모습으로 있던 곳 ${left}`, P, y);
+    y += 190; g.fillStyle = c('--ink'); g.font = F('700 50px'); g.fillText(me ? '어디부터 갈까?' : '우리 어디부터 갈까?', P, y); g.fillStyle = c('--muted'); g.font = F('400 32px'); g.fillText(`붉은 해는 지금 모습으로 문을 연 해. ${Y}년생 기준`, P, y + 58);
     g.fillStyle = c('--wood'); g.fillRect(0, 1210, W, 140); g.fillStyle = c('--ink'); g.font = F('700 40px'); g.fillText('그해엔 없던 곳', P, 1295); g.font = F('400 30px'); const s = '답: GenRank.com'; g.fillText(s, W - P - g.measureText(s).width, 1293);
     const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], `${Y}.png`, { type: 'image/png' });
-    if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: `${Y}년에 AI에게 물었다면 ${location.origin + location.pathname}?y=${Y}` }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: `${say}. 우리 어디부터 갈까? ${location.origin + location.pathname}?y=${Y}` }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     const a = el('a', { href: URL.createObjectURL(blob), download: `born-${Y}.png` }); document.body.append(a); a.click(); a.remove(); $('#picn').textContent = '그림을 저장했습니다.';
   };
   const at = p => new URL(UP + p, location.href).href.split('#')[0].split('?')[0];
@@ -241,5 +247,9 @@
   const W = $('#wipe'); if (W) W.onclick = () => { try { localStorage.removeItem(KEY); } catch { /* 저장소 없음 */ } $('#wiped').textContent = '지웠습니다.'; };
 
   names(); back();
-  if (S.y && S.y !== NOW && R) setYear(S.y, false); else paint();
+  if (S.y && S.y !== NOW && R) setYear(S.y, false); else {
+    paint();
+    // 처음 온 사람에게는 자가 한 번 저절로 미끄러져 이름이 지워지는 것을 보여 준다. 먼저 손대면 멈춘다.
+    if ($('#cnt') && R) { const me = run; setTimeout(() => { if (me === run && Y === NOW) slide(1965, false); }, 1100); }
+  }
 })();

@@ -10,6 +10,7 @@ const base = (process.argv[2] || 'http://localhost:8000/').replace(/\/?$/, '/'),
   await ctx.addInitScript(() => { delete Navigator.prototype.share; });
   const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
   const num = s => p.$eval(s, x => +x.textContent), open = u => p.goto(base + u, { waitUntil: 'domcontentloaded' });
+  await open(''); await p.waitForTimeout(3200); ok('처음 열면 저절로 한 번 지워진다', await p.inputValue('#ynum') === '1965' && await num('[data-c=full]') === 0);
   await open(''); await p.waitForTimeout(500);
   const full = await num('[data-c=full]');
   ok('처음에는 답이 온전하다', (await p.$$('a.pl.gone')).length === 0, `${full}곳`);
@@ -24,6 +25,10 @@ const base = (process.argv[2] || 'http://localhost:8000/').replace(/\/?$/, '/'),
   ok('범위 밖 해는 까닭을 말하고 되돌린다', await p.inputValue('#ynum') === '1966' && /사이의/.test(await p.textContent('#cm')), await p.textContent('#cm'));
   await p.fill('#ynum', '1962'); await p.keyboard.press('Enter'); await p.waitForTimeout(100);
   await p.selectOption('#who', '아빠'); ok('누구를 바꾸면 글도 바뀐다', /아빠/.test(await p.textContent('#ask')));
+  await p.click('.pic .tojump'); await p.waitForTimeout(2300);
+  ok('1999년생 단추: 나로 바뀌고 그래도 0곳', await p.inputValue('#who') === '나' && await num('[data-c=full]') === 0 && !(await p.isVisible('#ask')), `${await p.inputValue('#ynum')}년 ${await num('[data-c=full]')}곳`);
+  const [pic] = await Promise.all([p.waitForEvent('download'), p.click('#pic')]); ok('그림으로 보내기', fs.statSync(await pic.path()).size > 20000, pic.suggestedFilename());
+  await p.fill('#ynum', '1962'); await p.keyboard.press('Enter'); await p.selectOption('#who', '아빠'); await p.waitForTimeout(100);
   const li = '#golist li:not([hidden])';
   await p.click(`${li} [data-v="0"]`); ok('아직을 누르면 길찾기·일정', await p.isVisible(`${li} .next`), await p.textContent('#left'));
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click(`${li} .ics`)]);

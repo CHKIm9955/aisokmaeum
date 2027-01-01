@@ -58,7 +58,11 @@ def main():
     text = re.sub(r"<[^>]+>", "", home)
     if home.find('data-scope="first"') < 0 or home.find('id="cnt"') > 4900:
         bad.append(f"첫 화면: 편지와 수가 첫 5,000자 안에 없음 ({home.find('id=' + chr(34) + 'cnt')})")
-    if f"이 답의 {n}곳 중" not in text or ("한 곳도 없습니다" if here == 0 else f"{here}곳뿐입니다") not in text:
+    y0 = min(d["year"] for d in a["places"])
+    want = [f"AI가 권한 {n}곳이 1965년생", f"(아직 없었음 {gone}, 다른 자리나 다른 쓰임 {moved})"] if here == 0 else [f"이 답의 {n}곳 중"]
+    if here == 0 and L.tally(a["places"], y0 - 1)[0]:
+        bad.append(f"첫 화면: {y0 - 1}년에 남는 곳이 있음")
+    if any(w not in text for w in want) or (here == 0 and f"{y0 - 1}년생으로 돌려도 한 곳도" not in text):
         bad.append("첫 화면: 적힌 수가 다시 센 수와 다름")
     if sent[:20] not in text:
         bad.append("첫 화면: 답의 첫 문장이 원문과 다름")
