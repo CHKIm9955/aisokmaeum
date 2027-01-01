@@ -158,7 +158,7 @@ def strips(qs):
     big = [r for r in rows if r[1] >= 20] or rows   # 제목은 스무 곳 넘게 권한 AI끼리 견준다
     a, z = big[0], big[-1]
     asks = ", ".join(f'<a href="{GR}/q/{q["slug"]}">{e(q["text"])}</a>' for q in qs)
-    head = f"이번 주 {josa(z[2], '이', '가')} 권한 곳은 {a[2]}보다 {z[0] - a[0]}년 새롭습니다"
+    head = f"이번 주 {josa(a[2], '과', '와')} {josa(z[2], '이', '가')} 권한 곳은 한가운데가 {z[0] - a[0]}년 차이 납니다"
     line = f"같은 질문 {len(qs)}개에 권한 곳의 한가운데가 {josa(a[2], '은', '는')} {a[0]}년({a[1]}곳), {josa(z[2], '은', '는')} {z[0]}년({z[1]}곳)입니다. 지금 모습으로 문을 연 해로 셌습니다."
     return head, line, f"""<section id="ais">
 <p>질문 {len(qs)}개에 AI마다 권한 곳을 문을 연 해 순서로 놓았습니다. 한가운데가 {e(josa(a[2], "은", "는"))} {a[0]}년, {e(josa(z[2], "은", "는"))} {z[0]}년입니다. 산과 바다는 빼고 셌습니다. 답 원문: {asks}.</p>

@@ -175,11 +175,12 @@
   if (pic) pic.onclick = async () => {
     if (Y === NOW) { $('#picn').textContent = '자를 먼저 당겨 주세요. 지워진 답이 그림이 됩니다.'; return; }
     const W = 1080, P = 84, LH = 104, cv = el('canvas', { width: W, height: 1350 }), g = cv.getContext('2d'), css = getComputedStyle(document.documentElement), c = n => css.getPropertyValue(n).trim(), F = s => `${s} ${css.getPropertyValue('--hand')}`;
-    await Promise.all(['400 50px', '700 60px'].map(s => document.fonts.load(F(s), '엄마'))).catch(() => {});
     g.fillStyle = c('--paper'); g.fillRect(0, 0, W, 1350); g.textBaseline = 'alphabetic';
     const ids = new Map($$('[data-scope=full] a.pl').map(a => [a.dataset.id, +a.dataset.y || 0])), all = ids.size, yg = [...ids.values()].filter(v => v > Y).length, me = who() === '나';
-    const say = yg === all ? `여기 ${all}곳, 다 ${me ? '나' : who()}보다 어려` : `여기 ${all}곳 중 ${yg}곳은 ${me ? '나' : who()}보다 어려`;
-    g.fillStyle = c('--ink'); g.font = F('700 60px'); g.fillText(me ? say : `${who()},`, P, 120); if (!me) g.fillText(say, P, 200);
+    const you = me ? '나' : who(), top = `${me ? '' : who() + ', '}여기 ${all}곳${yg === all ? ',' : ' 중'}`, low = yg === all ? `지금 모습은 다 ${you}보다 어려` : `${yg}곳은 지금 모습이 ${you}보다 어려`, say = `${top} ${low}`;
+    const words = say + $('.asked').textContent + $('.say').textContent + '우리 어디부터 갈까? 붉은 해는 지금 모습으로 문을 연 해. 년생 기준 그해엔 없던 곳 답: GenRank.com 0123456789';
+    await Promise.all(['400 50px', '700 60px'].map(s => document.fonts.load(F(s), words))).catch(() => {});
+    g.fillStyle = c('--ink'); g.font = F('700 60px'); g.fillText(top, P, 120); g.fillText(low, P, 200);
     g.fillStyle = c('--muted'); g.font = F('400 36px'); g.fillText($('.asked').firstChild.textContent.trim(), P, 270);
     let x = P, y = 390; const base = () => { g.strokeStyle = c('--line'); g.lineWidth = 2; g.beginPath(); g.moveTo(P, y + 22); g.lineTo(W - P, y + 22); g.stroke(); }; base();
     const put = (t, color, gap) => { const w = Math.max(g.measureText(t).width, gap || 0); if (x + w > W - P && x > P) { x = P; y += LH; base(); if (!t.trim()) return; } if (gap) { g.strokeStyle = color; g.lineWidth = 4; g.setLineDash([14, 9]); g.beginPath(); g.moveTo(x, y + 18); g.lineTo(x + w, y + 18); g.stroke(); g.setLineDash([]); } g.fillStyle = color; g.fillText(t, x + (w - g.measureText(t).width) / 2, y); x += w; };
