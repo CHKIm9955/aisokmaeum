@@ -215,7 +215,7 @@ def main():
     old_ = f"AI가 권한 {n}곳이 {EX}년생 엄마보다 {'모두 어립니다' if young == n else f'{young}곳 어립니다'}."
     split = f"(아직 없었음 {gone}, 다른 자리나 다른 쓰임 {moved})"
     if here == 0 and y0:   # 몇 년생까지 한 곳도 안 남는지: 지금 모습으로 가장 먼저 연 해의 앞 해
-        still = f"{y0 - 1}년생으로 돌려도 한 곳도 남지 않습니다. 가장 먼저 연 곳이 {y0}년이기 때문입니다."
+        still = f"{y0 - 1}년생으로 돌려도 한 곳도 남지 않습니다. 가장 먼저 연 곳이 {y0}년이기 때문입니다. {EX}년에는 {gone}곳이 아직 없었고 {moved}곳은 다른 자리나 다른 쓰임이었습니다."
         tw = f'<button type="button" class="tojump" data-y="{y0 - 1}">{y0 - 1}년생도 0곳?</button> '
     else:
         still, tw = f"{EX}년으로 돌리면 이 답의 {n}곳 중 {zero} {split}.", ""

@@ -50,12 +50,12 @@
       c.classList.toggle('zero', zero); $('#cy').textContent = Y + '년';
       const g = sum.full.filter(x => x === 'gone').length, mv = sum.full.filter(x => x === 'moved').length;
       const young = sum.full.length && $$('[data-scope=full] a.pl').every(a => +a.dataset.y > Y);
-      $('#cm').textContent = Y === NOW ? `아래 자를 ${ga(who())} 태어난 해까지 당겨 보세요 ` : zero ? `${young ? `${sum.full.length}곳 모두 지금 모습으로는 ${who()}보다 어립니다.` : '지금 모습으로 문을 연 곳이 한 곳도 없습니다.'} ${mv ? `(아직 없었음 ${g}, 다른 자리나 쓰임 ${mv})` : ''}`
+      $('#cm').textContent = Y === NOW ? `아래 자를 ${ga(who())} 태어난 해까지 당겨 보세요 ` : zero ? `${young ? `${sum.full.length}곳 모두 지금 모습으로는 ${who()}보다 어려서, 안 가 ${who() === '나' ? '봤을' : '보셨을'} 수 있습니다.` : '지금 모습으로 문을 연 곳이 한 곳도 없습니다.'} ${!young && mv ? `(아직 없었음 ${g}, 다른 자리나 쓰임 ${mv})` : ''}`
         : g + mv ? `${g}곳은 아직 없었습니다${mv ? `. ${mv}곳은 다른 자리나 다른 쓰임이었습니다` : ''}. 빈자리를 누르면 까닭이 나옵니다.` : '모두 있던 해입니다.';
       if (Y === NOW) $('#cm').append(el('button', { type: 'button', class: 'tojump', id: 'jump', 'data-y': 1965 }, '1965년으로 돌려 보기'));
       // 센 결과 바로 아래에서 할 일로: 스무 살 뒤에 생긴 곳을 고르러 간다
       const late = new Set($$('[data-scope=full] a.pl').filter(a => +a.dataset.y > Y + 20).map(a => a.dataset.id)).size;
-      if (Y !== NOW && late) $('#cm').append(' ', el('a', { href: '#go', class: 'togo' }, `${ga(who())} 스무 살 넘어 문을 연 ${late}곳 중 안 가 본 곳 고르기`));
+      if (Y !== NOW && late) $('#cm').append(' ', el('a', { href: '#go', class: 'togo' }, `${ga(who())} 안 가 본 곳 고르기`));
     }
     const T = Y === NOW ? 1965 : Y;
     $$('.yl').forEach(x => x.textContent = T);
