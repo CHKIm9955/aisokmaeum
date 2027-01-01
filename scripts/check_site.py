@@ -239,10 +239,15 @@ def main() -> int:
         sh = said.read_text("utf-8")
         body = sh.split('id="h-wide"', 1)[0].split('id="h-said"', 1)[-1]  # 문장 전부를 옮긴 구획만 (위의 빨간 펜 사례는 같은 문장을 다시 실은 것)
         n_li = len(re.findall(r"<li><q>", body))
-        total = re.search(r'<tr class="sum"><th scope="row">모두</th><td>(\d+)</td><td>(\d+)</td><td>(\d+)</td>', sh)
+        total = re.search(r'<tr class="sum"><th scope="row">모두</th><td>(\d+)</td><td>(\d+)</td><td>(\d+)</td>', sh.split('id="h-tally"', 1)[-1])
         head = re.search(r"문장 (\d+)개 전부", sh)
         if not total or not head or not (n_li == int(total.group(1)) == int(head.group(1))):
             errors.append(f"said.html: 옮긴 문장 {n_li}개가 표의 합계·제목과 다름")
+        # 첫 화면의 "서로 다른 문장" 수는 옮긴 문장에서 겹친 것을 뺀 수와 같다
+        n_uni = len(set(re.findall(r"<li><q>(.*?)</q>", body)))
+        sense = re.search(r'id="h-sense">서로 다른 (\d+)문장', sh)
+        if n_li >= 50 and (not sense or int(sense.group(1)) != n_uni):
+            errors.append(f"said.html: 서로 다른 문장 {n_uni}개가 h-sense 제목과 다름")
         # 빨간 펜 채점표: 갈래별 수의 합이 철을 말한 문장 수와 같고, 문장에 적은 판정 수가 표와 같다
         pen = re.search(r'id="h-pen".*?<tr class="sum"><th scope="row">모두</th>((?:<td>\d+</td>){6})', sh, re.S)
         if pen:

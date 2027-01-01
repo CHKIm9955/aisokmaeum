@@ -193,7 +193,7 @@
       e.querySelector("b").textContent = EAR[k]; e.querySelector(".ename").textContent = "이름 가림";
     });
     lock(true); go.hidden = false;
-    go.textContent = mine.k[cur] ? "▶ 이 짝 다시 듣기 (다시 세지 않습니다)" : "▶ 눈 감고 두 곳 듣기"; go.setAttribute("aria-pressed", "false");
+    go.textContent = mine.k[cur] ? "▶ 이 짝 다시 듣기 (처음 정한 곳은 그대로)" : "▶ 눈 감고 두 곳 듣기"; go.setAttribute("aria-pressed", "false");
   }
   function halt() {
     if (!now) return;
@@ -265,8 +265,10 @@
   }
   function settle(k) { // 두 곳의 이름이 열린다
     picked = true; lock(true);
+    var old = mine.k[cur];
+    if (old) { first = old[0]; k = old[1]; } // 이름을 아는 짝을 다시 들은 것: 처음 정한 곳을 그대로 보여 준다(기록·이중주와 같게)
     var pair = D.p[cur], me = pair[k], ot = pair[1 - k], turned = k !== first;
-    if (!mine.k[cur]) { mine.k[cur] = [first, k]; save(); } // 이름을 아는 짝을 다시 들으면 세지 않는다
+    if (!old) { mine.k[cur] = [first, k]; save(); }
     ears.forEach(function (e, j) {
       e.className = "ear named" + (j === k ? " chosen" : ""); e.setAttribute("aria-pressed", j === k ? "true" : "false");
       e.querySelector("b").textContent = j === k ? (turned ? "바꿔 고른 곳" : "그대로 고른 곳") : "다른 쪽"; e.querySelector(".ename").textContent = pair[j].n;
@@ -274,7 +276,7 @@
     });
     say.textContent = ""; open.textContent = "";
     var vs = verse(cur);
-    open.appendChild(el("strong", "bres", turned ? ro(me.n) + " 바꿔 정했습니다." : josa(me.n, "을", "를") + " 그대로 정했습니다."));
+    open.appendChild(el("strong", "bres", old ? "이름을 알고 다시 들은 짝이라 세지 않습니다. 처음 정한 곳은 " + me.n + "입니다." : turned ? ro(me.n) + " 바꿔 정했습니다." : josa(me.n, "을", "를") + " 그대로 정했습니다."));
     open.appendChild(vs.box);
     // 정한 곳에 언제 갈지까지: 10년 기록에서 가장 좋은 주말을 바로 내 달력에 담는다
     if (me.best) {

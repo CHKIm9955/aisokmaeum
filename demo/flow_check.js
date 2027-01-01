@@ -585,7 +585,7 @@ const out = process.argv[3] || 'site/screens';
       return { text: ne.textContent.trim(), dday: document.getElementById('dday').textContent, left };
     });
     need(r.dday === (r.left > 0 ? 'D-' + r.left : r.left === 0 ? '오늘 아침' : '새로 고치면 새 판'), JSON.stringify(r));
-    return '다음 판 ' + r.text;
+    return '새 짝 ' + r.text;
   });
   await step('다시 온 사람에게는 맨 위에서 지난 방문 뒤 달라진 것과 담아 둔 곳을 먼저 알린다', async () => {
     // 제철 주말 하나를 담아 두고, 한 주 전에 다녀간 기록(지난 판, 지난 측정 주, 그때 본 제철 소식)을 넣은 뒤 새 방문으로 연다
