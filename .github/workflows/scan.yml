@@ -2,7 +2,7 @@ name: 유산 답 세기
 on:
   push:
     branches: [palace-24]
-    paths: [scripts/scan_heritage.py, .github/workflows/scan.yml]
+    paths: [scripts/scan_weeks.py, .github/workflows/scan.yml]
 permissions: {contents: read}
 jobs:
   scan:
@@ -15,4 +15,5 @@ jobs:
           path: data/genrank
           key: genrank-v1-none
           restore-keys: genrank-v1-
-      - run: python3 scripts/scan_heritage.py
+      - run: python3 scripts/scan_weeks.py
+        env: {GENRANK_API_KEY: "${{ secrets.GENRANK_API_KEY }}"}
