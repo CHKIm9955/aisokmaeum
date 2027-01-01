@@ -150,7 +150,7 @@ def folio():
     left = max(0, (nxt - TODAY).days)
     # 출처를 HTML에서 앞에 둔다 (첫 HTML을 앞부분만 읽어도 보이게)
     return (f'<p class="folio"><span><a href="{GR}" rel="noopener">출처: GenRank.com</a> · {week_short()}</span>'
-            f'<span class="ed">다음 판 <b id="next-ed" data-date="{nxt.isoformat()}">{nxt.month}/{nxt.day}(월) '
+            f'<span class="ed">새 짝 <b id="next-ed" data-date="{nxt.isoformat()}">{nxt.month}/{nxt.day}(월) '
             f'<span id="dday">D-{left}</span></b></span></p>')
 
 
@@ -594,7 +594,8 @@ def best_of(p, q):
 def sway_rows(ks, total):
     """견주는 두 묶음의 (곳, 1년 52주말의 지난 10년 좋은 날 비율 평균 %): AI가 모두 권한 곳, 2~3곳만 권한 곳. about.html#sway 에 전부 적는다"""
     ok = [(p, sum(p["o"]["pct"]) / len(p["o"]["pct"])) for p in ks if (p.get("o") or {}).get("pct")]
-    return [x for x in ok if x[0]["ai_count"] >= total], [x for x in ok if x[0]["ai_count"] in blind.FEW]
+    most, few = ({id(p) for p in g} for g in blind.split([p for p, _ in ok], total))   # 같은 곳의 다른 이름은 한 번만
+    return [x for x in ok if id(x[0]) in most], [x for x in ok if id(x[0]) in few]
 
 
 def sway_list(ks, total):
@@ -606,7 +607,7 @@ def sway_list(ks, total):
                                 for p, v in sorted(rows, key=lambda x: -x[1]))
     a, b = sway_rows(ks, total)
     return (f'<h3 id="sway">추천 수가 많으면 날씨도 좋을까: 비교한 {f[0] + f[2]}곳 전부</h3>'
-            f'<p><a href="{GR_TRAVEL}">{week_short()}</a>. AI {total}곳이 모두 권한 {f[0]}곳의 평균은 {f[1]}%, {f[4]}곳만 권한 {f[2]}곳의 평균은 {f[3]}%입니다. 이름 옆의 수가 그곳의 비율이고, 이름을 누르면 10년 기록표가 열립니다.</p>'
+            f'<p><a href="{GR_TRAVEL}">{week_short()}</a>. AI {total}곳이 모두 권한 {f[0]}곳의 평균은 {f[1]}%, {f[4]}곳만 권한 {f[2]}곳의 평균은 {f[3]}%입니다. 이름 옆의 수가 그곳의 비율이고, 이름을 누르면 10년 기록표가 열립니다. “주왕산 국립공원”(AI 3곳)과 “주왕산”(AI 6곳)처럼 같은 곳이 다른 이름으로도 나오면, 많이 권한 쪽 이름으로만 셉니다.</p>'
             f'<details><summary>AI {total}곳이 모두 권한 {f[0]}곳</summary><p>{li(a)}</p></details>'
             f'<details><summary>AI {f[4]}곳만 권한 {f[2]}곳</summary><p>{li(b)}</p></details>')
 
@@ -639,11 +640,11 @@ def blind_hero(ks, sat, said, total):
     ear = lambda i, t: (f'<button class="ear" data-side="{i}" disabled><b>{t}</b><span class="eyr"></span><span class="ename">이름 가림</span></button>')  # noqa: E731
     html = (f'<h1>AI {total}곳이 권하면, <span class="nw">내 선택이 바뀔까?</span></h1>\n'
             f'<div id="blind" data-said="{n}" data-seen="{seen}" data-heard="{heard}" data-quiet="{quiet}">'
-f'<p class="brule">지난 10년, 이번 주말 날씨를 소리로 만든 두 곳. 이름을 가린 채 이어폰으로 듣고 고르세요.</p>'
+f'<p class="brule">지난 10년, 이번 주말 날씨를 소리로 만든 두 곳. 이름을 가린 채 듣고 고르세요.</p>'
             f'<div class="ears">{ear(0, "왼쪽 귀")}{ear(1, "오른쪽 귀")}</div>'
             f'<button class="btn bplay">▶ 눈 감고 두 곳 듣기</button><p class="bsay" role="status"></p><div class="bopen"></div>'
             f'<div class="bdemo" data-r="1,4"><b>다섯 짝 뒤의 결과 (예시)</b> AI {total}곳이 다 권한 곳을 추천 수 보기 전 1번, 본 뒤 4번. 그리고 AI와 나의 이중주: 왼쪽 귀에 AI가 고른 곳, 오른쪽 귀에 내가 고른 곳.</div>'
-            f'<p class="bfact">AI가 여행지를 소개한 <a href="said.html#h-sense">{n}문장</a> 중 보이는 것을 말한 문장 {seen}개, 들리는 것은 {heard}개. '
+            f'<p class="bfact">AI의 여행지 소개 <a href="said.html#h-sense">{n}문장</a> 중 보이는 것을 말한 문장 {seen}개, 들리는 것은 {heard}개. '
             f'<a class="src" href="{GR_TRAVEL}">GenRank.com {week_short()}</a></p></div>')
     return html, data
 
@@ -1395,7 +1396,7 @@ def index_page(places, sat, sun, ex_n=3, said_line=True):
     if n_when is not None:
         gone = "에 <b>몇 월</b>에 가라는 말은 없었습니다" if not n_when else f" 가운데 <b>몇 월</b>에 가라고 말한 문장은 {n_when}개뿐입니다"
         # 숫자 바로 앞에 측정 주를 적는다 ("12/20 주 측정에서 AI 6곳이…"): 데이터 옆의 측정 주 (9차 심사에서 6명 중 1명이 깎은 조건)
-        lead_sub = (f'<a href="{GR_TRAVEL}">{week_short()}</a>에서 AI {total}곳이 여행지를 소개한 <a href="said.html">{len(said)}문장</a>{gone}. '
+        lead_sub = (f'<a href="{GR_TRAVEL}">{week_short()}</a>에서 AI {total}곳이 여행지마다 소개한 <a href="said.html">{len(said)}문장</a>{gone}. '
                     ).strip()
         sub_attr = f' data-said="{len(said)}" data-when="{n_when}"'
         # 이번 주 답에서 찾은 사실 하나 더: AI가 눈꽃 산행으로 권한 산마다, 이번 주말에 간 열 번의 겨울 중 눈꽃 볼 날을 만난 번 수의 범위
@@ -1665,7 +1666,7 @@ def pen_facts(rows, checks):
 def left_out(p, q):
     """문장을 세지 않은 까닭 (said_rows 의 조건을 그대로 말로). 센 문장이면 None."""
     if not p.get("korea"):
-        return "국외"
+        return "위치를 찾지 못해 날씨 기록을 붙이지 않은 곳" if p.get("lat") is None else "국외"
     if not p.get("o"):
         return "실내이거나 날씨 기록을 붙이지 않는 곳"
     if p["ai_count"] < 2:
@@ -1748,7 +1749,7 @@ def said_page(places, sat):
     sense = lambda rs: "".join(f"<td>{n}</td>" for n in blind.said_words(rs))  # noqa: E731
     sense_tally = "".join(f'<tr><th scope="row">{e(m)}</th>{sense([r for r in rows if r[1]["model"] == m])}</tr>' for m in models)
     sense_tally += f'<tr class="sum"><th scope="row">모두</th>{sense(rows)}</tr>'
-    _, n_seen, n_heard, n_quiet = blind.said_words(rows)
+    n_uniq, n_seen, n_heard, n_quiet = blind.said_words(rows)
 
     def li(r):
         p, q, season, month, dated = r
@@ -1835,12 +1836,12 @@ def said_page(places, sat):
 <p class="sub"><a href="{GR}" rel="noopener">GenRank.com</a>이 {week} 주에 AI {total}곳에 같은 질문을 해 모은 답에서, AI 2곳 이상이 추천한 국내 야외 여행지 {len(by_place)}곳을 소개한 문장을 모두 옮겼습니다. 계절이나 볼거리의 철을 말한 문장은 {n_season}개({share})이고, 그 낱말에 표시를 했습니다. 장소마다 지난 10년 관측 기록으로 찾은 제철 주말을 나란히 적었습니다.</p>
 </section>
 <section class="block" aria-labelledby="h-sense">
-<h2 id="h-sense">보이는 것을 말한 문장 {n_seen}개, 들리는 것을 말한 문장 {n_heard}개 <small>{week} 주 측정</small></h2>
-<p>AI는 여행지를 볼거리로 소개하고, 가면 무엇이 들리는지는 {"한 번도 말하지 않았습니다" if not n_heard else "거의 말하지 않았습니다"}. 첫 화면에서 이름을 가리고 소리로 먼저 고르게 한 까닭입니다.</p>
+<h2 id="h-sense">서로 다른 {n_uniq}문장 중 보이는 것을 말한 문장 {n_seen}개, 들리는 것을 말한 문장 {n_heard}개 <small>{week} 주 측정</small></h2>
+<p>AI는 여행지를 볼거리로 소개하고, 가면 무엇이 들리는지 말한 낱말은 {"하나도 없었습니다" if not n_heard else "거의 없었습니다"}. 첫 화면에서 이름을 가리고 소리로 먼저 고르게 한 까닭입니다.</p>
 <div class="tw"><table class="tally"><caption class="sr">AI마다 보이는 것과 들리는 것을 말한 문장 수</caption>
-<thead><tr><th scope="col">AI</th><th scope="col">소개한 문장</th><th scope="col">보이는 것</th><th scope="col">들리는 것</th><th scope="col">조용함</th></tr></thead>
+<thead><tr><th scope="col">AI</th><th scope="col">서로 다른 문장</th><th scope="col">보이는 것</th><th scope="col">들리는 것</th><th scope="col">조용함</th></tr></thead>
 <tbody>{sense_tally}</tbody></table></div>
-<p class="hint">세는 규칙: 보이는 것은 풍경·경치·전망·야경·일출·노을·단풍·설경·눈꽃·기암·사진·볼거리·아름다운·화려한 같은 낱말, 들리는 것은 소리·들리는·메아리·울림·지저귀는·음악·노래 같은 낱말이 있는 문장입니다. 조용하다거나 한적하다고 한 문장은 소리가 없다는 말이라 따로 셉니다. 낱말 전부는 <a href="{REPO}/blob/main/scripts/blind.py" rel="noopener">scripts/blind.py</a>의 SEEN, HEARD, QUIET 에 있고, 문장은 아래에 모두 옮겨 두었습니다.</p>
+<p class="hint">세는 규칙: 보이는 것은 풍경·경치·전망·야경·일출·노을·단풍·설경·눈꽃·기암·사진·볼거리·아름다운·화려한 같은 낱말, 들리는 것은 소리·들리는·메아리·울림·지저귀는·음악·노래 같은 낱말이 있는 문장입니다. 조용하다거나 한적하다고 한 문장은 소리가 없다는 말이라 따로 셉니다. 여러 곳을 함께 소개한 문장도 이 표에서는 한 번만 세어, 아래에 장소마다 옮긴 {len(rows)}개보다 적습니다. 낱말 전부는 <a href="{REPO}/blob/main/scripts/blind.py" rel="noopener">scripts/blind.py</a>의 SEEN, HEARD, QUIET 에 있고, 문장은 아래에 모두 옮겨 두었습니다.</p>
 </section>
 <section class="block" aria-labelledby="h-tally">
 <h2 id="h-tally">AI마다 센 결과 <small>{week} 주 측정</small></h2>

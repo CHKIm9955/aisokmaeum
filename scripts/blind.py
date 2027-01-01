@@ -27,9 +27,29 @@ NAMES = {"wave": "파도", "stream": "계곡물", "temple": "처마 끝 풍경",
 
 
 def said_words(rows):
-    """소개한 문장(build.said_rows)에서 센 것: (문장 수, 보이는 것을 말한 문장, 들리는 것을 말한 문장, 조용하다고 말한 문장)"""
-    t = [r[1]["text"] for r in rows]
+    """소개한 문장(build.said_rows)에서 센 것: (서로 다른 문장 수, 보이는 것을 말한 문장, 들리는 것을 말한 문장, 조용하다고 말한 문장).
+    한 문장이 여러 곳을 함께 소개해도 여기서는 한 번만 센다."""
+    t = {r[1]["text"] for r in rows}
     return len(t), *(sum(1 for x in t if w.search(x)) for w in (SEEN, HEARD, QUIET))
+
+
+REGION = "서울|부산|제주|강릉|경주|전주|속초|여수|태안|거제|통영|강원|충남|충북|전남|전북|경남|경북|인천|대전|대구|울산"
+
+
+def core(name):
+    """같은 곳의 다른 이름을 맞대 볼 이름: '주왕산 국립공원'·'주왕산', '제주 (우도)'·'우도', '서울 창덕궁'·'창덕궁', '남산 공원'·'남산'."""
+    n = re.sub(rf"^(?:{REGION})\s+(?=\S)", "", name).strip()
+    n = re.sub(r"[\s()·]", "", n if n.startswith("(") else re.sub(r"\s*\([^)]*\)$", "", n))
+    return re.sub(r"(?:국립|도립|군립)?공원$", "", n) or name
+
+
+def split(ks, total):
+    """첫 화면에서 견주는 두 묶음: (AI가 모두 권한 곳, 2~3곳만 권한 곳). 같은 곳이 다른 이름으로도 나오면 가장 많이 권한 이름 하나만 센다."""
+    best = {}
+    for p in sorted(ks, key=lambda p: (-p["ai_count"], -p["mentions"], p["name"], p["slug"])):
+        best.setdefault(core(p["name"]), p)
+    one = list(best.values())
+    return [p for p in one if p["ai_count"] >= total], [p for p in one if p["ai_count"] in FEW]
 
 
 def part_of(text, name):
@@ -85,8 +105,9 @@ def pairs(ks, sat, total):
     def fit(p):
         return p["name"] not in WIDE and p.get("photo") and quote_of(p) and days(p, sat)
     by = lambda p: (-p["mentions"], p["name"])  # noqa: E731
-    top = sorted((p for p in ks if p["ai_count"] >= total and fit(p)), key=by)
-    few = sorted((p for p in ks if p["ai_count"] in FEW and fit(p)), key=by)
+    most, less = split(ks, total)
+    top = sorted((p for p in most if fit(p)), key=by)
+    few = sorted((p for p in less if fit(p)), key=by)
     out, combos, names = [], {}, set()
     while len(out) < ROUNDS:
         best = None

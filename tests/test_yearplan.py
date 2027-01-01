@@ -428,7 +428,8 @@ class WhenSentenceTest(unittest.TestCase):
     def test_why_a_sentence_is_left_out(self):
         import build
         o, q = {"pct": [80]}, {"text": "1월 10일까지 볼 수 있는 전시가 있습니다"}
-        self.assertEqual(build.left_out({"name": "푸켓", "korea": False, "ai_count": 3, "o": None}, q), "국외")
+        self.assertEqual(build.left_out({"name": "푸켓", "korea": False, "lat": 7.9, "ai_count": 3, "o": None}, q), "국외")
+        self.assertEqual(build.left_out({"name": "대천해수욕장", "korea": False, "lat": None, "ai_count": 6, "o": None}, q), "위치를 찾지 못해 날씨 기록을 붙이지 않은 곳")
         self.assertEqual(build.left_out({"name": "미술관", "korea": True, "ai_count": 6, "o": None}, q), "실내이거나 날씨 기록을 붙이지 않는 곳")
         self.assertEqual(build.left_out({"name": "뒷산", "korea": True, "ai_count": 1, "o": o}, q), "AI 1곳만 추천한 곳")
         self.assertEqual(build.left_out({"name": "설악산", "korea": True, "ai_count": 3, "o": o}, {"text": "설악산 국립공원"}), "이름만 적은 답")
