@@ -4,8 +4,8 @@ N = """국립중앙박물관|N서울타워|수원 화성|국립현대미술관|�
 def j(u):
     r = urllib.request.Request(u, headers={"User-Agent": "heritage-year-check/1.0"})
     for i in range(3):
-        try: return json.load(urllib.request.urlopen(r, timeout=30))
-        except Exception as e: err = e; time.sleep(3 + 5 * i)
+        try: return json.load(urllib.request.urlopen(r, timeout=12))
+        except Exception as e: err = e; time.sleep(1 + 2 * i)
     return {"err": str(err)}
 Y = re.compile(r"1[0-9]{3}년|20[0-2][0-9]년|[3-9][0-9]{2}년")
 K = re.compile("개관|개장|개원|개통|완공|준공|건립|설립|지어|지었|세워|세웠|중건|복원|재건|문을 열|열었|조성|창건|개방|이전|축조|소실|이건")
@@ -14,11 +14,12 @@ for n in N:
     if n in seen: continue
     seen.add(n)
     d = j("https://ko.wikipedia.org/w/api.php?" + urllib.parse.urlencode(dict(action="query", format="json", prop="extracts|pageprops", explaintext=1, redirects=1, titles=n)))
+    if d.get("err"): print("ERR", n, d["err"]); continue
     pg = next(iter(d.get("query", {}).get("pages", {"x": {}}).values()))
     t = pg.get("extract") or ""; q = pg.get("pageprops", {}).get("wikibase_item")
     wd = []
     if q:
-        e = j(f"https://www.wikidata.org/wiki/Special:EntityData/{q}.json").get("entities", {}).get(q, {}).get("claims", {})
+        e = j(f"https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=claims&ids={q}").get("entities", {}).get(q, {}).get("claims", {})
         for p in ("P571", "P1619", "P729", "P1249"):
             for c in e.get(p, []):
                 v = c.get("mainsnak", {}).get("datavalue", {}).get("value", {})
