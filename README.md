@@ -8,42 +8,48 @@
 
 **결과는 AI와 나의 이중주.** 왼쪽 귀에 AI 6곳이 모두 권한 다섯 곳, 오른쪽 귀에 내가 고른 다섯 곳의 10년이 14초 동안 함께 울립니다. 같은 곳이면 한 목소리, 다르면 두 목소리, 추천 수를 보고 AI를 따라갔으면 **두 목소리가 가운데에서 하나로 합쳐집니다**. 짝마다 그 줄이 바로 들리고, 글로도 남습니다: "AI 6곳이 모두 권한 곳을 추천 수 보기 전 1번, 본 뒤 4번". 친구와도 할 수 있습니다.
 
-**찾은 사실.** 추천 수는 날씨를 말해 주지 않습니다. [GenRank.com](https://www.genrank.com/ko-kr/c/places-travel-attractions) 12/27 주에 AI 6곳이 모두 권한 국내 32곳의 지난 10년 좋은 날은 평균 33%, 2~3곳만 권한 102곳은 32%([비교한 134곳 전부](https://chkim9955.github.io/aisokmaeum/about.html#sway)). 그리고 AI가 여행지를 소개한 문장 197개 중 무엇이 들리는지 말한 문장은 **0개**([문장 전부](https://chkim9955.github.io/aisokmaeum/said.html)). 그래서 소리로 먼저 고릅니다.
+실제 결과 화면(12/27 주): 설악산 AI 6/6 합쳐짐 · 경복궁 6/6 처음부터 한 목소리 · 불국사 6/6 합쳐짐 · 국립생태원 3/6 끝까지 두 목소리 · 주왕산 6/6 합쳐짐 → "AI가 더 많이 권한 쪽으로 3번 바꿨고, 2번은 그대로였습니다."
+
+**찾은 사실.** [GenRank.com](https://www.genrank.com/ko-kr/c/places-travel-attractions) 12/27 주에 AI 6곳이 여행지를 소개한 문장 197개 중 보이는 것을 말한 문장은 75개, **들리는 것을 말한 문장은 0개**입니다([AI마다 센 표와 문장 전부](https://chkim9955.github.io/aisokmaeum/said.html#h-sense)). 그래서 소리로 먼저 고릅니다. 추천 수도 날씨를 말해 주지 않습니다. 권한 AI는 두세 배인데, 지난 10년 좋은 날은 6곳이 모두 권한 32곳이 33%, 2~3곳만 권한 102곳이 32%로 같습니다([134곳 전부](https://chkim9955.github.io/aisokmaeum/about.html#sway)).
 
 **누가 언제.** AI에게 갈 곳을 물었는데 답마다 같은 유명한 곳만 나와, 내가 가고 싶은 곳인지 모르겠는 사람이 주말 계획을 정하기 전에.
 
-**하는 일.** `▶ 눈 감고 두 곳 듣기` → 왼쪽·오른쪽이나 ← → 로 고르기 → `그대로`·`바꾸기` → 이름과 가기 좋은 주말 → `내 달력에 담기`, `다음 두 곳 듣기`(다섯 짝) → `AI와 나의 이중주 듣기` → `친구에게 내 성부 보내기`. 월요일마다 짝이 바뀌고 지난번과 견줍니다. 받은 AI 답의 글이나 캡처를 넣는 칸도 있습니다.
+**하는 일.** `▶ 눈 감고 두 곳 듣기` → 왼쪽·오른쪽 고르기 → `그대로`·`바꾸기` → 이름과 가기 좋은 주말, `내 달력에 담기` → 다섯 짝 뒤 `AI와 나의 이중주 듣기`, `친구에게 내 성부 보내기`. 월요일마다 짝이 바뀌고 지난번과 견줍니다. 받은 AI 답의 글이나 캡처를 넣는 칸도 있습니다.
 
 **API 응답이 짝과 소리를 정합니다.** 몇 곳의 AI가 권했는지가 짝과 물음을, 분야가 파도(섬·해변)와 숲(산)을, 답 원문의 낱말이 계곡물(주왕산 "계곡길 산책")을 정하고, 그 주말 10년의 비·눈·바람·기온이 한 해 0.7초씩 그 위로 지나갑니다. 녹음이 아니라 [sound.js](static/sound.js)가 자료로 합성한 소리입니다.
 
-## 자료 옆의 GenRank.com 링크
-
-이름과 함께 열리는 AI 문장 옆에 그 질문 쪽(`/q/…`), 두 곳의 추천 수 "AI 3/6"과 예시 줄의 곳마다 "AI 6/6"에 그 장소 쪽(`/e/…`)이 붙습니다.
+## 자료 옆의 GenRank.com 링크 (화면의 실제 HTML)
 
 ```html
-<p class="bfact">AI가 여행지를 소개한 <a href="said.html">197문장</a> 중 들리는 것을 말한 문장은 0개. <a class="src" href="https://www.genrank.com/ko-kr/c/places-travel-attractions">GenRank.com 12/27 주 측정</a></p>
-<a href="p/덕유산.html">덕유산</a> 눈꽃 <b>0번</b> <a href="https://www.genrank.com/ko-kr/e/덕유산">AI 6/6</a> …
-<a class="src" href="https://www.genrank.com/ko-kr/q/travel-mountains-best-general-2">GenRank.com 12/27 주 측정</a>
+<p class="bfact">AI가 여행지를 소개한 <a href="said.html#h-sense">197문장</a> 중 … <a class="src" href="https://www.genrank.com/ko-kr/c/places-travel-attractions">GenRank.com 12/27 주 측정</a></p>
+<a href="p/설악산.html">설악산</a> <a href="https://www.genrank.com/ko-kr/e/설악산">AI 6/6</a>   <!-- 결과의 곳마다 -->
+<a class="src" href="https://www.genrank.com/ko-kr/q/travel-mountains-best-general-2">GenRank.com 원문</a>   <!-- AI 문장마다 -->
 ```
 
-## 화면 규칙
+## 휴대폰 화면 (360×740)
 
-종이 `#f4f1e8`에 먹 `#1c1b18`, 구획은 괘선, 색은 날씨 판정에만, 먹색으로 채운 단추는 `▶ 눈 감고 두 곳 듣기` 하나([style.css](static/style.css)).
-
-```css
-.ears{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.bplay{display:block;width:100%;min-height:52px}
+```
+ 31 메뉴 한 줄
+129 AI 6곳이 권하면, 내 선택이 바뀔까?      명조 700 22.7px
+193 규칙 한 줄                             본문 15px
+    [왼쪽 귀 ♪ 이름 가림][오른쪽 귀 ♪ 이름 가림]  두 칸
+    [▶ 눈 감고 두 곳 듣기]                   먹색 단추 하나, 높이 52
+    예시: 보기 전 ■□□□□ 1번 / 본 뒤 ■■■■□ 4번
+591 받은 AI 답에 갈 날짜 달기 +             접은 줄. 쪽 전체 1.4화면
 ```
 
-배포마다 360×740으로 잰 자리([mobile-check.json](docs/screens/mobile-check.json), px): 제목 129~187 · 규칙 한 줄, 귀 두 칸, 듣기 단추, 센 것 한 줄 193~582 · `받은 AI 답에 갈 날짜 달기` 줄 591~647, 쪽 1.4화면. 폭 320~1280 여섯에서 넘친 쪽 0, 글자 대비 4.8:1 이상, 그라데이션·그림자·이모지 0.
+종이 `#f4f1e8`에 먹 `#1c1b18`, 구획은 괘선, 색은 날씨 판정에만. 폭 320~1280 여섯에서 넘친 쪽 0, 글자 대비 4.8:1 이상, 그라데이션·그림자·이모지 0([실측](docs/screens/mobile-check.json), [style.css](static/style.css)). 그림: [첫 화면](docs/screens/mobile-home.png) · [결과](docs/screens/mobile-duet.png).
 
 ## 쪽마다 다른 주소·제목·설명·공유 그림
 
 ```python
-PAGES = {"place": ("p/{id}.html", "{name} {what} | {site}", "og/p/{id}.png"), "question": ("q/{id}.html", …), …}  # build.py:44
-def page_of(kind, desc, body, id="", …):  # :66 쪽마다 주소·제목·설명·그림을 따로
+PAGES = {  # scripts/build.py:45 쪽 종류마다 주소, <title>, og:image
+    "place":    ("p/{id}.html", "{name} {what} | {site}", "og/p/{id}.png"),
+    "question": ("q/{id}.html", "“{name}” AI 답 속 여행지의 제철 주말 | {site}", "og/q/{id}.png"),
+def page_of(kind, desc, body, id="", **names):  # :67
     path, title, og_path = (t.format(site=NAME, id=id, **names) for t in PAGES[kind])
-<meta property="og:image" content="{SITE_URL}/{og_path}">  # :104 page()가 쪽마다 적는다
+<title>{e(title)}</title><meta name="description" content="{e(desc)}">  # :100 page()
+<meta property="og:image" content="{SITE_URL}/{og_path}">
 ```
 ```html
 <!-- https://chkim9955.github.io/aisokmaeum/p/태백산.html -->
@@ -61,25 +67,11 @@ def page_of(kind, desc, body, id="", …):  # :66 쪽마다 주소·제목·설�
 
 ## 안 될 때 화면에 나오는 말
 
-```js
-// hear.js:855 느린 응답과 요청 실패를 단추 아래에 적는다
-capOf(v).textContent = "10년 기록을 받는 중…";
-.catch(function () { capOf(v).textContent = "10년 기록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요."; });
-```
-```python
-# fetch.py:111 새 측정 주일 때만 다시 받고, :128 API가 실패하면 지난 자료로 만들고 까닭을 남긴다
-status_file.write_text(json.dumps({"genrank": "stale", "reason": "quota" if isinstance(e, QuotaExceeded) else "error"}))
-# build.py:821 한도 초과(429)면 모든 화면에 알림. 그 밖의 실패는 지난 자료와 그 측정 주를 맨 위에 적음
-    return f'<p class="stale">{e(NOTICES["error"]["api_quota"].format(week=…))}</p>'
-    # 12/27 배포에 실제로 뜬 글: "오늘 쓸 수 있는 GenRank API 요청을 다 써서, 지난번 받은 2026-12-20 주 측정 자료를…"
-```
+- 느린 응답 "10년 기록을 받는 중…", 실패 "10년 기록을 받지 못했어요. 연결을 확인하고 다시 눌러 주세요."(`hear.js:855`, `:861`)
+- 빈 결과 "조건에 맞는 곳이 없어요. 거리를 넓히거나 다른 날을 골라 보세요."(`notices.py:10`)
+- API 한도 초과(429) "오늘 쓸 수 있는 GenRank API 요청을 다 써서, 지난번 받은 … 주 측정 자료를…"(`build.py:842`). 새 측정 주일 때만 다시 받음(`fetch.py:111`)
 
-```python
-# notices.py:10 빈 결과
-"good": "조건에 맞는 곳이 없어요. 거리를 넓히거나 다른 날을 골라 보세요.",
-```
-
-배포마다 [flow_check.js](demo/flow_check.js)가 실제로 일으켜 화면에 뜬 글([flow-check.json](docs/screens/flow-check.json) `states`): 위 셋과 "지도를 불러오는 중…".
+배포마다 [flow_check.js](demo/flow_check.js)가 실제로 일으켜 확인합니다([flow-check.json](docs/screens/flow-check.json)).
 
 ## 실행 방법
 
@@ -111,7 +103,7 @@ python -m http.server -d site 8000  # 테스트 197개
      [▶ AI와 나의 이중주 듣기 (14초)]
      왼쪽 귀는 AI 6곳이 모두 권한 곳(옅은 음), 오른쪽 귀는 내가 고른 곳(진한 음). AI와 한 목소리 4줄, 두 목소리 1줄.
      [친구에게 내 성부 보내기] [고른 5곳을 내 달력에 담기]
-   추천 수가 많으면 날씨도 좋을까요? 지난 10년 좋은 날은 AI 6곳이 모두 권한 32곳이 평균 33%, 2~3곳만 권한 102곳이 32%였습니다.
+   추천 수가 많으면 날씨도 좋을까요? 아니요. 권한 AI는 두세 배인데 지난 10년 좋은 날은 AI 6곳이 모두 권한 32곳이 평균 33%, 2~3곳만 권한 102곳이 32%입니다.
      GenRank.com 여행지 12/27 주 측정 · 비교한 134곳 전부와 세는 법
    ```
    음의 높이는 그날의 낮 최고기온입니다(다섯 음 음계 두 옥타브, `blind.js` `compose`). 바꾼 줄은 앞 다섯 해를 처음 고른 곳, 뒤 다섯 해를 바꾼 곳으로 연주합니다(`lines`). 친구에게 보내는 주소에는 측정 주와 짝마다 0~3 한 글자뿐입니다(`#d=2026-12-27.10201`).
@@ -134,7 +126,7 @@ python -m http.server -d site 8000  # 테스트 197개
      [왼쪽 귀 · 이름 가림] [오른쪽 귀 · 이름 가림] 칸마다 10년 날씨의 악보(높이는 낮 기온, 한 묶음이 한 해, 푸른 음은 비, 빈 음은 눈), 듣는 동안 해와 날씨("2017년 쌀쌀함")
      [▶ 눈 감고 두 곳 듣기]
      다섯 짝 뒤의 예시 "추천 수 보기 전 1번 / 본 뒤 4번"
-     센 것 한 줄 "AI가 여행지를 소개한 197문장 중 들리는 것을 말한 문장은 0개. GenRank.com 12/27 주 측정", 끝 582px
+     센 것 한 줄 "AI가 여행지를 소개한 197문장 중 보이는 것을 말한 문장 75개, 들리는 것은 0개. GenRank.com 12/27 주 측정", 끝 582px
  591 접은 줄 "받은 AI 답에 갈 날짜 달기 · 글을 붙여 넣거나 캡처 올리기", 끝 647px (여기까지 스크롤 없이. 누르면 붙여 넣는 칸, [캡처 올리기], 예시)
      접은 줄 "10년 기록, 여행 달력, 연휴 · 접어 둔 여덟 구획 펼치기". 쪽 전체 1.4화면
 ```
@@ -148,7 +140,7 @@ python -m http.server -d site 8000  # 테스트 197개
 ```
 
 ```python
-# scripts/build.py:44 발췌. 쪽 종류마다 주소·<title>·og:image가 다르고, 겹치면 배포를 멈춤
+# scripts/build.py:45 발췌. 쪽 종류마다 주소·<title>·og:image가 다르고, 겹치면 배포를 멈춤
 PAGES = {
     "place":    ("p/{id}.html", "{name} {what} | {site}", "og/p/{id}.png"),
     "question": ("q/{id}.html", "“{name}” AI 답 속 여행지의 제철 주말 | {site}", "og/q/{id}.png"),

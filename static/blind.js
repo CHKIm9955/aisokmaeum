@@ -337,7 +337,7 @@
       p.appendChild(button("친구에게 내 성부 보내기", "ghost", function (b) { send(b, ks, (ear === after && !up ? "이름 가리고 소리로 여행지를 골랐는데, AI 추천 수를 보고도 " + ks.length + "번 다 안 바꿨어. " : "소리만 듣고 고를 땐 AI " + D.total + "곳이 다 권한 곳이 " + ks.length + "번 중 " + ear + "번이었는데, 추천 수를 보고 나니 " + after + "번이 됐어. ") + "너도 골라 봐. 다 고르면 우리 둘의 이중주가 울려.", location.href.split("#")[0] + "#d=" + code()); }));
       p.appendChild(button("고른 " + ks.length + "곳을 내 달력에 담기", "ghost", function (b) { keep(ks.map(function (i) { return D.p[i][mine.k[i][1]]; }), b); }));
       if (D.fact) {
-        var f = el("p", "bh", "추천 수가 많으면 날씨도 좋을까요? 지난 10년 좋은 날은 AI " + D.total + "곳이 모두 권한 " + D.fact[0] + "곳이 평균 " + D.fact[1] + "%, " + D.fact[4] + "곳만 권한 " + D.fact[2] + "곳이 " + D.fact[3] + "%였습니다. ");
+        var f = el("p", "bh", "추천 수가 많으면 날씨도 좋을까요? " + (Math.abs(D.fact[1] - D.fact[3]) < 3 ? "아니요. 권한 AI는 두세 배인데 " : "") + "지난 10년 좋은 날은 AI " + D.total + "곳이 모두 권한 " + D.fact[0] + "곳이 평균 " + D.fact[1] + "%, " + D.fact[4] + "곳만 권한 " + D.fact[2] + "곳이 " + D.fact[3] + "%입니다. ");
         f.appendChild(link("GenRank.com 여행지 " + D.week.slice(5).replace("-", "/") + " 주 측정", D.cat, "src")); f.appendChild(document.createTextNode(" · ")); f.appendChild(link("비교한 " + (D.fact[0] + D.fact[2]) + "곳 전부와 세는 법", "about.html#sway")); p.appendChild(f);
       }
       p.appendChild(el("p", "bh", "이번 주 다섯 짝을 다 골랐습니다. 새 짝은 다음 측정 주에 옵니다."));
