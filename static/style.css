@@ -143,5 +143,14 @@ footer{margin-top:60px;padding-top:14px;padding-bottom:28px;font-size:.86rem;col
 footer nav{display:flex;flex-wrap:wrap;gap:2px 16px}footer nav a{padding:5px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media print{.ruler,.card,.send{display:none}}
-.all td{white-space:nowrap}
+.all td{white-space:nowrap}.all td small{white-space:normal}
 .qt .src{display:block}
+.strips{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.strips li{padding:10px 0 8px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px}
+.ag{font-size:.9rem;color:var(--muted)}.ag i{font-style:normal;font-weight:700;color:var(--ink);margin-right:6px}
+.strips svg{display:block;width:100%;height:auto;margin-top:4px}.strips circle{fill:var(--red)}.md{fill:var(--ink)}.bl{fill:var(--green)}
+.key .kd{background:var(--red);border-radius:50%;width:9px;height:9px}.key .km{background:var(--ink);width:4px}.key .kb{background:var(--green);width:4px}
+.all th small{font-weight:400}.all th{min-width:8.5em}.all small{word-break:keep-all}
+.ai{font-weight:700}.togo{display:inline-block;padding:4px 0;color:var(--ink);font-weight:700}
+.tl .src{margin-left:0;white-space:nowrap}
+.qt th[scope=row]{width:62%}.qt .bar{width:22%;padding-right:0}.all td small a{display:inline-block;padding:4px 0}.all td:last-child{padding-right:0}

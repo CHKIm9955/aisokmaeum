@@ -8,7 +8,7 @@
   const save = () => store.set(S);
   const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
   const okYear = y => Number.isInteger(+y) && +y >= MIN && +y <= NOW;
-  const ga = w => w + (/[엄할]머?니$|나$/.test(w) || (w.charCodeAt(w.length - 1) - 0xac00) % 28 === 0 ? '가' : '이');
+  const ga = w => w === '나' ? '내가' : w + (/[엄할]머?니$|나$/.test(w) || (w.charCodeAt(w.length - 1) - 0xac00) % 28 === 0 ? '가' : '이');
   const el = (t, a = {}, x) => { const n = document.createElement(t); for (const k in a) n.setAttribute(k, a[k]); if (x != null) n.textContent = x; return n; };
   const state = (y, p, Y) => !y || Y >= y ? 'here' : p && Y >= p ? 'moved' : 'gone';
   const who = () => S.w || '엄마';
@@ -49,8 +49,11 @@
       }
       c.classList.toggle('zero', zero); $('#cy').textContent = Y + '년';
       const g = sum.full.filter(x => x === 'gone').length, mv = sum.full.filter(x => x === 'moved').length;
-      $('#cm').textContent = Y === NOW ? `아래 자를 ${ga(who())} 태어난 해까지 당겨 보세요` : zero ? `지금 모습으로 문을 연 곳이 한 곳도 없습니다. ${g}곳은 아직 없었고 ${mv}곳은 다른 자리였습니다.`
-        : g + mv ? `${g}곳은 아직 없었습니다${mv ? `. ${mv}곳은 다른 자리였습니다` : ''}. 빈자리를 누르면 까닭이 나옵니다.` : '모두 있던 해입니다.';
+      $('#cm').textContent = Y === NOW ? `아래 자를 ${ga(who())} 태어난 해까지 당겨 보세요` : zero ? `지금 모습으로 문을 연 곳이 한 곳도 없습니다. ${mv ? `${g}곳은 아직 없었고 ${mv}곳은 다른 자리나 다른 쓰임이었습니다.` : ''}`
+        : g + mv ? `${g}곳은 아직 없었습니다${mv ? `. ${mv}곳은 다른 자리나 다른 쓰임이었습니다` : ''}. 빈자리를 누르면 까닭이 나옵니다.` : '모두 있던 해입니다.';
+      // 센 결과 바로 아래에서 할 일로: 스무 살 뒤에 생긴 곳을 고르러 간다
+      const late = new Set($$('[data-scope=full] a.pl').filter(a => +a.dataset.y > Y + 20).map(a => a.dataset.id)).size;
+      if (Y !== NOW && late) $('#cm').append(' ', el('a', { href: '#go', class: 'togo' }, `${ga(who())} 스무 살 넘어 생긴 ${late}곳 중 안 가 본 곳 고르기`));
     }
     const T = Y === NOW ? 1965 : Y;
     $$('.yl').forEach(x => x.textContent = T);
@@ -59,6 +62,7 @@
       const a = v.filter(x => x === 'here').length, b = v.filter(x => x === 'moved').length;
       $('.n b', tr).textContent = a; $('.b1', tr).setAttribute('width', a * 100 / n); $('.b2', tr).setAttribute('x', a * 100 / n); $('.b2', tr).setAttribute('width', b * 100 / n);
     });
+    $$('.strips li').forEach(li => { const g = +li.dataset.med - T; $('i', li).textContent = g >= 0 ? `${who()} ${g}살` : `${who()} 태어나기 ${-g}년 전`; $('.bl', li).setAttribute('x', T - MIN - 0.3); });
     list();
   }
 
@@ -85,7 +89,7 @@
     const f = t => { const k = Math.min(1, (t - t0) / ms); setYear(from + (to - from) * k, k === 1); if (k < 1) requestAnimationFrame(f); };
     requestAnimationFrame(f);
   }
-  const names = () => $$('.who').forEach(x => x.textContent = who());
+  const names = () => { $$('.who').forEach(x => x.textContent = who()); $$('.whog').forEach(x => x.textContent = ga(who())); const s = $('#sendp'); if (s) s.hidden = who() === '나'; };
   function note(t) { const c = $('#cm') || $('#left'); if (c) c.textContent = t; }
 
   // ---- 지워진 자리를 누르면: 문을 연 해, 그때 나이, 근거
@@ -125,7 +129,7 @@
   function list() {
     if (!GL) return sync();
     const T = Y === NOW ? 1965 : Y; let shown = 0, cut = 0;
-    $$('li', GL).forEach(li => { const y = +li.dataset.y, ok = y > T + 20; li.hidden = !ok; li.classList.toggle('on', ok); if (ok && ++shown > 5 && !showAll) { li.hidden = true; cut++; } $('.age', li).textContent = ` · ${who()} ${y - T}살`; });
+    $$('li', GL).forEach(li => { const y = +li.dataset.y, ok = y > T + 20; li.hidden = !ok; li.classList.toggle('on', ok); if (ok && ++shown > 4 && !showAll) { li.hidden = true; cut++; } $('.age', li).textContent = ` · ${who()} ${y - T}살`; });
     $('#morep').hidden = !cut; $('#more').textContent = `나머지 ${cut}곳 더 보기`;
     const E = $('#goempty'); E.hidden = shown > 0;
     if (!shown) E.textContent = `${ga(who())} 스무 살을 넘긴 ${T + 20}년 뒤에 생긴 곳이 이 목록에는 없습니다. 지역을 바꿔 보세요.`;

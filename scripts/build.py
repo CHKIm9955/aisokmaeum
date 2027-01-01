@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import statistics
 import urllib.parse
 from datetime import date
 from pathlib import Path
@@ -126,11 +127,38 @@ def go_section(places, slugs, nai, up=""):
     rows = sorted((d for d in places if d["kind"] in ("open", "moved")), key=lambda d: -nai.get(d["id"], 0))
     regions = sorted({d["region"] for d in L.born()})
     return f"""<section id="go"><h2>아직 안 가 본 곳 고르기</h2>
-<p><span class="who">엄마</span>가 스무 살을 넘긴 뒤에 생긴 곳입니다. 가 본 곳을 지우면 남는 곳이 다음 나들이 후보입니다. ‘아직’을 누르면 길찾기와 일정이 열립니다.</p>
+<p><span class="whog">엄마가</span> 스무 살을 넘긴 뒤에 생긴 곳입니다. 가 본 곳을 지우면 남는 곳이 다음 나들이 후보입니다. 고른 것은 이 기기에 남고, 새 주의 답에 새 이름이 나오면 맨 위에 알려 드립니다.</p>
 <div class="pick"><label>지역 <select id="region"><option value="">이 답의 장소</option>{''.join(f'<option>{r}</option>' for r in regions)}</select></label><label>갈 날 <input type="date" id="day"></label></div>
 <ul class="golist" id="golist">{''.join(li_place(d, slugs, nai.get(d["id"], 0), up) for d in rows)}</ul><p id="morep" hidden><button type="button" class="plain" id="more"></button></p><p class="empty" id="goempty" role="status" hidden></p>
 <p class="left" id="left" role="status"></p>
-<p class="send"><button type="button" class="main" id="ask"><span class="who">엄마</span>에게 물어보기</button><small>큰 글씨로 누르기만 하는 쪽이 링크로 갑니다. 링크에는 태어난 해와 장소 번호만 들어가고 서버에 남지 않습니다.</small></p></section>"""
+<p class="send" id="sendp"><button type="button" class="main" id="ask"><span class="who">엄마</span>에게 물어보기</button><small>큰 글씨로 누르기만 하는 쪽이 링크로 갑니다. 링크에는 태어난 해와 장소 번호만 들어가고 서버에 남지 않습니다.</small></p></section>"""
+
+
+def strips(qs):
+    """AI마다 권한 곳이 문을 연 해를 점으로 늘어놓는다. 세로 줄은 한가운데(중앙값)."""
+    by, src, most = {}, {}, {}   # src: AI마다 국내 명소를 가장 많이 권한 질문의 원문
+    for q in qs:
+        for a in q["answers"]:
+            if len(a["places"]) > most.get(a["ai"], 0):
+                most[a["ai"]], src[a["ai"]] = len(a["places"]), q["slug"]
+            for d in a["places"]:
+                if d["kind"] != "nature":
+                    by.setdefault(a["ai"], {})[d["id"]] = d["year"]
+    rows = sorted((statistics.median_low(v.values()), len(v), ai, list(v.values())) for ai, v in by.items() if len(v) >= 10)
+    if len(rows) < 2:
+        return ""
+    lo, span = 1930, NOW - 1930
+    out = []
+    for m, n, ai, ys in rows:
+        dots = "".join(f'<circle cx="{y - lo}" cy="{6 - 2.6 * (ys[:i].count(y) % 3)}" r="1.1"/>' for i, y in enumerate(ys) if y >= lo)
+        old = sum(y < lo for y in ys)
+        out.append(f'<li data-med="{m}"><a class="ai" href="{GR}/q/{src[ai]}">{e(ai)}</a><span class="ag"><i>엄마 {m - EX}살</i> 한가운데 {m}년 · {n}곳{f" (1930년 전 {old})" if old else ""}</span>'
+                   f'<svg viewBox="-2 -2 {span + 4} 10" role="img" aria-label="{e(ai)}의 답에 나온 곳이 문을 연 해, 한가운데 {m}년"><rect class="bl" x="{EX - lo - .3}" y="-2" width=".6" height="10"/>{dots}<rect class="md" x="{m - lo - .5}" y="-2" width="1" height="10"/></svg></li>')
+    big = [r for r in rows if r[1] >= 20] or rows   # 제목은 스무 곳 넘게 권한 AI끼리 견준다
+    a, z = big[0], big[-1]
+    return f"""<section id="ais"><h2>{e(z[2])}에게 물으면 {e(a[2])}보다 {z[0] - a[0]}년 새로운 곳이 나옵니다</h2>
+<p>질문 {len(qs)}개에 AI마다 권한 곳을 문을 연 해 순서로 놓았습니다. 한가운데가 {e(josa(a[2], "은", "는"))} {a[0]}년, {e(josa(z[2], "은", "는"))} {z[0]}년입니다. 산과 바다는 빼고 셌습니다.</p>
+<ul class="strips">{''.join(out)}</ul><p class="key"><i class="kd"></i>문을 연 해 <i class="km"></i>한가운데 <i class="kb"></i><span class="whog">엄마가</span> 태어난 해 <a class="src" href="{GR}/c/places-travel-attractions">GenRank.com {md(qs[0]['week'])} 주</a></p></section>"""
 
 
 def count_cells(places):
@@ -178,25 +206,21 @@ def main():
     for q in sorted(qs, key=lambda q: L.tally(q["places"], EX)[0] / max(1, len(q["places"]))):
         att, cells = count_cells(q["places"])
         rows.append(f'<tr {att}><th scope="row"><a href="q/{q["slug"]}.html">{e(q["text"])}</a><a class="src" href="{GR}/q/{q["slug"]}">GenRank.com 원문</a></th>{cells}</tr>')
-    zeros = [q for q in qs if L.tally(q["places"], EX)[0] == 0]
-    mv = [d for d in ha["places"] if L.state(d, EX) == "moved"]
-    mvs = f"{moved}곳은 그때 다른 자리나 다른 쓰임이었습니다(" + ", ".join(f"{d['name']}: {d.get('note') or str(d['year']) + '년부터 지금 모습'}" for d in mv) + ")." if mv else ""
     y0 = min((d["year"] for d in ha["places"] if L.state(d, EX) != "here"), default=0)
-    first_open = f"가장 먼저 연 곳도 {y0}년, 엄마가 {y0 - EX}살 되던 해입니다. " if here == 0 and y0 else ""
-    also = "과 ".join(f'“{e(q["text"])}” {len(q["places"])}곳' for q in zeros[:2])
-    also = f" AI 6종의 답을 모두 합쳐도 {also}은 한 곳도 남지 않습니다." if zeros else ""
+    first_open = f"가장 먼저 연 곳도 {y0}년, {EX}년생 엄마가 {y0 - EX}살 되던 해입니다. " if here == 0 and y0 else ""
     desc = (f"AI가 “{hq['text']}”에 답한 {n}곳을 {EX}년으로 돌리면 {zero}. 부모님이 태어난 해까지 자를 당기면 이름이 지워지고, 아직 안 가 본 곳이 남습니다.")
     body = f"""<main><h1>엄마가 태어난 해엔,<br>AI가 권한 여행지가 있었을까?</h1>
 <p class="back" id="back" hidden></p>{quota_note()}
 <article class="letter" id="letter"><p class="asked">“{e(hq['text'])}” <a class="src" href="{GR}/q/{hq['slug']}">{e(ha['ai'])}의 답 · {md(ha['at'])} 받음</a></p>
 <p class="say" data-scope="first">{first_html}</p>
-<p class="cnt" id="cnt" aria-live="polite"><b id="cy">{NOW}년</b> <span>첫 문장 <b data-c="first">{nf}</b>/{nf}곳</span> <span>답 전체 <b data-c="full">{n}</b>/{n}곳</span> <span id="cm">아래 자를 <span class="who">엄마</span>가 태어난 해까지 당겨 보세요</span></p>
+<p class="cnt" id="cnt" aria-live="polite"><b id="cy">{NOW}년</b> <span>첫 문장 <b data-c="first">{nf}</b>/{nf}곳</span> <span>답 전체 <b data-c="full">{n}</b>/{n}곳</span> <span id="cm">아래 자를 <span class="whog">엄마가</span> 태어난 해까지 당겨 보세요</span></p>
 <details id="full"><summary>답 전체 {n}곳 펼치기</summary><div class="ans" data-scope="full">{L.render(ha['resp'])}</div></details></article>
-<section class="fact"><p><b>{EX}년으로 돌리면 이 답의 {n}곳 중 {zero}.</b> {gone}곳은 아직 없었습니다. {e(first_open)}{e(mvs)}{also} <a href="about.html#count">센 방법</a></p></section>
-<section id="qs"><h2><span class="yl">{EX}</span>년에도 있었던 곳</h2><p>같은 해로 AI 6종의 답을 모두 돌린 수입니다. 산과 바다, 옛 마을은 남고 비 오는 날과 미술관은 비어 버립니다. 질문을 누르면 답 여섯 편이 그해로 열립니다.</p>
+<section class="fact"><p><b>{EX}년으로 돌리면 이 답의 {n}곳 중 {zero}.</b> {e(first_open)}<a href="about.html#count">센 방법</a> <a class="src" href="{GR}/q/{hq['slug']}">GenRank.com 원문</a></p></section>
+{go_section(ha['places'], slugs, nai)}
+{strips(qs)}
+<section id="qs"><h2><span class="yl">{EX}</span>년에도 있었던 곳</h2><p>같은 해로 AI 6종의 답을 모두 돌린 수입니다. 산과 바다, 옛 마을은 남고 실내는 비어 버립니다. 질문을 누르면 답 여섯 편이 그해로 열립니다.</p>
 <table class="qt"><thead><tr><th scope="col">AI에게 물은 말</th><th scope="col">남은 곳</th><th scope="col"><span class="vh">막대</span></th></tr></thead><tbody>{''.join(rows)}</tbody></table>
 <p class="key"><i class="k1"></i>있었음 <i class="k2"></i>다른 자리·다른 쓰임 <i class="k0"></i>아직 없었음 <a class="src" href="{GR}/c/places-travel-attractions">GenRank.com {md(week)} 주</a></p></section>
-{go_section(ha['places'], slugs, nai)}
 <section><h2>태어난 해로 바로 보기</h2><p class="ylinks">{' '.join(f'<a href="y/{y}.html">{y}년생</a>' for y in range(1940, 1996, 5))}</p></section></main>"""
     page("home", desc, body, week, ruler=ruler(ha["places"]),
          card=(f"엄마가 태어난 {EX}년엔 없던 곳", f"“{hq['text']}” · {ha['ai']}의 답 {n}곳 중 {here}곳",
@@ -236,9 +260,9 @@ def main():
         for lo in range(0, NOW - y + 1, 10):
             g = sorted((d for d in none + mv if lo <= d["year"] - y < lo + 10), key=lambda d: d["year"])
             if g:
-                lab = "열 살까지" if lo == 0 else f"{lo}대"
+                lab = "열 살 전" if lo == 0 else f"{lo}대"
                 groups.append(f'<section><h2>{lab}에 생긴 곳 {len(g)}</h2><ul class="tl">' + "".join(
-                    f'<li><b>{d["year"]}</b> <a href="../p/{d["id"]}.html">{e(d["name"])}</a> <span>{d["year"] - y}살</span></li>' for d in g) + "</ul></section>")
+                    f'<li><b>{d["year"]}</b> <a href="../p/{d["id"]}.html">{e(d["name"])}</a> <span>{d["year"] - y}살</span><a class="src" href="{gr_place(d, slugs)}">AI {nai[d["id"]]}종</a></li>' for d in g) + "</ul></section>")
         twenty = [d for d in none + mv if d["year"] - y > 20]
         newest = sorted(none, key=lambda d: -d["year"])[:3]
         desc = (f"AI가 권한 국내 명소 {len(allp)}곳 중 {y}년에 아직 없던 곳은 {len(none)}곳입니다. 스무 살을 넘긴 뒤 생긴 곳이 {len(twenty)}곳이고, 가장 새 곳은 "
@@ -293,13 +317,13 @@ def main():
         page("p", desc, body, week, id=d["id"], name=d["name"], what=w, card=(d["name"], born_line, []))
 
     # ---- 전체 표, 부모님 쪽, 방법
-    tr = "".join(f'<tr><th scope="row"><a href="p/{d["id"]}.html">{e(d["name"])}</a></th><td>{e(what(d, True))}{f"<small>{d["prior"]}년부터 다른 모습</small>" if d.get("prior") else ""}</td><td>{d["region"]}</td>'
-                 f'<td><a href="{gr_place(d, slugs)}">AI {nai[d["id"]]}종</a></td><td>{f"<a href={chr(34)}{e(d["src"])}{chr(34)}>근거</a>" if d.get("src") else "자연"}</td></tr>'
+    tr = "".join(f'<tr><th scope="row"><a href="p/{d["id"]}.html">{e(d["name"])}</a><small>{d["region"]}</small></th><td>{e(what(d, True))}{f"<small>{d["prior"]}년부터 다른 모습</small>" if d.get("prior") else ""}{f"<small><a href={chr(34)}{e(d["src"])}{chr(34)}>해의 근거</a></small>" if d.get("src") else ""}</td>'
+                 f'<td><a href="{gr_place(d, slugs)}">AI {nai[d["id"]]}종</a></td></tr>'
                  for d in sorted(allp, key=lambda d: -(d.get("year") or 0)))
     page("all", f"AI 6종이 이번 주 권한 국내 명소 {len(allp)}곳의 문을 연 해와 근거 링크를 새 곳부터 모은 표. 이름으로 찾을 수 있습니다.",
          f"""<main><p class="crumb"><a href="index.html">{NAME}</a></p><h1>AI가 권한 국내 명소가<br>문을 연 해</h1><p class="lead">{len(allp)}곳, 새 곳부터. 이 가운데 {EX}년에도 있던 곳은 {tot[0]}곳입니다.</p>
 <label class="find">이름으로 찾기 <input id="find" type="search" placeholder="예: 서울숲…" autocomplete="off"></label><p class="empty" id="noname" role="status" hidden></p>
-<div class="tw"><table class="all" id="all"><thead><tr><th scope="col">이름</th><th scope="col">해</th><th scope="col">지역</th><th scope="col">GenRank</th><th scope="col">근거</th></tr></thead><tbody>{tr}</tbody></table></div></main>""", week)
+<div class="tw"><table class="all" id="all"><thead><tr><th scope="col">이름</th><th scope="col">해</th><th scope="col">권한 AI</th></tr></thead><tbody>{tr}</tbody></table></div></main>""", week)
     page("ask", "자녀가 보낸 링크로 여는 쪽입니다. 큰 글씨로 ‘가 봤다’와 ‘아직’만 누르고 답장을 보냅니다.",
          f"""<main><h1 id="askh">여기 가 보셨어요?</h1><p class="lead" id="askp">{NAME}에서 받은 링크로 열면 장소가 나옵니다.</p><ol class="asks" id="asks"></ol>
 <p class="send" id="asksend" hidden><button type="button" class="main" id="reply">답장 보내기</button><small id="askn" role="status"></small></p>

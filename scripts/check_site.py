@@ -58,7 +58,7 @@ def main():
     text = re.sub(r"<[^>]+>", "", home)
     if home.find('data-scope="first"') < 0 or home.find('id="cnt"') > 4900:
         bad.append(f"첫 화면: 편지와 수가 첫 5,000자 안에 없음 ({home.find('id=' + chr(34) + 'cnt')})")
-    if f"이 답의 {n}곳 중" not in text or f"{gone}곳은 아직 없었습니다" not in text:
+    if f"이 답의 {n}곳 중" not in text or ("한 곳도 없습니다" if here == 0 else f"{here}곳뿐입니다") not in text:
         bad.append("첫 화면: 적힌 수가 다시 센 수와 다름")
     if sent[:20] not in text:
         bad.append("첫 화면: 답의 첫 문장이 원문과 다름")

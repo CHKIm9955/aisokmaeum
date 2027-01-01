@@ -22,7 +22,7 @@ QUESTIONS = [
 ]
 AI_NAME = {
     "openai/gpt-6-luna": "GPT-6 Luna", "anthropic/claude-haiku-5.5": "Claude Haiku 5.5",
-    "google/gemini-3.5-flash-lite": "Gemini 3.5", "serpapi/google-ai-overview": "Google AI 개요",
+    "google/gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite", "serpapi/google-ai-overview": "Google AI 개요",
     "serpapi/naver-ai-overview": "네이버 AI 브리핑", "serpapi/naver-ai-mode": "네이버 AI 탭",
 }
 # 도시·동네·축제 이름: 문을 연 해가 없어 세지 않고 표시도 하지 않는다
