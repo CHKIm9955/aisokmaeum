@@ -7,7 +7,7 @@ permissions: {contents: read}
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - run: python3 -u scripts/check_years.py && echo JSONSTART && cat facts/born_check.json

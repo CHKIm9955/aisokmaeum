@@ -8,8 +8,7 @@
 const fs = require('fs');
 const base = (process.argv[2] || 'http://localhost:8000/').replace(/\/?$/, '/');
 const out = process.argv[3] || 'site/screens';
-const KIND = [[/^$/, '첫 화면'], [/^weekend\.html$/, '이번 주말 판'], [/^p\//, '장소'], [/^q\//, '질문'], [/^m\//, '달'], [/^t\//, '테마'],
-  [/^said\.html$/, '근거(AI 답 문장 전부)'], [/^about\.html$/, '만든 방법']];
+const KIND = [[/^$/, '첫 화면'], [/^q\//, '질문'], [/^y\//, '태어난 해'], [/^p\//, '장소'], [/^all\.html$/, '전체 표'], [/^ask\.html$/, '부모님 쪽'], [/^about\.html$/, '센 방법']];
 const unesc = s => s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 // 429·503 이면 Retry-After(없으면 5, 10, 20, 40, 60초)만큼 기다렸다가 다시 묻는다. 여섯 번째 답은 그대로 돌려준다

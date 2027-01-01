@@ -2,7 +2,8 @@
 
 - 한국어 위키백과는 본문 글을 API로 받고, 그 밖의 쪽은 HTML에서 글만 남긴다.
 - 그 해(예: 2019년, 2019.5.1, '2019)가 든 문장을 찾아 적는다. 없으면 '없음', 못 열면 '못 엶'.
-- 결과는 facts/born_check.json. 사람이 읽고 표를 고치는 데 쓰고, 화면의 '근거 확인' 수도 여기서 센다.
+- 그 해 둘레에 '개관', '문을', '이전' 같은 말이 함께 있어야 확인으로 친다(기사 날짜만 맞은 것은 확인이 아니다).
+- 이미 확인한 곳은 다시 열지 않는다. 결과는 facts/born_check.json. 사람이 읽고 표를 고치는 데 쓰고, 화면의 '근거 확인' 수도 여기서 센다.
 """
 import html
 import json
@@ -27,7 +28,7 @@ def get(url, tries=2):
         except Exception:
             if i == tries - 1:
                 raise
-            time.sleep(4)
+            time.sleep(4 if 'wikipedia' not in url else 40)
     for enc in ("utf-8", "euc-kr"):
         try:
             return raw.decode(enc)
@@ -41,7 +42,7 @@ def text_of(src):
         title = urllib.parse.unquote(src.rsplit("/", 1)[1])
         q = urllib.parse.urlencode(dict(action="query", format="json", prop="extracts", explaintext=1, redirects=1, titles=title))
         d = json.loads(get("https://ko.wikipedia.org/w/api.php?" + q))
-        time.sleep(1.5)
+        time.sleep(6)
         return next(iter(d["query"]["pages"].values())).get("extract") or ""
     t = get(src)
     t = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", t)
@@ -57,6 +58,11 @@ def find(text, year):
     s = re.sub(r"\s+", " ", hits[0])
     i = pat.search(s).start() if pat.search(s) else 0
     return s[max(0, i - 50):i + 90]
+
+
+def near(t):
+    """고칠 때 볼 문장: 해와 개관 같은 말이 함께 있는 곳."""
+    return [re.sub(r"\s+", " ", m.group(0)) for m in re.finditer(r".{0,40}(?:1[0-9]|20)\d\d년?.{0,60}", t) if VERB.search(m.group(0))][:5]
 
 
 def one(d):
@@ -75,18 +81,27 @@ def look(d):
     for k in ("year", "prior"):
         if d.get(k):
             r[k] = find(t, d[k])
-            r["ok"] = r["ok"] and bool(r[k]) if k == "year" else r["ok"]
+            if k == "year":
+                r["ok"] = bool(r[k] and VERB.search(r[k]))
+                if not r["ok"]:
+                    r["why"] = "후보: " + " / ".join(near(t))
     return d["name"], r
 
 
 def main():
     rows = [d for d in json.loads((ROOT / "facts/born.json").read_text("utf-8")) if d.get("src")]
+    f = ROOT / "facts/born_check.json"
+    done = json.loads(f.read_text("utf-8")) if f.exists() else {}
+    keep = {d["name"]: done[d["name"]] for d in rows if (done.get(d["name"]) or {}).get("ok") and VERB.search(done[d["name"]].get("year") or "")
+            and re.search(rf"(?<!\d){d['year']}(?!\d)", done[d["name"]]["year"])}
+    rows = [d for d in rows if d["name"] not in keep]
     wiki = [d for d in rows if "ko.wikipedia" in d["src"]]
     rest = [d for d in rows if "ko.wikipedia" not in d["src"]]
     with ThreadPoolExecutor(6) as ex:
-        f = ex.map(one, rest)
+        got = ex.map(one, rest)
         out = dict(one(d) for d in wiki)
-        out.update(f)
+        out.update(got)
+    out = {**keep, **out}
     (ROOT / "facts/born_check.json").write_text(json.dumps(out, ensure_ascii=False, indent=0) + "\n", "utf-8")
     print("확인", sum(bool(r["ok"]) for r in out.values()), "/", len(out))
 

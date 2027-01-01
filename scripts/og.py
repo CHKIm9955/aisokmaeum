@@ -1,6 +1,4 @@
-"""페이지마다 1200×630 공유 그림을 그린다 (Pillow)."""
-from __future__ import annotations
-
+"""쪽마다 다른 1200×630 공유 그림 (Pillow). 지워진 이름이 줄 친 편지지에 흐리게 남은 모습."""
 import glob
 from functools import lru_cache
 from pathlib import Path
@@ -8,88 +6,67 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1200, 630
-PAPER, INK, MUTED, RULE = "#f4f1e8", "#1c1b18", "#6a665c", "#d8d2c2"
-COLOR = {"good": "#2f6b4f", "meh": "#84600f", "bad": "#b4432d", "best": "#2f6b4f", "snow": "#3d6788"}
-WORD = {"good": "가기 좋음", "meh": "애매", "bad": "피하세요", "snow": "눈꽃"}   # best: 가장 좋은 주말 (날짜만 적는다)
+PAPER, LINE, INK, MUTED, RED, GHOST, RULE = "#ffffff", "#cfdccb", "#1e2320", "#566057", "#b3261e", "#c9cfc8", "#f0c84b"
 
 
 @lru_cache(maxsize=1)
-def _font_path():
-    cands = (glob.glob("/usr/share/fonts/**/NotoSansCJK-Bold.ttc", recursive=True)
-             + glob.glob("/usr/share/fonts/**/NotoSansCJKkr-Bold.otf", recursive=True)
-             + glob.glob("/usr/share/fonts/**/NanumGothicBold.ttf", recursive=True)
-             + glob.glob("/usr/share/fonts/**/wqy-zenhei.ttc", recursive=True))
-    return cands[0] if cands else None
+def _path():
+    for pat in ("NotoSerifCJK-Bold.ttc", "NotoSansCJK-Bold.ttc", "NanumMyeongjoBold.ttf", "wqy-zenhei.ttc"):
+        got = glob.glob(f"/usr/share/fonts/**/{pat}", recursive=True)
+        if got:
+            return got[0]
+    return None
 
 
-@lru_cache(maxsize=16)
+@lru_cache(maxsize=32)
 def font(size):
-    p = _font_path()
-    if not p:
-        return ImageFont.load_default()
-    # NotoSansCJK.ttc 의 한국어 글꼴은 index 1 (KR)
-    idx = 1 if p.endswith("NotoSansCJK-Bold.ttc") else 0
-    return ImageFont.truetype(p, size, index=idx)
+    p = _path()
+    return ImageFont.truetype(p, size, index=1 if p.endswith("CJK-Bold.ttc") else 0) if p else ImageFont.load_default()
 
 
-def _fit(d, text, size, maxw):
-    while size > 28 and d.textlength(text, font=font(size)) > maxw:
-        size -= 4
-    if d.textlength(text, font=font(size)) > maxw:
-        while text and d.textlength(text + "…", font=font(size)) > maxw:
-            text = text[:-1]
-        text += "…"
-    return text, font(size)
+def wrap(d, text, f, maxw, lines):
+    out, cur = [], ""
+    for w in text.split(" "):
+        t = f"{cur} {w}".strip()
+        if d.textlength(t, font=f) > maxw and cur:
+            out.append(cur)
+            cur = w
+        else:
+            cur = t
+    out.append(cur)
+    if len(out) > lines:
+        out = out[:lines]
+        out[-1] = out[-1].rstrip(".,") + "…"
+    return out
 
 
-def render(path: Path, title: str, subtitle: str, rows: list[tuple[str, str, str]]):
+def cover(path: Path, title, sub, erased):
     im = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(im)
-    d.rectangle((0, 0, W, 10), fill=INK)
-    d.text((72, 52), "AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다", font=font(30), fill=INK)
-    d.line((72, 104, W - 72, 104), fill=RULE, width=2)
-    t, f = _fit(d, title, 84, W - 144)
-    d.text((72, 140), t, font=f, fill=INK)
-    sub, sf = _fit(d, subtitle, 34, W - 144)
-    d.text((72, 258), sub, font=sf, fill=MUTED)
-    y = 320
-    for label, weather, verdict in rows[:4]:
-        c = COLOR.get(verdict, MUTED)
-        d.ellipse((72, y + 12, 96, y + 36), fill=c)
-        lab, lf = _fit(d, label, 40, 560)
-        d.text((116, y), lab, font=lf, fill=INK)
-        wt, wf = _fit(d, weather, 40, 205 if WORD.get(verdict) else 420)
-        d.text((700, y), wt, font=wf, fill=INK)
-        d.text((920, y + 4), WORD.get(verdict, ""), font=font(34), fill=c)
-        y += 56
-    d.line((72, H - 76, W - 72, H - 76), fill=RULE, width=2)
-    d.text((72, H - 60), "AI 추천: GenRank.com · 예보: Open-Meteo · 10년 기록: NOAA", font=font(26), fill=MUTED)
+    for y in range(70, H - 90, 74):
+        d.line((0, y, W, y), fill=LINE, width=2)
+    d.text((64, 22), "그해엔 없던 곳", font=font(30), fill=MUTED)
+    y, size = 84, 68 if len(title) < 26 else 56
+    for ln in wrap(d, title, font(size), W - 128, 2):
+        d.text((64, y), ln, font=font(size), fill=INK)
+        y += 74 + (size > 60) * 0
+    for ln in wrap(d, sub, font(34), W - 128, 2 if erased else 3):
+        d.text((64, y + 14), ln, font=font(34), fill=MUTED)
+        y += 52
+    y = max(y + 30, 330)
+    x = 64
+    for n in erased:
+        w = d.textlength(n, font=font(44))
+        if x + w > W - 64:
+            x, y = 64, y + 74
+            if y > H - 160:
+                break
+        d.text((x, y), n, font=font(44), fill=GHOST)
+        d.line((x, y + 34, x + w, y + 30), fill=RED, width=4)
+        x += w + 40
+    d.rectangle((0, H - 64, W, H), fill=RULE)
+    for i in range(0, W, 12):
+        d.line((i, H - 64, i, H - 64 + (26 if i % 120 == 0 else 14)), fill=INK, width=2)
+    d.text((64, H - 38), "AI 답: GenRank.com", font=font(22), fill=INK)
     path.parent.mkdir(parents=True, exist_ok=True)
-    im.save(path, "PNG")
-
-
-def ears(path: Path, title: str, subtitle: str):
-    """첫 화면의 공유 그림: 이름을 가린 왼쪽 귀와 오른쪽 귀 (칸 열 개는 한 해씩 열 해)."""
-    im = Image.new("RGB", (W, H), PAPER)
-    d = ImageDraw.Draw(im)
-    d.rectangle((0, 0, W, 10), fill=INK)
-    d.text((72, 52), "AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다", font=font(30), fill=INK)
-    d.line((72, 104, W - 72, 104), fill=RULE, width=2)
-    t, f = _fit(d, title, 60, W - 144)
-    d.text((72, 128), t, font=f, fill=INK)
-    sub, sf = _fit(d, subtitle, 32, W - 144)
-    d.text((72, 212), sub, font=sf, fill=MUTED)
-    w = (W - 144 - 32) // 2
-    for k, name in enumerate(("왼쪽 귀", "오른쪽 귀")):
-        x, on = 72 + k * (w + 32), k == 0
-        c = PAPER if on else INK
-        d.rectangle((x, 280, x + w, 524), fill=INK if on else PAPER, outline=INK, width=3)
-        d.text((x + 28, 300), name, font=font(34), fill=c)
-        for i in range(10):
-            bx = x + 28 + i * (w - 56) // 10
-            d.rectangle((bx, 368, bx + (w - 56) // 10 - 8, 412), fill=c if on and i < 7 else None, outline=c, width=2)
-        d.text((x + 28, 440), "이름 가림", font=font(48), fill=c)
-    d.line((72, H - 76, W - 72, H - 76), fill=RULE, width=2)
-    d.text((72, H - 60), "AI 추천: GenRank.com · 10년 기록: NOAA", font=font(26), fill=MUTED)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    im.save(path, "PNG")
+    im.quantize(32).save(path, "PNG", optimize=True)
