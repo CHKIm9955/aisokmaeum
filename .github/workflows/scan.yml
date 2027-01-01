@@ -1,8 +1,8 @@
-name: 유산 답 세기
+name: 해 근거 확인
 on:
   push:
     branches: [palace-24]
-    paths: [scripts/scan_weeks.py, .github/workflows/scan.yml]
+    paths: [scripts/check_years.py, facts/born.json, .github/workflows/scan.yml]
 permissions: {contents: read}
 jobs:
   scan:
@@ -10,10 +10,4 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache/restore@v4
-        with:
-          path: data/genrank
-          key: genrank-v1-none
-          restore-keys: genrank-v1-
-      - run: python3 -u scripts/scan_weeks.py
-        env: {GENRANK_API_KEY: "${{ secrets.GENRANK_API_KEY }}"}
+      - run: python3 -u scripts/check_years.py && echo JSONSTART && cat facts/born_check.json
