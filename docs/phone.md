@@ -1,6 +1,6 @@
 # 휴대폰 화면 배치도 (360×740 실측)
 
-실제 배포 사이트를 휴대폰 크기(360×740, Chromium)로 열어 `demo/mobile_check.js`가 잰 값을 옮긴 글입니다. 잰 때는 2026-12-31 02:33 KST이고, 이 파일은 `scripts/phone_doc.py`가 [mobile-check.json](screens/mobile-check.json)에서 만들었습니다. 같은 화면의 그림은 [mobile-home.png](screens/mobile-home.png)(390×844), 붙여 넣은 뒤는 [mobile-paste.png](screens/mobile-paste.png)입니다.
+실제 배포 사이트를 휴대폰 크기(360×740, Chromium)로 열어 `demo/mobile_check.js`가 잰 값을 옮긴 글입니다. 잰 때는 2026-12-31 02:33 KST(1/1 배포 뒤 다시 재어 위치가 모두 같음, 글은 1/1 판)이고, 이 파일은 `scripts/phone_doc.py`가 [mobile-check.json](screens/mobile-check.json)에서 만들었습니다. 같은 화면의 그림은 [mobile-home.png](screens/mobile-home.png)(390×844), 붙여 넣은 뒤는 [mobile-paste.png](screens/mobile-paste.png)입니다.
 
 ## 첫 화면: 스크롤하기 전에 보이는 것
 
@@ -8,7 +8,7 @@
      0px ┬ 화면 맨 위
     12px │ 제호 (높이 19px, 아래 끝 31px)
     31px │ 메뉴 (높이 44px, 아래 끝 75px)
-    80px │ 출처와 다음 판 줄 (높이 31px, 아래 끝 111px)
+    80px │ 출처와 새 짝 줄 (높이 31px, 아래 끝 111px)
    129px │ 하는 일 한 줄(머리글, 칸의 이름표) (높이 58px, 아래 끝 187px)
    193px │ 이름을 가리고 고르기(규칙 한 줄, 왼쪽 귀와 오른쪽 귀, 듣기 단추 하나, 이번 주 답에서 센 것) (높이 389px, 아래 끝 582px)
    591px │ '받은 AI 답에 갈 날짜 달기' 줄(누르면 붙여 넣는 칸과 캡처 올리기) (높이 56px, 아래 끝 647px)
@@ -23,9 +23,9 @@
 |---|---|---|---|---|---|---|---|---|
 | 제호 | AI 추천 여행지, 그 주말의 10년을 소리로 듣습니다 | 12px | 19px | 12px | 20px · 299px | Noto Serif KR 700 14.4px | `#1c1b18` | 통째로 |
 | 메뉴 | 여행 달력 떠나기 전 산 바다 섬 만든 방법 | 31px | 44px | 0px | 20px · 334px | Pretendard Variable 400 14.1px | `#1c1b18` | 통째로 |
-| 출처와 다음 판 줄 | 출처: GenRank.com · 12/27 주 측정 다음 판 1/4(월) D-4 | 80px | 31px | 5px | 0px · 360px | Pretendard Variable 400 12px | `#56524a` | 통째로 |
+| 출처와 새 짝 줄 | 출처: GenRank.com · 12/27 주 측정 새 짝 1/4(월) D-3 | 80px | 31px | 5px | 0px · 360px | Pretendard Variable 400 12px | `#56524a` | 통째로 |
 | 하는 일 한 줄(머리글, 칸의 이름표) | AI 6곳이 권하면, 내 선택이 바뀔까? | 129px | 58px | 18px | 20px · 320px | Noto Serif KR 700 22.7px | `#1c1b18` | 통째로 |
-| 이름을 가리고 고르기(규칙 한 줄, 왼쪽 귀와 오른쪽 귀, 듣기 단추 하나, 이번 주 답에서 센 것) | 지난 10년, 이번 주말 날씨를 소리로 만든 두 곳. 이름을 가린 채 이어폰으로 듣고 고르세요. 왼쪽 귀 이름 가림 오른쪽 귀… | 193px | 389px | 6px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 통째로 |
+| 이름을 가리고 고르기(규칙 한 줄, 왼쪽 귀와 오른쪽 귀, 듣기 단추 하나, 이번 주 답에서 센 것) | 지난 10년, 이번 주말 날씨를 소리로 만든 두 곳. 이름을 가린 채 듣고 고르세요. 왼쪽 귀 이름 가림 오른쪽 귀… | 193px | 389px | 6px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 통째로 |
 | '받은 AI 답에 갈 날짜 달기' 줄(누르면 붙여 넣는 칸과 캡처 올리기) | 받은 AI 답에 갈 날짜 달기 글을 붙여 넣거나 캡처 올리기 | 591px | 56px | 9px | 20px · 320px | Pretendard Variable 400 15px | `#1c1b18` | 통째로 |
 
 화면 폭 360px에서 좌우 여백은 20px씩이고 글이 놓이는 폭은 334px입니다. 받은 웹 글꼴: Pretendard Variable, Noto Serif KR, Nanum Pen Script.
