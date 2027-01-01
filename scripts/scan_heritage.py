@@ -41,3 +41,15 @@ for p, s in sorted(S.items(), key=lambda z: -z[1][0]): print(p, "답", s[0], "AI
 print("건물 이름", bm.most_common())
 print("질문들", len(qs)); [print(" ", c, q) for q, c in qs.most_common(60)]
 print("=== 곁 글"); [print("|".join(c)) for c in ctx[:400]]
+print("=== 전체 답")
+import html
+T = "경복궁|창덕궁|불국사|석굴암|월지|안압지|월정교|수원화성|수원 화성|화성행궁|종묘|첨성대|대릉원|하회|한옥마을|경기전|남한산성|해인사|부석사|공산성|덕수궁|창경궁|양동마을|오죽헌"
+k = 0
+for r in R:
+    for x in r["responses"]:
+        t = x.get("response_text") or ""
+        if re.search(T, t):
+            k += 1
+            ls = [l.strip() for l in re.split(r"\n+|(?<=[.!?요다])\s+(?=[가-힣A-Z*])", t) if re.search(T, l)]
+            print(f"@@{k}|{r['question']['slug']}|{r['question']['text']}|{x['model_id']}|" + " ⏎ ".join(s[:160] for s in ls)[:900])
+print("편", k)
