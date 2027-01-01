@@ -643,7 +643,7 @@ f'<p class="brule">지난 10년, 이번 주말 날씨를 소리로 만든 두 �
             f'<div class="ears">{ear(0, "왼쪽 귀")}{ear(1, "오른쪽 귀")}</div>'
             f'<button class="btn bplay">▶ 눈 감고 두 곳 듣기</button><p class="bsay" role="status"></p><div class="bopen"></div>'
             f'<div class="bdemo" data-r="1,4"><b>다섯 짝 뒤의 결과 (예시)</b> AI {total}곳이 다 권한 곳을 추천 수 보기 전 1번, 본 뒤 4번. 그리고 AI와 나의 이중주: 왼쪽 귀에 AI가 고른 곳, 오른쪽 귀에 내가 고른 곳.</div>'
-            f'<p class="bfact">AI가 여행지를 소개한 <a href="said.html">{n}문장</a> 중 들리는 것을 말한 문장은 {heard}개. '
+            f'<p class="bfact">AI가 여행지를 소개한 <a href="said.html#h-sense">{n}문장</a> 중 보이는 것을 말한 문장 {seen}개, 들리는 것은 {heard}개. '
             f'<a class="src" href="{GR_TRAVEL}">GenRank.com {week_short()}</a></p></div>')
     return html, data
 
@@ -1744,6 +1744,12 @@ def said_page(places, sat):
                   f'<td>{sum(1 for r in mine if r[3])}</td><td>{sum(1 for r in mine if r[4])}</td></tr>')
     tally += (f'<tr class="sum"><th scope="row">모두</th><td>{len(rows)}</td><td>{n_season}</td><td>{n_month}</td><td>{n_dated}</td></tr>')
 
+    # 보이는 것과 들리는 것: 첫 화면의 "소개한 문장 중 들리는 것 0개"의 근거 (세는 낱말은 blind.py 의 SEEN · HEARD · QUIET)
+    sense = lambda rs: "".join(f"<td>{n}</td>" for n in blind.said_words(rs))  # noqa: E731
+    sense_tally = "".join(f'<tr><th scope="row">{e(m)}</th>{sense([r for r in rows if r[1]["model"] == m])}</tr>' for m in models)
+    sense_tally += f'<tr class="sum"><th scope="row">모두</th>{sense(rows)}</tr>'
+    _, n_seen, n_heard, n_quiet = blind.said_words(rows)
+
     def li(r):
         p, q, season, month, dated = r
         c = pen_of.get((p["slug"], id(q)))
@@ -1827,6 +1833,14 @@ def said_page(places, sat):
     body = f"""<section class="lead">
 <h1>{head}</h1>
 <p class="sub"><a href="{GR}" rel="noopener">GenRank.com</a>이 {week} 주에 AI {total}곳에 같은 질문을 해 모은 답에서, AI 2곳 이상이 추천한 국내 야외 여행지 {len(by_place)}곳을 소개한 문장을 모두 옮겼습니다. 계절이나 볼거리의 철을 말한 문장은 {n_season}개({share})이고, 그 낱말에 표시를 했습니다. 장소마다 지난 10년 관측 기록으로 찾은 제철 주말을 나란히 적었습니다.</p>
+</section>
+<section class="block" aria-labelledby="h-sense">
+<h2 id="h-sense">보이는 것을 말한 문장 {n_seen}개, 들리는 것을 말한 문장 {n_heard}개 <small>{week} 주 측정</small></h2>
+<p>AI는 여행지를 볼거리로 소개하고, 가면 무엇이 들리는지는 {"한 번도 말하지 않았습니다" if not n_heard else "거의 말하지 않았습니다"}. 첫 화면에서 이름을 가리고 소리로 먼저 고르게 한 까닭입니다.</p>
+<div class="tw"><table class="tally"><caption class="sr">AI마다 보이는 것과 들리는 것을 말한 문장 수</caption>
+<thead><tr><th scope="col">AI</th><th scope="col">소개한 문장</th><th scope="col">보이는 것</th><th scope="col">들리는 것</th><th scope="col">조용함</th></tr></thead>
+<tbody>{sense_tally}</tbody></table></div>
+<p class="hint">세는 규칙: 보이는 것은 풍경·경치·전망·야경·일출·노을·단풍·설경·눈꽃·기암·사진·볼거리·아름다운·화려한 같은 낱말, 들리는 것은 소리·들리는·메아리·울림·지저귀는·음악·노래 같은 낱말이 있는 문장입니다. 조용하다거나 한적하다고 한 문장은 소리가 없다는 말이라 따로 셉니다. 낱말 전부는 <a href="{REPO}/blob/main/scripts/blind.py" rel="noopener">scripts/blind.py</a>의 SEEN, HEARD, QUIET 에 있고, 문장은 아래에 모두 옮겨 두었습니다.</p>
 </section>
 <section class="block" aria-labelledby="h-tally">
 <h2 id="h-tally">AI마다 센 결과 <small>{week} 주 측정</small></h2>
